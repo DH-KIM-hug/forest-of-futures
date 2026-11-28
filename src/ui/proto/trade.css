@@ -782,8 +782,8 @@
 /* U-51 이번 생 신기록 · FRX 회원 등급 */
 .pr-burst .chips .rec { background: #2F4A22; color: #FFE27A; border-color: #2F4A22; animation: recIn .5s .35s cubic-bezier(.34, 1.7, .5, 1) both; }
 @keyframes recIn { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.pr .pt .pt-bar .pt-rank { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 1px 7px 3px; border-radius: 8px; border: 2px solid var(--o); background: #E8F1DC; color: #2F4A22; font-family: var(--font-display); font-style: normal; font-size: 13px; line-height: 1.05; white-space: nowrap; box-shadow: none; }
-.pr .pt .pt-bar .pt-rank i { display: block; width: 100%; height: 3px; margin-top: 2px; border-radius: 2px; background: rgba(47, 74, 34, .18); overflow: hidden; }
+.pr .pt .pt-bar .pt-rank { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 1px 7px 3px; border-radius: 8px; border: 2px solid var(--o); background: #E8F1DC; color: #2F4A22; font-family: var(--font-body); font-weight: 800; font-style: normal; font-size: 12.5px; line-height: 1.05; white-space: nowrap; box-shadow: none; }
+.pr .pt .pt-bar .pt-rank i { display: block; width: 100%; height: 4px; margin-top: 2px; border-radius: 2px; background: rgba(47, 74, 34, .18); overflow: hidden; }
 .pr .pt .pt-bar .pt-rank i u { display: block; height: 100%; background: #4E8A3A; }
 .pr .pt .pt-bar .pt-rank.r2, .pr .pt .pt-bar .pt-rank.r3 { background: #FFF1C2; color: #7A4E12; }
 .pr .pt .pt-bar .pt-rank.r4, .pr .pt .pt-bar .pt-rank.r5, .pr .pt .pt-bar .pt-rank.rX { background: linear-gradient(180deg, #FFE98A, #F3C94A); color: #6B4510; }
@@ -869,7 +869,7 @@
 .pr .pt .pt-bar:has(.pt-sum) .pt-fee, .pr .pt .pt-bar:has(.pt-sum) .pt-rank .rn small[data-rank-next] { display: none; }
 /* 등급 칩의 다음 목표(U-53): "새싹 단골까지 2" */
 .pr .pt .pt-bar .pt-rank .rn { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.pr .pt .pt-bar .pt-rank .rn small { font-family: var(--font-body); font-size: 9.5px; font-weight: 800; opacity: .78; letter-spacing: -.2px; }
+.pr .pt .pt-bar .pt-rank .rn small { font-family: var(--font-body); font-size: 10.5px; font-weight: 800; opacity: .9; letter-spacing: -.2px; }
 /* 등급의 폰 케이스(U-53): 테두리 색은 그 자리에서 바뀐다. 황금 케이스는 빛이 한 번씩 흐른다 */
 .pr .pt { transition: border-color .6s ease; }
 .pr .pt.case-gold { box-shadow: 0 0 0 2.5px var(--o), inset 0 0 0 2px var(--o), 0 0 14px 2px rgba(232, 185, 58, .45); }
@@ -879,8 +879,8 @@
   .pr .pt:not(.pa) > .pt-bar { display: flex; top: -17px; height: 17px; }
   .pr .pt:not(.pa) > .pt-bar > b, .pr .pt:not(.pa) > .pt-bar .pt-fee { display: none; }
   .pr .pt:not(.pa) > .pt-charm { display: block; top: -21px; right: 22px; width: 19px; height: 25px; }
-  .pr .pt .pt-bar .pt-rank { padding-top: 0; padding-bottom: 1px; line-height: 12px; font-size: 11px; }
-  .pr .pt .pt-bar .pt-rank i { margin-top: 1px; height: 2px; }
+  .pr .pt .pt-bar .pt-rank { padding-top: 0; padding-bottom: 1px; line-height: 12px; font-size: 11.5px; }
+  .pr .pt .pt-bar .pt-rank i { margin-top: 1px; height: 3px; }
   .pr .pt .pt-bar .pt-sum { min-height: 0; padding: 0 6px; font-size: 12px; line-height: 14px; }
 }
 /* 승급 축하(U-53): 폰 화면 가운데 카드. 새 케이스와 고리가 흔들리며 들어온다 */

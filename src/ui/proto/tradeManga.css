@@ -36,7 +36,7 @@
 /* ── 시세 칸: 값은 효과음 글씨 ── */
 .pr .mga .pt .pt-quote { position: relative; min-height: 44px; padding: 2px 8px; background: #fff; }
 .pr .mga .pt .pt-quote .px { align-items: center; }
-.pr .mga .pt .pt-quote .px .qn { color: var(--ink); font-size: 13.5px; line-height: 1.1; max-width: 64px; white-space: normal; }
+.pr .mga .pt .pt-quote .px .qn { color: var(--ink); font-size: 13.5px; line-height: 1.1; max-width: 84px; white-space: normal; /* 정보 아이콘(ⓘ)이 이름 뒤에 붙어 가격과 겹치지 않게 아이콘 몫(19px)을 더한다 */ }
 .pr .mga .pt .pt-quote .px b { font-size: 32px; letter-spacing: -1px; color: var(--ink); text-shadow: 1.5px 1.5px 0 rgba(30, 20, 14, .18); }
 .pr .mga .pt .pt-quote .px span { font-size: 15px; }
 .pr .mga .pt .pt-quote .mood { align-self: flex-end; margin-bottom: 4px; border-radius: 0; border: 0; background: var(--ink); color: #fff; font-size: 12.5px; padding: 2px 7px; transform: skewX(-6deg); }
@@ -224,7 +224,7 @@
 }
 @media (max-width: 372px) {
   .pr .mga .pt .pt-orders[data-hl='orders'] .pt-btn { padding-left: 11px; padding-right: 11px; }
-  .pr .mga .pt .pt-quote .px .qn { max-width: 52px; }
+  .pr .mga .pt .pt-quote .px .qn { max-width: 72px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

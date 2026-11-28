@@ -23,5 +23,8 @@
 /* 소개를 여는 자리: 시세 줄의 종목 이름(로고 + 이름 + i) 과 고른 꼬리표의 작은 i */
 .pr .pt .pt-quote .px .qn { position: relative; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .pr .pt .pt-quote .px .qn::after { content: ''; position: absolute; inset: -14px -4px; }
-.pt-quote .qn .inf, .pt-ct .inf { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #7A5A3A; font: italic 800 9px/1 Georgia, serif; text-decoration: none; color: #7A5A3A; background: #FFF6E0; }
+/* 정보 아이콘(ⓘ): 글자 대신 점과 막대를 그린다. 찌그러지던 것은 글자 폰트와 줄어드는 flex 칸 때문이라 둘 다 뺐다 */
+.pt-quote .qn .inf, .pt-ct .inf { position: relative; display: inline-block; flex: 0 0 auto; box-sizing: border-box; width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid #7A5A3A; background: #FFF6E0; font-size: 0; color: transparent; text-decoration: none; vertical-align: middle; }
+.pt-quote .qn .inf::before, .pt-ct .inf::before { content: ''; position: absolute; left: 50%; top: 20%; width: 18%; height: 18%; margin-left: -9%; border-radius: 50%; background: #7A5A3A; }
+.pt-quote .qn .inf::after, .pt-ct .inf::after { content: ''; position: absolute; left: 50%; top: 44%; width: 16%; height: 34%; margin-left: -8%; border-radius: 1px; background: #7A5A3A; }
 .pt-ct .inf { position: absolute; left: -3px; top: -5px; }
