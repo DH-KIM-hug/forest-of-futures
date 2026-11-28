@@ -42,6 +42,7 @@ describe('이자 한 번 치를 버는 목표로 쓰지 않는다 (U-67)', () =>
   });
   it('의뢰는 % 로: 숏 +50% 넘게, 롱 +200% 넘게', () => {
     expect(QUESTS.filter((q) => BAD.test(q.title + q.line))).toEqual([]);
+    expect(QUESTS.filter((q) => /이자/.test(q.title + q.line))).toEqual([]); // 의뢰 글과 한마디에 이자를 목표로 쓰지 않는다(사례금으로 말한다)
     const C = (o: Partial<CloseInfo>): CloseInfo => ({ market: 'DTC', dir: -1, lev: 50, pnl: 5000, roe: 55, heldSec: 40, kind: 'close', claim: 0, fly: false, ...o });
     const b = { ...newBoard(3, 200), slots: [{ id: 'short', prog: 0 }, { id: 'long2', prog: 0 }, { id: 'sl', prog: 0 }] };
     expect(applyClose(b, C({}), 200).finished).toEqual(['short']); // 이자가 0 이어도(빚을 다 갚아도) 된다

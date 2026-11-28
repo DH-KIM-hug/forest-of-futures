@@ -82,7 +82,7 @@ export function ForestBoard() {
                 <em className="rw">{progText(s, q)}<small className="tip" data-tip>{tipW(q)}</small></em>
               </div>
             ); })}
-            {quests && <p className="fb-foot" data-fb-stake>판돈 {comma(stakeMin(cl))} 넘는 판만 쳐 준다.</p>}
+            {quests && <p className="fb-foot" data-fb-stake>증거금 {comma(stakeMin(cl))} 이상으로 건 판만 의뢰에 쳐 줘요.</p>}
           </div>
         )}
         {tab === 'rival' && (
