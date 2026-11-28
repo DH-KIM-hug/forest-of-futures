@@ -240,7 +240,7 @@ describe('도토리일보 시세면 (U-41)', () => {
     expect(cell(null)).toBe('–');
     expect(cell(0.421)).toBe('+0.42%');
     expect(cell(-12.34)).toBe('−12.3%');
-    expect(dayNote(M, {}, NOW).boss).toBe('아직 찍힌 시세가 없어요. 조금 있다 다시 펴 봐요.');
+    expect(dayNote(M, {}, NOW).boss).toBe('아직 시세가 없어요. 조금 있다 다시 펴 봐요.');
   });
   it('지난 하루의 봉 위에 실시간 값이 분마다 쌓인다(같은 분은 고저만 넓힌다, 1440분을 넘지 않는다)', () => {
     resetDay();

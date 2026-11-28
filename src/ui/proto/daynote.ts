@@ -52,7 +52,7 @@ export function dayNote(markets: { id: string; name: string }[], bars: Record<st
   const rows = markets.map((m) => rowOf(m.id, m.name, bars[m.id] ?? [], now));
   const spanMin = Math.max(0, ...markets.map((m) => { const b = bars[m.id] ?? []; return b.length ? (now - b[0].t) / 60000 : 0; }));
   const got = rows.filter((r) => r.range !== null);
-  if (!got.length) return { spanMin, rows, boss: '아직 찍힌 시세가 없어요. 조금 있다 다시 펴 봐요.' };
+  if (!got.length) return { spanMin, rows, boss: '아직 시세가 없어요. 조금 있다 다시 펴 봐요.' };
   // 오소리 대부: 지금이 평소보다 조용한가(가운데 값의 비), 지금 제일 시끄러운 코인은 어디인가
   const rs = rows.filter((r) => r.ratio !== null);
   let boss: string;

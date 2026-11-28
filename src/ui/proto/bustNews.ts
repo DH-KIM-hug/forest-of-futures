@@ -70,14 +70,14 @@ export function bustHeadline(r: BustRow): string {
   switch (r.cause) {
     case 'liq': {
       const xs = [
-        `[속보] ${r.name}, ${bet || '200배'}으로 전 재산 증발`,
+        `[속보] ${r.name}, ${bet || '200배짜리 판'}으로 전 재산 증발`,
         `${r.name}, ${bet || '고배율'} 한 방에 ${r.loss > 0 ? `${man(r.loss)} 도토리` : '전 재산'} 청산`,
-        big ? `어제의 큰손 ${r.name}, ${bet}으로 하루아침에 빈손` : `${r.name}, 「이번엔 진짜」라며 ${bet || '200배'}. 이번에도 진짜 청산`,
+        big ? `어제의 큰손 ${r.name}, ${bet || '200배짜리 판'}으로 하루아침에 빈손` : `${r.name}, 「이번엔 진짜」라며 ${bet || '200배'}. 이번에도 진짜 청산`,
       ];
       return xs[k % xs.length] + (r.ending ? `. 이후 「${r.ending}」` : '');
     }
     case 'interest': return `${r.name}, 오소리 이자 못 내고 드럼통 대기 번호 ${(k % 40) + 3}번` + (r.ending ? `. 「${r.ending}」` : '');
-    case 'noLender': return `${r.name}, 숲의 모든 대부가 문을 닫았다. 빌릴 곳 없음` + (r.ending ? `. 「${r.ending}」` : '');
+    case 'noLender': return `${r.name}, 숲의 모든 대부가 문을 닫았다. 더 빌릴 데가 없다` + (r.ending ? `. 「${r.ending}」` : '');
     default: {
       const xs = [`${r.name}, 연체 도장 끝에 장부에서 이름이 지워졌다`, `${r.name}, 추심원 방문 세 번째 날 사라져`, big ? `어제의 큰손 ${r.name}, 오늘은 대부의 빨대 담당` : `${r.name}, 이자 날짜를 세다 숫자를 잊었다`];
       return xs[k % xs.length] + (r.ending ? `. 「${r.ending}」` : '');

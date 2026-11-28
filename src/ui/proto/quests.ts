@@ -52,7 +52,7 @@ export const QUESTS: QuestDef[] = [
   { id: 'comeback', who: 'boss', name: '오소리 대부', title: '한 번 날리고 나서 다음 판에서 이익 내기', line: '청산 맞고 바로 다시 들어오는 놈이 내 단골이지.', need: 1, tip: 2, trophy: '오소리의 단골 카드' },
 ];
 /** 돌풍 특보(돌풍이 부는 10분 동안만) */
-export const GUST_QUEST: QuestDef = { id: 'gust', who: 'news', name: '도토리일보', title: '돌풍이 부는 동안 날다람쥐코인으로 이익 한 판', line: '돌풍 특보. 오늘 숲에서 날아가는 것은 날다람쥐만이 아니다.', need: 1, tip: 3, trophy: '도토리일보 돌풍 호외' };
+export const GUST_QUEST: QuestDef = { id: 'gust', who: 'news', name: '도토리일보', title: '돌풍 부는 동안 날다람쥐코인으로 한 판 이기기', line: '돌풍 특보. 오늘 숲에서 날아가는 것은 날다람쥐만이 아니다.', need: 1, tip: 3, trophy: '도토리일보 돌풍 호외' };
 export const questById: Record<string, QuestDef> = Object.fromEntries([...QUESTS, GUST_QUEST].map((q) => [q.id, q]));
 /** 돌풍의 바람 세기(flyWind.ts gustWord 와 같은 문턱) */
 export const GUST_MUL = 1.9;

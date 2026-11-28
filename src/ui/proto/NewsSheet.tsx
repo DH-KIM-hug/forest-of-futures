@@ -33,7 +33,6 @@ export function BustNews({ max = 5 }: { max?: number }) {
   );
 }
 
-const span = (min: number) => (min >= 90 ? `${Math.round(min / 60)}시간` : `${Math.max(1, Math.round(min))}분`);
 /** 장 마감 줄: "장 마감, 2시간 17분 뒤 열려요". 열리는 때를 모르면 "장 마감"만 */
 const closedLine = (id: string, now: number): string => {
   const m = opensInMin(id, new Date(now));
@@ -52,9 +51,9 @@ export function DayNoteSheet() {
   return (
     <div className="pr-notice pr-daynote" role="dialog" aria-label="도토리일보 시세면" data-daynote-sheet onClick={() => dayNoteOpen(false)}>
       <div className="box" onClick={(e) => e.stopPropagation()}>
-        <div className="mast"><b>도토리일보</b><span>지난 {span(note.spanMin)}</span></div>
+        <div className="mast"><b>도토리일보</b></div>
         <div className="tbl" role="table">
-          <div className="th" role="row"><span>종목</span><span>1시간</span><span>6시간</span><span>하루</span><span>1분 움직임</span></div>
+          <div className="th" role="row"><span>종목</span><span>1시간</span><span>6시간</span><span>하루</span><span>지금 흔들림</span></div>
           {note.rows.map((r) => {
             const ss = SESSIONS[r.id] ? sessionOf(r.id, new Date(now), recentRange(liveHistoryOf(r.id))) : null;
             return (

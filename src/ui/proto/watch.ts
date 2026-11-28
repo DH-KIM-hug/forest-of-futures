@@ -330,7 +330,7 @@ function marketTick(g: GameState): void {
       const w = fh.slice(-60);
       const up = w[w.length - 1] >= w[0];
       play('news_alarm');
-      say(`[도토리일보 속보] ${marketById.FLY.name} 난리 났다! 지금은 ${up ? '▲ 오르는 중' : '▼ 내리는 중'}`, 6500);
+      say(`[도토리일보 속보] ${marketById.FLY.name} 난리 났다! ${up ? '지금 오르는 중' : '지금 내리는 중'}`, 6500);
       if (P.tab !== 'phone') { useProto.getState().patch({ pointTab: 'phone' }); window.clearTimeout(flyPointT); flyPointT = window.setTimeout(() => { if (!useProto.getState().forceTrade && useProto.getState().pointTab === 'phone') useProto.getState().patch({ pointTab: null }); }, 4500); }
       return;
     }
