@@ -20,18 +20,18 @@ const crowOpen = () => { const g = fresh(); g.run.shark2Open = true; return g; }
 /** 빌리기 단추의 말 한 줄(LiteLoan.tsx 와 같은 자리): 큰 숫자는 늘어나는 빚, 둘째 줄은 받는 돈 */
 const borrowLabel = (b: { amt: number; got: number }) => ({ big: b.amt > 0 ? '+' + comma(b.amt) : '', small: b.amt > 0 ? '받는 돈 ' + comma(b.got) : '' });
 
-describe('1. 까마귀 빌리기 단추: 빚 +200,000, 받는 돈 120,000', () => {
-  it('선이자 40% 를 떼고 손에 들어오는 돈을 센다. 빚은 단위만큼 늘어난다', () => {
+describe('1. 까마귀 빌리기 단추: 빚 +200,000, 받는 돈 160,000', () => {
+  it('선이자 20% 를 떼고 손에 들어오는 돈을 센다. 빚은 단위만큼 늘어난다', () => {
     const g = crowOpen();
-    expect(upfrontOf(g, 'shark2')).toBe(0.4);
+    expect(upfrontOf(g, 'shark2')).toBe(0.2);
     const b = borrowRoom(g, 'shark2');
-    expect(b).toMatchObject({ amt: 200000, got: 120000 });
-    expect(borrowLabel(b)).toEqual({ big: '+200,000', small: '받는 돈 120,000' });
+    expect(b).toMatchObject({ amt: 200000, got: 160000 });
+    expect(borrowLabel(b)).toEqual({ big: '+200,000', small: '받는 돈 160,000' });
     const before = { principal: g.run.debts.shark2.principal, cash: g.run.cash, interest: interestDue(g, 'shark2') };
     expect(act(g, { type: 'borrow', lender: 'shark2', consent: true }).ok).toBe(true);
     // 빚 칩(빚 합계)과 카드의 이자는 새 빚으로 센다
     expect(g.run.debts.shark2.principal - before.principal).toBe(200000);
-    expect(g.run.cash - before.cash).toBe(120000);
+    expect(g.run.cash - before.cash).toBe(160000);
     expect(interestDue(g, 'shark2')).toBeGreaterThan(before.interest);
     expect(interestDue(g, 'shark2')).toBe(Math.ceil(200000 * 0.08 - 1e-9));
   });

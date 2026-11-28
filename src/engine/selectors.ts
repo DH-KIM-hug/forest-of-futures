@@ -8,6 +8,12 @@ import liteJson from '../../data/lite.json';
 const LITE_LIVING: number = (liteJson as { livingPerSettle: number }).livingPerSettle;
 /** 라이트의 돈줄마다 금리 하나(U-65, data/lite.json rates). 본편은 lenders.json */
 const LITE_RATES: Record<string, number> = (liteJson as { rates?: Record<string, number> }).rates ?? {};
+/** 라이트의 선이자 비율(까마귀 20%, data/lite.json upfront). 본편은 lenders.json */
+const LITE_UPFRONT: Record<string, number> = (liteJson as { upfront?: Record<string, number> }).upfront ?? {};
+/** 그 돈줄의 보통 선이자 비율(빌릴 때 먼저 떼는 몫). 라이트면 lite.json 의 값 */
+export function upfrontBase(g: GameState, id: LenderId): number {
+  return (g.run.lite ? LITE_UPFRONT[id] : undefined) ?? lenderById[id].upfront ?? 0;
+}
 /** 그 돈줄의 보통 금리(정산당). 라이트면 lite.json 의 값 */
 export function lenderRate(g: GameState, id: DebtId): number {
   return (g.run.lite ? LITE_RATES[id] : undefined) ?? lenderById[id].rate;

@@ -36,7 +36,7 @@
       "name": "빚 내성",
       "good": {
         "stat": "shark2Upfront",
-        "value": 0.3
+        "value": 0.1
       },
       "bad": {
         "stat": "shark2OpenAtStart",

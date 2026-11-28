@@ -3,7 +3,7 @@ import { balance, lenderById, lendersMeta } from './data';
 import { ceilS, floorS } from './rng';
 import { traitVal } from './legacy';
 import { onTaxPaid, returnPawn } from './generation';
-import { lenderLimit, lenderRate, sharkDebt, totalDebt, interestDue, nextBorrowRate } from './selectors';
+import { lenderLimit, lenderRate, sharkDebt, totalDebt, interestDue, nextBorrowRate, upfrontBase } from './selectors';
 import { addToSet, bump, stat } from './stats';
 import { friendsOn } from './friends';
 import { isNight, logEvent, notify } from './util';
@@ -52,7 +52,7 @@ export function borrow(g: GameState, id: LenderId, consent = false, unitOverride
     if (!consent) return refuse('consent', '지인 연락처 제출에 동의해야 합니다.');
     run.stats.contacts = true;
   }
-  const upfront = id === 'shark2' ? (traitVal(g, 'shark2Upfront') ?? l.upfront) : l.upfront;
+  const upfront = id === 'shark2' ? (traitVal(g, 'shark2Upfront') ?? upfrontBase(g, id)) : upfrontBase(g, id);
   const received = floorS(unit * (1 - upfront));
   // 오소리 대부: 같은 생에 두 번째로 빌리는 돈부터는 더 높은 금리(그 몫에만)
   // rateCut = 마진콜 전화로 그 자리에서 빌릴 때의 금리 할인(스킬트리 B2 의 꼬리). 그 채권처의 보통 금리 아래로는 내려가지 않는다.

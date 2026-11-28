@@ -7,7 +7,7 @@ import { onFirstOfficeLoan, shortAtSettle } from './watch';
 import { clone } from '../../engine/game';
 import { act as engineAct } from '../../engine/actions';
 import { lenderById } from '../../engine/data';
-import { interestDue, lenderLimit, lenderRate, nextBorrowRate } from '../../engine/selectors';
+import { interestDue, lenderLimit, lenderRate, nextBorrowRate, upfrontBase } from '../../engine/selectors';
 import { traitVal } from '../../engine/legacy';
 import type { GameState, LenderId } from '../../engine/types';
 import { comma } from '../../engine/util';
@@ -34,7 +34,7 @@ export const knownNow = (g: GameState): LenderId[] => {
 };
 
 /** 선이자 비율: 엔진 borrow 와 같은 값(까마귀는 가문 특성이 바꿀 수 있다) */
-export const upfrontOf = (g: GameState, id: LenderId): number => (id === 'shark2' ? traitVal(g, 'shark2Upfront') : null) ?? lenderById[id].upfront ?? 0;
+export const upfrontOf = (g: GameState, id: LenderId): number => (id === 'shark2' ? traitVal(g, 'shark2Upfront') : null) ?? upfrontBase(g, id);
 
 /** 한 돈줄에서 지금 빌릴 수 있는 한 단위(남은 한도 안), 받는 돈(선이자 뺀 것). 조합은 집이 있어야 문이 열린다.
  *  amt 는 늘어나는 빚이고 got 는 손에 들어오는 돈이다(까마귀: 빚 +200,000 → 받는 돈 120,000) */
