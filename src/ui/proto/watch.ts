@@ -16,7 +16,7 @@ import { positionView } from '../vm/trade';
 import { balance } from '../../engine/data';
 import { tips, tipsLeft, type Moment } from './guide';
 import { STORY, WHO_NAME } from './text';
-import { comma, josa } from '../../engine/util';
+import { comma } from '../../engine/util';
 import { DEBT_IDS, eventById, lenderById, marketById } from '../../engine/data';
 import { levCapNow, tradeGate } from '../../engine/progression';
 import { forecast } from '../../engine/settlement';
@@ -44,7 +44,7 @@ import { play, later } from './audio';
 import { closeBack, exitFee, roePct } from '../../engine/futures';
 import { exitFeeMul, feeEventLeft, openingEvent, feeRate } from '../../engine/skilltree';
 import { recentRange } from './tension';
-import { allQuiet, liveliest, sessionOpen, sessionHoursKst, SESSIONS, feeSaved, LIVELY_PCT, QUIET_PCT, openHeadsUp, spanText, untilHourMin } from './market';
+import { allQuiet, liveliest, sessionOpen, sessionHoursKst, SESSIONS, feeSaved, LIVELY_PCT, QUIET_PCT, openHeadsUp } from './market';
 import type { GameState, Position } from '../../engine/types';
 import { featureOpen, liteTrades, liteTradeClosed } from './lite/liteUnlock';
 
@@ -83,16 +83,6 @@ export function cheerOn(amount: number, roe: number): void {
   useProto.getState().patch({ cheer: { at: Date.now(), amount: Math.round(amount), roe: Math.round(roe) } });
   window.clearTimeout(cheerTimer);
   cheerTimer = window.setTimeout(() => useProto.getState().patch({ cheer: null }), CHEER_MS);
-}
-/** 도토리일보의 한 줄(조용한 장에서, 받은 시세에서 센 것만): 지난 하루에 가장 시끄러웠던 시간대와 그때까지 남은 시간. 기록이 모자라면 null(연습 시세 판) */
-export function loudNoteLine(now = Date.now()): string | null {
-  const ms = Object.values(marketById).filter((m) => m.tradable).map((m) => ({ id: m.id, name: m.name }));
-  const note = dayNote(ms, Object.fromEntries(ms.map((m) => [m.id, dayBars(m.id)])), now);
-  const loud = note.rows.filter((r) => r.loudHour !== null && r.loud1m !== null);
-  if (!loud.length) return null;
-  const top = loud.reduce((a, b) => (b.loud1m! > a.loud1m! ? b : a));
-  const left = untilHourMin(top.loudHour!, new Date(now));
-  return `[도토리일보] 어제 ${top.loudHour}시 무렵 ${josa(top.name, '이', '가')} 제일 크게 뛰었다. ${left === 0 ? '바로 지금 그 시각.' : `${spanText(left)} 뒤가 그 시각.`}`;
 }
 const openSaid = new Set<string>();
 /** 따라가는 손절(U-50): 포지션마다 마지막으로 팝을 띄운 손절(ROE %) */
@@ -340,7 +330,7 @@ function marketTick(g: GameState): void {
       const w = fh.slice(-60);
       const up = w[w.length - 1] >= w[0];
       play('news_alarm');
-      say(`[도토리일보 속보] ${marketById.FLY.name}, 크게 출렁인다! 지금은 ${up ? '▲오르는' : '▼내리는'} 쪽`, 6500);
+      say(`[도토리일보 속보] ${marketById.FLY.name} 난리 났다! 지금은 ${up ? '▲ 오르는 중' : '▼ 내리는 중'}`, 6500);
       if (P.tab !== 'phone') { useProto.getState().patch({ pointTab: 'phone' }); window.clearTimeout(flyPointT); flyPointT = window.setTimeout(() => { if (!useProto.getState().forceTrade && useProto.getState().pointTab === 'phone') useProto.getState().patch({ pointTab: null }); }, 4500); }
       return;
     }
@@ -363,8 +353,6 @@ function marketTick(g: GameState): void {
     window.clearTimeout(thinkTimer);
     thinkTimer = window.setTimeout(() => useProto.getState().patch({ think: null }), 6500);
     if (!P.seen.quietBoss) { P.patch({ seen: { ...useProto.getState().seen, quietBoss: true } }); later(7000, () => say('오소리 대부: 조용한 날엔 다들 졸아요. 그러다 한 번에 터지죠.', 5500)); }
-    // 두 번째로 조용한 때부터(U-42): 신문이 "지난 하루에 언제가 시끄러웠는지"를 한 줄로 — 기다릴지 말지는 내가 정한다
-    else if (!P.seen.loudNote) { const ln = loudNoteLine(); if (ln) { P.patch({ seen: { ...useProto.getState().seen, loudNote: true } }); later(7000, () => say(ln, 8000)); } }
     return;
   }
   // 조용하던 장에서 한 종목이 깨어났다

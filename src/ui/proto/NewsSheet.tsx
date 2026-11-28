@@ -4,7 +4,7 @@ import { useProto } from './protoStore';
 import { marketDefs } from '../../engine/data';
 import { useUI } from '../uiStore';
 import { cell, dayBars, dayNote, dayNoteOpen } from './daynote';
-import { sessionOf, SESSIONS, opensInText } from './market';
+import { sessionOf, SESSIONS, opensInMin, spanText } from './market';
 import { recentRange } from './tension';
 import { liveHistoryOf } from '../priceHistory';
 import { Coin } from './Trade';
@@ -34,10 +34,14 @@ export function BustNews({ max = 5 }: { max?: number }) {
 }
 
 const span = (min: number) => (min >= 90 ? `${Math.round(min / 60)}시간` : `${Math.max(1, Math.round(min))}분`);
+/** 장 마감 줄: "장 마감, 2시간 17분 뒤 열려요". 열리는 때를 모르면 "장 마감"만 */
+const closedLine = (id: string, now: number): string => {
+  const m = opensInMin(id, new Date(now));
+  return m !== null && m > 0 ? `장 마감, ${spanText(m)} 뒤 열려요` : '장 마감';
+};
 
 export function DayNoteSheet() {
   const on = useProto((s) => s.dayNote);
-  const live = useGame((s) => s.net.source === 'hl' && !s.net.fallback);
   useGame((s) => Math.floor(s.g.run.tick / 5)); // 5초마다 다시 읽는다
   if (!on) return null;
   const mk = marketDefs.filter((m) => m.tradable).map((m) => ({ id: m.id, name: m.name }));
@@ -48,9 +52,9 @@ export function DayNoteSheet() {
   return (
     <div className="pr-notice pr-daynote" role="dialog" aria-label="도토리일보 시세면" data-daynote-sheet onClick={() => dayNoteOpen(false)}>
       <div className="box" onClick={(e) => e.stopPropagation()}>
-        <div className="mast"><b>도토리일보</b><span>시세면  {live ? '실제 시세' : '연습 시세'}, 지난 {span(note.spanMin)}</span></div>
+        <div className="mast"><b>도토리일보</b><span>지난 {span(note.spanMin)}</span></div>
         <div className="tbl" role="table">
-          <div className="th" role="row"><span>종목</span><span>1시간</span><span>6시간</span><span>하루</span><span>지금 1분 폭</span></div>
+          <div className="th" role="row"><span>종목</span><span>1시간</span><span>6시간</span><span>하루</span><span>1분 움직임</span></div>
           {note.rows.map((r) => {
             const ss = SESSIONS[r.id] ? sessionOf(r.id, new Date(now), recentRange(liveHistoryOf(r.id))) : null;
             return (
@@ -58,7 +62,7 @@ export function DayNoteSheet() {
                 <span className="nm"><Coin id={r.id} size={18} />{r.name}</span>
                 <span className={cls(r.h1)}>{cell(r.h1)}</span><span className={cls(r.h6)}>{cell(r.h6)}</span><span className={cls(r.h24)}>{cell(r.h24)}</span>
                 <span className="now">{r.now1m === null ? '–' : `${r.now1m.toFixed(2)}%`}</span>
-                {ss?.badge && <small className="loud"><i data-note-opens={r.id}>{ss.badge === '휴장?' ? '휴장인 듯' : `${ss.badge}${opensInText(r.id, new Date(now)) ? `, ${opensInText(r.id, new Date(now))}` : ''}`}</i></small>}
+                {ss?.badge && <small className="loud"><i data-note-opens={r.id}>{ss.badge === '휴장?' ? '오늘은 쉬는 날인 듯' : closedLine(r.id, now)}</i></small>}
               </button>
             );
           })}

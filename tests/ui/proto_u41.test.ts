@@ -224,12 +224,10 @@ describe('도토리일보 시세면 (U-41)', () => {
     expect(a.range!).toBeGreaterThan(3);
     expect(b.h1!).toBeCloseTo(0, 5);
     expect(b.ratio!).toBeLessThan(0.1);
-    expect(c.loudHour).toBe(23);
-    expect(c.loud1m!).toBeCloseTo(0.8, 1);
     expect(n).not.toHaveProperty('headline'); // 표가 이미 보여 주는 말은 싣지 않는다
     expect(n.boss).toMatch(/^(오늘은|지금은)/);
-    expect(n.boss).toContain('하루 중 다코인이 크게 움직인 게 23시 무렵');
-    expect(noteToast()).toBe('[도토리일보] 오늘 시세면이 나왔다. 신문을 펴 보세요.');
+    expect(n.boss).not.toMatch(/\d+시/); // 시간대 힌트는 뺐다
+    expect(noteToast()).toBe('[도토리일보] 오늘 신문이 나왔다. 펴 보세요.');
     expect(Math.round(n.spanMin)).toBe(1440);
   });
   it('기록이 모자라면 모자란 대로: 빈 칸은 "–", 30분 치면 30분이라고 말한다', () => {
@@ -238,11 +236,11 @@ describe('도토리일보 시세면 (U-41)', () => {
     expect(n.rows[0].range).not.toBeNull();
     expect(n.rows[1].range).toBeNull();
     expect(Math.round(n.spanMin)).toBe(30);
-    expect(n.boss).toContain('한 시간쯤 지나면');
+    expect(n.boss).toContain('한 시간쯤 있다가');
     expect(cell(null)).toBe('–');
     expect(cell(0.421)).toBe('+0.42%');
     expect(cell(-12.34)).toBe('−12.3%');
-    expect(dayNote(M, {}, NOW).boss).toBe('아직 시세가 모자라요. 조금 뒤에 다시 펴 보세요.');
+    expect(dayNote(M, {}, NOW).boss).toBe('아직 찍힌 시세가 없어요. 조금 있다 다시 펴 봐요.');
   });
   it('지난 하루의 봉 위에 실시간 값이 분마다 쌓인다(같은 분은 고저만 넓힌다, 1440분을 넘지 않는다)', () => {
     resetDay();

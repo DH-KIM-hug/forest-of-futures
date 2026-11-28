@@ -1,6 +1,6 @@
-// 도토리일보 시세면(U-41, 회차 4): 지난 몇 시간 동안 다섯 종목이 실제로 얼마나 움직였는지를 한 장으로 읽어 준다.
+// 도토리일보 시세면(U-41, 회차 4): 지난 몇 시간 동안 종목이 얼마나 움직였는지를 한 장으로 보여 준다.
 // 숫자는 전부 받은 시세에서 센 것이다(실시간 판 = 시작할 때 받아 온 지난 24시간의 1분 봉 + 그 뒤의 실시간 값, 연습 시세 판 = 이 판이 시작된 뒤의 값).
-// 시세는 건드리지 않는다. 예측도 하지 않는다 — "지난 하루 중 가장 시끄러웠던 때"와 "지금은 평소의 몇 배인가"를 말할 뿐이다.
+// 시세는 건드리지 않는다. 예측도 하지 않는다. 평소보다 시끄러운지, 지금 어느 코인이 제일 시끄러운지만 말한다.
 import { josa } from '../../engine/util';
 import { useProto } from './protoStore';
 
@@ -10,7 +10,6 @@ export const dayNoteOpen = (on: boolean): void => useProto.getState().patch({ da
 
 // ── 읽기(순수 함수) ─────────────────────────────────────────────────────
 const med = (a: number[]): number => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
-const kstHour = (t: number): number => (new Date(t).getUTCHours() + 9) % 24;
 
 export interface NoteRow {
   id: string; name: string;
@@ -18,16 +17,15 @@ export interface NoteRow {
   /** 지난 6시간(모자라면 있는 만큼)의 고저 폭(%) */ range: number | null;
   /** 지금(지난 30분)의 1분 폭 가운데 값(%) · 지난 하루 전체의 가운데 값(%) */ now1m: number | null; day1m: number | null;
   /** 지금이 평소의 몇 배인가 */ ratio: number | null;
-  /** 지난 하루 중 가장 시끄러웠던 시(한국 시간)와 그때의 1분 폭 가운데 값(%) */ loudHour: number | null; loud1m: number | null;
 }
 export interface DayNote {
   /** 기록의 길이(분) */ spanMin: number;
   rows: NoteRow[];
-  /** 오소리 대부의 한마디(숫자에서 나온 것만). 표가 이미 보여 주는 말은 따로 싣지 않는다 */ boss: string;
+  /** 오소리 대부의 한마디(표에서 센 것만) */ boss: string;
 }
 
 function rowOf(id: string, name: string, bars: MinBar[], now: number): NoteRow {
-  const out: NoteRow = { id, name, h1: null, h6: null, h24: null, range: null, now1m: null, day1m: null, ratio: null, loudHour: null, loud1m: null };
+  const out: NoteRow = { id, name, h1: null, h6: null, h24: null, range: null, now1m: null, day1m: null, ratio: null };
   if (bars.length < 3) return out;
   const last = bars[bars.length - 1];
   const chg = (min: number): number | null => {
@@ -44,12 +42,6 @@ function rowOf(id: string, name: string, bars: MinBar[], now: number): NoteRow {
   if (recent.length >= 5) out.now1m = med(recent.map(r1));
   if (bars.length >= 60) out.day1m = med(bars.map(r1));
   if (out.now1m !== null && out.day1m !== null && out.day1m > 0) out.ratio = out.now1m / out.day1m;
-  // 가장 시끄러웠던 시: 그 시에 봉이 20개는 있어야 센다
-  const by: Record<number, number[]> = {};
-  for (const b of bars) (by[kstHour(b.t)] ??= []).push(r1(b));
-  let best = -1, bestV = 0;
-  for (const [h, v] of Object.entries(by)) { if (v.length < 20) continue; const m = med(v); if (m > bestV) { bestV = m; best = +h; } }
-  if (best >= 0 && bars.length >= 180) { out.loudHour = best; out.loud1m = bestV; }
   return out;
 }
 
@@ -60,22 +52,19 @@ export function dayNote(markets: { id: string; name: string }[], bars: Record<st
   const rows = markets.map((m) => rowOf(m.id, m.name, bars[m.id] ?? [], now));
   const spanMin = Math.max(0, ...markets.map((m) => { const b = bars[m.id] ?? []; return b.length ? (now - b[0].t) / 60000 : 0; }));
   const got = rows.filter((r) => r.range !== null);
-  if (!got.length) return { spanMin, rows, boss: '아직 시세가 모자라요. 조금 뒤에 다시 펴 보세요.' };
-  // 오소리 대부: 지금이 평소보다 조용한가 시끄러운가(가운데 값의 비), 하루 중 언제가 시끄러웠는가
+  if (!got.length) return { spanMin, rows, boss: '아직 찍힌 시세가 없어요. 조금 있다 다시 펴 봐요.' };
+  // 오소리 대부: 지금이 평소보다 조용한가(가운데 값의 비), 지금 제일 시끄러운 코인은 어디인가
   const rs = rows.filter((r) => r.ratio !== null);
-  const loud = rows.filter((r) => r.loudHour !== null);
   let boss: string;
   if (rs.length >= 3) {
     const avg = rs.reduce((a, r) => a + r.ratio!, 0) / rs.length;
     const hot = rs.reduce((a, b) => (b.now1m! > a.now1m! ? b : a));
-    const lt = loud.length ? loud.reduce((a, b) => (b.loud1m! > a.loud1m! ? b : a)) : null;
-    const when = lt ? ` 하루 중 ${josa(lt.name, '이', '가')} 크게 움직인 게 ${lt.loudHour}시 무렵이었죠.` : '';
-    boss = avg < 0.6 ? `오늘은 조용하네요.${when}`
-      : `지금은 ${josa(hot.name, '이', '가')} 제일 시끄러워요.${when}`;
-  } else boss = spanMin < 60 ? '한 시간쯤 지나면 첫 시세면이 나와요.' : '아직 기록이 모자란 코인이 있어요.';
+    boss = avg < 0.6 ? '오늘은 다들 조용하네요. 심심하면 제일 날뛰는 놈한테 가 봐요.'
+      : `지금은 ${josa(hot.name, '이', '가')} 제일 시끄러워요. 돈 냄새 나죠?`;
+  } else boss = spanMin < 60 ? '한 시간쯤 있다가 다시 펴 봐요.' : '조금만 더 있으면 다 보여요.';
   return { spanMin, rows, boss };
 }
 /** 표의 한 칸: "+0.42%" 또는 "–" */
 export const cell = (x: number | null): string => (x === null ? '–' : pc(x));
 /** 거래소를 처음 펼 때 한 줄: 신문이 나왔다고만 알린다. 표의 숫자를 되풀이하지 않는다 */
-export const noteToast = (): string => '[도토리일보] 오늘 시세면이 나왔다. 신문을 펴 보세요.';
+export const noteToast = (): string => '[도토리일보] 오늘 신문이 나왔다. 펴 보세요.';
