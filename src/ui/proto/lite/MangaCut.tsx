@@ -7,6 +7,7 @@
 //   lev   장면 B 50배 넘게 걸 때, 생마다 처음 한 번: 간다…!
 // pray 와 near 는 누름이 그대로 지나간다([정리하기]를 가리지 않는다). 나머지는 누르면 닫힌다. 1.3~2.6초(first 만 4.5초), 서로 20초 간격, near 는 90초 pray 는 2분에 한 번. 움직임 줄이기면 흔들지 않는다.
 import { useEffect, useRef, useState } from 'react';
+import './mangaWin.css';
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
 import { useOpenPositions } from '../Lot';
