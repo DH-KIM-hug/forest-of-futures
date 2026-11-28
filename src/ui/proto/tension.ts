@@ -171,6 +171,12 @@ export function dangerOf(liqDistPct: number, lev: number, maintenanceRate: numbe
   if (!(init > 0)) return 0;
   return Math.max(0, Math.min(1, 1 - Math.max(0, liqDistPct) / init));
 }
+/** 청산 임박 게이트의 문턱(dangerOf 0.7 = 진입 때 청산 거리의 70%를 지나 청산가 쪽으로 갔다). 「청산이 코앞」 컷(MangaCut near)이 뜨는 때와 같다 */
+export const NEAR_GATE_DANGER = 0.7;
+/** 열린 판 가운데 하나라도 청산 임박 문턱을 넘었나(거래소 말 · 알림 · 장면을 기다리게 할 때 쓴다). ps = 판마다 청산까지 %와 배율 */
+export function nearGate(ps: { liqDistPct: number; lev: number }[], maintenanceRate: number): boolean {
+  return ps.some((p) => dangerOf(p.liqDistPct, p.lev, maintenanceRate) >= NEAR_GATE_DANGER);
+}
 /** 들고 있는 동안 넘으면 숫자 옆에 터지는 고비(수수료까지 넣은 ROE %). 넣은 돈의 몇 배가 됐는지로 읽는다 */
 export const ROE_MILESTONES: { at: number; text: string }[] = [
   { at: 50, text: '+50%' }, { at: 100, text: '두 배!' }, { at: 200, text: '세 배!' }, { at: 300, text: '네 배!' }, { at: 500, text: '여섯 배!' }, { at: 1000, text: '열한 배!' },

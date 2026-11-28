@@ -65,6 +65,8 @@ export function LiteCuts() {
   const close = () => { window.clearTimeout(timer.current); cutRef.current = null; setCut(null); };
   const show = (c: Omit<Cut, 'k'>): boolean => {
     const now = Date.now();
+    // 청산 임박 게이트(watch.ts): 거래 단추를 가리는 만화 컷은 기다린다(knock 은 다음 틱에 다시 시도한다)
+    if (useProto.getState().nearLiq) return false;
     if (cutRef.current || document.querySelector('.manga-cut, .lite-manga')) return false;
     if (now - lastAt.current < LITE_CUT_GAP_MS && c.kind !== 'knock') return false;
     if (now - (kindAt.current[c.kind] ?? -1e12) < LITE_CUT_KIND_GAP_MS[c.kind]) return false;
@@ -99,8 +101,7 @@ export function LiteCuts() {
       for (const p of Object.values(run.positions)) {
         const was = prev.run.positions[p.market];
         if ((!was || was.openTick !== p.openTick) && p.lev >= LEV100 && !everLev100() && P.scenes.length === 0) {
-          markLev100();
-          soon({ kind: 'lev100', lev: p.lev });
+          soon({ kind: 'lev100', lev: p.lev }, markLev100); // 기록은 실제로 떴을 때만(청산 임박 게이트에 막히면 다음 100배 판에 뜬다)
         }
       }
       // sign: 청산 뒤 90초 안에 또 빌린다

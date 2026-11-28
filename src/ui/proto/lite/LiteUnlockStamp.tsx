@@ -15,7 +15,8 @@ const STAMP_MS = 2600;
 
 export function LiteUnlockStamp() {
   const head = useLiteUnlock((s) => s.queue[0] ?? null);
-  const busy = useProto((s) => s.flyTut === 'run' || s.prologue || s.scenes.length > 0 || !!s.burst);
+  // 청산 임박 게이트(watch.ts)가 켜진 동안은 열림 도장도 기다린다(거래 화면을 가리는 알림)
+  const busy = useProto((s) => s.flyTut === 'run' || s.prologue || s.scenes.length > 0 || !!s.burst || s.nearLiq);
   const [on, setOn] = useState<LiteStep | null>(null);
   useEffect(() => { liteUnlockBoot({ life: lifeNo(useGame.getState().g), closes: useProto.getState().closes }); }, []);
   useEffect(() => {

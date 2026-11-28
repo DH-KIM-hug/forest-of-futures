@@ -44,6 +44,8 @@ export interface Scene {
   hold?: boolean;
   /** 설명 줄이 들어 있다(건너뛰기 단추가 붙는다). pushScene 이 채운다 */
   guide?: boolean;
+  /** 청산 임박 경고 장면(마진콜). 청산 임박 게이트가 켜져 있어도 뜨고, 카드는 화면 위에 올라 거래 단추를 가리지 않는다 */
+  warn?: boolean;
 }
 
 /** 이번 생에서 이미 지나간 이야기 사건(다음 생에서는 다시 나오지 않는 것들) */
@@ -131,6 +133,8 @@ interface P {
   pointTab: Tab | null;
   /** 중고폰이 울렸다(U-43): 튜토리얼 거래를 걸 때까지 거래소 탭(폰의 앱)만 열 수 있다(지도 · 집의 할 일은 잠기고 정산 시계가 멈춘다) */
   forceTrade: boolean;
+  /** 청산 임박 게이트(tension.ts nearGate)가 켜져 있다: 열린 판이 청산가 쪽으로 70% 넘게 갔다. 켜져 있는 동안 덜 급한 말 · 장면 · 만화 컷은 기다린다(watch.ts) */
+  nearLiq: boolean;
   /** FRX 의뢰판(U-56): 걸린 의뢰 셋과 돌풍 특보. 튜토리얼이 끝나면 생긴다 */
   quests: Board | null;
   /** 방금 닫힌 판이 의뢰를 움직였다(결과 카드의 꼬리표) */
@@ -156,7 +160,7 @@ const fresh = () => ({
   think: null as P['think'], away: null as P['away'], clueAt: -1,
   dayNote: false, tradeLife: 0, claimWins: 0, paidLife: 0, cheer: null as P['cheer'],
   beatUntil: 0, burst: null as Burst | null, pops: [] as Pop[], treePing: null as TreePing | null, wind: null as Wind | null, firstTry: 3, flyTut: 'off' as P['flyTut'], frxBest: 0, bestWin: 0, rankUp: null as P['rankUp'], bestTrade: null as P['bestTrade'], rankSeen: 0,
-  rolled: 0, rolledKey: null as number | null, rolledTaps: 0, claimWinRun: 0, claimLossRun: 0, claimRunSum: 0, pointTab: null as Tab | null, forceTrade: false,
+  rolled: 0, rolledKey: null as number | null, rolledTaps: 0, claimWinRun: 0, claimLossRun: 0, claimRunSum: 0, pointTab: null as Tab | null, forceTrade: false, nearLiq: false,
   quests: null as Board | null, questFx: null as P['questFx'], rivals: null as RivalState | null, rivalLog: [] as RivalEvent[], forest: null as P['forest'],
 });
 

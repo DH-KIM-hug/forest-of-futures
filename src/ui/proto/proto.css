@@ -539,6 +539,9 @@
 .pr-cutin.hl .bustbox { width: 104px; margin: 0 8px -16px auto; animation: none; }
 .pr-cutin.hl .bustbox .bust.hero { width: 70%; margin-bottom: 18px; }
 .pr-cutin.top { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 10px); padding-bottom: 0; }
+/* 경고 장면(warn, 마진콜): 가림막을 걷고 카드만 위에 얹는다. 아래 거래 단추는 눌린다(청산 임박, watch.ts) */
+.pr-cutin.warn { background: none; pointer-events: none; }
+.pr-cutin.warn .say { pointer-events: auto; }
 .pr-cutin.top .bustbox { width: 84px; }
 .pr-cutin.top.who-note { padding-top: calc(env(safe-area-inset-top) + 26px); }
 .pr .pr-cutin .skip { position: absolute; top: -15px; right: 12px; min-width: 0; min-height: 28px; padding: 0 12px; border-radius: 14px; background: var(--card); border: 2px solid var(--o); font-size: 12.5px; font-weight: 800; color: var(--sub); cursor: pointer; }

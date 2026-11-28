@@ -13,7 +13,7 @@ import { useProto } from '../protoStore';
 import { useOpenPositions } from '../Lot';
 import { historyOf } from '../../priceHistory';
 import { closedMath } from '../watch';
-import { dangerOf, burstTier } from '../tension';
+import { dangerOf, burstTier, NEAR_GATE_DANGER } from '../tension';
 import { reduced, useFx } from '../fx';
 import { balance, marketById } from '../../../engine/data';
 import { liqPrice } from '../../../engine/futures';
@@ -123,6 +123,8 @@ export function MangaCut() {
   };
   /** force = 청산, 첫 승리처럼 꼭 보여야 하는 것(간격을 무시하고 줄을 선다) */
   const show = (c: Omit<Cut, 'k'>, force = false): boolean => {
+    // 청산 임박 게이트(watch.ts): 청산 직전(near)과 강제 청산(liq)만 뜬다. 나머지 컷은 게이트가 꺼진 뒤에 다시 본다
+    if (useProto.getState().nearLiq && c.kind !== 'near' && c.kind !== 'liq') return false;
     const now = Date.now();
     if (!force && (now - lastAt.current < GAP_MS || cutRef.current)) return false;
     lastAt.current = now;
@@ -163,9 +165,9 @@ export function MangaCut() {
         const record = m.pnl > 0 && best.current.pnl > 0 && m.pnl > best.current.pnl;
         if (m.pnl > best.current.pnl) best.current.pnl = m.pnl;
         if (firstWin || record) {
-          if (firstWin) P.patch({ seen: { ...useProto.getState().seen, liteFirstWin: true } });
           const def = marketById[p.market];
-          show({ kind: 'first', market: p.market, win: { name: def?.name ?? p.market, dir: p.dir, lev: p.lev, entry: p.entry, exit: m.exit, movePct: ((m.exit - p.entry) / p.entry) * 100, pnl: m.pnl, roe: (m.pnl / Math.max(1, p.margin0)) * 100, cash: run.cash, dec: def?.decimals ?? 2, record: !firstWin } }, true);
+          const shown = show({ kind: 'first', market: p.market, win: { name: def?.name ?? p.market, dir: p.dir, lev: p.lev, entry: p.entry, exit: m.exit, movePct: ((m.exit - p.entry) / p.entry) * 100, pnl: m.pnl, roe: (m.pnl / Math.max(1, p.margin0)) * 100, cash: run.cash, dec: def?.decimals ?? 2, record: !firstWin } }, true);
+          if (firstWin && shown) P.patch({ seen: { ...useProto.getState().seen, liteFirstWin: true } }); // 가린 채 못 떴으면 다음 첫 이김에 뜬다
           continue;
         }
         const t = burstTier(m.pnl, p.margin0);
@@ -187,7 +189,7 @@ export function MangaCut() {
       const key = p.market + ':' + raw.openTick;
       // 청산 직전은 간격을 무시한다(줄을 서서라도 뜬다). 기도는 간격에 막히면 다음 기회에(본 것으로 치지 않는다)
       const now = Date.now();
-      if (d >= 0.7 && !seen.current.has('near:' + key)) { seen.current.add('near:' + key); if (now - (kindAt.current.near ?? -1e9) >= NEAR_GAP_MS) { kindAt.current.near = now; show({ kind: 'near', market: p.market }, true); } return; }
+      if (d >= NEAR_GATE_DANGER && !seen.current.has('near:' + key)) { seen.current.add('near:' + key); if (now - (kindAt.current.near ?? -1e9) >= NEAR_GAP_MS) { kindAt.current.near = now; show({ kind: 'near', market: p.market }, true); } return; }
       if (p.netRoe <= PRAY_ROE && d < PRAY_MAX_DANGER && !seen.current.has('pray:' + key) && now - (kindAt.current.pray ?? -1e9) >= PRAY_GAP_MS) { if (show({ kind: 'pray', market: p.market, pnl: p.net, at: new Date() })) { seen.current.add('pray:' + key); kindAt.current.pray = now; } return; }
     }
   });

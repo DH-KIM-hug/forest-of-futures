@@ -9,7 +9,7 @@
 import { create } from 'zustand';
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
-import { closedMath, say } from './watch';
+import { closedMath, sayCalm } from './watch';
 import { lifeNo } from './model';
 import { isCheat, pdev } from './config';
 import { lenderDebtTotal, totalDebt, walletValue } from '../../engine/selectors';
@@ -110,7 +110,7 @@ async function pump(): Promise<void> {
     if (out.kind === 'ok') {
       sent[out.board] = { value: out.item.value, detail: out.item.detail };
       // 순위가 올랐다: 짧게 한 줄(주인공 목소리)
-      if (!out.item.rename && !out.kept && out.rank !== null && (out.prevRank === null || out.rank < out.prevRank)) say(`전광판 ${BOARD_LABEL[out.board].toast} 판 ${out.rank}위에 올랐다.`, 4000);
+      if (!out.item.rename && !out.kept && out.rank !== null && (out.prevRank === null || out.rank < out.prevRank)) sayCalm(`전광판 ${BOARD_LABEL[out.board].toast} 판 ${out.rank}위에 올랐다.`, 4000);
     }
     // 겁주지 않는다: 조용히 적어 두고, 전광판을 열면 한 줄로 말한다(이름 고치기용 다시 보내기는 세지 않는다)
     if (out.kind === 'rejected' && !out.item.rename) console.info('[전광판] 받아 주지 않은 기록', out.board, out.why);

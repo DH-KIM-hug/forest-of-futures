@@ -256,8 +256,10 @@ function AwayNote() {
   const a = useProto((s) => s.away);
   const scene = useProto((s) => s.scenes.length > 0);
   const over = useGame((s) => s.g.run.over);
-  useNoticeShown(!!a && !scene && !over);
-  if (!a || scene || over) return null;
+  // 청산 임박 게이트(watch.ts): 판이 청산 쪽으로 가는 동안에는 보고서를 미룬다(거래 단추를 가린다)
+  const near = useProto((s) => s.nearLiq);
+  useNoticeShown(!!a && !scene && !over && !near);
+  if (!a || scene || over || near) return null;
   const close = () => { useProto.getState().patch({ away: null }); useGame.setState((s) => ({ net: { ...s.net, away: null } })); };
   return (
     <div className="pr-notice pr-away" role="dialog" aria-label="자리를 비운 사이" data-away onClick={(e) => { if (e.target === e.currentTarget && backdropOk()) close(); }}>

@@ -166,13 +166,15 @@ function CutInScene({ sc }: { sc: Scene }) {
     if (sc.choices) { shownAt.current = performance.now(); setI(n - 1); } else end();
   };
   const st = sc.settle;
+  // 경고 장면(마진콜, warn): 화면을 덮지 않고 카드는 위에 — 거래 단추(정리 · 손절)가 눌린 채 남는다
+  const warn = !!sc.warn;
   // 비추는 조각이 화면 아래쪽(대사 카드 자리)에 있으면 카드를 위로 올린다
-  const top = !!spot && spot.y + spot.h > spot.H - CARD_ZONE;
+  const top = warn || (!!spot && spot.y + spot.h > spot.H - CARD_ZONE);
   return (
-    <div ref={root} className={'pr-cutin who-' + line.who + (st && !st.win ? ' lose' : ' win') + (line.hl ? ' hl' : '') + (spot ? ' spot' : '') + (top ? ' top' : '')} onClick={next} role="dialog" aria-label="컷인 대화"
+    <div ref={root} className={'pr-cutin who-' + line.who + (st && !st.win ? ' lose' : ' win') + (line.hl ? ' hl' : '') + (spot ? ' spot' : '') + (top ? ' top' : '') + (warn ? ' warn' : '')} onClick={next} role="dialog" aria-label="컷인 대화"
       data-scene={sc.id} data-line={i} data-typing={sp.typing ? '1' : ''} data-tip={line.tip ?? ''} data-spot={spot ? line.hl : ''}>
       {/* 화면 전체가 넘기는 자리(U-46 사용자: "탭하면 다음 / 닫기 할 때 그 상태창을 탭하는 게 너무 힘들어"): 투명한 단추 한 장이 세상 위 · 카드 아래를 덮는다(iOS 는 단추가 아닌 곳의 탭을 click 으로 안 넘긴다) */}
-      <button type="button" className="pr-tapall" data-tapall aria-label={pick ? '글자 다 보기' : last ? '닫기' : '다음'} onClick={(e) => { e.stopPropagation(); next(); }} />
+      {!warn && <button type="button" className="pr-tapall" data-tapall aria-label={pick ? '글자 다 보기' : last ? '닫기' : '다음'} onClick={(e) => { e.stopPropagation(); next(); }} />}
       {spot && <div className="pr-spot" style={{ left: spot.x, top: spot.y, width: spot.w, height: spot.h }} aria-hidden="true"><i className={'arr ' + (top ? 'dn' : 'up')} /></div>}
       <div key={line.who} className="bustbox"><span ref={bustRef} className={'al-html' + (line.who === 'boss' ? ' headbob' : '')} style={aliveStyle(line.who)} data-alive={line.who}><Bust who={line.who} smile={smile} sceneId={sc.id} phone={phone} /></span></div>
       {st && !st.win && <div className="stamp">연체</div>}

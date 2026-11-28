@@ -18,11 +18,13 @@ export function ProfitPrompt() {
   // 장면(이긴 판의 고르기 등)이 떠 있는 동안에는 기다린다(U-42): 고르는 단추 위에 겹쳐 뜨지 않게. 장면이 끝나면 그때부터 15초
   const talking = useProto((s) => s.scenes.length > 0);
   const free = useBeatOver();
+  // 청산 임박 게이트(watch.ts): 판이 청산 쪽으로 가는 동안에는 묻지 않는다(그 사이에는 15초도 세지 않는다)
+  const nearOn = useProto((s) => s.nearLiq);
   useEffect(() => {
-    if (!p || stage !== 'ask' || talking) return;
+    if (!p || stage !== 'ask' || talking || nearOn) return;
     const t = window.setTimeout(() => useProto.getState().patch({ profit: null }), 15000);
     return () => window.clearTimeout(t);
-  }, [p, stage, talking]);
+  }, [p, stage, talking, nearOn]);
   // 폰 탭에서는 차트 위에 얹는다(차트 아래 끝에 맞춰 위로 자란다): 배율·증거금·주문 단추를 가리지 않는다.
   const box = useRef<HTMLDivElement>(null);
   const tab = useProto((s) => s.tab);
@@ -36,7 +38,7 @@ export function ProfitPrompt() {
     el.style.bottom = `${root.getBoundingClientRect().bottom - chart.getBoundingClientRect().bottom + 2}px`;
   });
   // 뜨자마자 카드를 그려 둔다: 무엇을 자랑하게 될지 미리 보이고, 누르면 바로 공유 창이 열린다(공유 창은 누른 직후에만 열린다)
-  const shown = !!p && !talking && free;
+  const shown = !!p && !talking && free && !nearOn;
   useEffect(() => {
     if (!shown || !p || cvRef.current) return;
     let live = true;

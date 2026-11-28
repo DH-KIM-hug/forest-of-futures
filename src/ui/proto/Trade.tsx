@@ -552,16 +552,18 @@ export function ProtoTrade() {
   const talkingNow = useProto((st0) => st0.scenes.length > 0);
   /** 수익 인증서 묻기(ProfitPrompt)가 떠 있다: 승급 축하는 그 뒤에 */
   const profitOn = useProto((st0) => !!st0.profit);
+  /** 청산 임박 게이트(watch.ts): 승급 카드는 판이 청산 쪽으로 가는 동안 기다린다(화면을 덮으니까) */
+  const nearOn = useProto((st0) => st0.nearLiq);
   useEffect(() => {
-    if (!rankUp || rankUp.k <= rankSeen || talkingNow || burst || profitOn || tutSt !== 'done' || mode.mode !== 'orders') return;
+    if (!rankUp || rankUp.k <= rankSeen || talkingNow || burst || profitOn || nearOn || tutSt !== 'done' || mode.mode !== 'orders') return;
     // 청산 도장이 떠 있으면 걷힌 뒤에(회차 15: 승급 카드, 청산 도장, 알림이 세 겹으로 쌓였다)
     const t0 = window.setTimeout(() => { setRankCard({ k: rankUp.k, r: rankUp.r, why: rankUp.why }); useProto.getState().patch({ rankSeen: rankUp.k }); play('paw_stamp'); }, Math.max(650, liqQuietLeft() + 250));
     return () => window.clearTimeout(t0);
-  }, [rankUp?.k, rankSeen, talkingNow, !!burst, profitOn, tutSt]);
+  }, [rankUp?.k, rankSeen, talkingNow, !!burst, profitOn, nearOn, tutSt]);
   useEffect(() => { if (!rankCard) return; const t = window.setTimeout(() => setRankCard(null), 4200); return () => window.clearTimeout(t); }, [rankCard?.k]);
   // 승급 카드는 화면 어디를 눌러도 닫힌다(U-55): 머리와 탭 줄을 누른 것도 카드만 닫고 그 아래로는 가지 않는다. 뜬 지 0.4초 안의 탭은 받지 않는다
   useEffect(() => {
-    if (!rankCard) return;
+    if (!rankCard || nearOn) return; // 가린 승급 카드는 입력도 막지 않는다(청산 임박 게이트, 정리 단추를 살린다)
     const at = performance.now();
     const eat = (e: Event) => {
       const t = e.target as Element | null;
@@ -572,7 +574,7 @@ export function ProtoTrade() {
     const kinds = ['pointerdown', 'pointerup', 'click'] as const;
     for (const k of kinds) window.addEventListener(k, eat, { capture: true });
     return () => { for (const k of kinds) window.removeEventListener(k, eat, { capture: true }); };
-  }, [rankCard?.k]);
+  }, [rankCard?.k, nearOn]);
   useEffect(() => { if (!result || talkingNow) return; const t = window.setTimeout(() => setResult(null), 6500); return () => window.clearTimeout(t); }, [result?.k, talkingNow]);
   useEffect(() => { if (!pos) setAddOpen(false); }, [!!pos]);
 
@@ -1217,7 +1219,7 @@ export function ProtoTrade() {
   // 차트를 크게 본 동안에는 아래 덩이(주문 조건)를 접고, 머리에 돌아오는 단추 하나(U-43)
   const bigOn = bigChart && !sheet && !result && tutSt === 'done';
   const unbig = bigOn ? <button className="pt-unbig" data-unbig onClick={() => setBigChart(false)}>주문으로 돌아가기</button> : null;
-  const rankCardEl = rankCard ? (() => {
+  const rankCardEl = rankCard && !nearOn ? (() => {
     const lk = lookOf(rankCard.r), nx = lookOf(rankCard.r + 1);
     return (
       <div className="pt-rankcard" data-rankcard={rankCard.r} role="status" onClick={() => setRankCard(null)}>
