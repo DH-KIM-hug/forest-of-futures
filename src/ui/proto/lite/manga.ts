@@ -98,7 +98,7 @@ function temptBoss(unit: number, per: number): Panel[] {
       id: 't3', src: tGrab, alt: '눈이 금화가 된 다로미가 이미 돈 봉투와 계약서를 껴안았다. 뒤에서 오소리 대부의 미소가 귀까지 찢어진다.',
       balloons: [
         { x: 7, y: 7, w: 22, h: 18, text: '…얼마까지 돼요?', kind: 'shout', fs: 3.2 },
-        { x: 33, y: 88, w: 42, h: 8.5, text: `빌린 돈 +${n(unit)} / 정산마다 이자 +${n(per)}`, kind: 'tag', fs: 2 },
+        { x: 33, y: 88, w: 42, h: 8.5, text: `빌린 돈 +${n(unit)} / 정산마다 이자 ${n(per)}`, kind: 'tag', fs: 2 },
       ],
       sfx: [{ x: 76, y: 3, text: '쭈욱~', rot: 8, fs: 3.6 }],
     },
@@ -175,7 +175,7 @@ export function prologuePages(): Panel[] {
     despairPanel({ sub: '제1화 기도', fresh: true }),
     {
       id: 'p5', src: pg5, ar: 1034 / 1497, alt: '오소리 대부가 빨대 컵을 들고 바짝 다가와 달콤하게 웃는다. 아래 두 칸: 웃는 대부, 곁눈질하며 땀 흘리는 다로미.',
-      twist: { beat: '그리고…', stamp: '빌렸다.', lines: [`빌린 돈 +${n(f.unit)}`, `정산마다 이자 +${n(f.per)}`] },
+      twist: { beat: '그리고…', stamp: '빌렸다.', lines: [`빌린 돈 +${n(f.unit)}`, `정산마다 이자 ${n(f.per)}`] },
       balloons: [],
       words: [
         { x: 1, y: 1, w: 21, h: 17, t: 'ㅅ', k: 'sfx', fs: 22, rot: -8, d: 0.2 },

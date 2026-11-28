@@ -16,10 +16,10 @@ import { ForestLine, forestOpen } from './ForestBoard';
 import { rankFeeText, rankFeePct } from './frxRank';
 import { useLiteOpen, lockedHint, LITE_FIRST_MARKET } from './lite/liteUnlock';
 import { tensionOf, orderOdds, squeezeOf, dangerOf, burstTier, slowHint, typicalRange, soonText, waitText, type Odds } from './tension';
-/** 라이트의 「얼마 맞히면 얼마」 한 줄: 셈 설명 없이 익절(없으면 넣은 돈의 반)까지 얼마 맞히면 얼마인지만 */
+/** 라이트의 「내 쪽으로 얼마 가면 얼마」 한 줄: 셈 설명 없이 익절(없으면 넣은 돈의 반)까지 시세가 내 쪽으로 얼마 가면 얼마인지만 */
 const liteOdds = (o: Odds, goal: number): string => {
   const pc = (x: number) => (x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2));
-  return o.liqFirst ? '익절 전에 청산이 먼저 와요.' : `${pc(o.needPct)}% 맞히면 +${comma(Math.round(goal))}`;
+  return o.liqFirst ? '익절 전에 청산이 먼저 와요.' : `내 쪽으로 ${pc(o.needPct)}% 가면 +${comma(Math.round(goal))}`;
 };
 import { closedMath, tradeNet, say as toast, liqQuietLeft } from './watch';
 import { exitFee, fundingRateNow } from '../../engine/futures';
@@ -604,7 +604,7 @@ export function ProtoTrade() {
     // 걸어 둔 익절 폭이 지난 기록에 한 번도 없었다(조용한 장): 이번 생에 한 번, 오소리 대부가 있는 그대로 말한다 — 기다리는 동안에도 정산은 온다(U-41 ⑩)
     if (tpK !== null && acOrder?.tpMove != null && hist.length >= 60 && swingCount(hist, acOrder.tpMove) === 0 && !useProto.getState().seen.farTp) {
       useProto.getState().patch({ seen: { ...useProto.getState().seen, farTp: true } });
-      window.setTimeout(() => toast('오소리 대부: 익절이 좀 머네요. 기다리는 동안에도 정산은 와요.', 6000), 1200);
+      window.setTimeout(() => toast('오소리 대부: 익절 값까지 아직 멀어요. 기다리는 동안에도 정산은 와요.', 6000), 1200);
     }
     // 도토리로 건 출구: 실제로 들어간 크기(쪼개 넣기면 셋 가운데 하나)에 맞춰 다시 건다
     if (tpK !== null || slK !== null) { plan.current[market] = { tp: tpK !== null ? tpK * baseM : null, sl: slK !== null ? slK * baseM : null }; reapply(); }
@@ -1020,7 +1020,7 @@ export function ProtoTrade() {
 
   // 주문 조건은 늘 펼쳐져 있다: 배율 눈금자(포지션이 없을 때) + 증거금 칩 + 위험 한 줄. 롱·숏을 누르면 바로 들어간다.
   const liqAbs = Math.abs(prev.liqPct).toFixed(Math.abs(prev.liqPct) < 10 ? 1 : 0);
-  // 라이트(U-68): 처음 제 손으로 하는 판까지는 「얼마 맞히면 얼마」 줄도 없다(익절 손절 칸이 같은 말을 한다)
+  // 라이트(U-68): 처음 제 손으로 하는 판까지는 「내 쪽으로 얼마 가면 얼마」 줄도 없다(익절 손절 칸이 같은 말을 한다)
   const oddsShown = !pos && !prev.reason && tutSt === 'done' && !!odds && !stillNow && !result && lk.trades >= 1;
   const quietShown = !pos && !prev.reason && tutSt === 'done' && stillNow && !result;
   // 접을 수 있는 때: 아래에 "이자까지"(또는 조용하다는) 줄이 있고, 낼 수수료가 없고, 막힌 까닭이 없을 때. 수수료를 내는 동안에는 늘 펼쳐 둔다
