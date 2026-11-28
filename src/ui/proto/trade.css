@@ -638,7 +638,7 @@
 .pt-unbig { flex: 0 0 auto; align-self: center; margin: 2px 0; padding: 6px 14px; border-radius: 12px; border: 2px solid var(--o); background: var(--card); font-family: var(--font-display); font-size: 14px; color: var(--o); }
 .pt .plot { cursor: zoom-in; } .pt.big .plot { cursor: zoom-out; }
 /* U-46 거래소의 말 자리: 차트 안쪽 왼쪽 위 한 줄(두 줄까지). 누름은 통과, 하나만 */
-.pt-chart .plot .pr-lane { position: absolute; left: 6px; right: 6px; top: 6px; z-index: 2; pointer-events: none; display: block; width: fit-content; max-width: calc(100% - 12px); padding: 3px 9px 4px; border-radius: 10px; font-family: var(--font-display); font-size: 12.5px; line-height: 1.28; color: var(--o); background: rgba(255, 253, 246, .94); border: 2px solid var(--o); box-shadow: 0 2px 0 rgba(0, 0, 0, .12); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; animation: fadeIn .18s ease-out; }
+.pt-chart .plot .pr-lane { position: absolute; left: 6px; right: 6px; top: 6px; z-index: 2; pointer-events: none; display: block; width: fit-content; max-width: calc(100% - 12px); padding: 3px 9px 4px; border-radius: 10px; font-family: var(--font-display); font-size: 12.5px; line-height: 1.28; color: var(--o); background: rgba(255, 253, 246, .94); border: 2px solid var(--o); box-shadow: 0 2px 0 rgba(0, 0, 0, .12); overflow: visible; animation: fadeIn .18s ease-out; }
 .pt-chart .plot .pr-lane.think { border-style: dashed; }
 .pt-chart .plot .pr-lane .untyped { opacity: 0; }
 
@@ -817,9 +817,9 @@
 
 /* ── U-53(회차 12) ── */
 /* 꼭 읽힐 알림(승급)은 말 자리에서 잘리지 않는다: 360 폭에서 세 줄로 넘쳐 끝이 잘리던 것 */
-.pt-chart .plot .pr-lane.keep { -webkit-line-clamp: 4; max-width: calc(100% - 12px); max-height: calc(1.28em * 4 + 11px); }
-/* 회차 14: 말줄임 줄 밑의 셋째 줄 머리가 아래 여백으로 비쳐 보였다 — 줄 수만큼의 높이로 자른다 */
-.pt-chart .plot .pr-lane { max-height: calc(1.28em * 2 + 11px); }
+/* 글은 잘리지 않는다: 줄 수 제한을 두지 않고 말풍선이 글만큼 자란다(사용자: 차트 위 글씨가 잘린다) */
+.pt-chart .plot .pr-lane.keep { max-width: calc(100% - 12px); }
+/* 높이 제한은 두지 않는다(글이 잘리던 원인). 말 자리는 글 줄 수만큼 자란다 */
 /* 끝난 차트 모양(U-57): 끝난 뒤에만, 그 모양이 걸친 자리 위에 작은 이름표와 옅은 괄호. 생기는 중에는 아무것도 없다 */
 .pt-chart .plot .pt-pat { position: absolute; top: 2px; height: 7px; border: 1.4px solid rgba(74, 70, 64, .32); border-bottom: 0; border-radius: 4px 4px 0 0; pointer-events: none; z-index: 1; }
 .pt-chart .plot .pt-pat b { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; font-family: var(--font-display); font-size: 10px; line-height: 14px; font-weight: 400; white-space: nowrap; background: rgba(238, 245, 228, .94); color: #3E5B2E; border: 1.2px solid #8DAA6A; }
