@@ -23,8 +23,7 @@ export interface NoteRow {
 export interface DayNote {
   /** 기록의 길이(분) */ spanMin: number;
   rows: NoteRow[];
-  /** 머리기사 · 버금 기사 */ headline: string; sub: string;
-  /** 오소리 대부의 한마디(숫자에서 나온 것만) */ boss: string;
+  /** 오소리 대부의 한마디(숫자에서 나온 것만). 표가 이미 보여 주는 말은 따로 싣지 않는다 */ boss: string;
 }
 
 function rowOf(id: string, name: string, bars: MinBar[], now: number): NoteRow {
@@ -55,19 +54,13 @@ function rowOf(id: string, name: string, bars: MinBar[], now: number): NoteRow {
 }
 
 const pc = (x: number, d = 2) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(Math.abs(x) >= 10 ? 1 : d)}%`;
-const span = (min: number) => (min >= 90 ? `${Math.round(min / 60)}시간` : `${Math.max(1, Math.round(min))}분`);
 
 /** 시세면 한 장. markets = [{id, name}] (화면 순서), bars = 종목마다 1분 봉(시간순) */
 export function dayNote(markets: { id: string; name: string }[], bars: Record<string, MinBar[]>, now: number): DayNote {
   const rows = markets.map((m) => rowOf(m.id, m.name, bars[m.id] ?? [], now));
   const spanMin = Math.max(0, ...markets.map((m) => { const b = bars[m.id] ?? []; return b.length ? (now - b[0].t) / 60000 : 0; }));
   const got = rows.filter((r) => r.range !== null);
-  if (!got.length) return { spanMin, rows, headline: '아직 실을 시세가 없습니다.', sub: '몇 분 뒤에 다시 펴 보세요.', boss: '한 시간쯤 지나면 첫 시세면이 나와요.' };
-  const win = span(Math.min(360, spanMin));
-  const top = got.reduce((a, b) => (b.range! > a.range! ? b : a));
-  const low = got.reduce((a, b) => (b.range! < a.range! ? b : a));
-  const headline = `지난 ${win}, ${josa(top.name, '이', '가')} 제일 크게 출렁였다`;
-  const sub = top.id === low.id ? '다른 종목은 아직 기록이 모자랍니다.' : `제일 조용했던 곳은 ${low.name}`;
+  if (!got.length) return { spanMin, rows, boss: '아직 시세가 모자라요. 조금 뒤에 다시 펴 보세요.' };
   // 오소리 대부: 지금이 평소보다 조용한가 시끄러운가(가운데 값의 비), 하루 중 언제가 시끄러웠는가
   const rs = rows.filter((r) => r.ratio !== null);
   const loud = rows.filter((r) => r.loudHour !== null);
@@ -76,18 +69,13 @@ export function dayNote(markets: { id: string; name: string }[], bars: Record<st
     const avg = rs.reduce((a, r) => a + r.ratio!, 0) / rs.length;
     const hot = rs.reduce((a, b) => (b.now1m! > a.now1m! ? b : a));
     const lt = loud.length ? loud.reduce((a, b) => (b.loud1m! > a.loud1m! ? b : a)) : null;
-    const when = lt ? ` 어제 ${josa(lt.name, '이', '가')} 크게 움직인 게 ${lt.loudHour}시 무렵이었죠.` : '';
+    const when = lt ? ` 하루 중 ${josa(lt.name, '이', '가')} 크게 움직인 게 ${lt.loudHour}시 무렵이었죠.` : '';
     boss = avg < 0.6 ? `오늘은 조용하네요.${when}`
       : `지금은 ${josa(hot.name, '이', '가')} 제일 시끄러워요.${when}`;
-  } else boss = spanMin < 60 ? '한 시간쯤 지나면 첫 시세면이 나와요.' : '기록이 모자란 종목은 뺐습니다.';
-  return { spanMin, rows, headline, sub, boss };
+  } else boss = spanMin < 60 ? '한 시간쯤 지나면 첫 시세면이 나와요.' : '아직 기록이 모자란 코인이 있어요.';
+  return { spanMin, rows, boss };
 }
 /** 표의 한 칸: "+0.42%" 또는 "–" */
 export const cell = (x: number | null): string => (x === null ? '–' : pc(x));
-/** 한 줄 알림용(거래소를 처음 펼 때): "[도토리일보 시세면] 지난 6시간, 삼솔전자의 고저 폭 2.10% · 가장 조용했던 곳은 멍도토 (0.31%)" */
-export const noteToast = (n: DayNote): string => {
-  const got = n.rows.filter((r) => r.range !== null);
-  if (got.length < 2) return `[도토리일보] ${n.headline}. ${n.sub}`;
-  const top = got.reduce((a, b) => (b.range! > a.range! ? b : a)), low = got.reduce((a, b) => (b.range! < a.range! ? b : a));
-  return `[도토리일보] 지난 ${span(Math.min(360, n.spanMin))} 제일 크게 출렁인 곳은 ${top.name}, 제일 조용했던 곳은 ${low.name}.`;
-};
+/** 거래소를 처음 펼 때 한 줄: 신문이 나왔다고만 알린다. 표의 숫자를 되풀이하지 않는다 */
+export const noteToast = (): string => '[도토리일보] 오늘 시세면이 나왔다. 신문을 펴 보세요.';

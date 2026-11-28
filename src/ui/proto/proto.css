@@ -808,8 +808,6 @@
 .pr-daynote .mast { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 5px; margin-bottom: 7px; border-bottom: 3px double var(--o); }
 .pr-daynote .mast b { font-family: var(--font-display); font-weight: 400; font-size: 21px; letter-spacing: 1px; }
 .pr-daynote .mast span { font-size: 11px; font-weight: 800; color: var(--sub); white-space: nowrap; }
-.pr-daynote h3 { margin: 0 0 2px; font-size: 19px; line-height: 1.25; text-align: left; }
-.pr-daynote p.sub { margin: 0 0 7px; }
 .pr-daynote p.fine { font-size: 11px; margin: 6px 0 6px; }
 .pr-daynote .tbl { display: flex; flex-direction: column; gap: 3px; }
 .pr-daynote .th, .pr-daynote .tr { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr); gap: 3px; align-items: center; text-align: right; }
