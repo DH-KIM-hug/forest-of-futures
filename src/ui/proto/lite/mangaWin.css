@@ -5,8 +5,8 @@
 .manga-cut .mc-winbox .wb-n { white-space: normal; line-height: 1.25; margin-top: 0; }
 .manga-cut .mc-winbox .wb-p, .manga-cut .mc-winbox .wb-m { white-space: normal; }
 .manga-cut .mc-winbox .wb-g { white-space: nowrap; }
-/* 높이는 글만큼: 상자가 그림 칸 밖으로 넘치지 않게 위쪽으로 올리고 글을 조금 줄인다 */
-.manga-cut .mc-winbox { top: 58%; height: auto; padding: 6% 4% 5%; gap: 1.2%; }
-.manga-cut .mc-winbox .wb-n { font-size: 2.1cqw; }
-.manga-cut .mc-winbox .wb-p, .manga-cut .mc-winbox .wb-m { font-size: 2cqw; }
+/* 높이는 글만큼: 상자가 그림 칸 밖으로 넘치지 않게 위쪽으로 올리고, 글은 라이트 하한 11px 를 지키도록 상자를 넓혀 받는다(글 11px 미만 금지) */
+.manga-cut .mc-winbox { top: 52%; left: 46%; width: 52%; height: auto; padding: 6% 4% 5%; gap: 1.2%; }
+.manga-cut .mc-winbox .wb-n { font-size: max(11px, 3.4cqw); }
+.manga-cut .mc-winbox .wb-p, .manga-cut .mc-winbox .wb-m { font-size: max(11px, 3.1cqw); }
 .manga-cut .mc-winbox .wb-g { font-size: 4cqw; }

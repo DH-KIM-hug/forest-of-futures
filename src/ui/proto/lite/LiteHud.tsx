@@ -18,6 +18,7 @@ import { openLoan } from './LiteLoan';
 import { LiteBook } from './LiteEnding';
 import { openBoard } from '../ranking';
 import { dayNoteOpen } from '../daynote';
+import './liteType.css';
 import { play } from '../audio';
 import { useUnlock } from '../rankUnlock';
 import { liteSeenCount } from '../../../engine/liteFruit';
@@ -74,7 +75,7 @@ export function LiteHud() {
     <header className="pr-hud lite tight" data-lite-hud>
       <div className="r1">
         <div className="lt">
-          <div className="clock">{clockText(now)} <SoundBtn /><LiveBadge /></div>
+          <div className="clock">{clockText(now)} <SoundBtn /><LiveBadge size={11} /></div>
           {/* U-63: 빚 칩을 누르면 아래 대출 탭으로 */}
           <div className="debt-row"><button className="debt" data-hl="debt" data-debt-open onClick={() => { play('ui_tap'); openLoan(); }} aria-label={`빚 ${comma(debt)}, 대출로`}><b>빚 {comma(debt)}</b>{od > 0 && <span className="hike">연체 {od}회</span>}</button><HudIcons onBook={() => setBook(true)} /></div>
         </div>

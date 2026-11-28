@@ -86,14 +86,14 @@
 .manga-cut .mc-vow { position: absolute; left: 1.5%; top: 3%; bottom: 3%; width: 15%; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; text-orientation: upright; font-family: var(--font-display); font-weight: 400; font-size: 5.6cqw; line-height: 1; letter-spacing: -.16em; white-space: nowrap; color: #1d1b19;
   text-shadow: 3px 0 0 #fff, -3px 0 0 #fff, 0 3px 0 #fff, 0 -3px 0 #fff, 0 0 0 #fff, 4px 4px 0 #E8C24A; animation: mc-slide .8s cubic-bezier(.3, 0, .5, 1) both; }
 .manga-cut .mc-sob { position: absolute; padding: .6% 1.6%; transform: rotate(var(--rot)); background: #fff; border: 2px solid #1d1b19; border-radius: 40% 60% 45% 55% / 55% 45% 60% 40%; font-family: var(--font-display); font-weight: 400; font-size: 3.4cqw; line-height: 1.1; color: #1d1b19; white-space: nowrap; box-shadow: 2px 2px 0 #1d1b19; animation: mc-sfx .26s cubic-bezier(.2, 1.7, .4, 1) both; }
-.manga-cut .mc-winbox { position: absolute; left: 67.5%; top: 66%; width: 30.5%; height: 31%; display: flex; flex-direction: column; justify-content: center; gap: 2%; padding: 1.6% 2.2%; border: 3px solid #1d1b19; border-radius: 6px; background: #FFF8E4; box-shadow: 3px 3px 0 #1d1b19; font-size: 2.15cqw; line-height: 1.15; color: #1d1b19; font-weight: 700; animation: mc-sfx .3s .45s both; }
+.manga-cut .mc-winbox { position: absolute; left: 46%; top: 52%; width: 52%; height: auto; display: flex; flex-direction: column; justify-content: center; gap: 2%; padding: 1.6% 2.2%; border: 3px solid #1d1b19; border-radius: 6px; background: #FFF8E4; box-shadow: 3px 3px 0 #1d1b19; font-size: max(11px, 3.3cqw); line-height: 1.15; color: #1d1b19; font-weight: 700; animation: mc-sfx .3s .45s both; }
 .manga-cut .mc-winbox em { position: absolute; top: -13%; left: -6%; padding: .5% 4%; transform: rotate(-8deg); border: 3px solid #1d1b19; border-radius: 8px; background: #E23B3B; color: #fff; font-family: var(--font-display); font-style: normal; font-weight: 400; font-size: 4.2cqw; text-shadow: 2px 2px 0 #1d1b19; }
-.manga-cut .mc-winbox .wb-n { font-family: var(--font-display); font-weight: 400; font-size: 2.5cqw; margin-top: 4%; }
+.manga-cut .mc-winbox .wb-n { font-family: var(--font-display); font-weight: 400; font-size: max(11px, 3.3cqw); margin-top: 4%; }
 .manga-cut .mc-winbox .wb-p, .manga-cut .mc-winbox .wb-m { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.manga-cut .mc-winbox small { font-size: .85em; color: #625c53; }
+.manga-cut .mc-winbox small { font-size: 1em; color: #625c53; }
 .manga-cut .mc-winbox .wb-g { font-family: var(--font-display); font-weight: 400; font-size: 4.6cqw; color: #D0584A; font-variant-numeric: tabular-nums; }
-.manga-cut .mc-bal { position: absolute; left: 19%; bottom: 3%; padding: .8% 2.4%; border: 3px solid #1d1b19; border-radius: 6px; background: #1d1b19; color: #FFF8E4; font-size: 2.4cqw; font-weight: 700; white-space: nowrap; animation: mc-sfx .3s .7s both; }
-.manga-cut .mc-bal b { font-family: var(--font-display); font-weight: 400; font-size: 3.2cqw; color: #FFE27A; margin-left: .4em; font-variant-numeric: tabular-nums; }
+.manga-cut .mc-bal { position: absolute; left: 17%; max-width: 28%; bottom: 3%; padding: .8% 2.4%; border: 3px solid #1d1b19; border-radius: 6px; background: #1d1b19; color: #FFF8E4; font-size: max(11px, 2.6cqw); line-height: 1.25; font-weight: 700; animation: mc-sfx .3s .7s both; }
+.manga-cut .mc-bal b { font-family: var(--font-display); font-weight: 400; font-size: max(11px, 3.4cqw); color: #FFE27A; margin-left: .4em; font-variant-numeric: tabular-nums; }
 
 /* 움직임 줄이기: 흔들림, 박동, 미끄러짐 없이 나타나기만 */
 .manga-cut.calm .mc-panel, .manga-cut.calm .mc-sfx, .manga-cut.calm .mc-sob, .manga-cut.calm .mc-vow, .manga-cut.calm .mc-winbox, .manga-cut.calm .mc-bal, .manga-cut.calm .mc-pnl, .manga-cut.calm .mc-think { animation: lm-fade .2s ease-out both; }
@@ -141,7 +141,7 @@
 .manga-cut .mc-strip .s2 { animation-delay: .25s; }
 .manga-cut .mc-strip .s3 { animation-delay: .5s; }
 .manga-cut.night .mc-strip img { filter: brightness(.7) saturate(.85); }
-.manga-cut .mc-date { position: absolute; right: 2.5%; top: 4%; width: 26%; height: 23%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 3.4cqw; font-weight: 800; line-height: 1.2; color: #1d1b19; word-break: keep-all; }
+.manga-cut .mc-date { position: absolute; right: 2.5%; top: 4%; max-width: 50%; padding: 2px 6px; border: 2px solid #1d1b19; border-radius: 3px; background: #FFF8E4; text-align: center; font-size: max(11px, 4.4cqw); font-weight: 800; line-height: 1.2; color: #1d1b19; word-break: keep-all; }
 .manga-cut .mc-panel.pink { aspect-ratio: 3 / 1.3; display: grid; grid-template-columns: 14% 1fr 14%; align-items: center; background: radial-gradient(circle at 50% 50%, #FFD1EE 0, #FF5FB8 38%, #B0187A 100%); }
 .manga-cut .mc-panel.pink::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 255, 255, .35) 0 3deg, transparent 3deg 12deg); mix-blend-mode: screen; }
 .manga-cut .mc-v { position: relative; writing-mode: vertical-rl; text-orientation: upright; justify-self: center; font-family: var(--font-display); font-weight: 400; font-size: 5cqw; letter-spacing: -.12em; line-height: 1; color: #1d1b19; text-shadow: 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff; }
@@ -152,7 +152,7 @@
 /* C3 청산 도장과 잃은 돈 */
 .manga-cut .mc-liqstamp { position: absolute; right: 4%; bottom: 6%; display: flex; flex-direction: column; align-items: center; gap: 2px; transform: rotate(-10deg); animation: mc-sfx .3s .5s cubic-bezier(.2, 1.7, .4, 1) both; }
 .manga-cut .mc-liqstamp b { padding: 0 4%; border: 4px solid #E23B3B; border-radius: 8px; font-family: var(--font-display); font-weight: 400; font-size: 9cqw; line-height: 1.05; color: #E23B3B; background: rgba(255, 255, 255, .85); }
-.manga-cut .mc-liqstamp span { padding: 1px 6px; border-radius: 6px; background: #1d1b19; color: #fff; font-size: 3cqw; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.manga-cut .mc-liqstamp span { padding: 1px 6px; border-radius: 6px; background: #1d1b19; color: #fff; font-size: max(11px, 3cqw); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ── 프롤로그 쪽(패러디 일곱 쪽): 한 쪽씩 화면에 맞춰 띄운다. 넓은 펼침면(7쪽)은 세로 화면에서 높이를 채우고 왼쪽에서 오른쪽으로 천천히 훑는다 ── */
 .lite-manga.pages { gap: 0; }

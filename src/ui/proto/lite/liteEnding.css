@@ -30,7 +30,7 @@
 .le-book .le-tile.got { border-color: #F3E7C6; color: #F3E7C6; cursor: pointer; }
 .le-book .le-tile.hi { border-color: #FFD84A; box-shadow: 0 0 0 2px #FFD84A; }
 .le-book .le-tile img, .le-book .le-tile i { flex: none; height: auto; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; font-style: normal; font-family: var(--font-display); font-size: 18px; }
-.le-book .le-tile span { display: block; padding: 0 3px 4px; font-size: 10.5px; line-height: 1.2; text-align: center; word-break: keep-all; min-height: 2.4em; }
+.le-book .le-tile span { display: block; padding: 0 3px 4px; font-size: 11px; line-height: 1.2; text-align: center; word-break: keep-all; min-height: 2.4em; }
 .le-book .le-bsel { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; background: rgba(29, 27, 25, .96); cursor: pointer; }
 .le-book .le-bsel img { width: min(300px, 86%); aspect-ratio: 4 / 5; object-fit: cover; border: 3px solid #F3E7C6; }
 .le-book .le-bsel b { font-family: var(--font-display); font-weight: 400; font-size: 22px; color: #fff; }
@@ -72,12 +72,12 @@
 .le-book .le-mtrack i { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; display: flex; align-items: center; justify-content: center; font-style: normal; font-family: var(--font-display); font-size: 11px; color: #8c8174; background: #1D1B19; border: 2px solid #4a4239; border-radius: 50%; }
 .le-book .le-mtrack i.on { color: #1d1b19; background: #FFD84A; border-color: #FFD84A; }
 .le-book .le-mnames { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
-.le-book .le-mnames span { font-size: 10.5px; line-height: 1.25; text-align: center; color: #8c8174; word-break: keep-all; }
+.le-book .le-mnames span { font-size: 11px; line-height: 1.25; text-align: center; color: #8c8174; word-break: keep-all; }
 .le-book .le-mnames span b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 12px; }
 .le-book .le-mnames span.on { color: #FFD84A; }
 .le-book .le-mnext { display: block; margin-top: 6px; font-size: 13px; color: #F3E7C6; text-align: center; word-break: keep-all; }
 .le-book .le-tile { position: relative; }
-.le-book .le-gtag { position: absolute; right: 3px; top: 3px; padding: 0 4px; font-style: normal; font-size: 9.5px; line-height: 1.5; color: #B9E2A6; background: rgba(29, 27, 25, .85); border: 1px solid #5C9A5A; border-radius: 3px; }
+.le-book .le-gtag { position: absolute; right: 3px; top: 3px; padding: 0 4px; font-style: normal; font-size: 11px; line-height: 1.5; color: #B9E2A6; background: rgba(29, 27, 25, .85); border: 1px solid #5C9A5A; border-radius: 3px; }
 .le-book .le-gtag.on { color: #1d1b19; background: #B9E2A6; }
 .le-book .le-sph { grid-column: 1 / -1; margin-top: 6px; font-family: var(--font-display); font-size: 14px; color: #FFD84A; }
 .le-book .le-bgift { color: #B9E2A6; font-size: 14px; }
