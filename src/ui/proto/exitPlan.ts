@@ -34,6 +34,9 @@ export function reapplyPlan(market: string): void {
   if (same(sl, p.slRoe) && same(tp, p.tpRoe)) return;
   st.act({ type: 'stops', market, sl, tp });
 }
+/** 방금 닫힌 판인가(결과 카드, Trade.tsx): 기억해 둔 포지션이 같은 종목이고 같은 생일 때만. 지난 생의 판은 새 생의 첫 화면에 남지 않는다 */
+export const closedInThisLife = <T extends { market: string; gen: number }>(was: T | null, market: string, gen: number): was is T => !!was && was.market === market && was.gen === gen;
+
 /** 열린 포지션 전부(정산 뒤에 부른다) + 닫힌 종목의 기억 지우기 */
 export function reapplyAllPlans(): void {
   for (const m of Object.keys(plans)) reapplyPlan(m);

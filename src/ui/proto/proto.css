@@ -108,6 +108,8 @@
   background: var(--idle); border: 2.5px solid var(--o55); color: var(--sub); box-shadow: 0 0 0 3px #fff, 0 3px 7px 3px rgba(74, 70, 64, .14); }
 .pr .buy span { font-family: var(--font-display); font-size: 17px; line-height: 1.1; }
 .pr .buy small { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 대출 칸의 빌리기: 늘어나는 빚이 큰 숫자(둘째 줄은 받는 돈) */
+.pr .plc .btns .buy b { font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pr .buy.on { background: var(--orange); border-color: var(--o); color: var(--o); box-shadow: 0 0 0 3px #fff, inset 0 -4px 0 var(--orange-lo), 0 4px 8px 3px rgba(74, 70, 64, .2); }
 .pr .buy.popped { animation: buyPop .34s cubic-bezier(.34, 1.56, .64, 1); }
 .pr .buy.pay { background: var(--card); border-color: var(--o); color: var(--o); }

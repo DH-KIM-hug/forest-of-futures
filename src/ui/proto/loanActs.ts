@@ -1,12 +1,14 @@
 // 빌리기와 갚기(지도의 가게 카드와 라이트 거래소의 「대출」이 같이 쓴다, U-61).
 // 엔진 행동(borrow, stamp)과 그 둘레의 이야기(독사의 선이자 조건, 첫 대출의 차용증, 라이트의 빚의 유혹 만화, 캐피탈의 조건 설명)는 한 곳에만 있다.
 import { useGame } from '../../store/gameStore';
+import { floorS } from '../../engine/rng';
 import { useProto } from './protoStore';
 import { onFirstOfficeLoan, shortAtSettle } from './watch';
 import { clone } from '../../engine/game';
 import { act as engineAct } from '../../engine/actions';
 import { lenderById } from '../../engine/data';
 import { interestDue, lenderLimit, lenderRate, nextBorrowRate } from '../../engine/selectors';
+import { traitVal } from '../../engine/legacy';
 import type { GameState, LenderId } from '../../engine/types';
 import { comma } from '../../engine/util';
 import { forecast } from '../../engine/settlement';
@@ -31,13 +33,18 @@ export const knownNow = (g: GameState): LenderId[] => {
   return knownLenders(g, { loanTaken: P.loanTaken, capitalKnown: !!P.seen.capitalSms, viperKnown: !!P.seen.viperSms });
 };
 
-/** 한 돈줄에서 지금 빌릴 수 있는 한 단위(남은 한도 안), 받는 돈(선이자 뺀 것). 조합은 집이 있어야 문이 열린다 */
+/** 선이자 비율: 엔진 borrow 와 같은 값(까마귀는 가문 특성이 바꿀 수 있다) */
+export const upfrontOf = (g: GameState, id: LenderId): number => (id === 'shark2' ? traitVal(g, 'shark2Upfront') : null) ?? lenderById[id].upfront ?? 0;
+
+/** 한 돈줄에서 지금 빌릴 수 있는 한 단위(남은 한도 안), 받는 돈(선이자 뺀 것). 조합은 집이 있어야 문이 열린다.
+ *  amt 는 늘어나는 빚이고 got 는 손에 들어오는 돈이다(까마귀: 빚 +200,000 → 받는 돈 120,000) */
 export function borrowRoom(g: GameState, id: LenderId): { room: number; amt: number; got: number; open: boolean } {
   const l = lenderById[id];
   const room = Math.max(0, lenderLimit(g, id) - g.run.debts[id].principal);
   const amt = Math.min(l.borrowUnit!, room);
   const open = !(id === 'bank' && g.run.house <= 0);
-  return { room, amt: open ? amt : 0, got: open ? Math.floor(amt * (1 - (l.upfront ?? 0))) : 0, open };
+  // 받는 돈은 엔진(borrow)과 같은 반올림(floorS): 0.7 곱이 62999.99… 로 떨어져도 엔진의 63,000 과 맞는다
+  return { room, amt: open ? amt : 0, got: open ? floorS(amt * (1 - upfrontOf(g, id))) : 0, open };
 }
 
 /** 급할 때 한 번 누르면 빌리는 곳(U-61): 아는 곳 가운데 지금 빌릴 수 있고 다음 금리가 가장 싼 곳 */
@@ -72,7 +79,7 @@ export function borrowAt(id: LenderId, onMsg: (m: string) => void, agreed = fals
   if (id === 'shark2' && firstAt && !agreed) {
     const l2 = lenderById.shark2;
     const unit = Math.min(l2.borrowUnit!, Math.max(0, lenderLimit(before, 'shark2') - before.run.debts.shark2.principal));
-    const got = Math.floor(unit * (1 - (l2.upfront ?? 0)));
+    const got = floorS(unit * (1 - upfrontOf(before, 'shark2')));
     useProto.getState().pushScene({ id: 'viperOffer', again: true, lines: STORY.viperOffer({ unit, got, ratePct: ratePct(lenderRate(before, 'shark2')) }),
       choices: [
         { id: 'take', label: `${manTxt(got)} 받기`, sub: `빚 +${manTxt(unit)}`, primary: true, run: () => borrowAt('shark2', onMsg, true) },
@@ -83,7 +90,9 @@ export function borrowAt(id: LenderId, onMsg: (m: string) => void, agreed = fals
   if (id === 'shark1' && !useProto.getState().loanTaken && !agreed && needsSign(useRank.getState().name)) { play('ui_tap'); openMainSign(() => borrowAt('shark1', onMsg, true)); return; }
   const r = useGame.getState().act({ type: 'borrow', lender: id, consent: true });
   play(r.ok ? 'collector_paid' : 'insufficient');
-  onMsg(r.ok ? `${PLACE[id].name}: +${comma(r.amount ?? 0)}. 이제 정산마다 이자 ${comma(interestDue(useGame.getState().g, id))}.` : r.msg ?? '지금은 처리할 수 없어요');
+  // 늘어난 빚(장부)과 손에 든 돈(선이자 뺀 것)을 같이 적는다: 빌리기 단추의 두 숫자와 같은 뜻
+  const added = useGame.getState().g.run.debts[id].principal - before.run.debts[id].principal;
+  onMsg(r.ok ? `${PLACE[id].name}: 빚 +${comma(added)}, 받는 돈 ${comma(r.amount ?? 0)}. 이제 정산마다 이자 ${comma(interestDue(useGame.getState().g, id))}.` : r.msg ?? '지금은 처리할 수 없어요');
   if (r.ok && id === 'shark1') onFirstOfficeLoan(before);
   if (r.ok && isLite) temptOnBorrow(before, id, r.amount ?? 0);
   if (r.ok && id === 'capital' && firstAt) useProto.getState().pushScene({ id: 'capitalIntro', lines: STORY.capitalIntro({ amount: r.amount ?? 0, ratePct: ratePct(lenderRate(before, 'capital')) }) });
@@ -105,6 +114,12 @@ export function borrowExtra(g: GameState, id: LenderId): { amt: number; extra: n
   if (!engineAct(g2, { type: 'borrow', lender: id, consent: true }).ok) return null;
   return { amt: b.amt, extra: interestDue(g2, id) - interestDue(g, id) };
 }
+
+/** 「갚기」(도장 한 번) 칸은 「전부 갚기」와 다른 돈일 때만 보인다. 빚이 한 도장보다 적거나 손의 돈이 한 도장보다 적으면 두 칸이 같은 숫자가 된다 */
+export const payOneShown = (g: GameState, id: LenderId): boolean => {
+  const d = g.run.debts[id];
+  return Math.min(lenderById[id].stampUnit, d.principal) < Math.min(d.principal, Math.floor(g.run.cash));
+};
 
 /** 「전부 갚기」는 손의 돈으로 그 빚을 다 갚을 수 있을 때만. 모자라면 「있는 만큼 갚기」 */
 export const payAllLabel = (g: GameState, id: LenderId): string => (Math.floor(g.run.cash) >= g.run.debts[id].principal ? '전부 갚기' : '있는 만큼 갚기');

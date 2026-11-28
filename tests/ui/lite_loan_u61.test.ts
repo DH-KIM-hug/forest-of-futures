@@ -66,7 +66,7 @@ describe('U-61 대출 판의 빌리기와 갚기(지도와 같은 엔진 행동)
     if (unit > 0) {
       expect(g.run.debts.shark1.principal).toBe(d0 + unit);
       expect(g.run.cash).toBeGreaterThan(c0);
-      expect(msg).toMatch(/오소리 사무소: \+.*정산마다 이자/);
+      expect(msg).toMatch(/오소리 사무소: 빚 \+.*, 받는 돈 .*정산마다 이자/); // 빚(늘어난 몫)과 받는 돈을 함께 적는다(빌리기 단추와 같은 뜻)
     } else expect(msg.length).toBeGreaterThan(0);
   });
   it('[갚기]와 [전부 갚기]는 원금을 줄인다, 전부 갚아 정산에 모자라면 경고', () => {

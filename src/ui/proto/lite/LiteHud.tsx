@@ -86,12 +86,13 @@ export function LiteHud() {
       <div className={'lite-settle' + (short ? ' short' : '') + (left <= 10 ? ' soon' : '')} data-lite-settle={left} role="timer" aria-label={`다음 정산까지 ${mmss(left)}, 낼 돈 ${comma(due)}`}>
         <i style={{ width: `${Math.min(100, (1 - left / Math.max(1, span)) * 100)}%` }} />
         <span>정산 <b>{mmss(left)}</b></span>
+        {/* 추심원 얼굴은 띠 안의 자리(첫 줄 오른쪽): 금액 줄을 가리지 않는다(collectors.css .lite-settle .cl-lurk) */}
+        <Lurkers />
         <span>이자 {comma(Math.round(f.interest))} + 생활비 {comma(Math.round(f.living))} = <b>−{comma(due)}</b>{short ? <em> 모자람</em> : null}</span>
       </div>
       {/* 프롤로그 뒤 날다람쥐코인 길잡이: 앱 뿌리(.pr)에 띄운다(머리 안에 있지 않다) */}
       <FlyTutorial />
-      {/* 빚진 돈줄마다 추심원 하나(U-65): 머리 오른쪽 얼굴, 정산 문 앞의 띠 */}
-      <Lurkers />
+      {/* 빚진 돈줄마다 추심원 하나(U-65): 정산 띠 안의 얼굴, 정산 문 앞의 띠 */}
       <DoorLine />
       {book && <LiteBook onClose={() => setBook(false)} />}
     </header>

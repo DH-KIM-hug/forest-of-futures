@@ -18,6 +18,7 @@ import { play } from '../audio';
 import { reduced } from '../fx';
 import { isLite, pdev } from '../config';
 import { markTip } from '../guide';
+import { clearTutorialStops } from '../tutorial';
 import { FT_STEPS, FT_LEV, FT_PCT, FT_SHOW_LEV, FT_TP_K, FT_SL_K, ftActDone, ftNext, ftJump, ftResume, ftSeenBefore, markFtSeen, type FtCtx, type FtTarget } from './flyTutSteps';
 import type { Position } from '../../../engine/types';
 import faceThink from '../img/manga/face_think.webp';
@@ -191,6 +192,8 @@ function FlyTutorialOn() {
     const seen = { ...P.seen };
     if (seen.ftHeldSms) { seen.feeEventSms = false; delete seen.ftHeldSms; }
     if (how === 'done') markFtSeen();
+    // 길잡이가 건 익절과 손절(익절 +50%, 손절 −25%)은 길잡이의 판에만 쓴다. 뒤의 첫 실전 주문에 넘어가지 않게 지운다
+    clearTutorialStops();
     P.patch({ flyTut: how, seen });
   };
   const go = (to: number) => {

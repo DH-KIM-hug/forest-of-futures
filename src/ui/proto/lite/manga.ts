@@ -240,16 +240,15 @@ export function prologuePages(): Panel[] {
 }
 
 
-/** 장면 E 환생: 다시, 어느 날 → 문 앞에서 눈을 뜬다 */
-export function rebirthPanels(): Panel[] {
-  const d = coinDebt();
+/** 장면 E 환생: 다시, 어느 날 → 문 앞에서 눈을 뜬다. interest = 다음 정산에 걷는 이자(정산 줄과 같은 엔진 값, liteBeats.ts rebirthSeq) */
+export function rebirthPanels(interest: number): Panel[] {
   return [
     { id: 'again', alt: '다시, 어느 날', balloons: [], card: '다시, 어느 날' },
     {
       id: 'm2r', src: m2, alt: '같은 문 앞. 추심원은 장부를 든 채 그대로 서 있다.',
       balloons: [
         { x: 9, y: 14, w: 17, h: 17, text: '…이번엔 다르다.', kind: 'shout', fs: 2.8 },
-        { x: 63, y: 5, w: 32, h: 19, text: `오늘이 이자 날입니다. 정산마다 ${n(d.per)}.`, kind: 'say', fs: 2.4 },
+        { x: 63, y: 5, w: 32, h: 19, text: `오늘이 이자 날입니다. 정산마다 ${n(interest)}.`, kind: 'say', fs: 2.4 },
         { x: 30, y: 88.5, w: 42, h: 8, text: '(다르지 않을 수 있다)', kind: 'tag', fs: 1.8 },
       ],
     },

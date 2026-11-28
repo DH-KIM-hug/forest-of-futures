@@ -102,12 +102,15 @@ export function halfHint(hist: number[], tpMove: number | null): string | null {
 /** 시트의 칩 아래에 적는 횟수: "3번"(그 폭이 지난 기록에 나온 횟수). 기록이 1분이 안 되면 null */
 export const chipCount = (hist: number[], move: number | null): string | null => (move === null || hist.length < 60 ? null : `${swingCount(hist, Math.abs(move))}번`);
 
+/** 출구의 도토리 금액 한 값: 건 ROE 를 이 거래의 셈(netForRoe)으로 되읽어 반올림한다. 칩, 계획 줄, 포지션 카드가 모두 이 식을 쓴다(한 칸이 1 도토리 어긋나지 않게) */
+export const exitAmount = (roe: number, c: StopCtx, kind: 'tp' | 'sl'): number => Math.round(Math.abs(netForRoe(roe, c, kind)));
+
 /** 출구 단추에 적는 글: 건 값(ROE %)을 도토리로 읽어 준다 */
 export function stopLabel(roe: number | null, c: StopCtx | null, kind: 'tp' | 'sl'): string {
   if (roe === null) return '없음';
   if (!c) return kind === 'sl' ? `−${Math.abs(roe).toFixed(Math.abs(roe) % 1 ? 1 : 0)}%` : `+${roe.toFixed(roe % 1 ? 1 : 0)}%`;
   const v = netForRoe(roe, c, kind);
-  return `${v >= 0 ? '+' : '−'}${n(v)}`;
+  return `${v >= 0 ? '+' : '−'}${n(exitAmount(roe, c, kind))}`;
 }
 
 /** 정산을 넘겨 들고 있으면(포지션 카드의 한 줄): 추심원은 손에 든 돈에서만 걷는다. 포지션은 그대로 간다. 펀딩비만 증거금에서 빠진다. */

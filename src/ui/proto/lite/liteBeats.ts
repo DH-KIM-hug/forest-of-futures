@@ -3,6 +3,7 @@ import { useGame } from '../../../store/gameStore';
 import { lenderById } from '../../../engine/data';
 import { lenderRate, nextBorrowRate, lenderLimit, totalDebt } from '../../../engine/selectors';
 import { comma } from '../../../engine/util';
+import { forecast } from '../../../engine/settlement';
 import { RETIRE_CAUSE } from '../../../engine/act1';
 import { lifeNo } from '../model';
 import { pushSeq } from './liteStore';
@@ -39,6 +40,7 @@ export function despairThenRebirth(g: GameState, rebirth: () => void): void {
 
 /** 장면 E: 새 생이 열리면 「다시, 어느 날」 */
 export function rebirthSeq(): void {
-  pushSeq({ id: 'reborn', label: '다시, 어느 날', panels: rebirthPanels() });
+  // 이자 말은 정산 줄(LiteHud 의 forecast)과 같은 값: 새 생의 실제 빚으로 센다
+  pushSeq({ id: 'reborn', label: '다시, 어느 날', panels: rebirthPanels(forecast(useGame.getState().g).interest) });
   useUI.getState().setTrade({ market: 'FLY' }); // 새 생도 날다람쥐코인부터
 }

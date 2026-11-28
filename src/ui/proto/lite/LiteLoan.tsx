@@ -12,7 +12,7 @@ import { comma } from '../../../engine/util';
 import { PLACE, STORY } from '../text';
 import { sprite, type SpriteId } from '../sprites';
 import { say } from '../watch';
-import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, cheapestOpen, knownLenders, manTxt, payAllWarn, payAt, type QuickWhy } from '../loanActs';
+import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, cheapestOpen, knownLenders, manTxt, payAllWarn, payAt, payOneShown, upfrontOf, type QuickWhy } from '../loanActs';
 import './liteLoan.css';
 
 /** 대출 탭으로 간다. focus 가 있으면 그 돈줄의 칸으로 굴리고 잠깐 빛낸다(사무소로 간다, 갚으러 간다, 정산 추심원) */
@@ -97,8 +97,12 @@ export function LiteLoan() {
             );
           }
           const payAmt = Math.min(l.stampUnit, d.principal);
+          // 전부 갚기로 갚는 돈(손의 돈이 모자라면 있는 만큼). 갚기 칸은 그 돈과 다를 때만(payOneShown)
+          const payAll = Math.min(d.principal, Math.floor(run.cash));
+          const showPay = payOneShown(g, id);
           const w = loanTaken ? payAllWarn(g, id) : null;
           const more = borrowExtra(g, id);
+          const up = upfrontOf(g, id);
           return (
             <div key={id} className={'ll-row' + (focus === id ? ' focus' : '') + (d.overdue > 0 ? ' od' : '')} data-loan-row={id}>
               {face && <img className="ll-face" src={face.src} alt="" />}
@@ -106,13 +110,14 @@ export function LiteLoan() {
                 <b>{pl.name} <small>{pl.npc}</small>{ROLE[id] && <i className={'ll-role r-' + id}>{ROLE[id]}</i>}</b>
                 <p className="ll-debt"><em>빚 {comma(d.principal)}</em>{d.overdue > 0 && <i className="ll-od" data-loan-od={d.overdue}>연체 {d.overdue}회</i>}</p>
                 <p data-loan-int={interestDue(g, id)}>이자 {per} {comma(interestDue(g, id))}</p>
-                {more && <p data-loan-more={more.extra}>더 빌리면 {manTxt(more.amt)}에 이자 +{comma(more.extra)}{l.upfront ? `, 선이자 ${l.upfront * 100}%` : ''}</p>}
+                {more && <p data-loan-more={more.extra}>더 빌리면 {manTxt(more.amt)}에 이자 +{comma(more.extra)}{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</p>}
                 {more && <p data-loan-room={b.room}>남은 한도 {comma(b.room)}</p>}
               </div>
-              <div className="ll-btns">
-                <button className="borrow" disabled={b.amt <= 0} data-borrow={id} onClick={() => borrowAt(id, setMsg)}><span>{b.amt > 0 ? '빌리기' : '한도 다 씀'}</span><small>{b.amt > 0 ? '+' + comma(b.got) : ''}</small></button>
-                <button className="pay" disabled={d.principal <= 0} data-pay={id} onClick={() => payAt(id, 1, setMsg)}><span>갚기</span><small>−{comma(payAmt)}</small></button>
-                <button className="pay all" disabled={d.principal <= 0} data-payall={id} onClick={() => payAt(id, 'all', setMsg)}><span>{payAllLabel(g, id)}</span><small>−{comma(Math.min(d.principal, Math.floor(run.cash)))}</small></button>
+              <div className={'ll-btns' + (showPay ? '' : ' two')}>
+                {/* 빌리기: 늘어나는 빚이 큰 숫자, 손에 들어오는 돈은 작은 둘째 줄(까마귀는 선이자를 뗀다) */}
+                <button className="borrow" disabled={b.amt <= 0} data-borrow={id} onClick={() => borrowAt(id, setMsg)}><span>{b.amt > 0 ? '빌리기' : '한도 다 씀'}</span><b>{b.amt > 0 ? '+' + comma(b.amt) : ''}</b><small>{b.amt > 0 ? '받는 돈 ' + comma(b.got) : ''}</small></button>
+                {showPay && <button className="pay" disabled={d.principal <= 0} data-pay={id} onClick={() => payAt(id, 1, setMsg)}><span>갚기</span><small>−{comma(payAmt)}</small></button>}
+                <button className="pay all" disabled={d.principal <= 0 || payAll <= 0} data-payall={id} onClick={() => payAt(id, 'all', setMsg)}><span>{payAllLabel(g, id)}</span><small>−{comma(payAll)}</small></button>
               </div>
               {w && <p className="ll-warn" data-pay-warn={w.short}>다 내면 정산 때 {comma(w.short)} 모자라요</p>}
             </div>

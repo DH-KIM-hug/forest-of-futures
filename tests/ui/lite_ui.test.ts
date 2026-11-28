@@ -48,7 +48,7 @@ describe('라이트 도입 만화(패러디 일곱 쪽)', () => {
     }
   });
   it('화면 글에 가운데점이 없고, 엄마 이야기와 일본어가 없다', () => {
-    const all = [...textsOf(ps), ...textsOf(rebirthPanels()), ...textsOf(temptPanels({ lender: 'capital', unit: 50_000, got: 50_000, perSettle: 335, ratePct: 0.67 })), ...textsOf(temptPanels({ lender: 'shark2', unit: 100_000, got: 90_000, perSettle: 2_700, ratePct: 2.7 }))];
+    const all = [...textsOf(ps), ...textsOf(rebirthPanels(3200)), ...textsOf(temptPanels({ lender: 'capital', unit: 50_000, got: 50_000, perSettle: 335, ratePct: 0.67 })), ...textsOf(temptPanels({ lender: 'shark2', unit: 100_000, got: 90_000, perSettle: 2_700, ratePct: 2.7 }))];
     for (const t of all) { expect(t).not.toMatch(/·/); expect(t).not.toMatch(/엄마|어머님/); expect(t).not.toMatch(/[\u3040-\u30ff円]/); }
   });
   it('200배의 청산 거리는 엔진 식으로 0.4%', () => {

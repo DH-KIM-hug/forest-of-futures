@@ -2,6 +2,17 @@
 .cl-face { display: block; width: 31px; height: 31px; border-radius: 50%; border: 2px solid #1E140E; background-color: #F3EBD6; background-repeat: no-repeat; box-shadow: 1px 2px 0 #1E140E; }
 .cl-face.big { width: 38px; height: 38px; flex: 0 0 auto; }
 .pr .pr-hud.lite .cl-lurk { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 34px); display: flex; align-items: flex-end; pointer-events: none; z-index: 1; }
+/* 얼굴이 정산 띠 안에 들어온 자리(LiteHud): 띠가 두 줄로 접혀 첫 줄 오른쪽에 얼굴이, 둘째 줄 오른쪽에 금액이 선다. 금액은 가려지지 않는다 */
+.pr .pr-hud.lite .lite-settle { flex-wrap: wrap; row-gap: 2px; }
+.pr .pr-hud.lite .lite-settle .cl-lurk { position: relative; right: auto; top: auto; flex: 0 0 auto; margin: 0 0 6px auto; padding-left: 14px; }
+.pr .pr-hud.lite .lite-settle .cl-knock { bottom: 0; }
+.pr .pr-hud.lite .lite-settle > span:last-of-type { margin-left: auto; }
+/* 띠 안에서는 lite.css 의 띠 글씨 규칙(b, em: 0,2,1)이 똑똑 과 탈출! 을 덮으니 그보다 높은 자리로 맞춘다 */
+.pr .pr-hud.lite .lite-settle .cl-knock { font: 800 11px/1.5 var(--dsp); color: #FFF7E6; }
+.pr .pr-hud.lite .lite-settle .cl-esc { font: 800 11px/1.4 var(--dsp); color: #1E140E; }
+/* 탈출! 말풍선이 띠 윗줄 위로 나와도 잘리지 않게 띠는 넘침을 연다(.pr 은 이미 넘침을 가린다). 채움은 왼쪽 모서리만 둥글린다 */
+.pr .pr-hud.lite .lite-settle { overflow: visible; }
+.pr .pr-hud.lite .lite-settle > i { border-radius: 10px 0 0 10px; }
 .cl-lurk .cl-one { position: relative; margin-left: -7px; animation: cl-peek 0.35s ease-out both; }
 .cl-lurk .cl-one:first-of-type, .cl-lurk .cl-knock + .cl-one { margin-left: 0; }
 .cl-lurk .cl-knock + .cl-one ~ .cl-one { margin-left: -7px; }

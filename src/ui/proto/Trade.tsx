@@ -43,10 +43,10 @@ import { price } from '../../engine/selectors';
 import type { Position } from '../../engine/types';
 import { historyOf, liveHistoryOf, markLive } from '../priceHistory';
 import { coinLogo } from './coins';
-import { EXIT_PRESETS, acornStops, carryOf, chipCount, keepDueMargin, netForRoe, orderCtx, planLine, stopLabel, swingCount, swingText as swingCountText, type StopCtx } from './stops';
+import { EXIT_PRESETS, acornStops, carryOf, chipCount, exitAmount, keepDueMargin, netForRoe, orderCtx, planLine, stopLabel, swingCount, swingText as swingCountText, type StopCtx } from './stops';
 import { rollWheel, rolledFor } from './roll';
 import { dayNoteOpen } from './daynote';
-import { ctxOfPosition, plans, reapplyPlan } from './exitPlan';
+import { closedInThisLife, ctxOfPosition, plans, reapplyPlan } from './exitPlan';
 import { STORY } from './text';
 import { swingOf, swingText, sessionOf, liveliest, allQuiet, feeEventChip, SESSIONS, opensInText, swingRank, sessionHoursKst } from './market';
 import { feeEventLeft, openingEvent } from '../../engine/skilltree';
@@ -310,6 +310,7 @@ export function ProtoTrade() {
   const mode = tradeMode(g);
   const market = tr.market;
   const m = marketById[market];
+  const gen = g.family.generation;
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean; k: number } | null>(null);
@@ -380,7 +381,7 @@ export function ProtoTrade() {
   const charm = useRef<SVGSVGElement>(null);
   const plRef = useRef<HTMLDivElement>(null);
   const manual = useRef(false);
-  const seen = useRef<{ p: Position; market: string; tick: number } | null>(null);
+  const seen = useRef<{ p: Position; market: string; tick: number; gen: number } | null>(null);
   const say = (text: string, bad = true) => {
     setNote((x) => ({ text, bad, k: (x?.k ?? 0) + 1 }));
     window.clearTimeout(noteT.current);
@@ -514,7 +515,8 @@ export function ProtoTrade() {
   const raw = run.positions[market];
   useEffect(() => {
     const was = seen.current;
-    if (!raw && was && was.market === market) {
+    // 지난 생에서 든 판은 새 생의 첫 화면에 결과로 남지 않는다(gen: 기억할 때의 생, exitPlan.ts closedInThisLife)
+    if (!raw && closedInThisLife(was, market, gen)) {
       // 이 거래로 늘거나 준 돈: 돌려받은 돈 − 넣은 돈 − 들어갈 때 낸 수수료. 왜 그 숫자인지(시세 · 수수료)를 같이 보여 준다(U-38). 셈은 세상의 반응과 같은 것을 쓴다(watch.ts closedMath)
       const cm0 = closedMath(run, was.p);
       const liq = cm0.kind === 'liq';
@@ -534,9 +536,11 @@ export function ProtoTrade() {
       // 이긴 판의 등급(U-48)은 watch.ts 가 store.burst 로 띄운다(U-49: 집에서 닫혀도 터진다)
     }
     if (raw && (!was || was.market !== market)) { setResult(null); }
-    seen.current = raw ? { p: raw, market, tick: run.tick } : null;
+    seen.current = raw ? { p: raw, market, tick: run.tick, gen } : null;
   });
   useEffect(() => { setArm(false); setResult(null); setSheet(null); setAddOpen(false); }, [market]);
+  // 새 생이 열리면 지난 생의 결과 카드(손절, 청산 줄)는 걷는다
+  useEffect(() => { setResult(null); }, [gen]);
   /** 포지션 카드가 뜬 때(U-56 ①: 한 번 누르기 정리의 0.3초 가드) */
   const posAt = useRef(0);
   const posOpenKey = run.positions[market] ? `${market}:${run.positions[market].openTick}` : '';
@@ -958,9 +962,12 @@ export function ProtoTrade() {
         // 그 폭이 지난 몇 분에 실제로 몇 번 나왔는가(칩마다): 조용한 장에서는 작은 출구를, 시끄러운 장에서는 큰 출구를 고를 수 있게
         const a = sctx ? acornStops(sctx, kind === 'tp' ? k * baseM : null, kind === 'sl' ? k * baseM : null) : null;
         const cnt = a && !isLite ? chipCount(hist, kind === 'tp' ? a.tpMove : a.slMove) : null;
+        // 칩의 금액은 카드가 보여 줄 값과 같은 식(exitAmount)으로: 건 ROE 를 되읽은 도토리(없으면 넣은 돈 × k)
+        const set = kind === 'tp' ? a?.tp : a?.sl;
+        const amt = sctx && set != null ? exitAmount(set, sctx, kind) : Math.round(k * baseM);
         return (
         <button key={k} role="radio" aria-checked={acIs(kind, k)} className={'pt-chip' + (acIs(kind, k) ? ' on' : '')} data-ak={kind + k} data-cnt={cnt ?? undefined} onClick={() => setAcorn(kind, k)}>
-          <b>{akName(kind, k)}</b><small>{kind === 'tp' ? '+' : '−'}{comma(Math.round(k * baseM))}{cnt && <i> {cnt}</i>}</small>
+          <b>{akName(kind, k)}</b><small>{kind === 'tp' ? '+' : '−'}{comma(amt)}{cnt && <i> {cnt}</i>}</small>
         </button>
         );
       })}
@@ -993,7 +1000,7 @@ export function ProtoTrade() {
   const sqHold = pos ? squeezeOf({ cash: run.cash, income, due: dueAll, settleIn: run.settleIn, holding: true }) : null;
   const stillNow = swingOf(rangeOf(market)) === 'still';
   // 도토리로 건 출구가 있으면 그 줄이 "이자까지" 줄을 대신한다. 그 폭이 지난 몇 분에 실제로 몇 번 나왔는지도 센다(약속이 아니라 센 것)
-  const planTxt = !isLite && !pos && acOrder && (tpK !== null || slK !== null) ? planLine({ tpNet: tpK !== null ? tpK * baseM : null, slNet: slK !== null ? slK * baseM : null, st: acOrder, hist }) : null;
+  const planTxt = !isLite && !pos && acOrder && (tpK !== null || slK !== null) ? planLine({ tpNet: tpK === null ? null : sctx && acOrder.tp != null ? exitAmount(acOrder.tp, sctx, 'tp') : tpK * baseM, slNet: slK === null ? null : sctx && acOrder.sl != null ? exitAmount(acOrder.sl, sctx, 'sl') : slK * baseM, st: acOrder, hist }) : null;
   const oddsSwing = odds && !isLite ? swingCountText(hist, odds.needPct) : null;
   const carry = pos && rawPos ? carryOf({ cash: run.cash, income, due: dueAll, settleIn: run.settleIn, notional: rawPos.notional, fundingRate: fundingRateNow()}) : null;
   // 느린 판(U-51): 평소대로면 목표까지 5분 넘게 걸리는 판이면 그렇다고, 지금 더 빨리 움직이는 종목이 있으면 그 이름을 — 손 놓고 기다리지 않게. 눌러서 그 종목으로 간다

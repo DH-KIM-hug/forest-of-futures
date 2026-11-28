@@ -82,9 +82,13 @@ function finish(real: number, steps: number, margin: number): void {
   });
 }
 
+/** 튜토리얼에서 건 출구(익절과 손절, 넣은 돈의 몇 배든 %든)를 지운다. 튜토리얼 뒤 첫 실전 주문에 그대로 넘어가지 않게(정식 튜토리얼과 라이트 날다람쥐 길잡이 둘 다) */
+export const clearTutorialStops = (): void => useUI.getState().setTrade({ tp: null, sl: null, tpK: null, slK: null });
+
 /** "지금부터 실제 시세" 알림을 닫는다: 튜토리얼 끝. 시계가 다시 돈다. */
 export function tutorialEnd(): void {
   useProto.getState().patch({ tutorial: 'done' });
+  clearTutorialStops();
   // 튜토리얼 뒤 거래소는 날다람쥐코인에서 연다(U-57 사용자 결정): 움직임이 큰 종목이 첫 화면. 실제 시세 종목은 탭 한 번 옆
   if (marketById.FLY?.tradable) useUI.getState().setTrade({ market: 'FLY' });
   // 튜토리얼이 끝난 자리에서 목표를 말해 준다: 빚을 다 갚는 것, 못 갚으면 파산(평생 한 번). 시계를 돌리기 전에 줄 세운다 — 오픈 기념 문자(U-40)는 그 뒤에 온다

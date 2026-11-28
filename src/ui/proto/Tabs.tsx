@@ -25,7 +25,7 @@ import { claim } from './model';
 import { RankSign } from './RankingBoard';
 import { isLite } from './config';
 import { retireSubLite } from './lite/fruitText';
-import { borrowAt, payAt, payAllWarn } from './loanActs';
+import { borrowAt, borrowRoom, payAt, payAllWarn, payOneShown, upfrontOf } from './loanActs';
 
 /** 가게 안 그림 한 띠(U-40): 그 가게의 방과 거기 서 있는 사람. 지도 카드 맨 위에 붙는다. */
 function PlaceArt({ id }: { id: string }) {
@@ -91,8 +91,11 @@ export function MapTab() {
         }
         const room = Math.max(0, lenderLimit(g, id) - d.principal);
         const amt = Math.min(l.borrowUnit!, room);
-        const got = Math.floor(amt * (1 - (l.upfront ?? 0)));
+        const got = borrowRoom(g, id).got;
+        const up = upfrontOf(g, id);
         const payAmt = Math.min(l.stampUnit, d.principal);
+        // 갚기 칸은 전부 갚기와 다른 돈일 때만(payOneShown: 같은 숫자 두 칸을 두지 않는다)
+        const payAll = Math.min(d.principal, Math.floor(run.cash));
         const first = id === 'shark1' && !loanTaken;
         return (
           <div key={id} className={'pr-card plc' + (id === 'shark1' ? ' ring' : '') + (id === 'shark1' && (smsSeen || waiting) ? ' blink' : '') + (focus === id ? ' focus' : '')} data-place={id} data-hl={id === 'shark1' ? 'office' : undefined}>
@@ -100,15 +103,15 @@ export function MapTab() {
             <div className="plc-top"><div className="ic"><RowIcon kind={id} /></div><div className="mid">
               <div className="nm">{pl.name} <small>{pl.npc}</small></div>
               <div className="sb"><b>빚 {comma(d.principal)}</b>, 정산마다 이자 {comma(interestDue(g, id))}{d.overdue > 0 ? <em className="od">, 연체 {d.overdue}회</em> : ''}</div>
-              <div className="sb">더 빌리면 금리 {ratePct(nextBorrowRate(g, id))}%, 한도 {comma(room)} 남음{l.upfront ? `, 선이자 ${l.upfront * 100}%` : ''}</div>
+              <div className="sb">더 빌리면 금리 {ratePct(nextBorrowRate(g, id))}%, 한도 {comma(room)} 남음{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</div>
               {first && <div className="sq">{pl.npc} 「개울 건너오셨죠? 앉으세요. 오늘 수금 때문에 오셨다면서요.」</div>}
             </div></div>
             {id === 'capital' && <CapitalTerms room={room} />}
             {id === 'shark1' && loanTaken && <Ledger />}
             <div className="btns">
-              <button className={'buy' + (amt > 0 ? ' on' : '')} disabled={amt <= 0} data-borrow={id} data-hl={id === 'shark1' ? 'borrow' : undefined} onClick={() => doBorrow(id)}><span>{amt > 0 ? '빌리기' : '한도 다 씀'}</span><small>{amt > 0 ? '+' + comma(got) : ''}</small></button>
-              <button className={'buy' + (d.principal > 0 ? ' pay' : '')} disabled={d.principal <= 0} data-pay={id} data-hl={id === 'shark1' ? 'pay' : undefined} onClick={() => doPay(id, 1)}><span>갚기</span><small>−{comma(payAmt)}</small></button>
-              <button className={'buy' + (d.principal > 0 ? ' pay' : '')} disabled={d.principal <= 0} data-payall={id} onClick={() => doPay(id, 'all')}><span>전부 갚기</span><small>−{comma(Math.min(d.principal, Math.floor(run.cash)))}</small></button>
+              <button className={'buy' + (amt > 0 ? ' on' : '')} disabled={amt <= 0} data-borrow={id} data-hl={id === 'shark1' ? 'borrow' : undefined} onClick={() => doBorrow(id)}><span>{amt > 0 ? '빌리기' : '한도 다 씀'}</span><b>{amt > 0 ? '+' + comma(amt) : ''}</b><small>{amt > 0 ? '받는 돈 ' + comma(got) : ''}</small></button>
+              {payOneShown(g, id) && <button className={'buy' + (d.principal > 0 ? ' pay' : '')} disabled={d.principal <= 0} data-pay={id} data-hl={id === 'shark1' ? 'pay' : undefined} onClick={() => doPay(id, 1)}><span>갚기</span><small>−{comma(payAmt)}</small></button>}
+              <button className={'buy' + (d.principal > 0 ? ' pay' : '')} disabled={d.principal <= 0 || payAll <= 0} data-payall={id} onClick={() => doPay(id, 'all')}><span>전부 갚기</span><small>−{comma(payAll)}</small></button>
             </div>
             {/* 전부 갚기 경고(회차 15 평가): 전부 갚으면 다음 정산에 낼 돈이 손에 안 남을 때 한 줄. 갚는 원금만큼 이자도 준다 */}
             {(() => {
