@@ -1131,7 +1131,8 @@
 .fb-q .bar { display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: rgba(47, 74, 34, .15); overflow: hidden; }
 .fb-q .bar u { display: block; height: 100%; background: #4E8A3A; }
 .fb-q .rw { flex: none; display: flex; flex-direction: column; align-items: center; font-style: normal; font-family: var(--font-display); font-size: 17px; color: #2F4A22; }
-.fb-q .rw small { font-family: inherit; font-size: 11px; color: #8A5A16; }
+/* 사례금 줄은 글자이므로 본문 글꼴(굵게). 숫자 0/3 만 제목 글꼴 */
+.fb-q .rw small { font-family: var(--font-body); font-weight: 800; font-size: 11.5px; color: #8A5A16; }
 /* U-65: 의뢰판 맨 위의 FRX 회원 등급(예탁금, 거래액, 다음 등급) */
 .fb-tier { display: flex; flex-direction: column; gap: 1px; margin: 0 0 6px; padding: 7px 10px; border: 2px solid var(--o); border-radius: 10px; background: #FFF6D8; color: var(--o); }
 .fb-tier .ms { display: flex; gap: 12px; color: var(--sub); }
