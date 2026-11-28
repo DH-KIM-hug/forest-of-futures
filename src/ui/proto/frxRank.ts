@@ -1,6 +1,6 @@
 // FRX 회원 등급(U-51 → U-65, 사용자 결정 「예탁금과 거래액으로 종합 판단」): 실제 거래소의 VIP 등급처럼 두 잣대로 본다. 거래 도장은 없앴다.
 //   예탁금 = 거래소에 있는 돈: 손에 든 돈 + 열린 포지션의 증거금(지금 남은 몫). 빚은 빼지 않는다(거래소는 돈이 어디서 왔는지 묻지 않는다)
-//   거래액 = 이번 생에 연 포지션 크기의 합(증거금 × 배율, 추가 진입 포함, 닫는 쪽은 넣지 않는다, 튜토리얼 판은 뺀다). run.tradeLog 에서 다시 셀 수 있다
+//   거래액 = 이번 생에 넣은 증거금의 합(배율은 곱하지 않는다, 추가 진입 포함, 닫는 쪽은 넣지 않는다, 튜토리얼 판은 뺀다). run.tradeLog 에서 다시 셀 수 있다(사용자 결정: 가)
 //   승급 알림은 튜토리얼 중이 아니고, 실제 판이 새로 닫힌 틱에만 띄운다(tierAlertOk). 판을 든 채 닫아도 띄운다(늘 들고 있는 손님도 받는다)
 //   등급 r 은 거래액이 V(r) 넘거나 예탁금이 D(r) 넘으면 된다(둘 중 하나). 이번 생에 오른 가장 높은 등급은 그대로 지킨다(예탁금이 줄어도 안 내려간다)
 //   생마다 새싹부터(환생과 같은 결)
@@ -36,7 +36,7 @@ type LogRow = { kind?: string; margin?: number; lev?: number; tut?: boolean };
 export function volumeOf(run: Pick<RunState, 'tradeLog'>): number {
   let v = 0;
   for (const t of (run.tradeLog ?? []) as LogRow[]) {
-    if (t && !t.tut && (t.kind === 'entry' || t.kind === 'add')) v += Math.max(0, t.margin ?? 0) * Math.max(1, t.lev ?? 1);
+    if (t && !t.tut && (t.kind === 'entry' || t.kind === 'add')) v += Math.max(0, t.margin ?? 0);
   }
   return Math.floor(v);
 }

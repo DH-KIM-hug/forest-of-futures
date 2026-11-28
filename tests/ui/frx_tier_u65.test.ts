@@ -82,16 +82,16 @@ describe('예탁금과 거래액의 셈', () => {
     const p = g.run.positions.DTC;
     expect(depositOf(g.run)).toBe(Math.floor(g.run.cash + p.margin));
   });
-  it('거래액 = 진입과 추가 진입의 증거금 × 배율 합(25,000 × 200 = 500만)', () => {
+  it('거래액 = 진입과 추가 진입의 증거금 합(배율은 곱하지 않는다: 25,000 + 25,000 = 5만)', () => {
     const g = game(150_000);
     expect(volumeOf(g.run)).toBe(0);
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 25_000 });
-    expect(volumeOf(g.run)).toBe(5_000_000);
+    expect(volumeOf(g.run)).toBe(25_000);
     act(g, { type: 'add', market: 'DTC', margin: 25_000 });
-    expect(volumeOf(g.run)).toBe(10_000_000);
+    expect(volumeOf(g.run)).toBe(50_000);
     act(g, { type: 'close', market: 'DTC' });
-    expect(volumeOf(g.run)).toBe(10_000_000); // 닫는 쪽은 넣지 않는다
-    expect(rankOfRun(g.run).r).toBe(1); // 200배 두 번이면 단골
+    expect(volumeOf(g.run)).toBe(50_000); // 닫는 쪽은 넣지 않는다
+    expect(rankOfRun(g.run).r).toBe(0); // 200배로 두 번 넣어도 1천만이 안 되면 아직 새싹
   });
 });
 

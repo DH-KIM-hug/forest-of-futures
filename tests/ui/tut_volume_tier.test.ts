@@ -46,10 +46,10 @@ describe('튜토리얼 판은 거래액에 들지 않는다', () => {
     act(g, { type: 'close', market: 'DTC' });
     delete g.run.tutTrade;
     expect(act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 25_000 }).ok).toBe(true);
-    expect(volumeOf(g.run)).toBe(5_000_000);
+    expect(volumeOf(g.run)).toBe(25_000);
     expect(closedRealOf(g.run)).toBe(0);
     expect(act(g, { type: 'close', market: 'DTC' }).ok).toBe(true);
-    expect(volumeOf(g.run)).toBe(5_000_000);
+    expect(volumeOf(g.run)).toBe(25_000);
     expect(closedRealOf(g.run)).toBe(1);
   });
   it('실제 판의 거래 기록에는 tut 표시가 없다', () => {
@@ -96,8 +96,9 @@ describe('forestTick 의 승급 알림', () => {
     act(g, { type: 'close', market: 'DTC' });
     forestTick(g, say);
     expect(up()).toBeNull();
+    g.run.cash = 300_000; // 예탁금 20만 넘김(단골 문턱): 열린 채로 넘어도 알리지 않는다
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
-    expect(volumeOf(g.run)).toBeGreaterThanOrEqual(10_000_000);
+    expect(volumeOf(g.run)).toBe(60_000); // 앞 판 1만 + 이 판 5만
     forestTick(g, say);
     expect(up()).toBeNull(); // 열린 채: 거래액이 올랐어도 알리지 않는다
     expect(useProto.getState().frxBest).toBe(0);
@@ -111,7 +112,8 @@ describe('forestTick 의 승급 알림', () => {
     reset({ tutorial: 'lost' });
     const g = game(150_000);
     forestTick(g, say); // 지켜보기를 먼저 맞춘다(열린 판이 없는 자리)
-    act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
+    g.run.cash = 300_000; // 예탁금 20만 넘김(단골 문턱)
+    act(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 50_000 });
     act(g, { type: 'close', market: 'DTC' });
     forestTick(g, say);
     expect(closedRealOf(g.run)).toBe(1);
