@@ -74,6 +74,8 @@ export interface UpgradeState {
 export interface Position {
   market: string;
   kind: 'perp'; // 2단계(옵션)에서 'option' 이 붙는다
+  /** 튜토리얼 판이면 true(RunState.tutTrade 가 켜진 동안 연 판). 거래 기록의 tut 표시와 맞는다 */
+  tut?: boolean;
   dir: Dir;
   lev: number;
   margin: number; // 지금 증거금(펀딩비 차감 후)
@@ -376,6 +378,8 @@ export interface RunState {
   dayLossLimit: number | null;
   /** 첫 생의 튜토리얼 동안: 정산 간격이 balance.settlement.introSec(U-47). 끝나면 false(pace.ts endIntro) */
   intro?: boolean;
+  /** 튜토리얼 판(길잡이, 짜 둔 시세)을 여는 동안 true. 여기서 연 판은 tut 표시를 달고 거래액과 승급 셈에서 빠진다(frxRank.ts). 화면이 켜고 끈다(tutTrade.ts) */
+  tutTrade?: boolean;
   /** FRX 회원 등급(U-56 ③, 사용자 결정): 새싹 0, 단골 1 … 등급마다 수수료가 조금 준다(skilltree.ts baseFeeRate). 화면이 도장으로 셈해 넣는다(setFeeTier) */
   feeTier?: number;
   /** 라이트 모드의 생(engine/lite.ts): 쳇바퀴가 없어도 시세와 주문 칸이 열린다(selectors stage) */

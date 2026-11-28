@@ -7,7 +7,7 @@ import { liveHistoryOf } from '../priceHistory';
 import { flySecOf } from './flyWind';
 import { flyGust } from '../../engine/feed/fly';
 import { sessionOpen, SESSIONS } from './market';
-import { rankOfRun, whyOf, whyText } from './frxRank';
+import { closedRealOf, rankOfRun, tierAlertOk, whyOf, whyText } from './frxRank';
 import { flyAcorns } from './fx';
 import { josa } from '../../engine/util';
 import { applyClose, fitBoard, newBoard, newsLine, questById, setGust, GUST_MUL, GUST_QUEST, type CloseInfo } from './quests';
@@ -23,12 +23,14 @@ import { isBigLoss, isBigWin } from './react';
 type Say = (text: string, ms?: number, keep?: boolean) => void;
 const gen = (g: GameState): number => g.family.generation ?? 1;
 let tierQueued = false;
+/** 직전 틱까지 닫은 실제 판 수. 승급 알림은 이 수가 늘어난 틱에만(판을 든 채 닫아도). null = 아직 모른다(생이 바뀐 뒤, 켠 직후는 현재 값으로 맞춘다) */
+let closedSeen: number | null = null;
 const st = { gustSaid: -1, foreSaid: -1, liqSaidAt: -9999, oppSaidAt: -9999, top: false };
 const dirWord = (d: 1 | -1) => (d === 1 ? '롱' : '숏');
 const mName = (id: string) => marketById[id]?.short ?? marketById[id]?.name ?? id;
 
 /** 생이 바뀌면 단타방의 기억을 지운다(watch 가 부른다) */
-export function forestNewLife(): void { st.gustSaid = -1; st.foreSaid = -1; st.top = false; }
+export function forestNewLife(): void { st.gustSaid = -1; st.foreSaid = -1; st.top = false; closedSeen = null; }
 
 /** 트로피를 처음 얻으면 한 줄 */
 function trophy(id: string, g: GameState, say: Say): void {
@@ -70,7 +72,12 @@ export function forestTick(g: GameState, say: Say): void {
   const P = useProto.getState();
   // FRX 회원 등급(U-65): 예탁금과 거래액으로 셈한 등급. 오르면 지킨다(이번 생 가장 높은 등급), 수수료는 그 등급으로
   const rk = rankOfRun(run, P.frxBest);
-  if (rk.r > P.frxBest && P.tutorial === 'done' && !run.over) {
+  // 승급 알림은 실제 판이 새로 닫힌 틱에만 띄운다(판을 열어 거래액이 오른 것, 판을 든 채인 것만으로는 알리지 않는다). 튜토리얼 중(길잡이 포함)에 닫은 판은 여기서 셈만 맞추고 알리지 않는다
+  const closedNow = closedRealOf(run);
+  const closedUp = closedSeen !== null && closedNow > closedSeen;
+  closedSeen = closedNow;
+  const alertOk = tierAlertOk({ tutorial: P.tutorial !== 'done' || P.flyTut === 'run' || !!run.tutTrade, closedUp });
+  if (rk.r > P.frxBest && alertOk && !run.over) {
     const w = whyOf(rk.r, rk.dep, rk.vol);
     P.patch({ frxBest: rk.r, rankUp: { k: (P.rankUp?.k ?? 0) + 1, r: rk.r, name: rk.name, why: whyText(w) } });
     // 승급 한 줄은 거래소 밖에서만(거래소에서는 승급 카드가 같은 말을 한다)

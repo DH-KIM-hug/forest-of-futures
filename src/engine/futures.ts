@@ -12,6 +12,8 @@ import type { Bar } from './feed/types';
 import type { Dir, GameState, LastPos, Position, Res, RunState } from './types';
 
 const T = balance.trading;
+/** 거래 기록의 튜토리얼 표시: 튜토리얼 판이면 tut 을 단다(거래액과 승급 셈에서 뺀다, frxRank.ts) */
+const tutMark = (p: Position): { tut?: true } => (p.tut ? { tut: true } : {});
 /** 동시에 들 수 있는 포지션 수(U-47): 종목마다 하나, 거래할 수 있는 종목 수만큼 */
 export const MAX_POSITIONS = marketDefs.filter((m) => m.tradable).length;
 
@@ -145,6 +147,7 @@ export function openPosition(g: GameState, o: OpenParams): Res {
     closeReserved: false, reservedStops: null, revenge: null,
   };
   if (rate !== T.feeRate) p.feeRate = rate;
+  if (run.tutTrade) p.tut = true;
   tagsFor(g, p);
   if (lastC && lastC.market === o.market) {
     if (lastC.liq) p.revenge = { dir: lastC.dir === o.dir ? 'same' : 'opposite', within: run.settleNo - lastC.settleNo };
@@ -155,7 +158,7 @@ export function openPosition(g: GameState, o: OpenParams): Res {
   bump(run, 'tradesOpened', 1);
   if (p.tipSource) bump(run, 'tipTrades', 1);
   if (p.tipSource === 'leadroom') bump(run, 'leadroomFollowed', 1);
-  run.tradeLog.push({ n: run.tick, market: o.market, dir: o.dir, lev: o.lev, margin, price, kind: 'entry' });
+  run.tradeLog.push({ n: run.tick, market: o.market, dir: o.dir, lev: o.lev, margin, price, kind: 'entry', ...tutMark(p) });
   logEvent(run, 'entry', `${marketById[o.market].name} ${o.dir === 1 ? '롱' : '숏'} ${o.lev}배 진입`, margin);
   return { ok: true, amount: margin };
 }
@@ -188,7 +191,7 @@ export function addToPosition(g: GameState, o: { market: string; margin?: number
   p.adds += 1;
   if (feeEventLeft(run) > 0) bump(run, 'eventNotional', n2);
   logEvent(run, 'add', `${marketById[o.market].name} 추가 진입`, m2);
-  run.tradeLog.push({ n: run.tick, market: o.market, dir: p.dir, lev: p.lev, margin: m2, price, kind: 'add' });
+  run.tradeLog.push({ n: run.tick, market: o.market, dir: p.dir, lev: p.lev, margin: m2, price, kind: 'add', ...tutMark(p) });
   return { ok: true, amount: m2 };
 }
 
@@ -286,7 +289,7 @@ function finish(g: GameState, p: Position, price: number, kind: EndKind, opts: {
   };
   if (pnl < 0 || !run.lastPos || run.lastPos.pnl >= 0) run.lastPos = rec;
   run.lastClose = { market: p.market, dir: p.dir, settleNo: run.settleNo, tick: run.tick, liq: kind === 'liq' };
-  run.tradeLog.push({ n: run.tick, market: p.market, dir: p.dir, lev: p.lev, margin: p.margin, price, kind });
+  run.tradeLog.push({ n: run.tick, market: p.market, dir: p.dir, lev: p.lev, margin: p.margin, price, kind, ...tutMark(p) });
   const name = marketById[p.market].name;
   const side = `${p.dir === 1 ? '롱' : '숏'} ${p.lev}배`;
   if (kind === 'liq') logEvent(run, 'liq', `${name} ${side} 강제 청산`, -p.margin0);
@@ -343,7 +346,7 @@ export function halfClose(g: GameState, market: string): Res {
   bump(run, 'halfTakes', 1);
   bump(run, 'halfPnl', pnl);
   run.stats.lastHalf = { market, tick: run.tick, pnl, back, n: p.halfs.length };
-  run.tradeLog.push({ n: run.tick, market, dir: p.dir, lev: p.lev, margin: half.margin, price, kind: 'half' });
+  run.tradeLog.push({ n: run.tick, market, dir: p.dir, lev: p.lev, margin: half.margin, price, kind: 'half', ...tutMark(p) });
   logEvent(run, 'half', `${marketById[market].name} ${p.dir === 1 ? '롱' : '숏'} ${p.lev}배 반 익절`, pnl);
   return { ok: true, amount: pnl };
 }

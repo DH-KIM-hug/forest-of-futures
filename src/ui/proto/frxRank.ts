@@ -1,6 +1,7 @@
 // FRX 회원 등급(U-51 → U-65, 사용자 결정 「예탁금과 거래액으로 종합 판단」): 실제 거래소의 VIP 등급처럼 두 잣대로 본다. 거래 도장은 없앴다.
 //   예탁금 = 거래소에 있는 돈: 손에 든 돈 + 열린 포지션의 증거금(지금 남은 몫). 빚은 빼지 않는다(거래소는 돈이 어디서 왔는지 묻지 않는다)
-//   거래액 = 이번 생에 연 포지션 크기의 합(증거금 × 배율, 추가 진입 포함, 닫는 쪽은 넣지 않는다). run.tradeLog 에서 다시 셀 수 있다
+//   거래액 = 이번 생에 연 포지션 크기의 합(증거금 × 배율, 추가 진입 포함, 닫는 쪽은 넣지 않는다, 튜토리얼 판은 뺀다). run.tradeLog 에서 다시 셀 수 있다
+//   승급 알림은 튜토리얼 중이 아니고, 실제 판이 새로 닫힌 틱에만 띄운다(tierAlertOk). 판을 든 채 닫아도 띄운다(늘 들고 있는 손님도 받는다)
 //   등급 r 은 거래액이 V(r) 넘거나 예탁금이 D(r) 넘으면 된다(둘 중 하나). 이번 생에 오른 가장 높은 등급은 그대로 지킨다(예탁금이 줄어도 안 내려간다)
 //   생마다 새싹부터(환생과 같은 결)
 import type { RunState } from '../../engine/types';
@@ -29,13 +30,28 @@ export function depositOf(run: Pick<RunState, 'cash' | 'positions'>): number {
   const m = Object.values(run.positions ?? {}).reduce((a, p) => a + Math.max(0, p.margin), 0);
   return Math.max(0, Math.floor(run.cash + m));
 }
-/** 거래액: 이번 생에 연 포지션(진입, 추가 진입)의 증거금 × 배율 합 */
+/** 거래 기록 한 줄(engine futures.ts tradeLog). tut = 튜토리얼 판 */
+type LogRow = { kind?: string; margin?: number; lev?: number; tut?: boolean };
+/** 거래액: 이번 생에 연 포지션(진입, 추가 진입)의 증거금 × 배율 합. 튜토리얼 판은 뺀다 */
 export function volumeOf(run: Pick<RunState, 'tradeLog'>): number {
   let v = 0;
-  for (const t of (run.tradeLog ?? []) as { kind?: string; margin?: number; lev?: number }[]) {
-    if (t && (t.kind === 'entry' || t.kind === 'add')) v += Math.max(0, t.margin ?? 0) * Math.max(1, t.lev ?? 1);
+  for (const t of (run.tradeLog ?? []) as LogRow[]) {
+    if (t && !t.tut && (t.kind === 'entry' || t.kind === 'add')) v += Math.max(0, t.margin ?? 0) * Math.max(1, t.lev ?? 1);
   }
   return Math.floor(v);
+}
+/** 이번 생에 실제로 닫은 판 수(튜토리얼 판과 쪼개 닫기는 뺀다) */
+export function closedRealOf(run: Pick<RunState, 'tradeLog'>): number {
+  let n = 0;
+  for (const t of (run.tradeLog ?? []) as LogRow[]) {
+    if (t && !t.tut && t.kind !== 'entry' && t.kind !== 'add' && t.kind !== 'half') n++;
+  }
+  return n;
+}
+/** 승급 알림(카드, 한 줄, 등급 올림)을 띄워도 되는가. 튜토리얼 중이 아니고, 이 틱에 실제 판이 새로 닫혔을 때만.
+ *  판을 여는 것만으로 거래액이 올라가도 알리지 않는다. 닫은 뒤에 알린다(closedUp 은 forestWatch.ts 가 직전 틱과 비교해 센다) */
+export function tierAlertOk(o: { tutorial: boolean; closedUp: boolean }): boolean {
+  return !o.tutorial && o.closedUp;
 }
 
 /** 두 잣대로 닿은 등급(지키는 등급은 빼고) */

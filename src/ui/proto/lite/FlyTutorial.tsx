@@ -19,7 +19,8 @@ import { reduced } from '../fx';
 import { isLite, pdev } from '../config';
 import { markTip } from '../guide';
 import { clearTutorialStops } from '../tutorial';
-import { FT_STEPS, FT_LEV, FT_PCT, FT_SHOW_LEV, FT_TP_K, FT_SL_K, ftActDone, ftNext, ftJump, ftResume, ftSeenBefore, markFtSeen, type FtCtx, type FtTarget } from './flyTutSteps';
+import { setTutTrade } from '../tutTrade';
+import { FT_STEPS, FT_LEV, FT_PCT, FT_SHOW_LEV, FT_TP_K, FT_SL_K, ftActDone, ftNext, ftJump, ftResume, ftSeenBefore, markFtSeen, type FtCtx, type FtStep, type FtTarget } from './flyTutSteps';
 import type { Position } from '../../../engine/types';
 import faceThink from '../img/manga/face_think.webp';
 import faceHappy from '../img/manga/face_happy.webp';
@@ -55,7 +56,7 @@ const find = (t: FtTarget | undefined): Element | null => {
 };
 
 interface Box { x: number; y: number; w: number; h: number }
-interface Layout { W: number; H: number; target: Box | null; coins: Box | null; close: Box | null; plot: Box | null; dotY: number | null }
+interface Layout { W: number; H: number; target: Box | null; coins: Box | null; close: Box | null; plot: Box | null; dotY: number | null; /** 차트(.pt-chart) 전체 */ chart: Box | null }
 const boxOf = (el: Element | null, o: DOMRect): Box | null => {
   if (!el) return null;
   const r = el.getBoundingClientRect();
@@ -68,8 +69,9 @@ const PAD = 6;
 const holePath = (W: number, H: number, holes: Box[]) => `path(evenodd, 'M0 0H${W}V${H}H0Z${holes.map((b) => `M${b.x - PAD} ${b.y - PAD}h${b.w + PAD * 2}v${b.h + PAD * 2}h${-(b.w + PAD * 2)}Z`).join('')}')`;
 
 /** 말풍선 자리: 비춘 곳, 종목 줄, [정리하기]를 덮지 않고 비춘 곳에 가장 가까운 높이 */
-export function placeBubble(L: Pick<Layout, 'W' | 'H' | 'target' | 'coins' | 'close'>, bh: number): { top: number; below: boolean } {
-  const avoid = [L.target, L.coins, L.close].filter(Boolean) as Box[];
+export function placeBubble(L: Pick<Layout, 'W' | 'H' | 'target' | 'coins' | 'close'> & { chart?: Box | null }, bh: number): { top: number; below: boolean } {
+  // 차트를 밝혀 둘 때(주문 뒤)는 말풍선이 차트 위에 얹히지 않게 한다
+  const avoid = [L.target, L.coins, L.close, L.chart ?? null].filter(Boolean) as Box[];
   const t = L.target;
   const want = t ? t.y + t.h / 2 : L.H * 0.56;
   let best: { top: number; d: number } | null = null;
@@ -81,6 +83,19 @@ export function placeBubble(L: Pick<Layout, 'W' | 'H' | 'target' | 'coins' | 'cl
   }
   const top = best?.top ?? Math.max(8, L.H - bh - 110);
   return { top, below: !!t && top >= t.y + t.h / 2 };
+}
+
+/** 어디를 밝히고 어디를 누르게 하나(순수). 행동 걸음은 비춘 단추만 눌리고, 들고 있는 동안은 [정리하기]도 눌린다.
+ *  주문 뒤(들고 있는 동안)는 차트를 밝혀 둔다(사용자: 결과를 기다리는 동안 차트를 지켜보게). 기다리는 걸음은 그 차트에 얇은 테두리를 둘러 자리를 알린다 */
+export function spotsOf(step: Pick<FtStep, 'kind' | 'phase' | 'target'>, L: Pick<Layout, 'target' | 'close' | 'chart'>): { pass: Box[]; lit: Box[]; chart: Box | null; watch: Box | null } {
+  const tgt = L.target;
+  const isAct = step.kind !== 'text';
+  const pass: Box[] = [];
+  if (isAct && tgt) pass.push(tgt);
+  if (step.phase === 'hold' && L.close && !(isAct && tgt && step.target === 'close')) pass.push(L.close);
+  const chart = step.phase === 'hold' ? L.chart : null;
+  const base = tgt ? [tgt, ...pass.filter((b) => b !== tgt)] : pass;
+  return { pass, lit: chart ? [...base, chart] : base, chart, watch: step.kind === 'wait' ? chart : null };
 }
 
 export function FlyTutorial() {
@@ -123,6 +138,8 @@ function FlyTutorialOn() {
     if (!P.scenes.some((x) => x.id === 'feeEventSms')) return;
     P.patch({ scenes: P.scenes.filter((x) => x.id !== 'feeEventSms'), seen: { ...P.seen, feeEventSms: true, ftHeldSms: true } });
   }, [scenes]);
+  // 길잡이가 도는 동안 여기서 여는 판은 튜토리얼 판(거래액과 승급 셈에서 뺀다). 끝날 때 끈다(finish)
+  useEffect(() => { setTutTrade(true); }, []);
   // 시작할 때: 거래소를 날다람쥐로. 첫 정산 장면은 이 길잡이가 대신 말한다. 오픈 기념 문자는 끝난 뒤로 미룬다
   useEffect(() => {
     const P = useProto.getState();
@@ -162,6 +179,7 @@ function FlyTutorialOn() {
         target: boxOf(find(step?.target), o),
         coins: boxOf(document.querySelector('.pt-coins'), o),
         close: boxOf(document.querySelector('.pt-btn.close'), o),
+        chart: boxOf(document.querySelector('.pt-chart'), o),
         plot: step?.ghostLiq ? boxOf(document.querySelector('.pt-chart .plot'), o) : null,
         dotY: step?.ghostLiq && dot ? (() => { const r = dot.getBoundingClientRect(); return r.top + r.height / 2 - o.top; })() : null,
       };
@@ -194,6 +212,7 @@ function FlyTutorialOn() {
     if (how === 'done') markFtSeen();
     // 길잡이가 건 익절과 손절(익절 +50%, 손절 −25%)은 길잡이의 판에만 쓴다. 뒤의 첫 실전 주문에 넘어가지 않게 지운다
     clearTutorialStops();
+    setTutTrade(false);
     P.patch({ flyTut: how, seen });
   };
   const go = (to: number) => {
@@ -222,20 +241,18 @@ function FlyTutorialOn() {
   if (!root || !step || hidden) return null;
   const W = L?.W ?? 390, H = L?.H ?? 844;
   const tgt = L?.target ?? null;
-  // 눌러도 되는 구멍: 행동 걸음은 비춘 단추, 들고 있는 동안은 늘 [정리하기]
-  const pass: Box[] = [];
+  // 눌러도 되는 구멍과 밝힐 곳(spotsOf): 행동 걸음은 비춘 단추, 들고 있는 동안은 늘 [정리하기], 주문 뒤에는 차트를 밝혀 둔다
   const isAct = step.kind !== 'text';
   const actMissing = isAct && !tgt;
-  if (isAct && tgt) pass.push(tgt);
-  if (step.phase === 'hold' && L?.close && !(isAct && tgt && step.target === 'close')) pass.push(L.close);
-  const lit: Box[] = tgt ? [tgt, ...pass.filter((b) => b !== tgt)] : pass;
+  const spots = spotsOf(step, L ?? { target: null, close: null, chart: null });
+  const pass = spots.pass;
   const onCatch = () => {
     if (performance.now() - at.current < 380) return; // 연타가 대사를 건너뛰지 않게
     if (isAct && !actMissing) { play('insufficient'); setPulse((x) => x + 1); return; }
     play('ui_tap');
     go(ftNext(i, !!closed));
   };
-  const pl = L ? placeBubble(L, bh) : { top: H * 0.5, below: false };
+  const pl = L ? placeBubble({ ...L, chart: spots.chart }, bh) : { top: H * 0.5, below: false };
   // 대부는 빨대 컵을 든 반신, 다로미는 만화 얼굴(이긴 판 뒤에는 웃는 얼굴)
   const face = step.who === 'boss' ? sprite('boss') : { src: step.phase === 'post' && (closed?.pnl ?? 0) > 0 ? faceHappy : faceThink };
   const tailX = tgt ? Math.max(40, Math.min(W - 40, tgt.x + tgt.w / 2)) - 10 : null;
@@ -243,9 +260,10 @@ function FlyTutorialOn() {
 
   return createPortal(
     <div className="ft" data-ft={step.id} data-ft-kind={step.kind} aria-live="polite">
-      <div className="ft-dim" style={{ clipPath: holePath(W, H, lit) }} aria-hidden="true" />
+      <div className="ft-dim" style={{ clipPath: holePath(W, H, spots.lit) }} aria-hidden="true" />
       <div className="ft-catch" style={{ clipPath: holePath(W, H, actMissing ? [] : pass) }} onClick={onCatch} />
       {tgt && <i key={'r' + pulse} className={'ft-ring' + (isAct ? ' act' : '') + (pulse ? ' no' : '')} style={{ left: tgt.x - PAD, top: tgt.y - PAD, width: tgt.w + PAD * 2, height: tgt.h + PAD * 2 }} aria-hidden="true" />}
+      {spots.watch && <i className="ft-ring watch" style={{ left: spots.watch.x - PAD, top: spots.watch.y - PAD, width: spots.watch.w + PAD * 2, height: spots.watch.h + PAD * 2 }} aria-hidden="true" />}
       {step.ghostLiq && L?.plot && <GhostLiq L={L} />}
       <div ref={bub} key={step.id} className={'ft-bub ft-' + step.who + (pl.below ? ' below' : ' above')} style={{ top: pl.top, ...(tailX !== null ? { ['--tx' as string]: `${tailX - 10}px` } : {}) } as CSSProperties} onClick={onCatch} role="dialog" aria-label={step.who === 'boss' ? '오소리 대부' : '다로미'}>
         {face && <span className="ft-face"><span className="ft-ph"><img src={face.src} alt="" draggable={false} /></span>{step.sfx && <b className="ft-sfx" aria-hidden="true">{step.sfx}</b>}</span>}
