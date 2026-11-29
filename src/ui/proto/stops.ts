@@ -118,7 +118,7 @@ export interface CarryInfo { /** 정산 때 손에서 나가는 돈 */ due: numb
 export function carryOf(o: { cash: number; income: number; due: number; settleIn: number; notional: number; fundingRate: number }): CarryInfo | null {
   if (!(o.due > 0)) return null;
   const left = Math.floor(o.cash + o.income - o.due);
-  if (left < 0) return null; // 모자라면 "닫아야 낸다"는 붉은 줄(tension.ts squeezeOf)이 대신 말한다
+  if (left < 0) return null; // 모자라면 "청산해야 낸다"는 붉은 줄(tension.ts squeezeOf)이 대신 말한다
   const funding = Math.ceil(o.notional * o.fundingRate - 1e-9);
   const mm = `${Math.floor(Math.max(0, o.settleIn) / 60)}:${String(Math.max(0, o.settleIn) % 60).padStart(2, '0')}`;
   return { due: Math.round(o.due), left, funding, text: `${mm} 뒤 정산 −${n(o.due)}, 포지션은 그대로, ${n(left)} 남음` };

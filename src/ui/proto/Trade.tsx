@@ -651,7 +651,7 @@ export function ProtoTrade() {
     if (!pos || !rawPos) return;
     const left = rawPos.margin0 / 2;
     const r = act({ type: 'half', market });
-    if (!r.ok) { say(r.msg ?? '나눠 닫을 수 없습니다'); play('insufficient'); return; }
+    if (!r.ok) { say(r.msg ?? '나눠 청산할 수 없습니다'); play('insufficient'); return; }
     const got = Math.round(r.amount ?? 0);
     pushPop(`반 익절 +${comma(got)}`, 'half', market, () => { play('win_coins'); later(160, () => play('buy')); }, '나머지 반은 그대로 든다');
     treePing('A1', `반 익절 +${comma(got)}`);

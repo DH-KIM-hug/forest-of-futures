@@ -268,7 +268,7 @@ export function closedMath(run: GameState['run'], p: Position): { kind: 'liq' | 
 /** 빚을 다 갚은 생을 닫는다(은퇴): 엔진이 엔딩 카드를 띄운다. */
 export function retireNow(): void {
   const r = useGame.getState().act({ type: 'retireAct1' });
-  if (!r.ok) say(r.msg ?? '아직 닫을 수 없다');
+  if (!r.ok) say(r.msg ?? '아직 청산할 수 없다');
 }
 
 // ── 포지션을 들고 있는 동안(U-39 ①): 주인공의 속마음 ─────────────────────

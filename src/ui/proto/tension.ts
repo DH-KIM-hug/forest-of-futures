@@ -136,9 +136,9 @@ export function holdBeat(s: HoldSnap, seen: Record<string, boolean>, nth = 0): H
   const free = s.feesPaid === 0;
   return (s.reach === 'edge' ? B('edge', '아까만큼만 움직여도 끝인데.') : null)
     ?? (s.reach === 'tight' && s.pnl < 0 ? B('tight', '저 선까지만은 오지 마라.') : null)
-    ?? (s.squeezed ? B('squeeze', '종 칠 텐데. 꺼내려면 지금 닫아야 해.') : null)
+    ?? (s.squeezed ? B('squeeze', '종 칠 텐데. 꺼내려면 지금 청산해야 해.') : null)
     ?? (s.roe >= 100 ? B('double', '건 돈만큼 벌었다. 손가락만 떼면 내 건데.') : null)
-    ?? (s.roe >= HOLD_ROE.big ? B('big', `지금 닫으면 ${n(s.pnl)}. 손가락만 떼면 내 거다.`) : null)
+    ?? (s.roe >= HOLD_ROE.big ? B('big', `지금 청산하면 ${n(s.pnl)}. 손가락만 떼면 내 거다.`) : null)
     ?? (s.peakRoe >= HOLD_ROE.gaveBack && s.pnl <= s.peakPnl * 0.3 ? B('gaveBack', `아까 +${n(s.peakPnl)} 떴을 때 왜 그냥 봤지.`) : null)
     ?? (s.roe <= -50 ? B('half', '반이나 없어졌어.') : null)
     ?? (s.lowRoe <= -25 && s.pnl >= 0 ? B('even', '아까는 본전만 오면 나간다 그랬는데.') : null)
@@ -159,7 +159,7 @@ export function squeezeOf(o: { cash: number; income: number; due: number; settle
   if (!(o.due > 0) || have >= o.due) return null;
   const mm = `${Math.floor(Math.max(0, o.settleIn) / 60)}:${String(Math.max(0, o.settleIn) % 60).padStart(2, '0')}`;
   const text = o.holding
-    ? `${mm} 뒤 낼 돈 ${n(o.due)}, 손에 ${n(have)}. 닫아야 낼 수 있다`
+    ? `${mm} 뒤 낼 돈 ${n(o.due)}, 손에 ${n(have)}. 청산해야 낼 수 있다`
     : `걸고 나면 손에 ${n(have)}. ${mm} 뒤 낼 돈 ${n(o.due)}, 모자라면 연체`;
   return { due: Math.round(o.due), have, short: Math.round(o.due - have), text };
 }

@@ -53,7 +53,7 @@ export const MOMENT: Record<Moment, string> = {
   hamster: '폰을 받은 뒤 첫 정산 직후(족제비 상인)',
   exchange: '거래소 탭을 처음 열었을 때',
   goal: '첫 주문 전표(뒷면)를 닫은 직후(통화가 끝난 뒤)',
-  position: '첫 실전 거래가 닫힌 뒤 다음 포지션을 열었을 때',
+  position: '첫 실전 거래가 청산된 뒤 다음 포지션을 열었을 때',
 };
 
 const n = (x: number) => Math.round(x).toLocaleString('ko-KR');

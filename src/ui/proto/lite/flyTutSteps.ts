@@ -88,7 +88,7 @@ export const FT_STEPS: FtStep[] = [
 
 function resultLine(c: FtCtx): string {
   const r = c.closed;
-  if (!r) return '닫혔네요.';
+  if (!r) return '청산됐네요.';
   if (r.kind === 'liq') return '청산. 건 돈은… 잘 받았어요.';
   if (r.kind === 'tp') return `익절. +${n(r.pnl)}. 이게 손맛이에요.`;
   if (r.kind === 'sl') return `손절. −${n(r.pnl)}. 그런 날도 있죠. 딱 정한 만큼만.`;

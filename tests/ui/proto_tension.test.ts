@@ -100,7 +100,7 @@ describe('들고 있는 동안의 속마음', () => {
     expect(holdBeat(s, {})).toBeNull();
   });
   it('크게 벌고 있으면(넣은 돈의 +50% 넘게) 그 숫자를 말한다(U-67: 이자 단위 없이)', () => {
-    expect(holdBeat({ ...s, pnl: 16000, roe: 64, peakPnl: 16000, peakRoe: 64 }, {})).toEqual({ key: 'big', text: '지금 닫으면 16,000. 손가락만 떼면 내 거다.' });
+    expect(holdBeat({ ...s, pnl: 16000, roe: 64, peakPnl: 16000, peakRoe: 64 }, {})).toEqual({ key: 'big', text: '지금 청산하면 16,000. 손가락만 떼면 내 거다.' });
     // 정산 청구액(15,500)보다 많아도 넣은 돈에 견줘 작으면 말하지 않는다
     expect(holdBeat({ ...s, pnl: 16000, roe: 16, peakPnl: 16000, peakRoe: 16 }, {})).toBeNull();
   });

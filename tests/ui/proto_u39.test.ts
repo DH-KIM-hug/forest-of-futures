@@ -82,7 +82,7 @@ describe('정산 때 낼 돈이 포지션에 묶이는가', () => {
     const s = squeezeOf({ cash: 0, income: 9335, due: 19100, settleIn: 125, holding: false })!;
     expect(s).toMatchObject({ due: 19100, have: 9335, short: 9765 });
     expect(s.text).toBe('걸고 나면 손에 9,335. 2:05 뒤 낼 돈 19,100, 모자라면 연체');
-    expect(squeezeOf({ cash: 0, income: 9335, due: 19100, settleIn: 42, holding: true })!.text).toBe('0:42 뒤 낼 돈 19,100, 손에 9,335. 닫아야 낼 수 있다');
+    expect(squeezeOf({ cash: 0, income: 9335, due: 19100, settleIn: 42, holding: true })!.text).toBe('0:42 뒤 낼 돈 19,100, 손에 9,335. 청산해야 낼 수 있다');
   });
   it('낼 돈이 남으면 아무 말도 없다', () => {
     expect(squeezeOf({ cash: 50000, income: 9335, due: 19100, settleIn: 60, holding: false })).toBeNull();

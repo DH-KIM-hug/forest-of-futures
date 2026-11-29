@@ -327,7 +327,7 @@ export function halfClose(g: GameState, market: string): Res {
   const p = run.positions[market];
   if (!p) return refuse('none', '열린 포지션이 없습니다.');
   if (!hasRun(run, 'A1')) return refuse('tree', '반 익절은 나무의 단골 수수료에서 열린다.');
-  if (run.marketStatus !== 'open') return refuse('status', '시세가 멈춘 동안에는 나눠 닫을 수 없습니다.');
+  if (run.marketStatus !== 'open') return refuse('status', '시세가 멈춘 동안에는 나눠 청산할 수 없습니다.');
   if ((p.buf ?? 0) > 0) return refuse('held', '오소리가 대신 넣은 돈이 있는 포지션은 나눠 청산할 수 없습니다.');
   const half: Position = { ...p, margin: p.margin / 2, margin0: p.margin0 / 2, notional: p.notional / 2, buf: 0 };
   if (half.margin0 < T.minMargin) return refuse('min', '반으로 나누기엔 포지션이 작습니다.');
