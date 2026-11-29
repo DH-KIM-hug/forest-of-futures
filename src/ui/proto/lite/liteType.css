@@ -3,24 +3,24 @@
    tests/ui/lite_font_floor.test.ts 가 라이트 CSS 의 11px 미만 글자 크기를 잰다. */
 
 /* ── 거래소 ── */
-.pr.lite .pt .pt-ct small.swg { font-size: 11px; line-height: 12px; }
-.pr.lite .pt .pt-ct .wild { font-size: 11px; }
-.pr.lite .pt .pt-ct .inf, .pr.lite .pt .pt-quote .qn .inf { width: 15px; height: 15px; font-size: 11px; }
-.pr.lite .pt .pt-ct .pd { width: 15px; height: 15px; font-size: 11px; }
-.pr.lite .pt .pt-wind .gw small { font-size: 11px; }
-.pr.lite .pt .pt-bar .pt-fee { font-size: 11px; }
-.pr.lite .pt:not(.pa) > .pt-bar em { font-size: 11px; }
-.pr.lite .pt .pt-quote .mood.m-sess small { font-size: 11px; }
-.pr.lite .pt .pt-acrow .pt-chip small, .pr.lite .pt .pt-ac small, .pr.lite .pt .pt-roll small { font-size: 11px; }
-.pr.lite .pt .pt-mg .pt-chip small { font-size: 11px; }
-.pr.lite .pt .pt-chart .scr { font-size: 11px; }
-.pr.lite .pt .pt-chart .plot .pt-pat b { font-size: 11px; }
-.pr.lite .pt .pt-hot, .pr.lite .pt .pt-hot .it i { font-size: 11px; }
-.pr.lite .pt .pt-bar .pt-rank .rn small, .pr.lite .pt .pt-bar .pt-rank .rn small.fee { font-size: 11px; }
-.pr.lite .pt .pt-forest .fr { font-size: 11px; }
+.pr.lite .pt .pt-ct small.swg { font-size: 13px; line-height: 18px; }
+.pr.lite .pt .pt-ct .wild { font-size: 13px; }
+.pr.lite .pt .pt-ct .inf, .pr.lite .pt .pt-quote .qn .inf { width: 15px; height: 15px; font-size: 13px; }
+.pr.lite .pt .pt-ct .pd { width: 15px; height: 15px; font-size: 13px; }
+.pr.lite .pt .pt-wind .gw small { font-size: 13px; }
+.pr.lite .pt .pt-bar .pt-fee { font-size: 13px; }
+.pr.lite .pt:not(.pa) > .pt-bar em { font-size: 13px; }
+.pr.lite .pt .pt-quote .mood.m-sess small { font-size: 13px; }
+.pr.lite .pt .pt-acrow .pt-chip small, .pr.lite .pt .pt-ac small, .pr.lite .pt .pt-roll small { font-size: 13px; }
+.pr.lite .pt .pt-mg .pt-chip small { font-size: 13px; }
+.pr.lite .pt .pt-chart .scr { font-size: 13px; }
+.pr.lite .pt .pt-chart .plot .pt-pat b { font-size: 13px; }
+.pr.lite .pt .pt-hot, .pr.lite .pt .pt-hot .it i { font-size: 13px; }
+.pr.lite .pt .pt-bar .pt-rank .rn small, .pr.lite .pt .pt-bar .pt-rank .rn small.fee { font-size: 13px; }
+.pr.lite .pt .pt-forest .fr { font-size: 13px; }
 
 /* ── 대출·머리 빚 줄 ── */
-.pr.lite .pr-hud.tight .debt span { font-size: 11px; }
+.pr.lite .pr-hud.tight .debt span { font-size: 13px; }
 
 /* ── 숲 게시판(업적과 의뢰) ── */
 .pr.lite .fb-tro .tro small { font-size: 11px; line-height: 1.3; }

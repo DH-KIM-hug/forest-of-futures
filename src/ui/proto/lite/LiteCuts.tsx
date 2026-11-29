@@ -67,6 +67,7 @@ export function LiteCuts() {
     const now = Date.now();
     // 청산 임박 게이트(watch.ts): 거래 단추를 가리는 만화 컷은 기다린다(knock 은 다음 틱에 다시 시도한다)
     if (useProto.getState().nearLiq) return false;
+    if (useProto.getState().tab === 'phone' && ['streak', 'read', 'lev100'].includes(c.kind)) return false;
     if (cutRef.current || document.querySelector('.manga-cut, .lite-manga')) return false;
     if (now - lastAt.current < LITE_CUT_GAP_MS && c.kind !== 'knock') return false;
     if (now - (kindAt.current[c.kind] ?? -1e12) < LITE_CUT_KIND_GAP_MS[c.kind]) return false;

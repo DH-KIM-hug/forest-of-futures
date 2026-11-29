@@ -218,3 +218,17 @@
 /* 대사가 다 나오기 전에 누르면(사용자 결정) 남은 글과 도장을 기다림 없이 바로 띄운다 */
 .lite-manga .lp-sheet.full *, .lite-manga .lp-twist-wrap.full * { animation-delay: 0s !important; }
 .lite-manga .lp-twist-wrap { display: contents; }
+
+.pr.lite {
+  --bg: #E9EDE4;
+  --panel: #FAF9F2;
+  --ink: #30382F;
+  --action: #3E6049;
+  --up: #AA4541;
+  --down: #3A628F;
+  --warn: #80520F;
+  --fur: #CA9369;
+  --rule: rgb(48 56 47 / 18%);
+}
+.pr.lite.tab-phone { background: var(--bg); color: var(--ink); }
+.pr.lite.tab-phone .pr-hud.lite.tight { padding: env(safe-area-inset-top) 16px 0; background: none; border: 0; box-shadow: none; }

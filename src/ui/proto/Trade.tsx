@@ -15,12 +15,7 @@ import { flySeconds } from '../../engine/feed/fly';
 import { ForestLine, forestOpen } from './ForestBoard';
 import { rankFeeText, rankFeePct } from './frxRank';
 import { useLiteOpen, lockedHint, LITE_FIRST_MARKET } from './lite/liteUnlock';
-import { tensionOf, orderOdds, squeezeOf, dangerOf, burstTier, soonText, typicalRange, type Odds } from './tension';
-/** 라이트의 「내 쪽으로 얼마 가면 얼마」 한 줄: 셈 설명 없이 익절(없으면 넣은 돈의 반)까지 시세가 내 쪽으로 얼마 가면 얼마인지만 */
-const liteOdds = (o: Odds, goal: number): string => {
-  const pc = (x: number) => (x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2));
-  return o.liqFirst ? '익절 전에 청산이 먼저 와요.' : `내 쪽으로 ${pc(o.needPct)}% 가면 +${comma(Math.round(goal))}`;
-};
+import { tensionOf, orderOdds, squeezeOf, dangerOf, burstTier, soonText, typicalRange } from './tension';
 import { closedMath, tradeNet, say as toast, liqQuietLeft } from './watch';
 import { exitFee, fundingRateNow } from '../../engine/futures';
 import { exitFeeMul } from '../../engine/skilltree';
@@ -64,15 +59,15 @@ import { pushPop, treePing } from './popBus';
 import { rankOfRun, lookOf, rankName, goalShort, goalText, CASE_COL } from './frxRank';
 import { sprite } from './sprites';
 const heroFront = sprite('hero')!.src; // 포지션 카드의 주인공: 폰을 보는 새 그림(U-33)
+import { LitePosition } from './lite/LitePosition';
 import './trade.css';
 import './tradeArt.css';
 import './tradeManga.css';
+import './lite/liteTrade.css';
 import mgaNear from './img/manga/cut_near.webp';
 import mgaWin from './img/manga/cut_win.webp';
 import { isLite } from './config';
 import { litePerks } from '../../engine/liteFruit';
-import { quickBorrowWhy } from './loanActs';
-import { QuickBorrow } from './lite/LiteLoan';
 import coinInfoJson from '../../../data/coin_info.json';
 
 export const EXCHANGE_NAME = 'FRX 숲거래소';
@@ -161,7 +156,7 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
   // 청산가는 시세 선이 납작해지지 않을 때만 화면 안에 넣는다. 아니면 축 띠 끝에 꼬리표만.
   if (pos) {
     const l2 = Math.min(lo, pos.liq), h2 = Math.max(hi, pos.liq);
-    if ((cm.dataHi - cm.dataLo) / (h2 - l2) >= 0.22 || (hi - lo) / (h2 - l2) >= 0.45) { lo = l2; hi = h2; }
+    if (isLite || (cm.dataHi - cm.dataLo) / (h2 - l2) >= 0.22 || (hi - lo) / (h2 - l2) >= 0.45) { lo = l2; hi = h2; }
   }
   const pad = (hi - lo) * 0.1;
   lo -= pad; hi += pad;
@@ -213,8 +208,17 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
           {bd && <rect className="band" data-band x="0" width="100" y={bd.y} height={bd.hgt} />}
           {n >= 2 && <path className="area" d={`${line}L${X(n - 1).toFixed(2)} 100L0 100Z`} />}
           {pos && inside(pos.entry) && <line className="ln entry" x1="0" x2="100" y1={Y(pos.entry)} y2={Y(pos.entry)} />}
-          {pos && pos.tp !== null && inside(pos.tp) && <line className="ln tp" x1="0" x2="100" y1={Y(pos.tp)} y2={Y(pos.tp)} />}
-          {pos && pos.sl !== null && inside(pos.sl) && <line className="ln sl" x1="0" x2="100" y1={Y(pos.sl)} y2={Y(pos.sl)} />}
+          {isLite ? tags.filter((t) => t.key === 'tp' || t.key === 'sl').map((t) => {
+            const y = t.edge ? (t.edge === 'up' ? 3 : 97) : Y(t.price);
+            const end = t.edge === 'up' ? y + 3 : y - 3;
+            return <g key={t.key}><title>{t.label}</title>
+              <line className={'ln ' + t.cls} x1="86" x2="98" y1={y} y2={y} />
+              {t.edge && <path className={'ln ' + t.cls} fill="none" d={`M95 ${end} L96.5 ${y} L98 ${end}`} />}
+            </g>;
+          }) : <>
+            {pos && pos.tp !== null && inside(pos.tp) && <line className="ln tp" x1="0" x2="100" y1={Y(pos.tp)} y2={Y(pos.tp)} />}
+            {pos && pos.sl !== null && inside(pos.sl) && <line className="ln sl" x1="0" x2="100" y1={Y(pos.sl)} y2={Y(pos.sl)} />}
+          </>}
           {pos && liqIn && <line className="ln liq" x1="0" x2="100" y1={Y(pos.liq)} y2={Y(pos.liq)} />}
           {pats.filter((pt) => pt.to >= 0 && pt.from <= n - 1).map((pt) => <polyline key={'k' + pt.key} className="pat-sk" points={pt.pts.filter((q) => q.ago <= n - 1).map((q) => `${X(n - 1 - q.ago).toFixed(2)},${Y(q.p).toFixed(2)}`).join(' ')} />)}
           {n >= 2 && <path className="px" d={line} />}
@@ -238,7 +242,7 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
         <PhoneLane />
         {over}
       </div>
-      <div className="axis" aria-hidden="true">
+      {!isLite && <div className="axis" aria-hidden="true">
         {lims && <span className="lim" style={{ top: 2 }}>{fmtPrice(market, hi)}</span>}
         {lims && <span className="lim" style={{ bottom: 2 + fH + noteH }}>{fmtPrice(market, lo)}</span>}
         {h > 0 && placed.map((t) => (
@@ -247,7 +251,7 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
           </span>
         ))}
         {noteH > 0 && <span className="scr" style={{ bottom: 1 + fH }}>{note}</span>}
-      </div>
+      </div>}
       {fH > 0 && <div className="foot">{foot}</div>}
     </div>
   );
@@ -312,6 +316,9 @@ export function ProtoTrade() {
   const m = marketById[market];
   const gen = g.family.generation;
 
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [waiver, setWaiver] = useState<number | null>(null);
+  const flyGuide = useProto((s) => s.flyTut === 'run');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean; k: number } | null>(null);
   const [arm, setArm] = useState(false);
@@ -352,6 +359,9 @@ export function ProtoTrade() {
   /** 이긴 판이 터지는 화면(U-48): 어느 종목이 닫혀도, 어느 탭에서든(U-49) — watch.ts 가 띄운다 */
   const burst = useProto((s0) => s0.burst);
   /** 들고 있는 동안 숫자 옆에 터지는 고비(U-48): +50%, 두 배!, 이자 한 번, 반 날아감, 살았다! — Juice.tsx usePosPops 가 모든 포지션을 본다(U-49) */
+  useEffect(() => {
+    if (isLite && burst) useProto.getState().patch({ burst: null });
+  }, [burst]);
   const popsAll = useProto((s0) => s0.pops);
   /** 나무가 방금 판에 한 일(U-50): 머리의 「나무」 칩이 2.4초 반짝이며 한 줄을 말한다 */
   const ping = useProto((s0) => s0.treePing);
@@ -461,7 +471,7 @@ export function ProtoTrade() {
   const keepOn = !!tr.keep;
   const pct = keepOn ? (run.cash > 0 && keepM > 0 ? Math.min(99.99, ((keepM + 0.5) / run.cash) * 100) : 0) : tr.pct;
   // 첫 주문(튜토리얼)은 띠대로 가진 돈 전부, 그 배율로 셈해 보인다(회차 15: 띠는 전부인데 증거금 줄은 25%였다)
-  const prev = orderPreview(g, market, pos ? pos.dir : 1, tutSt === "await" ? TUT.lev : lev, tutSt === "await" ? 100 : pct);
+  const prev = orderPreview(g, market, pos ? pos.dir : isLite ? direction : 1, tutSt === "await" ? TUT.lev : lev, tutSt === "await" ? 100 : pct);
   const ruler = levRuler(g);
   const mood = marketMood(g, market, hist);
   const cm = chartModel(hist);
@@ -482,13 +492,13 @@ export function ProtoTrade() {
   const feesNow = pos && rawPos ? Math.round(rawPos.feesPaid + exitFee(rawPos, exitFeeMul(run))) : 0;
   // ── 손맛(U-48): 숫자는 굴러가고, 틱마다 오르내린 쪽으로 번쩍이고, 고비를 넘으면 옆에 터진다 ──
   const posKey = rawPos ? market + ':' + rawPos.openTick : '';
-  const netRoll = useCountUp(Math.round(netNow), 420, posKey + ':' + (rawPos?.halfs?.length ?? 0));
+  const netRoll = useCountUp(isLite ? 0 : Math.round(netNow), 420, posKey + ':' + (rawPos?.halfs?.length ?? 0));
   const roeShow = rawPos ? (netRoll / Math.max(1, rawPos.margin0)) * 100 : 0;
   const danger = pos ? dangerOf(pos.liqDistPct, pos.lev, balance.trading.maintenanceRate as number) : 0;
   /** 만화 지면(U-60): 청산 코앞이면 지면 가장자리에 망점, 차트 칸이 기울고, 땀 흘리는 얼굴 컷과 「쿵덕 쿵덕!!」, 톱니 말풍선 */
   const nearA = !!pos && (call || danger >= 0.7);
   useEffect(() => {
-    if (!pos || !rawPos || tutSt !== 'done') { lastNet.current = null; return; }
+    if (isLite || !pos || !rawPos || tutSt !== 'done') { lastNet.current = null; return; }
     const prevN = lastNet.current;
     lastNet.current = { key: posKey, net: netNow };
     if (prevN && prevN.key === posKey && Math.abs(netNow - prevN.net) >= rawPos.margin0 * 0.004) setFlash((f) => ({ k: (f?.k ?? 0) + 1, up: netNow > prevN.net }));
@@ -521,7 +531,7 @@ export function ProtoTrade() {
       const cm0 = closedMath(run, was.p);
       const liq = cm0.kind === 'liq';
       const { pnl, fees, move } = cm0;
-      const kind: Result['kind'] = liq ? 'liq' : manual.current ? 'close' : cm0.kind === 'tp' || cm0.kind === 'sl' ? cm0.kind : pnl >= 0 ? 'tp' : 'sl';
+      const kind: Result['kind'] = isLite ? cm0.kind : liq ? 'liq' : manual.current ? 'close' : cm0.kind === 'tp' || cm0.kind === 'sl' ? cm0.kind : pnl >= 0 ? 'tp' : 'sl';
       manual.current = false;
       setArm(false);
       setSheet(null);
@@ -532,13 +542,13 @@ export function ProtoTrade() {
       if (!liq && !burstTier(pnl, was.p.margin0)) play(pnl > 0 ? 'close_profit' : 'close_loss');
       // 닫힌 판의 속마음은 지나간 일이다(U-48: 닫은 뒤에도 "지금 닫으면 …"이 남아 있던 것)
       if (useProto.getState().think) useProto.getState().patch({ think: null });
-      if (pnl > 0) { flyAcorns(plRef.current?.getBoundingClientRect() ?? null, Math.min(7, 3 + Math.floor(pnl / 8000))); swing(true); }
+      if (!isLite && pnl > 0) { flyAcorns(plRef.current?.getBoundingClientRect() ?? null, Math.min(7, 3 + Math.floor(pnl / 8000))); swing(true); }
       // 이긴 판의 등급(U-48)은 watch.ts 가 store.burst 로 띄운다(U-49: 집에서 닫혀도 터진다)
     }
     if (raw && (!was || was.market !== market)) { setResult(null); }
     seen.current = raw ? { p: raw, market, tick: run.tick, gen } : null;
   });
-  useEffect(() => { setArm(false); setResult(null); setSheet(null); setAddOpen(false); }, [market]);
+  useEffect(() => { setArm(false); setResult(null); setSheet(null); setAddOpen(false); setWaiver(null); if (isLite) setEntered(0); }, [market]);
   // 새 생이 열리면 지난 생의 결과 카드(손절, 청산 줄)는 걷는다
   useEffect(() => { setResult(null); }, [gen]);
   /** 포지션 카드가 뜬 때(U-56 ①: 한 번 누르기 정리의 0.3초 가드) */
@@ -552,7 +562,7 @@ export function ProtoTrade() {
   /** 청산 임박 게이트(watch.ts): 승급 카드는 판이 청산 쪽으로 가는 동안 기다린다(화면을 덮으니까) */
   const nearOn = useProto((st0) => st0.nearLiq);
   useEffect(() => {
-    if (!rankUp || rankUp.k <= rankSeen || talkingNow || burst || profitOn || nearOn || tutSt !== 'done' || mode.mode !== 'orders') return;
+    if (isLite || !rankUp || rankUp.k <= rankSeen || talkingNow || burst || profitOn || nearOn || tutSt !== 'done' || mode.mode !== 'orders') return;
     // 청산 도장이 떠 있으면 걷힌 뒤에(회차 15: 승급 카드, 청산 도장, 알림이 세 겹으로 쌓였다)
     const t0 = window.setTimeout(() => { setRankCard({ k: rankUp.k, r: rankUp.r, why: rankUp.why }); useProto.getState().patch({ rankSeen: rankUp.k }); play('paw_stamp'); }, Math.max(650, liqQuietLeft() + 250));
     return () => window.clearTimeout(t0);
@@ -583,6 +593,7 @@ export function ProtoTrade() {
   const askWaiver = (want: number) => {
     if (tutSt !== 'done') { say('첫 주문은 정해 둔 배율로 해요.', false); return; }
     play('ui_tap');
+    if (isLite) { setWaiver(want); return; }
     useProto.getState().pushScene({
       id: 'waiverAsk', again: true, hold: true, lines: STORY.waiverAsk(want),
       choices: [
@@ -740,7 +751,11 @@ export function ProtoTrade() {
   const openN = openTabs.length;
   const openNet = openTabs.reduce((a, t) => a + (t.posNet ?? 0), 0);
   const feeChipH = openingEvent() && useProto.getState().tutorial === 'done' && run.futures.open ? { ...feeEventChip(feeEventLeft(run), feeRate(g, tr.lev ?? run.futures.defaultLev) * 100), left: feeEventLeft(run) } : null;
-  const frame = (body: ReactNode, cls = '') => (
+  const frame = (body: ReactNode, cls = '') => isLite ? (
+    <div className="pt-wrap lite-trade">
+      <div className={'pt' + cls} data-pc={g.settings.priceColors} data-mode={mode.mode} data-case={look.case}>{body}</div>
+    </div>
+  ) : (
     <div className="pt-wrap mga">
       <div className={'pt' + cls + ' case-' + look.case} data-pc={g.settings.priceColors} data-mode={mode.mode} data-case={look.case} style={{ ['--bow' as string]: look.bow, ...(look.case !== 'teal' ? { borderColor: CASE_COL[look.case] } : {}) }}>
         <Charm r={charm} />
@@ -801,26 +816,32 @@ export function ProtoTrade() {
   const tutBanner = tutSt === 'await' || tutSt === 'run' ? (
     <div className="pt-tutb" role="status" data-tut={tutSt}>{tutSt === 'await' ? <>첫 주문용 시세 <b>가진 돈 전부 {comma(tutorialMargin())}, {TUT.lev}배</b></> : <>첫 주문 진행 중</>}</div>
   ) : null;
+  const unlockedTabs = tabs.filter((t) => lk.coin(t.id));
   const coins = (
     <>{tutBanner}<div className="pt-coins" data-hl="coins" role="tablist" aria-label="종목">
-      {tabs.map((t) => {
+      {(isLite && unlockedTabs.length === 1 ? unlockedTabs : tabs).map((t) => {
         const r = rangeOf(t.id), sw = swingOf(r);
         const ss = SESSIONS[t.id] ? sessionOf(t.id, now, r) : null;
         if (!lk.coin(t.id)) return (
           <button key={t.id} role="tab" aria-selected={false} aria-disabled="true" className="pt-ct locked" data-locked={t.id} aria-label={`${marketById[t.id].name}, 잠김`} onClick={() => { play('insufficient'); toast(`${marketById[t.id].name}: ${lockedHint(t.id, lk.trades)}`, 3500); }}>
+            {isLite ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg> : <>
             <Coin id={t.id} size={22} />
             <span className="nm">{marketById[t.id].short ?? marketById[t.id].name}</span>
             <small className="swg lk"><GIcon name="lock" size={14} />잠김</small>
+            </>}
           </button>
         );
         return (
-        <button key={t.id} role="tab" aria-selected={t.id === market} className={'pt-ct sw-' + sw + (t.id === market ? ' on' : '') + (ss?.badge ? ' shut' : '')} data-mkt={t.id} data-swing={sw} data-session={ss?.state} onClick={() => {
-          if (t.id === market && tutSt === 'done') { play('ui_tap'); setInfo((v) => (v ? null : t.id)); return; }
+        <button key={t.id} role="tab" aria-selected={t.id === market} className={'pt-ct sw-' + sw + (t.id === market ? ' on' : '') + (ss?.badge ? ' shut' : '')} data-mkt={t.id} data-posdir={isLite ? t.posDir ?? undefined : undefined} aria-label={isLite ? marketById[t.id].name : undefined} data-swing={sw} data-session={ss?.state} onClick={() => {
+          if (t.id === market && tutSt === 'done') {
+            if (isLite) return;
+            play('ui_tap'); setInfo((v) => (v ? null : t.id)); return; }
           setTrade({ market: t.id });
           // 날다람쥐코인(FLY)을 처음 열었다: 숲 신문 한 줄(생마다 한 번)
           if (marketById[t.id].synthetic && !useProto.getState().seen.flyNews) { useProto.getState().patch({ seen: { ...useProto.getState().seen, flyNews: true } }); toast(`[도토리일보] ${marketById[t.id].name} 상장. 숲이 들썩인다.`, 6000); }
         }}>
           <Coin id={t.id} size={22} />
+          {isLite ? (t.id === market && <span className="nm">{marketById[t.id].name}</span>) : <>
           {t.id === market && tutSt === 'done' && <i className="inf" aria-hidden="true">i</i>}
           <span className="nm">{marketById[t.id].short ?? marketById[t.id].name}</span>
           {/* 종목마다 지난 1분의 출렁임(실시간 값). 주식을 따라가는 종목이 본장 밖에서 자고 있으면 "장 마감" */}
@@ -830,6 +851,7 @@ export function ProtoTrade() {
           {wild && wild.id === t.id && <i className="wild" data-wild title={`지난 1분 폭 ${wild.r.toFixed(2)}%`}>출렁</i>}
           {/* 포지션이 있는 종목(U-47: 여러 종목을 함께 든다): 방향과 지금 손익 색 */}
           {t.hasPos && <i className={'pd ' + ((t.posNet ?? 0) >= 0 ? 'up' : 'down')} data-posdir={t.posDir} aria-label={`${t.posDir === 1 ? '롱' : '숏'} 포지션, ${(t.posNet ?? 0) >= 0 ? '이익' : '손실'} ${comma(Math.abs(Math.round(t.posNet ?? 0)))}`}>{t.posDir === 1 ? '▲' : '▼'}</i>}
+          </>}
         </button>
         );
       })}
@@ -839,7 +861,12 @@ export function ProtoTrade() {
   const feedTag: string | null = null;
   // 날다람쥐코인은 시세 함수의 바람 세기로 말한다(회차 15: 돌풍 특보가 떴는데 「잔잔함」이라 적혀 있었다)
   const moodQ: string = m.synthetic && wind ? wind.gust.word : mood;
-  const quote = (
+  const quote = isLite ? (
+    <div className="pt-quote">
+      <span>{status ?? '현재가'}</span>
+      <div className="px"><span className={tab.pct >= 0 ? 'up' : 'down'}><Tri up={tab.pct >= 0} />{pctTxt(tab.pct).slice(1)}</span><b>{fmtPrice(market, px)}</b></div>
+    </div>
+  ) : (
     <div className="pt-quote">
       <div className="px"><i className="qn" role="button" tabIndex={0} data-coininfo-open aria-label={`${marketById[market].name} 소개 보기`} onClick={() => { if (tutSt !== 'done') return; play('ui_tap'); setInfo((v) => (v ? null : market)); }}>{marketById[market].name}{tutSt === 'done' && <u className="inf" aria-hidden="true">i</u>}</i><b>{fmtPrice(market, px)}</b><span className={tab.pct >= 0 ? 'up' : 'down'}><Tri up={tab.pct >= 0} size={10} />{pctTxt(tab.pct).slice(1)}</span></div>
       {status ? <div className="st-bad" role="status">{status}</div>
@@ -877,9 +904,9 @@ export function ProtoTrade() {
       </div>
     </div>
   );
-  const chart = (
+  const chart = isLite ? <PChart market={market} hist={chartHist} pos={pos} win={win} /> : (
     <>
-      <PChart market={market} hist={chartHist} pos={pos} win={win} pats={flyPats(win, chartHist.length)} band={tn?.rangePct ?? null} foot={winCtl} footH={(sk.zoom ? 50 : 26) + (WINS.length > 3 ? 18 : 0)} note={isLite ? '' : spanLabel} over={nearA ? <span className="mga-bal" aria-hidden="true"><svg viewBox="0 0 200 90" preserveAspectRatio="none"><polygon points={MGA_BURST} /></svg><b>청산 코앞!!</b></span> : <i className="mga-sfx" aria-hidden="true">{Math.abs(tab.pct) >= 1 ? (tab.pct > 0 ? '쭈욱!' : '뚝!') : '스~윽'}</i>} onPlotTap={() => { if (useProto.getState().scenes.length) return; play('ui_tap'); setBigChart((v) => !v); }} />
+      <PChart market={market} hist={chartHist} pos={pos} win={win} pats={flyPats(win, chartHist.length)} band={tn?.rangePct ?? null} foot={winCtl} footH={(sk.zoom ? 50 : 26) + (WINS.length > 3 ? 18 : 0)} note={spanLabel} over={nearA ? <span className="mga-bal" aria-hidden="true"><svg viewBox="0 0 200 90" preserveAspectRatio="none"><polygon points={MGA_BURST} /></svg><b>청산 코앞!!</b></span> : <i className="mga-sfx" aria-hidden="true">{Math.abs(tab.pct) >= 1 ? (tab.pct > 0 ? '쭈욱!' : '뚝!') : '스~윽'}</i>} onPlotTap={() => { if (useProto.getState().scenes.length) return; play('ui_tap'); setBigChart((v) => !v); }} />
       {ins && ins.shortNotional > 0 && (
         <div className="pt-meta">
           <span>지갑 평가액 {comma(Math.floor(ins.walletValue))}, 숏으로 막아 둔 비율 {ins.ratioPct}%</span>
@@ -962,6 +989,98 @@ export function ProtoTrade() {
       </button>
     </div>
   );
+  const chooseLeverage = (nt: (typeof ruler)[number]) => {
+    if (nt.seal) askWaiver(nt.lev);
+    else if (nt.locked) say(nt.lockText!, false);
+    else setTrade({ lev: nt.lev });
+  };
+  const leverageRuler = (
+    <div className="pt-ruler" data-hl="ruler" role="radiogroup" aria-label="배율">
+      {ruler.map((nt) => (
+        <button key={nt.lev} role="radio" aria-checked={nt.lev === levShown} aria-label={`${nt.lev}배${nt.locked ? ' 잠김' : ''}`}
+          className={'nt' + (nt.lev === levShown ? ' on' : '') + (nt.hot ? ' hot' : '') + (nt.locked && !nt.seal ? ' locked' : '') + (nt.seal ? ' seal' : '')} data-lev={nt.lev}
+          onClick={() => chooseLeverage(nt)}>
+          <i>{nt.locked && !nt.seal && <Lock size={12} />}</i><b>{nt.lev}{nt.lev === levShown ? '배' : ''}</b>
+        </button>
+      ))}
+    </div>
+  );
+  const canHalf = netNow > 0 && !!rawPos && rawPos.margin0 / 2 >= (balance.trading.minMargin as number) && !rawPos.buf && run.marketStatus === 'open';
+  if (isLite) {
+    const closed = !pos && result?.market === market ? result : null;
+    const side = pos?.dir ?? direction;
+    const stopRow = (kind: 'tp' | 'sl') => {
+      const label = kind === 'tp' ? '익절' : '손절';
+      const choices = [null, ...EXIT_PRESETS[kind]];
+      const current = choices.find((k) => k !== null && acIs(kind, k)) ?? null;
+      const roe = kind === 'tp' ? curTp : curSl;
+      const caption = current !== null ? akName(kind, current)
+        : roe === null ? '없음' : sctx ? stopLabel(roe, sctx, kind) + ' 도토리' : pctOf(roe);
+      const adjust = (d: 1 | -1) => {
+        const next = stepOf(choices, current, d);
+        return <button aria-label={label + (d === 1 ? ' 높이기' : ' 낮추기')} data-ak={kind + (next ?? 0)} disabled={next !== null && !sctx}
+          onClick={() => { if (next === null) setRoe(kind, null); else setAcorn(kind, next); }}><Chev dir={d === 1 ? 'r' : 'l'} /></button>;
+      };
+      return <div className="lt-setting" data-stop={kind} role="group" aria-label={label}><span>{label}</span>{adjust(-1)}<b>{caption}</b>{adjust(1)}</div>;
+    };
+    const signWaiver = () => {
+      if (waiver === null) return;
+      const r = act({ type: 'signWaiver' });
+      if (r.ok) { play('paw_stamp'); setTrade({ lev: waiver }); }
+      else say(r.msg ?? '찍을 수 없습니다');
+      setWaiver(null);
+    };
+    return frame(<>
+      {coins}
+      <section className="lt-market">
+        {quote}{chart}
+        <LitePosition amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
+          label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}
+          held={!!pos} result={!!closed} forced={closed?.kind === 'liq'} danger={danger} direction={side}
+          liquidation={fmtPrice(market, pos?.liq ?? prev.liq)} panelRef={plRef}
+          executionKey={closed ? 'close-' + closed.tick : pos && entered ? 'open-' + entered : ''} />
+      </section>
+      <section className="pt-order lt-settings" aria-label="주문 설정">
+        <div className="lt-scale-row">
+          {waiver !== null && !pos ? <div className="lt-consent"><span>{waiver}배 위험 고지<br />시세가 반대로 움직이면 증거금을 모두 잃을 수 있습니다.</span>
+            <button onClick={() => setWaiver(null)}>취소</button><button onClick={signWaiver}>발도장 찍기</button></div> : <>
+            <div className="lt-setting-label"><span>레버리지</span><b>{levShown}배</b></div>
+            {!pos && leverageRuler}
+          </>}
+        </div>
+        <div className="lt-scale-row">
+          <div className="lt-setting-label"><span>{addOpen ? '추가 증거금' : '증거금'}</span><b>{comma(Math.round(addOpen || !rawPos ? prev.margin : rawPos.margin0))} 도토리</b>
+            {(!pos || addOpen) && prev.fee > 0 && <span className="lt-fee">수수료 {comma(prev.fee)} 도토리</span>}</div>
+          {(!pos || addOpen) && marginChips}
+          {pos && addOpen && <button className="lt-add" onClick={() => setAddOpen(false)}>취소</button>}
+          {pos && !flyGuide && <button className="lt-add" data-add={addOpen ? 'open' : 'shut'} disabled={addOpen && !!prev.reason}
+            onClick={() => { if (addOpen) doAdd(); setAddOpen(!addOpen); }}>{addOpen ? '추가로 넣기' : '추가 진입'}</button>}
+        </div>
+        <div className="pt-sheet lt-stops" data-hl="cond" aria-label="출구">{stopRow('tp')}{stopRow('sl')}</div>
+        {(sk.split || sk.dayLimit || (pos && (sk.water || sk.flip || sk.half))) && <div className="lt-tools">
+          {!pos && sk.split && <button data-split aria-pressed={split} onClick={() => setSplit(!split)}>쪼개 넣기</button>}
+          {pos && sk.water && <button data-water disabled={waterAmt < 1} onClick={doWater}>물타기</button>}
+          {pos && sk.flip && <button data-flip onClick={doFlip}>뒤집기</button>}
+          {pos && sk.half && <button data-half={canHalf ? 'on' : 'off'} ref={halfRef} disabled={!canHalf} onClick={doHalf}>반 익절</button>}
+          {sk.dayLimit && <button data-daylimit onClick={() => act({ type: 'setDayLimit', value: stepOf(DAY_OPTS, dayLim, 1) })}>하루 한도 {dayLim === null ? '없음' : comma(dayLim)}</button>}
+        </div>}
+      </section>
+      <div className="pt-orders lt-actions" data-hl={pos ? undefined : 'orders'}>
+        <div className="lt-directions">
+          {([1, -1] as const).map((dir) => <button key={dir} className={'pt-btn ' + (dir === 1 ? 'long' : 'short')}
+            disabled={!!pos} aria-pressed={side === dir}
+            onClick={() => setDirection(dir)}><Tri up={dir === 1} />{dir === 1 ? '롱' : '숏'}</button>)}
+        </div>
+        <div className="lt-execute">
+          {(note || ((!pos || addOpen) && prev.reason)) && <span className="lt-feedback" role="status">{note?.text ?? prev.reason}</span>}
+          <button className={'pt-btn lt-submit' + (pos ? ' close' : '')} data-hl={pos ? 'closeBtn' : undefined}
+            data-tray-close={pos ? market : undefined} disabled={!pos && (!!prev.reason || waiver !== null)}
+            onClick={() => pos ? doClose() : doOpen(direction)}>{pos ? '포지션 청산' : '거래하기'}</button>
+        </div>
+      </div>
+    </>);
+  }
+
   // 들어가기 전의 셈(U-39 ①, U-67): 이 증거금 · 이 배율로 익절(없으면 넣은 돈의 반)까지 시세가 얼마나 가야 하는가, 넣고 나면 정산 때 낼 돈이 남는가
   const oddsGoal = tpK !== null ? tpK * prev.margin : prev.margin * 0.5;
   const odds = !pos ? orderOdds({ margin: prev.margin, lev, claim: oddsGoal, feeRate: feeRate(g, lev, { allIn: pct >= 100 }), maintenanceRate: balance.trading.maintenanceRate as number, hist: liveHist }) : null;
@@ -984,17 +1103,7 @@ export function ProtoTrade() {
   const foldRisk = canFold && !more;
   const order = (
     <div className="pt-order">
-      {!pos && (
-        <div className="pt-ruler" data-hl="ruler" role="radiogroup" aria-label="배율">
-          {ruler.map((nt) => (
-            <button key={nt.lev} role="radio" aria-checked={nt.lev === levShown} aria-label={`${nt.lev}배${nt.locked ? ' 잠김' : ''}`}
-              className={'nt' + (nt.lev === levShown ? ' on' : '') + (nt.hot ? ' hot' : '') + (nt.locked && !nt.seal ? ' locked' : '') + (nt.seal ? ' seal' : '')} data-lev={nt.lev}
-              onClick={() => { if (nt.seal) askWaiver(nt.lev); else if (nt.locked) say(nt.lockText!, false); else setTrade({ lev: nt.lev }); }}>
-              <i>{nt.locked && !nt.seal && <Lock size={12} />}</i><b>{nt.lev}{nt.lev === levShown ? '배' : ''}</b>
-            </button>
-          ))}
-        </div>
-      )}
+      {!pos && leverageRuler}
       {(!pos || addOpen) && marginChips}
       {pos && sk.water && <button className="pt-water" data-water disabled={waterAmt < 1} onClick={doWater}><b>물타기</b><span>증거금만 +{comma(waterAmt)}, 청산가가 멀어진다</span></button>}
       {!pos && sk.split && <button className={'pt-water split' + (split ? ' on' : '')} data-split aria-pressed={split} onClick={() => setSplit((v) => !v)}><b>쪼개 넣기</b><span>{split ? '세 번에 나눠 들어간다' : '꺼짐'}</span></button>}
@@ -1010,8 +1119,8 @@ export function ProtoTrade() {
         </div>
         {oddsShown && (planTxt
           ? <div className="pt-odds plan" data-odds data-plan>{planTxt}</div>
-          : odds!.tight ? <div className="pt-odds warn" data-odds data-tight>{isLite ? '청산선이 아주 가까워요. 한 번 출렁이면 끝.' : odds!.tight}</div>
-          : <div className={'pt-odds' + (odds!.liqFirst ? ' no' : '')} data-odds>{isLite ? liteOdds(odds!, oddsGoal) : odds!.text}{!odds!.liqFirst && oddsSwing ? `, ${oddsSwing}` : ''}</div>)}
+          : odds!.tight ? <div className="pt-odds warn" data-odds data-tight>{odds!.tight}</div>
+          : <div className={'pt-odds' + (odds!.liqFirst ? ' no' : '')} data-odds>{odds!.text}{!odds!.liqFirst && oddsSwing ? `, ${oddsSwing}` : ''}</div>)}
         {/* 지금 고른 종목이 자고 있다: 이자까지의 셈 대신, 다른 종목이 깨어 있으면 어디가 움직이는지, 전부 조용하면 그렇다고 말한다(가짜 출렁임은 없다) */}
         {quietShown && (
           <div className="pt-quiet" data-quiet={quietAll ? 'all' : 'one'}>{quietAll ? '지금은 모든 종목 값이 거의 그대로다.' : wild ? `${josa(m.name, '은', '는')} ${sess?.state === 'closed' ? '본장 마감이라' : '지금'} 거의 안 움직인다. 움직이는 곳은 ${marketById[wild.id].name}.` : `${josa(m.name, '은', '는')} 지금 거의 안 움직인다.`}</div>
@@ -1022,8 +1131,6 @@ export function ProtoTrade() {
   );
 
 
-  // 라이트: 급할 때 빌리기 말풍선(U-61). 증거금이 모자라 주문이 막혔거나, 정산이 10초 안인데 손의 돈이 모자라다
-  const quickWhy = isLite && tutSt === 'done' && !result ? quickBorrowWhy(g, { orderShort: (!pos || addOpen) && !!prev.reason && /증거금이 모자|현금 부족|모자란다/.test(prev.reason) }) : null;
   const ordersRow = (
     <div className="pt-orders" data-hl={pos ? undefined : 'orders'}>
       {pos ? (
@@ -1034,7 +1141,7 @@ export function ProtoTrade() {
           {sk.flip && <button className="pt-btn flip" data-flip onClick={doFlip}><span>⇅</span><small>뒤집기</small></button>}
           {sk.half && (() => {
             // 반 익절(U-51): 이익일 때만 눌린다. 자리는 늘 같다(손익이 오락가락해도 단추가 움직이지 않게)
-            const can = netNow > 0 && !!rawPos && rawPos.margin0 / 2 >= (balance.trading.minMargin as number) && !(rawPos.buf ?? 0) && run.marketStatus === 'open';
+            const can = canHalf;
             return <button ref={halfRef} className={'pt-btn half' + (can ? ' on' : '')} data-half={can ? 'on' : 'off'} disabled={!can} onClick={doHalf} aria-label={can ? `반 익절, 지금 +${comma(Math.round(netNow / 2))}` : '반 익절, 이익일 때'}><span>반 익절</span><small>{can ? `+${comma(Math.round(netNow / 2))}` : '이익일 때'}</small></button>;
           })()}
           <button className={'pt-btn close' + (arm ? ' arm' : '') + (netNow >= 0 ? ' gain' : '')} data-hl="closeBtn" onClick={doClose}>
@@ -1160,7 +1267,6 @@ export function ProtoTrade() {
           </button>
         </div>
         {noteLine}
-        {quickWhy && <QuickBorrow why={quickWhy} />}
         {ordersRow}
       </>
     );

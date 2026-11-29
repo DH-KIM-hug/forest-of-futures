@@ -11,7 +11,7 @@ import { play } from '../audio';
 import { reduced } from '../fx';
 import { isLite } from '../config';
 import { useSpeech, Typed } from '../speech';
-import { boxOf, holePath, placeBubble, PAD, type Box, type Layout } from './FlyTutorial';
+import { boxOf, holePath, placeBubble, PAD, LITE_CLOSE_SELECTOR, type Box, type Layout } from './FlyTutorial';
 import { COIN_ACT_MARKET, COIN_SEL, COIN_STEPS, type CoinTarget } from './coinTutSteps';
 import faceThink from '../img/manga/face_think.webp';
 import './flyTutorial.css';
@@ -71,7 +71,7 @@ function CoinTutorialOn({ busy }: { busy: boolean }) {
         W: o.width, H: o.height,
         target: boxOf(findEl(step?.target), o),
         coins: boxOf(document.querySelector('.pt-coins'), o),
-        close: boxOf(document.querySelector('.pt-btn.close'), o),
+        close: boxOf(document.querySelector(LITE_CLOSE_SELECTOR), o),
         chart: boxOf(document.querySelector('.pt-chart'), o),
         plot: null, dotY: null,
       };

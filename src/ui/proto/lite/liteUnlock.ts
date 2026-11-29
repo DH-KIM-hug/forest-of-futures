@@ -40,7 +40,7 @@ export function lockedHint(id: string, trades: number): string {
 }
 /** 열릴 때 뜨는 도장 글: 큰 글은 이름, 작은 글은 그게 무엇이고 어떻게 쓰는지(사용자: 「그냥 열렸다고 하지 말고 설명해 줘야 한다」). 두 줄 안에서 끝낸다 */
 export const unlockStamp = (s: LiteStep, name: (id: string) => string): { big: string; small: string } =>
-  s.id === 'news' ? { big: '도토리일보 도착!', small: '지난 하루 코인이 얼마나 움직였는지 실려요. 머리의 신문을 펴 봐요.' }
+  s.id === 'news' ? { big: '도토리일보 도착!', small: '지난 하루 코인이 얼마나 움직였는지 실려요. 마을에서 신문을 펴 봐요.' }
     : s.id === 'rivals' ? { big: '숲 단타방 열림!', small: '숲 손님들이 어떤 거래를 하는지 볼 수 있어요.' }
       : s.id === 'coins2' ? { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '주식이라 장이 열려 있을 때만 값이 움직여요.' }
         : { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '코인마다 한 거래씩, 여러 코인에 한꺼번에 걸 수 있어요.' };

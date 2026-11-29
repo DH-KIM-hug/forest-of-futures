@@ -91,12 +91,12 @@ describe('U-61 대출 판의 빌리기와 갚기(지도와 같은 엔진 행동)
   });
 });
 
-describe('U-61 날다람쥐 길잡이의 끝 걸음은 「대출」을 비춘다', () => {
-  it('지도 말이 없고 대출 단추를 가리킨다', () => {
+describe('U-61 날다람쥐 길잡이의 끝 걸음은 「마을」을 비춘다', () => {
+  it('마을 탭에서 빌리고 갚는다고 안내한다', () => {
     const st = FT_STEPS.find((s) => s.id === 'loan')!;
     expect(st.target).toBe('loan');
     const line = st.line({} as never);
-    expect(line).toContain('대출');
+    expect(line).toContain('마을');
     expect(FT_STEPS.some((s) => s.line({} as never).includes('지도'))).toBe(false);
   });
 });

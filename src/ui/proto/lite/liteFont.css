@@ -5,41 +5,41 @@
 /* 위쪽 빚 칩 */
 .pr.lite .debt b {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* 바람 칩과 분위기 줄 */
 .pr.lite .pt-wind .gw {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 .pr.lite .pt-quote .mood {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* 지난 판 줄의 「방금」, 위험 줄 */
 .pr.lite .tl {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 .pr.lite .pt-risk {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* 대출 화면: 머리 라벨(빚, 정산), 빚 금액 옆 역할 표, 빌리기·갚기 아래 설명 */
 .pr.lite .lt-loan .ll-head small {
   font-family: var(--font-body);
-  font-weight: 700;
+  font-weight: 400;
 }
 .pr.lite .lt-loan .ll-debt em {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 .pr.lite .lt-loan .ll-role {
   font-family: var(--font-body);
-  font-weight: 800;
+  font-weight: 600;
 }
 .pr.lite .lt-loan .ll-btns button small {
   font-family: var(--font-body);

@@ -12,7 +12,7 @@ export type FtPhase = 'pre' | 'hold' | 'post';
 
 /** 비출 곳. 화면이 선택자로 찾는다(FlyTutorial.tsx TARGETS) */
 export type FtTarget =
-  | 'flyTab' | 'quote' | 'wind' | 'chart' | 'orders' | 'lev50' | 'lev200' | 'mg25' | 'cond' | 'tpChip' | 'slChip' | 'orderBtns'
+  | 'flyTab' | 'quote' | 'wind' | 'chart' | 'orders' | 'lev50' | 'lev200' | 'mg25' | 'tpArrows' | 'slArrows' | 'orderBtns'
   | 'posNet' | 'posLiq' | 'close' | 'settle' | 'loan';
 
 /** 대사에 끼우는 값(전부 엔진 값이거나 화면이 지금 본 값) */
@@ -63,26 +63,25 @@ export const FT_STEPS: FtStep[] = [
   // ── 4. 배율과 청산선 ──
   { id: 'lev', kind: 'act', phase: 'pre', who: 'boss', target: 'lev50', line: (c) => `배율은 ${c.lev}배로 하죠.` },
   { id: 'lev200', kind: 'text', phase: 'pre', who: 'boss', target: 'lev200', line: () => `${FT_SHOW_LEV}배도 있어요. 그건 나중에.` },
-  { id: 'liq', kind: 'text', phase: 'pre', who: 'boss', target: 'chart', ghostLiq: true, line: () => '빨간 줄은 청산선. 저기 닿으면 건 돈이 다 사라져요.' },
+  { id: 'liq', kind: 'text', phase: 'pre', who: 'boss', target: 'chart', ghostLiq: true, line: () => '황갈색 줄은 청산선. 저기 닿으면 건 돈이 다 사라져요.' },
   { id: 'liqQ', kind: 'text', phase: 'pre', who: 'hero', target: 'chart', ghostLiq: true, line: () => '사라진 돈은 어디로 가요?' },
   { id: 'liqA', kind: 'text', phase: 'pre', who: 'boss', target: 'chart', ghostLiq: true, sfx: '쪼옥', line: () => '…….' },
   // ── 5. 증거금 ──
   { id: 'mg', kind: 'act', phase: 'pre', who: 'boss', target: 'mg25', line: () => `넣을 돈은 ${FT_PCT}%만. 전부 거는 손님은 제가 제일 좋아하고요.` },
   // ── 6. 익절과 손절 ──
-  { id: 'stopsOpen', kind: 'act', phase: 'pre', who: 'boss', target: 'cond', line: () => '언제 내릴지 미리 정해 둬요.' },
-  { id: 'stopsTp', kind: 'act', phase: 'pre', who: 'boss', target: 'tpChip', line: () => `익절은 +${Math.round(FT_TP_K * 100)}%. 이만큼 벌면 알아서 청산돼요.` },
-  { id: 'stops', kind: 'act', phase: 'pre', who: 'boss', target: 'slChip', line: () => `손절은 −${Math.round(FT_SL_K * 100)}%. 딱 이만큼만 잃어요.` },
+  { id: 'stopsTp', kind: 'act', phase: 'pre', who: 'boss', target: 'tpArrows', line: () => `익절은 +${Math.round(FT_TP_K * 100)}%. 이만큼 벌면 알아서 청산돼요.` },
+  { id: 'stops', kind: 'act', phase: 'pre', who: 'boss', target: 'slArrows', line: () => `손절은 −${Math.round(FT_SL_K * 100)}%. 딱 이만큼만 잃어요.` },
   // ── 7. 주문하고 지켜보기 ──
-  { id: 'order', kind: 'act', phase: 'pre', who: 'boss', target: 'orderBtns', line: () => '이제 롱이나 숏. 감 가는 쪽으로.' },
+  { id: 'order', kind: 'act', phase: 'pre', who: 'boss', target: 'orderBtns', line: () => '롱이나 숏을 고르고 거래하기를 눌러요.' },
   { id: 'pnl', kind: 'text', phase: 'hold', who: 'boss', target: 'posNet', line: (c) => (c.net === null ? '이 숫자가 지금 손익이에요.' : c.net >= 0 ? `이 숫자가 지금 손익. 벌써 벌었네요.` : `이 숫자가 지금 손익. 그런 날도 있죠.`) },
-  { id: 'posLiq', kind: 'text', phase: 'hold', who: 'boss', target: 'posLiq', line: () => '이게 0이 되면 끝이에요.' },
+  { id: 'posLiq', kind: 'text', phase: 'hold', who: 'boss', target: 'posLiq', line: () => '시세가 이 청산가에 닿으면 끝이에요.' },
   // ── 8. 닫기(한 번 누르기, 아니면 익절 손절이 알아서) ──
   { id: 'wait', kind: 'wait', phase: 'hold', who: 'boss', target: 'close', line: () => '익절이나 손절 값에 닿으면 알아서 청산돼요. 급하면 직접 청산해요.' },
   { id: 'result', kind: 'text', phase: 'post', who: 'boss', line: resultLine },
   { id: 'resultHero', kind: 'text', phase: 'post', who: 'hero', line: (c) => (c.closed && c.closed.pnl > 0 ? '이거… 되는데?' : '…다음 거래는 다르다.') },
   // ── 9. 정산과 빚 ──
   { id: 'settle', kind: 'text', phase: 'post', who: 'boss', target: 'settle', line: (c) => (c.settled ? `방금 한 번 걷어 갔죠. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.` : `이 막대가 차면 정산이에요. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.`) },
-  { id: 'loan', kind: 'text', phase: 'post', who: 'boss', target: 'loan', line: () => '빚 갚는 것도, 더 빌리는 것도 여기 대출에서 해요.' },
+  { id: 'loan', kind: 'text', phase: 'post', who: 'boss', target: 'loan', line: () => '빚 갚는 것도, 더 빌리는 것도 여기 마을에서 해요.' },
   { id: 'bye', kind: 'text', phase: 'post', who: 'boss', sfx: '쪼옥', line: () => '그럼 마음대로 해 봐요.' },
 ];
 
@@ -101,14 +100,13 @@ export const FT_FIRST_HOLD = ftIndex('pnl');
 export const FT_RESULT = ftIndex('result');
 
 /** 행동 걸음의 화면 상태 */
-export interface FtUi { lev: number | null; pct: number; keep: boolean; tpK: number | null; slK: number | null; hasPos: boolean; closed: boolean; /** 손절과 익절 시트가 열려 있다 */ sheet?: boolean }
+export interface FtUi { lev: number | null; pct: number; keep: boolean; tpK: number | null; slK: number | null; hasPos: boolean; closed: boolean }
 
 /** 행동 걸음이 끝났는가: 비춘 단추를 진짜로 눌렀고(tapped), 그 결과가 화면에 들어갔다. wait 는 판이 닫히면(누르지 않아도) 끝 */
 export function ftActDone(id: string, u: FtUi, tapped: boolean): boolean {
   switch (id) {
     case 'lev': return tapped && u.lev === FT_LEV;
     case 'mg': return tapped && u.pct === FT_PCT && !u.keep;
-    case 'stopsOpen': return tapped && !!u.sheet;
     case 'stopsTp': return tapped && u.tpK === FT_TP_K;
     case 'stops': return tapped && u.tpK === FT_TP_K && u.slK === FT_SL_K;
     case 'order': return u.hasPos || u.closed; // 누르는 순간 판이 열린다(눌린 단추만 받으니 tapped 와 같다)

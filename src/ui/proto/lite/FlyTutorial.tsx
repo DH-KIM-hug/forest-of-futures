@@ -20,7 +20,7 @@ import { isLite, pdev } from '../config';
 import { markTip } from '../guide';
 import { clearTutorialStops } from '../tutorial';
 import { setTutTrade } from '../tutTrade';
-import { FT_STEPS, FT_LEV, FT_PCT, FT_SHOW_LEV, FT_TP_K, FT_SL_K, ftActDone, ftNext, ftJump, ftResume, ftSeenBefore, markFtSeen, type FtCtx, type FtStep, type FtTarget } from './flyTutSteps';
+import { FT_STEPS, FT_LEV, FT_PCT, FT_SHOW_LEV, ftActDone, ftNext, ftJump, ftResume, ftSeenBefore, markFtSeen, type FtCtx, type FtStep, type FtTarget } from './flyTutSteps';
 import type { Position } from '../../../engine/types';
 import faceThink from '../img/manga/face_think.webp';
 import faceHappy from '../img/manga/face_happy.webp';
@@ -29,25 +29,24 @@ import { useSpeech, Typed } from '../speech';
 import './flyTutorial.css';
 
 const MR = balance.trading.maintenanceRate as number;
+export const LITE_CLOSE_SELECTOR = '.lt-submit[data-hl="closeBtn"]';
 /** 비출 곳 → 화면 조각. 거래 화면에 원래 붙은 속성과 class 를 쓴다 */
 const TARGETS: Record<FtTarget, string | (() => Element | null)> = {
   flyTab: '.pt-coins .pt-ct.on',
   quote: '.pt-quote',
   wind: () => document.querySelector('.pt-wind') ?? document.querySelector('.pt-chart'),
   chart: '.pt-chart',
-  orders: '.pt-orders',
+  orders: '.pt-orders .lt-directions',
   lev50: `.pt-ruler [data-lev="${FT_LEV}"]`,
   lev200: `.pt-ruler [data-lev="${FT_SHOW_LEV}"]`,
   mg25: () => Array.from(document.querySelectorAll('.pt-mg button')).find((b) => b.querySelector('b')?.textContent?.trim() === `${FT_PCT}%`) ?? null,
-  // 출구(U-68): FRX 첫 실전 카드 대신 손절과 익절 칸, 그 시트의 칩(data-ak = tp|sl + 넣은 돈의 몇 배)
-  cond: '.pt-condrow .pt-cond',
-  tpChip: `.pt-sheet [data-ak="tp${FT_TP_K}"]`,
-  slChip: `.pt-sheet [data-ak="sl${FT_SL_K}"]`,
+  tpArrows: '.lt-stops [data-stop="tp"]',
+  slArrows: '.lt-stops [data-stop="sl"]',
   orderBtns: '.pt-orders',
-  posNet: '[data-hl="posNet"]',
-  posLiq: '[data-hl="posLiq"]',
-  close: '.pt-btn.close',
-  settle: '[data-lite-settle]',
+  posNet: '.lt-position [data-hl="posNet"]',
+  posLiq: '.lt-position [data-hl="posLiq"]',
+  close: LITE_CLOSE_SELECTOR,
+  settle: '.pr-hud [data-lite-settle]',
   loan: '.pr-tabs [data-tab="map"]', // 아래 대출 탭(U-63)
 };
 const find = (t: FtTarget | undefined): Element | null => {
@@ -179,7 +178,7 @@ function FlyTutorialOn() {
         W: o.width, H: o.height,
         target: boxOf(find(step?.target), o),
         coins: boxOf(document.querySelector('.pt-coins'), o),
-        close: boxOf(document.querySelector('.pt-btn.close'), o),
+        close: boxOf(find('close'), o),
         chart: boxOf(document.querySelector('.pt-chart'), o),
         plot: step?.ghostLiq ? boxOf(document.querySelector('.pt-chart .plot'), o) : null,
         dotY: step?.ghostLiq && dot ? (() => { const r = dot.getBoundingClientRect(); return r.top + r.height / 2 - o.top; })() : null,
@@ -200,7 +199,7 @@ function FlyTutorialOn() {
     const net = t?.posNet ?? null;
     return {
       lev: FT_LEV, liqPct: (1 / FT_LEV - MR) * 100, interest: Math.round(fc.interest), living: Math.round(fc.living),
-      up: t ? t.pct >= 0 : null, pc: g.settings.priceColors === 'intl' ? 'intl' : 'kr',
+      up: t ? t.pct >= 0 : null, pc: 'kr',
       candles: !!document.querySelector('.pt-chart [data-candle], .pt-chart .candle'),
       net: net === null ? null : Math.round(net), closed, settled: run.settleNo > settle0.current,
     };
@@ -223,8 +222,6 @@ function FlyTutorialOn() {
     P.patch({ flyTut: how, seen });
   };
   const go = (to: number) => {
-    // 출구를 다 맞췄으면 시트를 닫아 주문 단추로 돌아간다(시트가 롱 숏 자리를 덮는다)
-    if (step?.id === 'stops') (document.querySelector('.pt-sheet .pt-x') as HTMLElement | null)?.click();
     if (to < 0) { play('paw_stamp'); finish('done'); return; }
     setI(to);
   };
@@ -232,7 +229,7 @@ function FlyTutorialOn() {
   // 판이 닫히면 들고 있던 걸음에서 결과로
   useEffect(() => { const j = ftJump(i, !!closed); if (j !== i) setI(j); }, [closed, i]);
   // 행동 걸음: 비춘 단추를 누른 결과가 화면에 들어오면 다음
-  const ui = { lev: tr.lev ?? null, pct: tr.pct, keep: !!tr.keep, tpK: tr.tpK ?? null, slK: tr.slK ?? null, hasPos: !!rawPos, closed: !!closed, sheet: !!document.querySelector('.pt-sheet') };
+  const ui = { lev: tr.lev ?? null, pct: tr.pct, keep: !!tr.keep, tpK: tr.tpK ?? null, slK: tr.slK ?? null, hasPos: !!rawPos, closed: !!closed };
   useEffect(() => {
     if (!step || step.kind === 'text') return;
     if (ftActDone(step.id, ui, tapped.current)) { const t = window.setTimeout(() => go(ftNext(i, !!closed)), step.kind === 'wait' ? 500 : 260); return () => window.clearTimeout(t); }
@@ -240,7 +237,10 @@ function FlyTutorialOn() {
   // 비춘 단추를 누른 순간을 잡는다(누름은 그대로 단추에 간다)
   useEffect(() => {
     if (!step || step.kind === 'text' || !step.target) return;
-    const on = (e: Event) => { const el = find(step.target); if (el && el.contains(e.target as Node)) { tapped.current = true; } };
+    const on = (e: Event) => {
+      const button = e.target instanceof Element ? e.target.closest('button') : null;
+      if (button && find(step.target)?.contains(button)) tapped.current = true;
+    };
     document.addEventListener('click', on, true);
     return () => document.removeEventListener('click', on, true);
   }, [i]);

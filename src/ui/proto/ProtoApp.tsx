@@ -1,5 +1,4 @@
 import '@fontsource/jua/korean-400.css';
-import { GIcon } from './icons';
 import '@fontsource/jua/latin-400.css';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame } from '../../store/gameStore';
@@ -62,10 +61,10 @@ const TABS: { id: Tab; label: string; col: string }[] = [
   { id: 'lot', label: '집', col: '#E9C99A' },
   { id: 'phone', label: '거래소', col: '#9AD0C2' },
 ];
-/** 라이트 모드(&lite=1, U-63): 집도 지도도 없다. 아래 탭은 거래소와 대출 둘. 대출은 'map' 자리를 쓴다(사무소로 간다, 갚으러 간다가 그대로 이리 온다) */
+/** 마을 장부는 기존 대출 동선의 map 탭을 사용한다. */
 const LITE_TABS: { id: Tab; label: string; col: string }[] = [
-  { id: 'phone', label: '거래소', col: '#9AD0C2' },
-  { id: 'map', label: '대출', col: '#F3E7C6' },
+  { id: 'phone', label: '거래', col: '#9AD0C2' },
+  { id: 'map', label: '마을', col: '#F3E7C6' },
 ];
 /** 증권 탭(라이트): 빚을 한 번 다 갚으면 생긴다(stockUnlock.ts). 열린 뒤에는 대출 옆에 붙는다 */
 const STOCK_TAB: { id: Tab; label: string; col: string } = { id: 'stock', label: '주식', col: '#C9DDF2' };
@@ -163,6 +162,18 @@ function Hud() {
   );
 }
 
+function LiteTabIcon({ tab, locked }: { tab: Tab; locked: boolean }) {
+  return (
+    <svg width={locked ? 20 : 24} height={locked ? 20 : 24} viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {locked ? <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>
+        : tab === 'map' ? <path d="m2 11 10-8 10 8M5 10v10h14V10M10 20v-6h4v6M15 6V3h3v5" />
+        : tab === 'stock' ? <><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M6 9h5m-5 5h3m5-1 2 2 3-5" /></>
+        : <path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8m-8 4h5" />}
+    </svg>
+  );
+}
+
 function TabBar() {
   const tab = useProto((s) => s.tab);
   const setTab = useProto((s) => s.setTab);
@@ -198,14 +209,16 @@ function TabBar() {
       {(isLite ? [...LITE_TABS, STOCK_TAB] : TABS).map((t) => {
         const ok = open(t.id);
         const on = tab === t.id;
-        const b = ok ? badge(t.id) : null;
+        const b = ok && !isLite ? badge(t.id) : null;
         return (
           <button key={t.id} data-tab={t.id} data-hl={t.id === 'map' ? 'tabMap' : undefined} className={'st' + (t.id === 'lot' ? ' home' : '') + (on ? ' on' : '') + (ok ? '' : ' lock') + (shake === t.id ? ' no' : '') + (point === t.id && ok && !on ? ' point' : '') + (force && t.id === 'map' ? ' dim' : '')} aria-current={on ? 'page' : undefined}
-            onClick={() => { if (useProto.getState().scenes.length > 0) return; /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { if (t.id === 'stock') say('잠겨 있습니다.'); setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : '잠긴 탭'}>
+            onClick={() => { if (useProto.getState().scenes.length > 0) return; /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { if (t.id === 'stock') say('잠겨 있습니다.'); setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : t.id === 'stock' ? '주식 잠김' : '잠긴 탭'}>
             {on && <i className="base" />}
-            <span className="c" style={ok ? { background: t.col } : undefined}>{ok ? (t.id === 'stock' ? '주' : isLite && t.id === 'map' ? <GIcon name="loan" size={28} /> : <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={isLite ? 28 : t.id === 'lot' ? 44 : on ? 38 : 32} />) : t.id === 'stock' ? <GIcon name="lock" size={28} /> : '?'}</span>
+            <span className="c" style={ok && !isLite ? { background: t.col } : undefined}>{isLite
+              ? <LiteTabIcon tab={t.id} locked={!ok} />
+              : ok ? <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={t.id === 'lot' ? 44 : on ? 38 : 32} /> : '?'}</span>
             <small>{ok ? t.label : ''}</small>
-            {ok && !visited[t.id] && <i className="dot" />}
+            {!isLite && ok && !visited[t.id] && <i className="dot" />}
             {b && <i className={'bdg' + (b.hot ? ' hot' : '')}>{b.t}</i>}
           </button>
         );
@@ -394,7 +407,7 @@ export function ProtoApp() {
   );
   return (
     <div ref={root} className={'pr' + (isLite ? ' lite' : '') + (dark ? ' dark' : '') + ' tab-' + tab} data-pc={pc} data-guided={guide?.step ?? undefined} data-danger={vig > 0 ? vig.toFixed(2) : undefined}>
-      {vig > 0 && <i className={'pr-vig' + (danger >= 0.7 ? ' beat' : '')} aria-hidden="true" style={{ ['--v' as string]: vig.toFixed(3) }} />}
+      {vig > 0 && !(isLite && tab === 'phone') && <i className={'pr-vig' + (danger >= 0.7 ? ' beat' : '')} aria-hidden="true" style={{ ['--v' as string]: vig.toFixed(3) }} />}
       {isLite ? <LiteHud /> : <Hud />}
       <main className="pr-main">
         <TabGuard key={tab}>
@@ -408,8 +421,8 @@ export function ProtoApp() {
       </main>
       <TabBar />
       <CutIn />
-      <LiqStamp onShake={shake} />
-      {isLite && <MangaCut />}
+      {(!isLite || tab !== 'phone') && <LiqStamp onShake={shake} />}
+      {isLite && tab !== 'phone' && <MangaCut />}
       {isLite && <LiteCuts />}
       {isLite && <LiteSeqHost />}
       <SecondWind />

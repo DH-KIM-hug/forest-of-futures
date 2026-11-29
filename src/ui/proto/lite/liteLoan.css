@@ -39,23 +39,30 @@
 @media (max-width: 370px) { .lt-loan .ll-row { grid-template-columns: 58px minmax(0, 1fr); } .lt-loan .ll-face { width: 58px; height: 70px; } .lt-loan .ll-btns { grid-column: 1 / -1; } }
 @keyframes llFocus { 50% { box-shadow: 4px 4px 0 var(--ink), 0 0 0 4px #E9B13A; } }
 
-/* 아래 탭 둘(거래소, 대출): 본편의 둥근 탭을 먹선 만화 칸으로. 낮게, 아이콘과 이름을 나란히 */
-.pr.lite .pr-tabs { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 6px 10px calc(env(safe-area-inset-bottom) + 6px); background: #FFF6E2; border-top: 3px solid #1E140E; }
-.pr.lite .pr-tabs .st { width: 100%; height: 48px; flex-direction: row; justify-content: center; gap: 6px; border: 2.5px solid #1E140E; background: #fff; box-shadow: 3px 3px 0 #1E140E; }
-.pr.lite .pr-tabs .st .c { width: 34px; height: 34px; border-width: 2px; border-color: #1E140E; box-shadow: none; transform: none; }
-/* 아래 탭의 아이콘은 동그라미 없이 그림만(사용자: 「자물쇠 뒤에 동그라미는 왜 있어. 대출 뒤에도 마찬가지」). 잠긴 주식 탭도 같다 */
-.pr.lite .pr-tabs .st .c, .pr.lite .pr-tabs .st.lock .c { border: 0; border-radius: 0; background: transparent !important; box-shadow: none; }
-.pr.lite .pr-tabs .st.on .c { width: 34px; height: 34px; transform: none; }
-.pr.lite .pr-tabs .st small, .pr.lite .pr-tabs .st.on small { height: auto; font-size: 17px; line-height: 1; color: #1E140E; }
-/* 증권 탭이 열리면 아래 줄이 셋(거래소, 대출, 증권)이 된다 */
-.pr.lite .pr-tabs.three { grid-template-columns: repeat(3, 1fr); }
-.pr.lite .pr-tabs .st.on { background: #1E140E; box-shadow: 3px 3px 0 #E9B13A; }
-.pr.lite .pr-tabs .st.on small { color: #fff; }
-.pr.lite .pr-tabs .st.on::after, .pr.lite .pr-tabs .base { display: none; }
-.pr.lite .pr-tabs .bdg { top: -10px; left: auto; right: 6px; transform: rotate(-3deg); border-radius: 0; border-color: #1E140E; }
-.pr.lite .pr-tabs .st.on .bdg { top: -10px; }
-.pr.lite .pr-tabs .dot { top: 4px; right: 6px; }
-@media (max-height: 720px) { .pr.lite .pr-tabs { padding-top: 4px; padding-bottom: calc(env(safe-area-inset-bottom) + 4px); } .pr.lite .pr-tabs .st { height: 38px; } .pr.lite .pr-tabs .st .c, .pr.lite .pr-tabs .st.on .c { width: 28px; height: 28px; } .pr.lite .pr-tabs .st small, .pr.lite .pr-tabs .st.on small { font-size: 15px; } }
+/* 거래, 마을, 주식. 선택한 칸에만 밑줄을 긋는다. */
+.pr.lite .pr-tabs.three {
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  gap: 0;
+  padding: 4px 16px calc(env(safe-area-inset-bottom) + 4px);
+  background: var(--bg);
+  border-top: 1px solid var(--rule);
+}
+.pr.lite .pr-tabs .st {
+  width: 100%; height: 51px; gap: 0;
+  justify-content: center;
+  color: var(--ink);
+}
+.pr.lite .pr-tabs .st .c, .pr.lite .pr-tabs .st.on .c, .pr.lite .pr-tabs .st.lock .c {
+  width: 24px; height: 24px; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; transform: none; filter: none; color: var(--ink);
+}
+.pr.lite .pr-tabs .st small { height: auto; color: inherit; font: 400 14px/20px var(--font-body); }
+.pr.lite .pr-tabs .st.on small { font-weight: 600; }
+.pr.lite .pr-tabs .st .base { display: none; }
+.pr.lite .pr-tabs .st.on::after {
+  content: ''; position: absolute; left: 50%; bottom: 0; margin-left: -14px; border-radius: 0; width: 28px; height: 2px; background: var(--action);
+}
 
 /* 머리의 작은 아이콘 줄(전광판, 도감, 신문) */
 .pr .lt-icons { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
@@ -85,3 +92,30 @@
 /* 금리 사다리 꼬리표(U-65): 제일 싼 곳, 불법 사채 */
 .lt-loan .ll-role { display: inline-block; margin-left: 6px; padding: 0 6px; font-style: normal; font-family: var(--font-display); font-size: 12px; line-height: 1.5; border: 2px solid var(--ink); vertical-align: 2px; background: #CFE6DA; color: var(--ink); }
 .lt-loan .ll-role.r-shark2 { background: #1E140E; color: #F5C542; transform: rotate(-3deg); }
+
+/* 마을 장부의 면과 연체 표시를 거래 전표와 맞춘다. */
+.pr.lite .lt-loan { --ink: #30382F; background: var(--bg); color: var(--ink); }
+.pr.lite .lt-loan :is(.ll-head, .ll-row, .ll-msg) {
+  border: 1px solid var(--rule); border-radius: 12px; box-shadow: none;
+  background: var(--panel); color: var(--ink);
+}
+.pr.lite .lt-loan .ll-head > b { transform: none; font: 400 18px/24px var(--font-display); }
+.pr.lite .lt-loan .ll-head small, .pr.lite .lt-loan .ll-mid p, .pr.lite .lt-loan .ll-btns button small {
+  font: 400 13px/18px var(--font-body); color: var(--ink);
+}
+.pr.lite .lt-loan .ll-clock, .pr.lite .lt-loan .ll-sum em, .pr.lite .lt-loan .ll-debt em {
+  font: 600 14px/20px var(--font-body); color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.pr.lite .lt-loan .ll-od {
+  padding: 2px 6px; border: 0; border-radius: 4px; box-shadow: none; transform: none;
+  background: rgb(48 56 47 / 6%); color: var(--warn); font: 400 13px/18px var(--font-body);
+}
+.pr.lite .lt-loan .ll-btns button {
+  border: 1px solid var(--ink); border-radius: 8px; box-shadow: none;
+  font: 400 16px/22px var(--font-display);
+}
+.pr.lite .lt-loan .ll-btns button:not(:disabled) { background: var(--panel); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr.lite .pr-tabs .st, .pr.lite .pr-tabs .st .c { animation: none; transition: none; }
+}

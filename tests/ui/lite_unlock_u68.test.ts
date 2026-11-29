@@ -97,17 +97,18 @@ describe('화면이 잠긴 것을 보이지 않는다(소스 검사)', () => {
     expect(readFileSync('src/ui/proto/trade.css', 'utf8')).not.toContain('.pt-first');
     expect(FT_STEPS.some((s) => (s.target as string) === 'firstGo')).toBe(false);
   });
-  it('길잡이의 출구 걸음은 손절과 익절 칸과 칩을 비춘다', () => {
+  it('길잡이의 출구 걸음은 익절과 손절 화살표를 각각 비춘다', () => {
     const ft = readFileSync('src/ui/proto/lite/FlyTutorial.tsx', 'utf8');
-    expect(ft).toContain("cond: '.pt-condrow .pt-cond'");
-    expect(ft).toContain('[data-ak="tp${FT_TP_K}"]');
-    expect(ft).toContain('[data-ak="sl${FT_SL_K}"]');
+    expect(ft).toContain('tpArrows: \'.lt-stops [data-stop="tp"]\'');
+    expect(ft).toContain('slArrows: \'.lt-stops [data-stop="sl"]\'');
+    expect(trade).toContain('data-stop={kind}');
   });
-  it('잠긴 종목은 자물쇠 칩, 단타방 줄은 열린 뒤에만, 도토리일보 링크도 열린 뒤에만', () => {
+  it('첫 종목은 단독으로, 단타방과 신문은 해금 뒤 마을에서 연다', () => {
+    expect(trade).toContain('isLite && unlockedTabs.length === 1 ? unlockedTabs : tabs');
     expect(trade).toMatch(/if \(!lk\.coin\(t\.id\)\) return \(/);
     expect(trade).toContain('data-locked={t.id}');
-    expect(trade).toContain('lk.rivals && <ForestLine />');
-    expect(trade).toMatch(/tutSt === 'done' && lk\.news\) dayNoteOpen\(true\)/);
+    expect(hud).toContain("{rivals && <button aria-label=\"숲 게시판\" onClick={() => forestOpen('rival')}");
+    expect(hud).toMatch(/\{news && \(\s*<button data-hud-news/);
     expect(forest).toContain("if (isLite && !featureOpen('rivals', liteTrades())) return;");
   });
   it('머리: 전광판은 처음 다 갚기 전에는 칸이 없고, 도감은 엔딩을 본 뒤, 도토리일보는 첫 판 뒤', () => {
