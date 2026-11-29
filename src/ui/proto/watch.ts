@@ -905,7 +905,7 @@ export function startWatch(): void {
       // 증권 탭(사용자 2026-11-29): 원금을 다 갚고 순자산이 100만 원을 넘으면 열린다. 한 번 열리면 계속 있다(stockUnlock.ts)
       stockCheck(lenderDebtTotal(run), netWorth(run));
       if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) scene({ id: 'clear', lines: STORY.clear(), hold: true, choices: [
-        { id: 'continue', label: '계속 산다', sub: '빚 없이 이어 하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
+        { id: 'continue', label: '계속하기', sub: '빚 없이 이어 하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
       ] });
     }
     // 오픈 기념 문자: 진짜 시세로 거래소를 처음 보는 때(생마다 한 번 — 새 생은 새 계좌다)
