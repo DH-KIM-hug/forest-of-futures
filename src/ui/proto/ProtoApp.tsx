@@ -54,7 +54,7 @@ import { EXTRA_WHEEL } from './model';
 import { HomeBurst, HomePops, SecondWind, usePosPops } from './Juice';
 import './proto.css';
 import { useStockUnlock } from './stockUnlock';
-import { StockTab } from './StockTab';
+import { StockTab, STOCK_LOCK_HINT } from './StockTab';
 
 const TABS: { id: Tab; label: string; col: string }[] = [
   // 탭 셋(U-29·U-30): 집이 가운데(늘 한 단 높다). 지도와 거래소는 이야기 사건으로 열린다.
@@ -175,8 +175,8 @@ function TabBar() {
   const [shake, setShake] = useState<string | null>(null);
   const point = useProto((s) => s.pointTab);
   const force = useProto((s) => s.forceTrade);
-  const open = (id: Tab) => id === 'lot' || isLite || !!un[id];
   const stockOpenNow = useStockUnlock((s) => s.open);
+  const open = (id: Tab) => (id === 'stock' ? stockOpenNow : id === 'lot' || isLite || !!un[id]);
   const near = pos.find((p) => isNearLiq(p));
   const overdue = DEBT_IDS.some((id) => g.run.debts[id].overdue > 0);
   const badge = (id: Tab): { t: string; hot: boolean } | null => {
@@ -194,17 +194,17 @@ function TabBar() {
     return null;
   };
   return (
-    <nav className={'pr-tabs' + (isLite && stockOpenNow ? ' three' : '')} aria-label="탭">
-      {(isLite ? [...LITE_TABS, ...(stockOpenNow ? [STOCK_TAB] : [])] : TABS).map((t) => {
+    <nav className={'pr-tabs' + (isLite ? ' three' : '')} aria-label="탭">
+      {(isLite ? [...LITE_TABS, STOCK_TAB] : TABS).map((t) => {
         const ok = open(t.id);
         const on = tab === t.id;
         const b = ok ? badge(t.id) : null;
         return (
           <button key={t.id} data-tab={t.id} data-hl={t.id === 'map' ? 'tabMap' : undefined} className={'st' + (t.id === 'lot' ? ' home' : '') + (on ? ' on' : '') + (ok ? '' : ' lock') + (shake === t.id ? ' no' : '') + (point === t.id && ok && !on ? ' point' : '') + (force && t.id === 'map' ? ' dim' : '')} aria-current={on ? 'page' : undefined}
-            onClick={() => { if (useProto.getState().scenes.length > 0) return; /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : '잠긴 탭'}>
+            onClick={() => { if (useProto.getState().scenes.length > 0) return; if (t.id === 'stock' && !ok) { say(STOCK_LOCK_HINT); return; } /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : '잠긴 탭'}>
             {on && <i className="base" />}
             <span className="c" style={ok ? { background: t.col } : undefined}>{ok ? (t.id === 'stock' ? '증' : isLite && t.id === 'map' ? <GIcon name="loan" size={28} /> : <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={isLite ? 28 : t.id === 'lot' ? 44 : on ? 38 : 32} />) : '?'}</span>
-            <small>{ok ? t.label : ''}</small>
+            <small>{ok || t.id === 'stock' ? t.label : ''}</small>
             {ok && !visited[t.id] && <i className="dot" />}
             {b && <i className={'bdg' + (b.hot ? ' hot' : '')}>{b.t}</i>}
           </button>

@@ -32,14 +32,14 @@ import { temptOnRefer } from './lite/liteBeats';
 import { doorKnock, doorLine, owedLenders } from './lite/Collectors';
 import { useUI } from '../uiStore';
 import { callLoanCut, defaultSl, treeAward } from '../../engine/skilltree';
-import { ownedCoins, lenderDebtTotal, interestDue, totalDebt } from '../../engine/selectors';
+import { ownedCoins, lenderDebtTotal, interestDue, totalDebt, netWorth } from '../../engine/selectors';
 import { settle } from '../../engine/settlement';
 import { clone } from '../../engine/game';
 import { fx } from './fx';
 import { isLite, pdev } from './config';
 import { retireSubLite } from './lite/fruitText';
 import { pushPop, treePing } from './popBus';
-import { stockOpenOnRepay } from './stockUnlock';
+import { stockCheck } from './stockUnlock';
 import { forestClose, forestTick, forestNewLife } from './forestWatch';
 import { play, later } from './audio';
 import { closeBack, exitFee, roePct } from '../../engine/futures';
@@ -900,8 +900,9 @@ export function startWatch(): void {
         }
       }
       // U-59: 처음 다 갚았으면 전광판이 풀린다(축하는 이 장면의 고르는 줄에서 뜬다, RankUnlockCheer)
-      // 증권 탭(사용자 2026-11-29): 빚을 한 번 다 갚으면 생기고, 한 번 생기면 계속 있다(stockUnlock.ts)
-      if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) { rankCleared(); stockOpenOnRepay(); }
+      if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) rankCleared();
+      // 증권 탭(사용자 2026-11-29): 원금을 다 갚고 순자산이 100만 원을 넘으면 열린다. 한 번 열리면 계속 있다(stockUnlock.ts)
+      stockCheck(lenderDebtTotal(run), netWorth(run));
       if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) scene({ id: 'clear', lines: STORY.clear(), hold: true, choices: [
         { id: 'continue', label: isLite ? '한 판 더 산다' : '계속 산다', sub: '빚 없이 이어 하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
       ] });

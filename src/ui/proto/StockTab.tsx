@@ -1,4 +1,7 @@
-// 증권 탭(라이트, 사용자 결정 2026-11-29): 빚을 한 번 다 갚으면 생긴다(stockUnlock.ts). 이 파일은 탭 자리만 — 매매와 배당은 다음 단계.
+// 증권 탭(라이트, 사용자 결정 2026-11-29): 원금을 다 갚고 순자산 100만 원을 넘으면 열린다(stockUnlock.ts). 이 파일은 탭 자리만 — 매매와 배당은 다음 단계.
+/** 잠긴 증권 탭을 누르면 뜨는 한 줄 */
+export const STOCK_LOCK_HINT = '원금을 다 갚고, 순자산이 100만 원을 넘으면 열려요.';
+
 export function StockTab() {
   return (
     <div className="stock-tab" data-stock-tab style={{ padding: '18px 16px', color: '#1E140E' }}>
