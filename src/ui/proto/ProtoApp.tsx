@@ -296,7 +296,7 @@ function TutorialNotice() {
         <p><b>첫 주문용 시세였습니다.</b></p>
         <p>롱에는 내리는 시세를, 숏에는 오르는 시세를 붙였습니다.</p>
         <i className="rstamp" aria-hidden="true">첫 주문용</i>
-        <p className="sub">{live ? <>다음 주문부터 실제 시세로 움직입니다.</> : <>다음 주문부터 연습 시세로 움직입니다.<br />실제 시세가 들어오지 않고 있습니다.</>}</p>
+        <p className="sub">{live ? <>다음 주문부터 실제 시세로 움직입니다.</> : <>다음 주문부터 연습 시세로 움직입니다.<br />실제 시세가 안 들어오고 있습니다.</>}</p>
         <button className="buy on wide" data-notice-ok onClick={tutorialEnd}><span>전표를 넣는다</span></button>
       </div>
     </div>

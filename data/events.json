@@ -22,7 +22,7 @@
       "id": "housing_slump",
       "weight": 8,
       "notInLite": true,
-      "text": "숲속 부동산 시세 하락. 집 평가액이 70%로 조정됩니다.",
+      "text": "숲속 부동산 시세 하락. 집 평가액이 70%로 떨어집니다.",
       "effect": {
         "type": "appraisalMultiplier",
         "value": 0.7,
@@ -33,7 +33,7 @@
       "id": "housing_crash",
       "weight": 2,
       "notInLite": true,
-      "text": "부동산 거품 붕괴. 집 평가액이 50%로 조정됩니다.",
+      "text": "부동산 거품 붕괴. 집 평가액이 50%로 떨어집니다.",
       "effect": {
         "type": "appraisalMultiplier",
         "value": 0.5,
@@ -44,7 +44,7 @@
       "id": "subsidy",
       "weight": 4,
       "notInLite": true,
-      "text": "서민금융 지원금 30,000 도토리가 지급되었습니다.",
+      "text": "서민금융 지원금 30,000 도토리가 들어왔습니다.",
       "cond": {
         "stat": "netWorth",
         "op": "<",
@@ -62,7 +62,7 @@
       "weight": 6,
       "liteOnly": true,
       "cooldownSettlements": 30,
-      "text": "오소리 사무소가 이자를 절반으로 내렸습니다. 6번 정산 동안입니다.",
+      "text": "오소리 사무소가 이자를 절반으로 내렸습니다. 6번 정산이 지나면 원래대로입니다.",
       "effect": {
         "type": "rateMultiplier",
         "value": 0.5,

@@ -643,7 +643,7 @@ export function ProtoTrade() {
     manual.current = true;
     const r = act({ type: 'close', market });
     if (!r.ok) { manual.current = false; say(r.msg ?? '정리할 수 없습니다'); }
-    else if (r.code === 'reserved') { manual.current = false; say('시세 지연. 요청을 접수했어요. 시세가 돌아오면 정리해요.', false); }
+    else if (r.code === 'reserved') { manual.current = false; say('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 정리해요.', false); }
   };
   /** 반 익절(나무 A1, U-51): 이익 중인 포지션의 절반을 지금 닫는다. 돈은 바로 손에, 나머지 절반은 같은 진입가 · 같은 청산가로 계속 간다 */
   const halfRef = useRef<HTMLButtonElement>(null);
@@ -653,7 +653,7 @@ export function ProtoTrade() {
     const r = act({ type: 'half', market });
     if (!r.ok) { say(r.msg ?? '나눠 닫을 수 없습니다'); play('insufficient'); return; }
     const got = Math.round(r.amount ?? 0);
-    pushPop(`반 익절 +${comma(got)}`, 'half', market, () => { play('win_coins'); later(160, () => play('buy')); }, '나머지 반은 계속');
+    pushPop(`반 익절 +${comma(got)}`, 'half', market, () => { play('win_coins'); later(160, () => play('buy')); }, '나머지 반은 그대로 든다');
     treePing('A1', `반 익절 +${comma(got)}`);
     flyAcorns(halfRef.current?.getBoundingClientRect() ?? null, Math.min(8, 4 + Math.floor(got / 10000)));
     swing(true);
@@ -695,7 +695,7 @@ export function ProtoTrade() {
   const applyPos = (sl: number | null, tp: number | null) => {
     const r = act({ type: 'stops', market, sl, tp });
     if (!r.ok) say(r.msg ?? '바꿀 수 없습니다');
-    else if (r.code === 'reserved') say('시세 지연. 요청을 접수했어요. 시세가 돌아오면 적용해요.', false);
+    else if (r.code === 'reserved') say('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 적용해요.', false);
   };
   /** % 로 고르기(예전 그대로): 고른 쪽의 도토리 출구는 풀린다 */
   const setRoe = (kind: 'sl' | 'tp', v: number | null) => {
@@ -735,7 +735,7 @@ export function ProtoTrade() {
     if (id === market) manual.current = true;
     const r = act({ type: 'close', market: id });
     if (!r.ok) { if (id === market) manual.current = false; toast(r.msg ?? '정리할 수 없습니다'); return; }
-    if (r.code === 'reserved') { if (id === market) manual.current = false; toast('시세 지연. 요청을 접수했어요. 시세가 돌아오면 정리해요.'); return; }
+    if (r.code === 'reserved') { if (id === market) manual.current = false; toast('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 정리해요.'); return; }
     // 다른 종목의 판: 결과 카드는 그 종목 화면의 것이라 여기서는 소리만(이긴 판의 상자와 청산 소리는 watch.ts 가 어느 종목이든 낸다)
     if (id !== market && nv <= 0) play('close_loss');
   };
@@ -797,7 +797,7 @@ export function ProtoTrade() {
   const lockedOpen = Object.values(run.positions);
   if (mode.mode === 'locked') {
     return frame(
-      <div className="pt-lockbox"><Lock size={34} /><p>{(run.stats.assetsSeized ?? 0) > 0 ? '연결된 쳇바퀴 없음. 집에서 한 대를 다시 놓으면 거래를 재개할 수 있어요.' : mode.text}</p>{lockedOpen.length > 0 && <LockedPositions ps={lockedOpen} />}</div>,
+      <div className="pt-lockbox"><Lock size={34} /><p>{(run.stats.assetsSeized ?? 0) > 0 ? '연결된 쳇바퀴가 없어요. 집에서 한 대를 다시 놓으면 거래를 다시 열 수 있어요.' : mode.text}</p>{lockedOpen.length > 0 && <LockedPositions ps={lockedOpen} />}</div>,
     );
   }
 
@@ -915,7 +915,7 @@ export function ProtoTrade() {
       <PChart market={market} hist={chartHist} pos={pos} win={win} pats={flyPats(win, chartHist.length)} band={tn?.rangePct ?? null} foot={winCtl} footH={(sk.zoom ? 50 : 26) + (WINS.length > 3 ? 18 : 0)} note={isLite ? '' : spanLabel} over={nearA ? <span className="mga-bal" aria-hidden="true"><svg viewBox="0 0 200 90" preserveAspectRatio="none"><polygon points={MGA_BURST} /></svg><b>청산 코앞!!</b></span> : <i className="mga-sfx" aria-hidden="true">{Math.abs(tab.pct) >= 1 ? (tab.pct > 0 ? '쭈욱!' : '뚝!') : '스~윽'}</i>} onPlotTap={() => { if (useProto.getState().scenes.length) return; play('ui_tap'); setBigChart((v) => !v); }} />
       {ins && ins.shortNotional > 0 && (
         <div className="pt-meta">
-          <span>지갑 평가액 {comma(Math.floor(ins.walletValue))}, 숏으로 상쇄하는 비율 {ins.ratioPct}%</span>
+          <span>지갑 평가액 {comma(Math.floor(ins.walletValue))}, 숏으로 막아 둔 비율 {ins.ratioPct}%</span>
         </div>
       )}
     </>
@@ -1050,7 +1050,7 @@ export function ProtoTrade() {
           {prev.reason ? <span>{pos && /증거금이 모자/.test(prev.reason) ? `더 넣을 돈이 모자란다 (손에 ${comma(Math.floor(run.cash))})` : prev.reason}</span> : (
             <>
               <span>{pos ? '추가 ' : ''}증거금 {comma(prev.margin)}, 수수료 {prev.fee > 0 ? comma(prev.fee) : evLeft > 0 ? <b className="free" data-fee-free aria-label={`오픈 기념 수수료 무료, 정산 ${evLeft}번 남음`}>무료 (정산 {evLeft}번 남음)</b> : '0'}</span>
-              {pos ? <span>배율 {pos.lev}배 그대로</span> : <b>반대 방향 약 {liqAbs}%에 청산</b>}
+              {pos ? <span>배율 {pos.lev}배 그대로</span> : <b>반대로 약 {liqAbs}% 가면 청산</b>}
             </>
           )}
         </div>

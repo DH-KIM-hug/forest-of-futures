@@ -20,8 +20,8 @@ describe('의뢰 글은 쉬운 말로 (U-72)', () => {
     expect(byId('double').line).toMatch(/사례금/);
     expect(byId('double').line).not.toMatch(/이자/);
   });
-  it('청산 뒤 이익 의뢰: 「한 번 날리고 나서 다음 판에서 이익 내기」', () => {
-    expect(byId('comeback').title).toBe('한 번 날리고 나서 다음 판에서 이익 내기');
+  it('청산 뒤 이익 의뢰: 「한 번 날리고 다음 판에서 이익 내기」', () => {
+    expect(byId('comeback').title).toBe('한 번 날리고 다음 판에서 이익 내기');
   });
   it('손절 의뢰: 걸어 둔 손절로 닫힌 판 하나(판 결과는 가리지 않는다)', () => {
     expect(byId('sl').title).toBe('걸어 둔 손절에 걸린 판 하나');

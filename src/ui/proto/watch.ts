@@ -608,7 +608,7 @@ export function startWatch(): void {
       const quitNow = () => {
         if ((r.quit ?? 0) <= 0) return;
         if (!useProto.getState().seen.quit) sceneCalm({ id: 'quit', lines: STORY.hamstersQuit(r.quit!) });
-        else later(1500, () => sayCalm(`일당 미지급. 햄스터 ${r.quit}마리가 일을 마쳤다.`, 5000));
+        else later(1500, () => sayCalm(`일당을 못 줬다. 햄스터 ${r.quit}마리가 일을 마쳤다.`, 5000));
       };
       // 추심원은 오소리 대부의 이자만 걷는다. 다른 곳(캐피탈·뒷골목·조합)의 이자는 자동이체다.
       const badger = interestDue(prev, 'shark1');
@@ -645,7 +645,7 @@ export function startWatch(): void {
           // 돈이 포지션에 묶여 있었는가
           const locked = Object.values(run.positions).reduce((a, p) => a + p.margin0, 0);
           sceneHeld({ id: `overdue${run.settleNo}`, again: true, lines: STORY.overdue({ lender: odId, interest: badger, nth: (useProto.getState().odSeen += 1), tagged, seized: (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0), nothingLeft: run.equipment.length === 0 && ownedCoins(run).length === 0, living: lv, livingCapital: lvCap, locked, short: r.unpaid }), settle: meta },
-            '이자 미납. 상세 내역은 거래 뒤에 확인',
+            '이자를 못 냈다. 자세한 건 거래 뒤에 확인',
             // 한 번 더 밀리면 파산(어느 곳이든 연체가 한도 − 1)이거나 방금 무엇을 빼앗겼으면 기다리지 않는다
             (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0) || DEBT_IDS.some((id) => id !== 'tax' && run.debts[id].overdue >= lenderById[id].maxOverdue - 1));
         }
@@ -872,7 +872,7 @@ export function startWatch(): void {
           treePing('C1', `따라가는 손절 +${lt.sl}%`);
         }
       }
-      if (run.futures.waiver && !prev.run.futures.waiver) later(400, () => sayCalm('[FRX 숲거래소] 확인서 접수. 이제 200배까지 주문할 수 있어요.', 4500));
+      if (run.futures.waiver && !prev.run.futures.waiver) later(400, () => sayCalm('[FRX 숲거래소] 확인서 받았어요. 이제 200배까지 주문할 수 있어요.', 4500));
     }
     // ── 이야기 사건 ──
     if (!run.over && sameLife) {

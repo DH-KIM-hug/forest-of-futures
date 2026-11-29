@@ -228,7 +228,7 @@ export const STORY = {
   ],
   /** 장면 33 위험 고지 확인서(U-47): 50배 위의 칸을 처음 누르면 오소리 대부가 종이를 민다. 막는 문이 아니라 발도장 한 번이다 */
   waiverAsk: (lev: number): Line[] => [
-    L('boss', '잠깐만요. 그 배율은 종이 한 장이 더 필요해요.', 'smile'),
+    L('boss', '잠깐만요. 그 배율은 종이 한 장 더 보셔야 해요.', 'smile'),
     L('note', '오소리 대부가 종이를 민다. 「위험 고지 확인서」. 맨 아래에 발바닥 모양 빈칸.'),
     L('note', `「${lev}배는 반대로 약 ${+(100 / lev).toFixed(1)}% 움직이면 넣은 돈을 전부 잃습니다.」`),
     L('boss', '글씨는 작으니까 안 읽으셔도 돼요. 발도장 하나면 끝.', 'smile'),
@@ -256,7 +256,7 @@ export const STORY = {
   /** 장면 18 진짜 시세로 거래를 시작할 때 오는 문자(생마다 한 번, 새 생은 새 계좌다) */
   feeEventSms: (o: { left: number; reborn: boolean }): Line[] => [
     L('sms', `[FRX 숲거래소] 새 계좌가 열렸어요 ♥ 앞으로 정산 ${o.left}번 동안 거래 수수료 무료.`),
-    L('hero', o.reborn ? `이 문자는 또 ${o.left}번을 다 주네.` : '무료라는 글씨가 금액보다 크네.'),
+    L('hero', o.reborn ? `이 문자, 또 ${o.left}번 공짜네.` : '무료라는 글씨가 금액보다 크네.'),
   ],
   /** 장면 20 한 판에 넣은 돈만큼 넘게 땄다(ROE +100% 이상, 이번 생 처음, 11-28 결정): 추심원 → 다로미. 숫자는 전부 그 거래와 지금 살림의 것 */
   winClaim: (o: { first: string; pnl: number; spins: number | null; stampLeft: number | null; momLeft: number }): Line[] => [
@@ -319,7 +319,7 @@ export const STORY = {
     L('viper', `정산 때 붙는 ${o.ratePct}%도 ${josa(man(o.unit), '으로', '로')} 치고.`, 'flat'),
     L('viper', '두 번 밀리면 그땐 내가 가. 다 읽었으면 말해.', 'flat'),
   ],
-  owlRefuse: (): Line[] => [L('owl', '담보로 맡길 본인 명의의 집이 있어야 합니다.', 'flat'), L('owl', '지금 계신 오두막으로는 어렵습니다.', 'flat')],
+  owlRefuse: (): Line[] => [L('owl', '담보로 잡으려면 본인 명의 집이 있어야 합니다.', 'flat'), L('owl', '지금 계신 오두막으로는 어렵습니다.', 'flat')],
   // 장면 32 오소리 장부(ledger.ts LedgerBeat): 갚아 나가는 길의 이야기. 완납하면 액자 속 그림과 수리 영수증이 엄마가 다시 빌린 까닭을 말한다
   ledger: (beat: string, o: { cut: number; otherDebt: number; frame?: boolean; momLeft?: number }): Line[] => {
     switch (beat) {

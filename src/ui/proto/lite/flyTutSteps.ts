@@ -54,7 +54,7 @@ export const FT_STEPS: FtStep[] = [
   { id: 'fake', kind: 'text', phase: 'pre', who: 'boss', target: 'quote', line: () => '요즘 숲에서 제일 핫한 코인이에요. 누구나 벌 수 있어요.' },
   { id: 'shape', kind: 'text', phase: 'pre', who: 'boss', target: 'wind', line: () => '가끔 쭉 오르고 쭉 빠져요. 그때 잡으면 대박이죠.' },
   // ── 2. 차트 읽기 ──
-  { id: 'chart', kind: 'text', phase: 'pre', who: 'boss', target: 'chart', line: (c) => (c.candles ? '봉 하나가 잠깐 동안의 값. 오른쪽 끝이 지금 값이에요.' : '이 선이 값이에요. 오른쪽 끝 점이 지금 값.') },
+  { id: 'chart', kind: 'text', phase: 'pre', who: 'boss', target: 'chart', line: (c) => (c.candles ? '봉 하나에 잠깐 동안의 값이 담겨요. 오른쪽 끝이 지금 값이에요.' : '이 선이 값이에요. 오른쪽 끝 점이 지금 값이에요.') },
   { id: 'color', kind: 'text', phase: 'pre', who: 'boss', target: 'quote', line: (c) => `오르면 ${upWord(c)} ▲, 내리면 ${downWord(c)} ▼.${c.up === null ? '' : c.up ? ` 지금은 ${upWord(c)}이네요.` : ` 지금은 ${downWord(c)}이네요.`}` },
   // ── 3. 롱과 숏 ──
   { id: 'dir', kind: 'text', phase: 'pre', who: 'boss', target: 'orders', line: () => '오를 것 같으면 롱. 내릴 것 같으면 숏.' },
@@ -77,12 +77,12 @@ export const FT_STEPS: FtStep[] = [
   { id: 'pnl', kind: 'text', phase: 'hold', who: 'boss', target: 'posNet', line: (c) => (c.net === null ? '이 숫자가 지금 손익이에요.' : c.net >= 0 ? `이 숫자가 지금 손익. 벌써 +${n(c.net)}이네요.` : `이 숫자가 지금 손익. −${n(c.net)}. 그런 날도 있죠.`) },
   { id: 'posLiq', kind: 'text', phase: 'hold', who: 'boss', target: 'posLiq', line: () => '이게 0이 되면 끝이에요.' },
   // ── 8. 닫기(한 번 누르기, 아니면 익절 손절이 알아서) ──
-  { id: 'wait', kind: 'wait', phase: 'hold', who: 'boss', target: 'close', line: () => '익절이나 손절 값이 되면 알아서 정리돼요. 급하면 직접 정리해요.' },
+  { id: 'wait', kind: 'wait', phase: 'hold', who: 'boss', target: 'close', line: () => '익절이나 손절 값에 닿으면 알아서 정리돼요. 급하면 직접 정리해요.' },
   { id: 'result', kind: 'text', phase: 'post', who: 'boss', line: resultLine },
   { id: 'resultHero', kind: 'text', phase: 'post', who: 'hero', line: (c) => (c.closed && c.closed.pnl > 0 ? '이거… 되는데?' : '…다음 판은 다르다.') },
   // ── 9. 정산과 빚 ──
-  { id: 'settle', kind: 'text', phase: 'post', who: 'boss', target: 'settle', line: (c) => (c.settled ? `방금 한 번 걷어 갔죠. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.` : `이 막대가 차면 정산. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.`) },
-  { id: 'loan', kind: 'text', phase: 'post', who: 'boss', target: 'loan', line: () => '빚 갚기와 더 빌리기는 여기, 대출에서요.' },
+  { id: 'settle', kind: 'text', phase: 'post', who: 'boss', target: 'settle', line: (c) => (c.settled ? `방금 한 번 걷어 갔죠. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.` : `이 막대가 차면 정산이에요. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.`) },
+  { id: 'loan', kind: 'text', phase: 'post', who: 'boss', target: 'loan', line: () => '빚 갚는 것도, 더 빌리는 것도 여기 대출에서 해요.' },
   { id: 'bye', kind: 'text', phase: 'post', who: 'boss', sfx: '쪼옥', line: () => '그럼 마음대로 해 봐요.' },
 ];
 

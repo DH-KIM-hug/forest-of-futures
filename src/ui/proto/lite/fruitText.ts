@@ -45,7 +45,7 @@ export function retireSubLite(g: GameState): string {
 export const seenOf = (g: GameState): number => liteSeenCount(g.family.liteBook);
 
 const TAG_CLUE: Record<string, string> = {
-  'lender:shark1': '오소리 대부 빚이 제일 많은 채', 'lender:shark2': '독사 대부 빚이 제일 많은 채', 'lender:capital': '숲속 캐피탈 빚이 제일 많은 채', 'lender:bank': '조합 빚이 제일 많은 채', 'lender:crow': '반짝 전당포 빚이 제일 많은 채',
+  'lender:shark1': '오소리 대부 빚을 제일 많이 진 채', 'lender:shark2': '독사 대부 빚을 제일 많이 진 채', 'lender:capital': '숲속 캐피탈 빚을 제일 많이 진 채', 'lender:bank': '조합 빚을 제일 많이 진 채', 'lender:crow': '반짝 전당포 빚을 제일 많이 진 채',
   'clock:night': '밤에', 'clock:dawn': '새벽에', 'clock:morning': '아침에', 'clock:day': '평일 한낮에',
   'life:short': '5분 안에', 'life:mid': '적당히 버티다', 'life:long': '20분 넘게 버티다',
   'lev:high': '100배 넘게 걸고', 'lev:low': '20배 이하로 조심조심', 'lev:mid': '어중간한 배율로',

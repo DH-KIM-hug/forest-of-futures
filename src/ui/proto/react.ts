@@ -148,14 +148,14 @@ export function settleRemark(c: SettleCtx): string {
   if (c.overdue) line = `다시 세 봐도 ${n(c.short ?? c.interest)} 모자라요.`;
   else {
     const runway = c.nextNet < 0 ? Math.floor(c.cashAfter / -c.nextNet) : null;
-    if (runway !== null && runway <= 0) line = `이자 ${iv} 받았습니다. 다음번엔 오늘만큼 못 내시겠는데요.`;
-    else if (runway !== null && runway <= 3) line = `이자 ${iv} 받았습니다. 이 속도면 ${runway}번 뒤엔 밀려요.`;
+    if (runway !== null && runway <= 0) line = `이자 ${iv} 받았어요. 다음번엔 오늘만큼 못 내시겠는데요.`;
+    else if (runway !== null && runway <= 3) line = `이자 ${iv} 받았어요. 이 속도면 ${runway}번 뒤엔 밀려요.`;
     else if (c.firstPositive) line = `오늘은 내고도 남네요. 이자 ${iv} 받았어요.`;
-    else if (c.negStreak === 3) line = `오늘도 모아 두신 데서 냈네요. 이번이 세 번째예요. 이자 ${iv} 받았습니다.`;
+    else if (c.negStreak === 3) line = `오늘도 모아 두신 데서 냈네요. 이번이 세 번째예요. 이자 ${iv} 받았어요.`;
     else if (c.posOpen) {
       // 정산을 넘겨 들고 있는 포지션을 추심원이 흘끗 본다: 크기는 넣은 돈에 견준 %(주인공이 들썩이고 서성이는 문턱과 같은 25%, 11-28 결정. 이번 이자에 견주지 않는다)
       const p = c.posPnl ?? 0, m = c.posMargin ?? 0, big = m > 0 && (Math.abs(p) / m) * 100 >= MOOD_BIG_ROE;
-      line = big ? `이자 ${iv} 받았습니다. 걸어 두신 건 아직 ${p > 0 ? '+' : '−'}${josa(n(p), '이네요', '네요')}.` : rot(c.nth ?? 0, '폰 보고 계세요. 영수증은 여기 둘게요.', '아직 들고 계시네요.', `이자 ${iv} 받았어요.`);
+      line = big ? `이자 ${iv} 받았어요. 걸어 두신 건 아직 ${p > 0 ? '+' : '−'}${josa(n(p), '이네요', '네요')}.` : rot(c.nth ?? 0, '폰 보고 계세요. 영수증은 여기 둘게요.', '아직 들고 계시네요.', `이자 ${iv} 받았어요.`);
     }
     else line = rot(c.nth ?? 0, `이자 ${iv} 받았어요.`, `여기 영수증이요. 이자 ${iv}.`, `오늘 날짜에 도장 찍었어요. 이자 ${iv}.`);
   }

@@ -251,7 +251,7 @@ export function MangaCut() {
           <Lt t="주륵 주륵" x={4} y={6} fs={6} rot={-5} cls="drip" />
           <Lt t="부들 부들" x={36} y={13} fs={5} rot={4} cls="shake" />
           <Lt t="쿵덕 쿵덕!!" x={3} y={80} fs={6.4} rot={-4} cls="heart" />
-          <Say t="진다는 건 있을 수 없어…!" x={72} y={6} w={24} h={22} fs={2.6} />
+          <Say t="질 리가 없어…!" x={72} y={6} w={24} h={22} fs={2.6} />
           <div className="mc-liqstamp"><b>청산</b>{cut.lost !== undefined && cut.lost > 0 && <span>잃은 돈 −{comma(cut.lost)}</span>}</div>
         </>}
         {cut.kind === 'win' && <>

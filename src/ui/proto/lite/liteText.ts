@@ -36,16 +36,16 @@ export const LITE_STORY: Partial<typeof STORY> = {
     L('boss', `오늘 이자는 ${won(o.newInterest, '이고요', '고요')}. 문 앞에 추심원이 기다려요.`, 'smile'),
     L('boss', '폰 좀 줘 보세요. 「FRX 숲거래소」 깔아 드릴게요.', 'smile'),
     L('note', '대부가 폰을 두 번 톡톡 치고 돌려준다. 화면의 숫자가 오르락내리락한다.'),
-    L('boss', '현물로 잃은 건 선물로 찾는 거예요. 오르든 내리든 벌 수 있어요.', 'smile'),
+    L('boss', '현물로 잃은 건 선물로 되찾는 거예요. 오르든 내리든 벌 수 있어요.', 'smile'),
     L('hero', '…내리면 어떻게 벌어요?'),
     L('boss', '숏이요. 반대로 거는 거. 해 보시면 압니다.', 'smile'),
   ],
   firstSettle: (interest, A) => [
-    L('collector', `이자 ${n(interest)}, 생활비 ${n(A.living)}. 받았습니다. 다음 종 칠 때 또 와요.`),
+    L('collector', `이자 ${n(interest)}, 생활비 ${n(A.living)}. 받았어요. 다음 종 칠 때 또 와요.`),
     L('hero', '1분마다 오는 거예요?'),
     L('collector', '네. 1분마다요.', 'flat'),
   ],
-  rebornSettle: (interest) => [L('collector', `이자 ${n(interest)} 받았습니다. 표정이 어디서 한 번 해 본 얼굴이네요.`)],
+  rebornSettle: (interest) => [L('collector', `이자 ${n(interest)} 받았어요. 표정 보니 이거 처음 아니시네요.`)],
   refused: () => [
     L('collector', '못 낸 건 원금에 얹었어요.', 'flat'),
     L('collector', '한 번 더 밀리면 폰 가져갑니다. 걸어 둔 돈은 못 건드리지만 폰은 건드려요.', 'flat'),
@@ -67,7 +67,7 @@ export const LITE_STORY: Partial<typeof STORY> = {
     ];
   },
   repay: () => [
-    L('boss', '받았습니다. 원금 갚은 영수증이에요. 이게 제일 귀한 종이예요.', 'smile'),
+    L('boss', '받았어요. 원금 갚은 영수증이에요. 이게 제일 귀한 종이예요.', 'smile'),
     L('hero', '처음 받아 보는 종이예요.'),
   ],
   ledger: (beat, o) => {

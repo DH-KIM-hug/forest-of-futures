@@ -27,8 +27,8 @@ describe('수수료가 기울인 승률 (U-42 ④)', () => {
     expect(oddsText(fairOdds(free))).toBeNull();
     expect(fairOdds(paid)!).toBeCloseTo(0.5 - 2000 / 15_500, 2); // 0.5 − (한쪽 수수료 ÷ 건 돈)
     expect(oddsText(fairOdds(paid))).toBe('익절 37 : 손절 63');
-    expect(planLine({ tpNet: 15_500, slNet: 15_500, st: paid, hist: [] })).toContain('수수료 반영 후 익절 37 : 손절 63');
-    expect(planLine({ tpNet: 15_500, slNet: 15_500, st: free, hist: [] })).not.toContain('수수료 반영');
+    expect(planLine({ tpNet: 15_500, slNet: 15_500, st: paid, hist: [] })).toContain('수수료까지 치면 익절 37 : 손절 63');
+    expect(planLine({ tpNet: 15_500, slNet: 15_500, st: free, hist: [] })).not.toContain('수수료까지 치면');
   });
   it('나무: 0.02% 에서 노드 없이 37.1% · 판당 −4,000, 단골 수수료 Lv1 → 38.1% · −3,700(봉으로 센 값 36.8~38.8%). U-46 의 0.01% 에서는 43.5% · −2,000 → 44.0% · −1,850(봉 43.4~44.2%)', () => {
     const bare0 = betOdds({}, 0.0002);

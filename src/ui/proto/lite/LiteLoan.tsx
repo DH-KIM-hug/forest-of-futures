@@ -41,9 +41,9 @@ export function LoanIcon({ size = 30 }: { size?: number }) {
 /** 모르는 곳, 닫힌 곳의 한 줄 */
 const LOCK_HINT: Record<LenderId, string> = {
   shark1: '',
-  capital: '오소리에서 밀리면 오는 곳',
+  capital: '오소리한테 밀리면 소개받는 곳',
   bank: '',
-  shark2: '캐피탈에서 밀리면 오는 곳',
+  shark2: '캐피탈한테 밀리면 소개받는 곳',
 };
 /** 이름 옆 작은 꼬리표(U-65): 금리 사다리 */
 const ROLE: Partial<Record<LenderId, string>> = { shark1: '제일 싼 곳', shark2: '불법 사채' };
@@ -110,7 +110,7 @@ export function LiteLoan() {
                 <b>{pl.name} <small>{pl.npc}</small>{ROLE[id] && <i className={'ll-role r-' + id}>{ROLE[id]}</i>}</b>
                 <p className="ll-debt"><em>빚 {comma(d.principal)}</em>{d.overdue > 0 && <i className="ll-od" data-loan-od={d.overdue}>연체 {d.overdue}회</i>}</p>
                 <p data-loan-int={interestDue(g, id)}>이자 {per} {comma(interestDue(g, id))}</p>
-                {more && <p data-loan-more={more.extra}>더 빌리면 {manTxt(more.amt)}에 이자 {comma(more.extra)}{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</p>}
+                {more && <p data-loan-more={more.extra}>더 빌리면 {manTxt(more.amt)}, 이자 {comma(more.extra)}{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</p>}
                 {more && <p data-loan-room={b.room}>남은 한도 {comma(b.room)}</p>}
               </div>
               <div className={'ll-btns' + (showPay ? '' : ' two')}>

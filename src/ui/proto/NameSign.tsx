@@ -102,7 +102,7 @@ function SignPaper({ lite }: { lite: boolean }) {
             <b className="sg-no" aria-label={`장부 번호 ${no}`}>#{no}</b>
             {stamped && <i className="sg-paw" data-sign-paw aria-hidden="true">{PAW}</i>}
           </div>
-          <p className="sg-prev" data-sign-preview>장부에는 <b>{(stamped ?? (checkName(v).ok ? v.trim() : '…'))} #{no}</b> 로 적힌다</p>
+          <p className="sg-prev" data-sign-preview>장부에는 <b>{(stamped ?? (checkName(v).ok ? v.trim() : '…'))} #{no}</b>로 적힌다</p>
           {err && <p className="sg-err" id="sg-err" role="alert" data-sign-err>{err}</p>}
           {!stamped && (
             <div className="sg-chips" aria-label="별명 고르기">

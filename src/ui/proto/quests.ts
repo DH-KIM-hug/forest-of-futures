@@ -49,10 +49,10 @@ export const QUESTS: QuestDef[] = [
   { id: 'long2', who: 'owl', name: '부엉이 지점장', title: '롱으로 한 판에 +200% 넘게', line: '길게 보고 롱. 조합 전단지에는 늘 오른다고 적혀 있죠.', need: 1, tip: 3, trophy: '부엉이의 롱 지팡이' },
   { id: 'lev100', who: 'viper', name: '독사 대부', title: '100배 넘게 걸고 이익으로 닫기', line: '100배 아래는 거래가 아니라 저금이야.', need: 1, tip: 2, trophy: '독사의 100배 송곳니', minCap: 100 },
   { id: 'five', who: 'weasel', name: '족제비 상인', title: '판 다섯 번 닫기(이기든 지든)', line: '수수료는 내가 먹는 게 아니야. 그래도 많이 내 줘.', need: 5, tip: 1, trophy: '족제비의 수수료 장부' },
-  { id: 'comeback', who: 'boss', name: '오소리 대부', title: '한 번 날리고 나서 다음 판에서 이익 내기', line: '청산 맞고 바로 다시 들어오는 놈이 내 단골이지.', need: 1, tip: 2, trophy: '오소리의 단골 카드' },
+  { id: 'comeback', who: 'boss', name: '오소리 대부', title: '한 번 날리고 다음 판에서 이익 내기', line: '청산 맞고 바로 다시 들어오는 놈이 내 단골이지.', need: 1, tip: 2, trophy: '오소리의 단골 카드' },
 ];
 /** 돌풍 특보(돌풍이 부는 10분 동안만) */
-export const GUST_QUEST: QuestDef = { id: 'gust', who: 'news', name: '도토리일보', title: '돌풍 부는 동안 날다람쥐코인으로 한 판 이기기', line: '돌풍 특보. 오늘 숲에서 날아가는 것은 날다람쥐만이 아니다.', need: 1, tip: 3, trophy: '도토리일보 돌풍 호외' };
+export const GUST_QUEST: QuestDef = { id: 'gust', who: 'news', name: '도토리일보', title: '돌풍 부는 동안 날다람쥐코인으로 한 판 이기기', line: '돌풍 특보. 오늘 숲에서 날아가는 건 날다람쥐만이 아니다.', need: 1, tip: 3, trophy: '도토리일보 돌풍 호외' };
 export const questById: Record<string, QuestDef> = Object.fromEntries([...QUESTS, GUST_QUEST].map((q) => [q.id, q]));
 /** 돌풍의 바람 세기(flyWind.ts gustWord 와 같은 문턱) */
 export const GUST_MUL = 1.9;
