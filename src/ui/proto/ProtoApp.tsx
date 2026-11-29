@@ -201,10 +201,10 @@ function TabBar() {
         const b = ok ? badge(t.id) : null;
         return (
           <button key={t.id} data-tab={t.id} data-hl={t.id === 'map' ? 'tabMap' : undefined} className={'st' + (t.id === 'lot' ? ' home' : '') + (on ? ' on' : '') + (ok ? '' : ' lock') + (shake === t.id ? ' no' : '') + (point === t.id && ok && !on ? ' point' : '') + (force && t.id === 'map' ? ' dim' : '')} aria-current={on ? 'page' : undefined}
-            onClick={() => { if (useProto.getState().scenes.length > 0) return; /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : '잠긴 탭'}>
+            onClick={() => { if (useProto.getState().scenes.length > 0) return; /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { if (t.id === 'stock') say('잠겨 있습니다.'); setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : '잠긴 탭'}>
             {on && <i className="base" />}
-            <span className="c" style={ok ? { background: t.col } : undefined}>{ok ? (t.id === 'stock' ? '주' : isLite && t.id === 'map' ? <GIcon name="loan" size={28} /> : <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={isLite ? 28 : t.id === 'lot' ? 44 : on ? 38 : 32} />) : '?'}</span>
-            <small>{ok || t.id === 'stock' ? t.label : ''}</small>
+            <span className="c" style={ok ? { background: t.col } : undefined}>{ok ? (t.id === 'stock' ? '주' : isLite && t.id === 'map' ? <GIcon name="loan" size={28} /> : <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={isLite ? 28 : t.id === 'lot' ? 44 : on ? 38 : 32} />) : t.id === 'stock' ? <GIcon name="lock" size={28} /> : '?'}</span>
+            <small>{ok ? t.label : ''}</small>
             {ok && !visited[t.id] && <i className="dot" />}
             {b && <i className={'bdg' + (b.hot ? ' hot' : '')}>{b.t}</i>}
           </button>
