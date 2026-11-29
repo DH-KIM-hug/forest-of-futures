@@ -17,14 +17,18 @@ it('자세가 없는 옛 카드는 체결 순손익과 종료 종류로 복원�
   const card: CardData = { kind: 'tp', coin: '밤', dir: 1, lev: 50, entry: 100, exit: 104,
     roe: 200, margin: 1000, pnl: 1999, heldSec: 60, wins: 1, closes: 1, gen: 1, date: new Date() };
   expect(resultPortrait(card)).toBe('elation');
-  expect(resultPortrait({ ...card, pnl: 2000 })).toBe('elation_200');
+  expect(resultPortrait({ ...card, pnl: 2000 })).toBe('gain_kick');
   expect(resultPortrait({ ...card, kind: 'liq', pnl: -1000 })).toBe('liq_down');
   expect(resultPortrait({ ...card, kind: 'sl' })).toBe('sl_idle_a');
 });
 
 it.each([
-  [50, 'calm', 'gain_tail'], [100, 'gain_tail', 'elation'], [200, 'elation', 'elation_200'],
-  [300, 'elation_200', 'elation_300'], [500, 'elation_300', 'elation_500'],
+    [0, 'loss_nod', 'gain_tail'],
+    [50, 'gain_tail', 'gain_bounce'],
+    [100, 'gain_bounce', 'elation'],
+    [200, 'elation', 'gain_kick'],
+    [300, 'gain_kick', 'gain_spin_solo'],
+    [500, 'gain_spin_solo', 'gain_flip_encore'],
 ] as const)('익절 순수익률 %i%% 경계에서 종료 자세가 바뀐다', (minimum, below, at) => {
   expect(finishPortraitFor('tp', minimum - 0.001)).toBe(below);
   expect(finishPortraitFor('tp', minimum)).toBe(at);

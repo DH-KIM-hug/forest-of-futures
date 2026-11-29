@@ -20,10 +20,6 @@
   .lt-position[data-elation] .lt-daromi {
     overflow: hidden;
   }
-  .lt-daromi[data-grounded-pose] img.visible {
-    transform-origin: center bottom;
-    animation: lt-grounded-cheer 1.2s ease-in-out infinite;
-  }
   .lt-position[data-elation="honey"] .lt-daromi::before {
     content: '';
     position: absolute;
@@ -69,6 +65,5 @@
   .pr.lite .lt-daromi .lt-acorn-rain img:nth-child(3) { left: 6px; animation-delay: -2s; }
 }
 
-@keyframes lt-grounded-cheer { 50% { transform: scale(1.015, .97); } }
 @keyframes lt-karaoke-turn { to { transform: rotate(1turn); } }
 @keyframes lt-acorn-fall { to { transform: translateY(80px) rotate(28deg); } }

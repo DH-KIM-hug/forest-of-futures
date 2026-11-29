@@ -4,6 +4,7 @@ import { useProto } from './protoStore';
 import { canSend, cardFile, cardTitle, lossCard, renderCard, resultName, shareTrade, signedAcorns, type CardData } from './shareCard';
 import { recordMovie, replayCanvas } from './tradeMovie';
 import { play } from './audio';
+import { isLite } from './config';
 import { useBeatOver } from './CutIn';
 import './tradeShare.css';
 
@@ -42,7 +43,7 @@ function Preview({ p }: { p: CardData }) {
 
   useLayoutEffect(() => {
     const el = box.current;
-    const chart = tab === 'phone' && document.querySelector('.pt-chart');
+    const chart = !isLite && tab === 'phone' && document.querySelector('.pt-chart');
     if (!el) return;
     const root = el.offsetParent;
     el.style.top = chart && root ? 'auto' : '';

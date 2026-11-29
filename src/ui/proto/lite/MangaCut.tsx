@@ -96,7 +96,7 @@ export function clockCaption(d: Date): string {
 }
 const isNight = (d: Date): boolean => d.getHours() < 6 || d.getHours() >= 21;
 
-export function MangaCut() {
+export function MangaCut({ trading }: { trading: boolean }) {
   const [cut, setCut] = useState<Cut | null>(null);
   const q = useRef<Cut[]>([]);
   const cutRef = useRef<Cut | null>(null);
@@ -233,9 +233,19 @@ export function MangaCut() {
     </div>
   );
 
+  const winSummary = w && <>
+    <div className="mc-winbox" data-winbox>
+      <em>{w.record ? '신기록!' : 'WIN!'}</em>
+      <div className="wb-n">{w.name} {w.dir === 1 ? '롱' : '숏'} {w.lev}배</div>
+      <div className="wb-p">{px(w.entry)} → {px(w.exit)}</div>
+      <div className="wb-m">{w.movePct >= 0 ? '▲' : '▼'}{Math.abs(w.movePct).toFixed(2)}% <small>×{w.lev}</small> → {w.roe >= 0 ? '+' : '−'}{Math.abs(w.roe).toFixed(0)}%</div>
+      <div className="wb-g">이익 +{comma(Math.round(w.pnl))}</div>
+    </div>
+    <div className="mc-bal" data-balance={Math.round(w.cash)}>다로미 FRX 잔액 <b>{comma(Math.round(w.cash))}</b></div>
+  </>;
   const img = { near: cutNear, liq: cutLiq, win: cutWin, lev: cutLev, first: cutFirst }[cut.kind];
   return (
-    <div key={cut.k} className={'manga-cut k-' + cut.kind + (calm ? ' calm' : '') + (pass ? ' pass' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label} onClick={pass ? undefined : close}>
+    <div key={cut.k} className={'manga-cut k-' + cut.kind + (calm ? ' calm' : '') + (pass ? ' pass' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label} onClick={pass || trading ? undefined : close}>
       {cut.kind === 'liq' && <i className="mc-red" aria-hidden="true" />}
       <div className="mc-panel" style={{ ['--beat' as string]: beat }}>
         <img src={img} alt="" draggable={false} />
@@ -268,17 +278,18 @@ export function MangaCut() {
           {[['흑', 25, 6, -10], ['흐끅', 54, 3, 8], ['아하핫', 70, 12, -6], ['하하!', 82, 34, 10], ['아핫!!', 20, 46, -12]].map(([t, x, y, r], i) => (
             <b key={i} className="mc-sob" style={{ left: `${x}%`, top: `${y}%`, ['--rot' as string]: `${r}deg`, animationDelay: `${0.1 + i * 0.12}s` }} aria-hidden="true">{t}</b>
           ))}
-          <div className="mc-winbox" data-winbox>
-            <em>{w.record ? '신기록!' : 'WIN!'}</em>
-            <div className="wb-n">{w.name} {w.dir === 1 ? '롱' : '숏'} {w.lev}배</div>
-            <div className="wb-p">{px(w.entry)} → {px(w.exit)}</div>
-            <div className="wb-m">{w.movePct >= 0 ? '▲' : '▼'}{Math.abs(w.movePct).toFixed(2)}% <small>×{w.lev}</small> → {w.roe >= 0 ? '+' : '−'}{Math.abs(w.roe).toFixed(0)}%</div>
-            <div className="wb-g">이익 +{comma(Math.round(w.pnl))}</div>
-          </div>
-          <div className="mc-bal" data-balance={Math.round(w.cash)}>다로미 FRX 잔액 <b>{comma(Math.round(w.cash))}</b></div>
+          {!trading && winSummary}
         </>}
       </div>
-      {!pass && <small className="mc-hint" aria-hidden="true">눌러서 닫기</small>}
+      {trading && <div className="mc-caption">
+        <b>{label}</b>
+        {w ? winSummary : <span>{marketById[cut.market]?.name ?? cut.market}
+          {cut.lost !== undefined && <> · 잃은 돈 −{comma(cut.lost)}</>}
+          {cut.pnl !== undefined && <> · +{comma(Math.round(cut.pnl))}</>}
+        </span>}
+      </div>}
+      {trading && !pass && <button type="button" className="mc-dismiss" onClick={close} aria-label={label + ' 컷 닫기'}>×</button>}
+      {!pass && !trading && <small className="mc-hint" aria-hidden="true">눌러서 닫기</small>}
     </div>
   );
 }

@@ -9,3 +9,14 @@
 .trade-share-sheet .share-pages, .trade-share-sheet .share-actions { display: flex; justify-content: center; gap: 8px; }
 .pr .trade-share-sheet button { min-height: 44px; background: #faf9f2; color: #30382f; }
 .pr .trade-share-sheet [aria-pressed="true"], .pr .trade-share-sheet .yes { color: #faf9f2; background: #3e6049; border-color: #3e6049; }
+
+/* 자동 확인서는 차트와 같은 화면 흐름에 놓고, 입력은 카드의 단추만 받는다. */
+.pr.lite.tab-phone > .trade-share {
+  position: relative; inset: auto; z-index: auto; flex: none; margin: 2px 16px;
+  padding: 4px 8px; gap: 8px; border: 1px solid var(--rule); border-radius: 8px;
+  background: var(--panel); color: var(--ink); box-shadow: none; animation: none; pointer-events: none;
+}
+.pr.lite.tab-phone > .trade-share :is(button, dialog) { pointer-events: auto; }
+.pr.lite.tab-phone > .trade-share .bt { flex-direction: row; }
+.pr.lite.tab-phone > .trade-share .th { width: 40px; height: 50px; }
+.pr.lite.tab-phone > .trade-share .bt button { min-height: 44px; padding-inline: 6px; }

@@ -379,6 +379,9 @@ export function ProtoApp() {
     <div ref={root} className={'pr' + (isLite ? ' lite' : '') + (dark ? ' dark' : '') + ' tab-' + tab} data-pc={pc} data-guided={guide?.step ?? undefined} data-danger={vig > 0 ? vig.toFixed(2) : undefined}>
       {vig > 0 && !(isLite && tab === 'phone') && <i className={'pr-vig' + (danger >= 0.7 ? ' beat' : '')} aria-hidden="true" style={{ ['--v' as string]: vig.toFixed(3) }} />}
       {isLite ? <LiteHud /> : <Hud />}
+      {isLite && <MangaCut trading={tab === 'phone'} />}
+      {isLite && <LiteCuts />}
+      <ProfitPrompt />
       <main className="pr-main">
         <TabGuard key={tab}>
           {tab === 'lot' && !isLite && <Lot />}
@@ -392,14 +395,11 @@ export function ProtoApp() {
       <TabBar />
       <CutIn />
       {(!isLite || tab !== 'phone') && <LiqStamp onShake={shake} />}
-      {isLite && tab !== 'phone' && <MangaCut />}
-      {isLite && <LiteCuts />}
       {isLite && <LiteSeqHost />}
       <SecondWind />
       <HomePops />
       <HomeBurst />
       <EndingFlow />
-      <ProfitPrompt />
       <WalletSheet />
       <TutorialNotice />
       <AwayNote />

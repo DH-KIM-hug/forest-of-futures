@@ -11,3 +11,7 @@ declare module '*.webp' {
   const src: string;
   export default src;
 }
+declare module '*phone_to_tail.gif?frames' {
+  const frames: readonly string[];
+  export default frames;
+}

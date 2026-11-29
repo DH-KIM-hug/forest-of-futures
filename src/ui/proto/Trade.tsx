@@ -265,8 +265,9 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
             {isLite && t.edge && <b>{t.edge === 'up' ? '↑' : '↓'}</b>}
             {t.label && <b>{t.label}</b>}<span>{price}</span>
           </span>;
+          // 컷이 뜨면 차트 높이가 즉시 바뀐다. 선과 같이 높이 비율로 그려 다음 실측 전에도 같은 가격을 가리킨다.
           return isLite ? <span key={t.key} className={'tag-slot ' + t.cls} data-edge={t.edge}
-            style={{ top: t.y, gridColumn: t.lane + 1 }} title={t.label + ' ' + price}>{tag}</span> : tag;
+            style={{ top: `${(t.y / h) * 100}%`, gridColumn: t.lane + 1 }} title={t.label + ' ' + price}>{tag}</span> : tag;
         })}
         {noteH > 0 && <span className="scr" style={{ bottom: 1 + fH }}>{note}</span>}
       </div>

@@ -14,6 +14,7 @@ import { choicesShown } from './rankUnlock';
 
 const TAB_LABEL: Record<string, string> = { map: '지도', phone: '거래소', lot: '집' };
 import heroFront from './img/hero_front.png';
+import smsPhone from './img/sms_phone.webp';
 import { sprite, BUST_OF, blinkOf } from './sprites';
 import { aliveStyle, talkBob, useBlink } from './alive';
 
@@ -37,8 +38,7 @@ function Bust({ who, phone }: { who: Who; smile: boolean; phone?: boolean }) {
     );
     case 'sms': return (
       <svg className="bust" viewBox="0 0 200 200" aria-hidden="true">
-        <rect x={56} y={14} width={88} height={176} rx={18} fill="#9AD0C2" stroke={O} strokeWidth={4} /><rect x={66} y={32} width={68} height={130} rx={6} fill="#E6F4EF" stroke={O} strokeWidth={2.5} />
-        <rect x={72} y={46} width={50} height={26} rx={9} fill="#fff" stroke={O} strokeWidth={2.2} /><path d="M78 56 h36 M78 63 h24" stroke={O} strokeWidth={2.4} strokeLinecap="round" />
+        <image href={smsPhone} x={53} y={7} width={94} height={188} />
         <circle cx={132} cy={40} r={11} fill="#C8553D" stroke={O} strokeWidth={2.5} /><text x={132} y={45} textAnchor="middle" fontSize={14} fontWeight={800} fill="#fff">1</text>
       </svg>
     );
@@ -179,7 +179,7 @@ function CutInScene({ sc }: { sc: Scene }) {
       {/* 화면 전체가 넘기는 자리(U-46 사용자: "탭하면 다음 / 닫기 할 때 그 상태창을 탭하는 게 너무 힘들어"): 투명한 단추 한 장이 세상 위 · 카드 아래를 덮는다(iOS 는 단추가 아닌 곳의 탭을 click 으로 안 넘긴다) */}
       {!warn && <button type="button" className="pr-tapall" data-tapall aria-label={pick ? '글자 다 보기' : last ? '닫기' : '다음'} onClick={(e) => { e.stopPropagation(); next(); }} />}
       {spot && <div className="pr-spot" style={{ left: spot.x, top: spot.y, width: spot.w, height: spot.h }} aria-hidden="true"><i className={'arr ' + (top ? 'dn' : 'up')} /></div>}
-      <div key={line.who} className="bustbox"><span ref={bustRef} className={'al-html' + (line.who === 'boss' ? ' headbob' : '')} style={aliveStyle(line.who)} data-alive={line.who}><Bust who={line.who} smile={smile} phone={phone} /></span></div>
+      <div key={line.who} className="bustbox"><span ref={bustRef} className={line.who === 'sms' ? undefined : 'al-html' + (line.who === 'boss' ? ' headbob' : '')} style={line.who === 'sms' ? { width: '100%' } : aliveStyle(line.who)} data-alive={line.who}><Bust who={line.who} smile={smile} phone={phone} /></span></div>
       {st && !st.win && <div className="stamp">연체</div>}
       {/* 설명 건너뛰기(U-46): 카드에서 떨어진 화면 구석의 작은 단추 — 넘기려고 누르다가 잘못 닿지 않게 */}
       {sc.guide && !last && <button className={'pr-skipall' + (top ? ' low' : '')} data-skip onClick={(e) => { e.stopPropagation(); skip(); }}>건너뛰기 ›</button>}

@@ -11,16 +11,17 @@ import { A, bare, clone, openFutures } from '../engine/helpers';
 afterEach(() => vi.restoreAllMocks());
 
 it.each([
-  [-0.01, 'loss_dazed'], [-24.9, 'loss_dazed'], [-25, 'tail_grip'], [-49.9, 'tail_grip'],
-  [-50, 'deep_loss'], [-74.9, 'deep_loss'], [-75, 'crash'], [-100, 'crash'], [0, undefined],
+  [0, undefined], [-0.01, 'loss_nod'], [-4.9, 'loss_nod'], [-5, 'loss_tail_sweat'],
+  [-24.9, 'loss_tail_sweat'], [-25, 'loss_gasp'], [-49.9, 'loss_gasp'],
+  [-50, 'loss_stagger'], [-74.9, 'loss_stagger'], [-75, 'loss_curl_cry'], [-100, 'loss_curl_cry'],
 ] as const)('반올림 전 %f%% 손실 경계', (roe, expected) => {
   expect(lossFor(roe)).toBe(expected);
 });
 
-it('주의 단계에 접힌 귀가 있는 손실 자세만 바꾼다', () => {
-  expect(expressionFor('watch', 100, undefined, -10, true).portrait).toBe('loss_dazed_watch');
-  expect(expressionFor('watch', 100, undefined, -30, true).portrait).toBe('tail_grip');
-  expect(expressionFor('near', 100, undefined, -80, true).portrait).toBe('cold_sweat');
+it('주의와 임박에서도 손실 단계의 동작을 유지한다', () => {
+  expect(expressionFor('watch', 100, undefined, -10, true).portrait).toBe('loss_tail_sweat');
+  expect(expressionFor('watch', 100, undefined, -30, true).portrait).toBe('loss_gasp');
+  expect(expressionFor('near', 100, undefined, -80, true).portrait).toBe('loss_curl_cry');
 });
 
 it.each([[0.49, 'sl_idle_a'], [0.5, 'sl_idle_b']] as const)('손절 난수 %f를 한 번만 뽑아 %s를 유지한다', (value, idle) => {

@@ -124,7 +124,7 @@
 .pr.lite .lt-room { position: absolute; inset: auto 12px 4px; height: 4px; }
 .pr.lite .lt-room:has(i) { background: var(--rule); }
 .pr.lite .lt-room i { position: relative; display: block; height: 100%; background: var(--ink); transition: width 140ms ease-out; }
-.pr.lite .lt-position:not([data-stage=safe]) .lt-room i { background: var(--warn); }
+.pr.lite .lt-position[data-stage=near] .lt-room i { background: var(--warn); }
 .pr.lite .lt-position[data-stage=near] .lt-liquidation { color: var(--warn); }
 .pr.lite .lt-position[data-stage=near] .lt-room i::after {
   content: ''; position: absolute; right: 0; bottom: 0; width: 2px; height: 9px; background: var(--warn);
@@ -137,7 +137,7 @@
 .pr.lite .lt-daromi img {
   position: absolute; inset: auto 0 2px; z-index: 1; width: 100%; height: calc(100% - 2px);
   object-fit: contain; object-position: center bottom;
-  opacity: 0; transition: opacity 140ms ease-out;
+  opacity: 0;
 }
 .pr.lite .lt-daromi img.visible { opacity: 1; }
 
