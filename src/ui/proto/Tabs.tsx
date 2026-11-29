@@ -123,10 +123,6 @@ export function MapTab() {
             {id === 'shark1' && loanTaken && keepPay && keepPay.amount > payAmt && keepPay.amount < Math.min(d.principal, Math.floor(run.cash)) && (
               <button className="buy pay keeppay" data-paykeep={keepPay.amount} onClick={() => doPay(id, keepPay.amount >= d.principal ? 'all' : keepPay.mult)}><span>정산 빼고 갚기 −{comma(keepPay.amount)}</span><small>남길 돈 {comma(Math.round(dueNext))}, 이자 −{comma(keepPay.cut)}{keepPay.stamps > 0 && !isLite ? `, 황금 도토코인 +${keepPay.stamps}` : ''}</small></button>
             )}
-            {/* 빚을 다 갚은 생은 여기서 닫을 수 있다(U-39 ⑧): 은퇴 = 엔딩 카드 → 환생 */}
-            {id === 'shark1' && canRetireAct1(g) && (
-              <button className="buy on retire" data-retire onClick={retireNow}><span>은퇴한다</span><small>{isLite ? retireSubLite(g) : `이번 생 마치기, 황금 도토코인 +${treeAward(run)}`}</small></button>
-            )}
           </div>
         );
       })}
