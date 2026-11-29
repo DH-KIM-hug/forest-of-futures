@@ -48,7 +48,7 @@ import { rollWheel, rolledFor } from './roll';
 import { dayNoteOpen } from './daynote';
 import { closedInThisLife, ctxOfPosition, plans, reapplyPlan } from './exitPlan';
 import { STORY } from './text';
-import { swingOf, swingText, sessionOf, liveliest, allQuiet, feeEventChip, SESSIONS, opensInText, swingRank, sessionHoursKst } from './market';
+import { swingOf, swingText, sessionOf, liveliest, allQuiet, feeEventChip, SESSIONS, opensInText, sessionHoursKst } from './market';
 import { feeEventLeft, openingEvent } from '../../engine/skilltree';
 import {
   chartModel, fmtPrice, levRuler, marketMood, marketTabs, MARGIN_PCTS, orderPreview, positionView, SL_OPTIONS, TP_OPTIONS, tradeMode,
@@ -850,23 +850,6 @@ export function ProtoTrade() {
         : <div className={'mood m-' + (moodQ === '잔잔함' || moodQ === '잔바람' ? 'calm' : moodQ === '격동' || moodQ === '돌풍' || moodQ === '센바람' ? 'wild' : 'mid')} data-sess={sess ? 'open' : undefined} data-daynote-mood={lk.news ? '' : undefined} role={lk.news ? 'button' : undefined} tabIndex={lk.news ? 0 : undefined} aria-label={lk.news ? '도토리일보 시세면 열기' : undefined} onClick={() => { if (tutSt === 'done' && lk.news) dayNoteOpen(true); }}><span data-feed={feedTag ? tutSt : undefined}>{feedTag ?? (sess ? `본장 ${sess.hours}` : '24시간')}</span>{moodQ}{tutSt === 'done' && lk.news && <i className="nw" aria-hidden="true">›</i>}</div>}
     </div>
   );
-  // 지금 출렁이는 곳(U-53): 실제 시세 종목을 1분 봉 폭(지난 3분 평균, 초 단위 실시간 값으로 센 것)으로 줄 세운다. 날다람쥐 · 본장 마감 종목은 뺀다
-  // 회차 13: 실시간 값이 3분 모이기 전에는 접속할 때 거래소에서 받아 온 진짜 1분 봉(dayHistory)으로 잰다 — 들어오자마자 뜬다
-  const rankRow = tutSt === 'done' && !pos && !result && !marketById[market].synthetic ? (() => {
-    const rk0 = swingRank(tabs.filter((t) => !marketById[t.id].synthetic && lk.coin(t.id)).map((t) => ({ id: t.id, live: liveHistoryOf(t.id), bars: dayBars(t.id).slice(-6), shut: sessionOf(t.id, now, rangeOf(t.id))?.state === 'closed' })), 3, 3, now.getTime());
-    if (rk0.length < 2) return null;
-    const mins = Math.min(...rk0.map((x) => x.bars));
-    return (
-      <div className="pt-hot" data-hot={rk0.map((x) => x.id).join(',')} role="group" aria-label="지금 출렁이는 곳">
-        <button className="hd" onClick={() => { play('ui_tap'); toast('지금 크게 움직이는 코인들.', 3500); }}>지금 출렁이는 곳</button>
-        {rk0.map((x, i) => (
-          <button key={x.id} className={'it' + (x.id === market ? ' on' : '')} data-hot-id={x.id} onClick={() => { if (x.id === market) return; play('ui_tap'); setTrade({ market: x.id }); }}>
-            <i>{i + 1}</i>{marketById[x.id].short ?? marketById[x.id].name}<b>{x.pct < 0.095 ? x.pct.toFixed(2) : x.pct.toFixed(1)}%</b>
-          </button>
-        ))}
-      </div>
-    );
-  })() : null;
   // 차트 창: 나무의 초봉 차트(A3a)를 30초 · 긴 창으로 돌려 둔 동안에는 그것이 먼저다. 아니면 고른 시간(2분 · 5분 · 10분)
   // 날다람쥐코인은 값이 시각의 함수라 지난 값을 언제든 다시 셀 수 있다(U-57): 차트를 함수 값으로 그리고, 30분 창도 연다(모양 하나가 다 들어온다)
   const flyChart = marketById[market].synthetic && flySec !== null && tutSt === 'done';
@@ -993,7 +976,7 @@ export function ProtoTrade() {
   const oddsSwing = odds && !isLite ? swingCountText(hist, odds.needPct) : null;
   const carry = pos && rawPos ? carryOf({ cash: run.cash, income, due: dueAll, settleIn: run.settleIn, notional: rawPos.notional, fundingRate: fundingRateNow()}) : null;
   // 느린 판(U-51): 평소대로면 목표까지 5분 넘게 걸리는 판이면 그렇다고, 지금 더 빨리 움직이는 종목이 있으면 그 이름을 — 손 놓고 기다리지 않게. 눌러서 그 종목으로 간다
-  const altM = wild && wild.id !== market && !rankRow ? { id: wild.id, name: marketById[wild.id].name, r: wild.r } : null;
+  const altM = wild && wild.id !== market ? { id: wild.id, name: marketById[wild.id].name, r: wild.r } : null;
   const heldSec = rawPos ? run.tick - rawPos.openTick : 0;
   const slow = tutSt !== 'done' || result ? null
     : pos && rawPos ? (heldSec >= 30 && netRoe < 15 ? slowHint({ needPct: (15 - netRoe) / pos.lev, rangePct: typicalRange(liveHist), goal: '+15%', alt: altM, ownR: rangeOf(market) }) : null)
@@ -1239,7 +1222,7 @@ export function ProtoTrade() {
       </div>
     </div>
   ) : null;
-  return frame(<>{coins}{quote}{tutSt === 'done' && !bigOn && lk.quests && <ForestLine />}{rankRow}{winPanel ?? chart}{unbig}{lower}{rankCardEl}{info && <CoinInfoCard id={info} now={now} r1={info === market && flyChart ? recentRange(chartHist) : rangeOf(info)} typ={typicalRange(info === market && flyChart ? chartHist : liveHistoryOf(info))} onClose={() => setInfo(null)} />}{burst && <WinBurst key={burst.k} {...burst} onDone={() => { if (useProto.getState().burst?.k === burst.k) useProto.getState().patch({ burst: null }); }} />}</>, (sheet ? ' sheet-open' : '') + (call ? ' near' : '') + (bigOn ? ' big' : '') + (pos && danger >= 0.7 ? ' edge' : '') + (nearA ? ' mga-near' : '') + (winPanel ? ' mga-won' : ''));
+  return frame(<>{coins}{quote}{tutSt === 'done' && !bigOn && lk.quests && <ForestLine />}{winPanel ?? chart}{unbig}{lower}{rankCardEl}{info && <CoinInfoCard id={info} now={now} r1={info === market && flyChart ? recentRange(chartHist) : rangeOf(info)} typ={typicalRange(info === market && flyChart ? chartHist : liveHistoryOf(info))} onClose={() => setInfo(null)} />}{burst && <WinBurst key={burst.k} {...burst} onDone={() => { if (useProto.getState().burst?.k === burst.k) useProto.getState().patch({ burst: null }); }} />}</>, (sheet ? ' sheet-open' : '') + (call ? ' near' : '') + (bigOn ? ' big' : '') + (pos && danger >= 0.7 ? ' edge' : '') + (nearA ? ' mga-near' : '') + (winPanel ? ' mga-won' : ''));
 }
 
 /** 거래 화면이 잠겼는데 열린 판(회차 14): 종목, 손익, [정리] — 정리는 한곳 정리 판과 같은 행동(close) */
