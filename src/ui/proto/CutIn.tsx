@@ -1,6 +1,6 @@
 // 컷인 대화(§7.6·7.7, U-8·U-9): 사람이 크게 올라오고 이름표 + 한 줄씩. 탭으로 넘긴다. 아래에 진행 점.
 // 정산 컷인도 같은 틀을 쓴다(이자 금액은 추심원 대사에, 내 정산 합계는 따로 — U-23).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto, type Scene, type Who } from './protoStore';
 import { WHO_NAME } from './text';
@@ -77,6 +77,8 @@ export function CutIn() {
 function CutInScene({ sc }: { sc: Scene }) {
   const [i, setI] = useState(0);
   const phone = useGame((st0) => st0.g.run.futures.open);
+  // 고르는 단추의 현금 줄(subOf)이 기다리는 동안 바뀌면 다시 그린다(정산이 돌면 현금이 내려간다)
+  const cashNow = useGame((st0) => Math.floor(st0.g.run.cash));
   const [spot, setSpot] = useState<Spot | null>(null);
   const root = useRef<HTMLDivElement>(null);
   // 쳇바퀴를 연타하던 손가락이 대사를 넘겨 버리지 않게, 줄이 뜨고 0.6초는 탭을 받지 않는다
@@ -85,11 +87,13 @@ function CutInScene({ sc }: { sc: Scene }) {
   const n = sc.lines.length;
   const line = sc.lines[Math.min(i, n - 1)];
   const last = i >= n - 1;
+  // 줄의 글은 그 줄이 뜰 때 한 번 읽는다(textOf: 현금처럼 기다리는 동안 바뀌는 숫자가 틀리지 않게)
+  const lineText = useMemo(() => (line.textOf ? line.textOf() : line.text), [i, sc.id]);
   // 말하는 줄은 한 글자씩 나오며 웅얼거린다(U-36). 지문·문자는 한 번에 뜬다. 첫 줄은 카드가 올라온 뒤에 시작한다.
-  const sp = useSpeech(line.text, line.who, { id: i, delay: i === 0 ? 0.3 : 0.05 });
+  const sp = useSpeech(lineText, line.who, { id: i, delay: i === 0 ? 0.3 : 0.05 });
   // 살아 있는 인물(U-43): 말하는 동안 음절마다 살짝 들썩인다(웅얼거림의 시간표를 그대로 따른다)
   const bustRef = useRef<HTMLSpanElement>(null);
-  useEffect(() => { if (sp.typing) talkBob(bustRef.current, line.text, sp.shown); }, [sp.shown]);
+  useEffect(() => { if (sp.typing) talkBob(bustRef.current, lineText, sp.shown); }, [sp.shown]);
 
   useEffect(() => {
     play('cutin_whoosh');
@@ -183,7 +187,7 @@ function CutInScene({ sc }: { sc: Scene }) {
       <div className={'say' + (line.who === 'note' ? ' note' : '') + (line.who === 'sms' ? ' sms' : '')}>
         {WHO_NAME[line.who] && <div className="tag">{WHO_NAME[line.who]}</div>}
         
-        <p key={i}><Typed text={line.text} shown={sp.shown} /></p>
+        <p key={i}><Typed text={lineText} shown={sp.shown} /></p>
         {st && i === 0 && (
           <div className="meta">
             {/* 정산 때 나간 것을 한 줄씩(U-46 사용자: "일당은 언제 나가는 돈인지?") — 이자 · 생활비 · 일당은 정산마다 같이 나간다 */}
@@ -194,10 +198,10 @@ function CutInScene({ sc }: { sc: Scene }) {
         {n > 1 && <div className="dots" aria-label={`${i + 1}/${n}`}>{sc.lines.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>}
         {last && sc.unlock && !pick && <div className="unl">끝나면 {TAB_LABEL[sc.unlock]} 탭이 열린다</div>}
         {pick && (
-          <div className={'pick' + (pick.some((c) => c.primary) ? '' : ' even')}>
-            {pick.map((c) => (
-              <button key={c.id} className={'buy' + (c.primary ? ' on' : '')} data-choice={c.id} onClick={(e) => { e.stopPropagation(); choose(c.run); }}><span>{c.label}</span>{c.sub && <small>{c.sub}</small>}</button>
-            ))}
+          <div className={'pick' + (pick.some((c) => c.primary) ? '' : ' even')} data-cash={cashNow}>
+            {pick.map((c) => { const sub = c.subOf ? c.subOf() : c.sub; return (
+              <button key={c.id} className={'buy' + (c.primary ? ' on' : '')} data-choice={c.id} onClick={(e) => { e.stopPropagation(); choose(c.run); }}><span>{c.label}</span>{sub && <small>{sub}</small>}</button>
+            ); })}
           </div>
         )}
         {!pick && <em>{last ? '눌러서 닫기' : '눌러서 다음'}</em>}

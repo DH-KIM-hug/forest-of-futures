@@ -25,8 +25,10 @@ export interface Collector { interest: number; fill: number; overdue: boolean; a
 /** raccoon = 숲속 캐피탈 창구 너구리, viper = 뒷골목 독사 대부, owl = 숲속중앙조합 부엉이 지점장, news = 도토리일보 속보(소리 없음) */
 export type Who = 'collector' | 'boss' | 'weasel' | 'hero' | 'sms' | 'note' | 'raccoon' | 'viper' | 'owl' | 'news' | 'snake';
 /** tip = 튜토리얼 설명 줄의 이름(guide.ts, 평생 한 번만 나온다). hl = 그 줄이 비추는 화면 조각 */
-export interface Line { who: Who; text: string; mood?: 'smile' | 'flat'; tip?: string; hl?: HlKey }
-export interface Choice { id: string; label: string; sub?: string; primary?: boolean; run: () => void }
+/** textOf = 줄이 뜰 때 읽는 글(현금처럼 장면이 대기열에 있는 동안 바뀌는 숫자는 뜰 때 다시 셈한다). 없으면 text */
+export interface Line { who: Who; text: string; mood?: 'smile' | 'flat'; tip?: string; hl?: HlKey; textOf?: () => string }
+/** subOf = 고르는 단추의 둘째 줄을 그릴 때 읽는다(선택지가 떠 있는 동안 바뀌는 숫자). 없으면 sub */
+export interface Choice { id: string; label: string; sub?: string; subOf?: () => string; primary?: boolean; run: () => void }
 /** 컷인 한 장면: 줄을 탭으로 넘긴다. settle 이 있으면 정산 합계를 같이 보여 준다. unlock 은 끝날 때 열리는 탭. */
 export interface Scene {
   id: string;

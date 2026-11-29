@@ -24,6 +24,13 @@ export const PLACE: Record<string, { name: string; npc: string }> = {
 const n = (x: number) => Math.round(x).toLocaleString('ko-KR');
 const man = (x: number) => (x % 10000 === 0 ? `${x / 10000}만` : n(x));
 const L = (who: Who, text: string, mood?: Line['mood']): Line => ({ who, text, mood });
+/** 두 판 손실 장면의 대사. 마지막 줄의 현금은 그 줄이 뜰 때 읽는다(장면이 대기열에 있는 동안 정산이 돌아도 맞게) */
+export function lossRunLines(o: { sum: number; spins: number | null; due: number }, cashNow: () => number): Line[] {
+  const at = (cash: number) => STORY.lossRun({ ...o, cash });
+  const first = at(Math.floor(cashNow()));
+  const last = first.length - 1;
+  return first.map((l, i) => (i === last ? { ...l, textOf: () => at(Math.floor(cashNow()))[last].text } : l));
+}
 
 /** 프롤로그 P3: 열쇠를 받으러 온 추심원과 다로미가 주고받는다. 엄마의 빚 30만을 다로미가 자기 이름으로 맡는다(개정 대본 장면 3) */
 export interface TalkLine { who: 'collector' | 'hero'; text: string }

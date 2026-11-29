@@ -15,7 +15,7 @@ import { EXTRA_WHEEL } from './model';
 import { positionView } from '../vm/trade';
 import { balance } from '../../engine/data';
 import { tips, tipsLeft, type Moment } from './guide';
-import { STORY, WHO_NAME } from './text';
+import { STORY, WHO_NAME, lossRunLines } from './text';
 import { comma } from '../../engine/util';
 import { DEBT_IDS, eventById, lenderById, marketById } from '../../engine/data';
 import { levCapNow, tradeGate } from '../../engine/progression';
@@ -800,27 +800,27 @@ export function startWatch(): void {
           // [갚으러 간다]가 사는 것(U-42 ⑤): 다음 정산에 낼 돈은 남기고 갚으면 이자가 얼마 줄고 금박 도장이 어디까지 차는가. 두 단추 가운데 어느 쪽도 밀지 않는다
           const fcW = forecast(g);
           const buys = repayBuys(g, fcW.interest + fcW.living + fcW.wages);
-          const repayChoices = (keepSub: string) => (offersRepay(debt) ? [
+          const repayChoices = (keepSubOf: () => string) => (offersRepay(debt) ? [
             { id: 'repay', label: '갚으러 간다', sub: buys ? buys.text : isLite ? '대출 → 오소리 사무소' : '지도 → 오소리 사무소', run: () => { cheerOn(pnl, roe); useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
-            { id: 'keep', label: '쥐고 있는다', sub: keepSub, run: () => { cheerOn(pnl, roe); } },
+            { id: 'keep', label: '쥐고 있는다', subOf: keepSubOf, run: () => { cheerOn(pnl, roe); } },
           ] : undefined);
           const pick = closeScene(re, big, P.seen, offersRepay(debt));
           if (pick === 'winClaim1' && re) {
             // 이번 생 처음: 장면 + 고르기(갚으러 간다 / 쥐고 있는다). 숫자는 그 거래와 지금 장부의 것. 떠 있는 동안 시계가 멈춘다(정산도 잔치도 기다린다)
             const toNext = debt > 0 ? Math.min(debt, STAMP_STEP - (((run.stats['repaid.shark1'] as number | undefined) ?? 0) % STAMP_STEP)) : null;
             scene({ id: 'react_winClaim1', again: true, hold: true, lines: STORY.winClaim({ first: re.lines[0], pnl, spins: wn > 0 ? Math.round(pnl / wn) : null, stampLeft: toNext, momLeft: debt }),
-              choices: repayChoices(`남겨 둘 돈 ${comma(Math.floor(run.cash))}`) });
+              choices: repayChoices(() => `남겨 둘 돈 ${comma(Math.floor(useGame.getState().g.run.cash))}`) });
           }
           else if (pick === 'winRun') {
             scene({ id: 'react_winRun', hold: true, lines: STORY.winRun({ sum: runSum, stampPct: debt > 0 ? Math.round((runSum / STAMP_STEP) * 100) : null }),
-              choices: repayChoices(`현금 ${comma(Math.floor(run.cash))}`) });
+              choices: repayChoices(() => `현금 ${comma(Math.floor(useGame.getState().g.run.cash))}`) });
           }
           else if (pick === 'lossRun') {
             if (re?.scene) scene({ id: 'react_' + re.key, again: true, lines: re.lines.map((text) => ({ who: re.who, text })) });
-            scene({ id: 'react_lossRun', hold: true, lines: STORY.lossRun({ sum: Math.abs(runSum), spins: wn > 0 ? Math.round(Math.abs(runSum) / wn) : null, cash: Math.floor(run.cash), due: Math.round(fcW.interest + fcW.living + fcW.wages) }),
+            scene({ id: 'react_lossRun', hold: true, lines: lossRunLines({ sum: Math.abs(runSum), spins: wn > 0 ? Math.round(Math.abs(runSum) / wn) : null, due: Math.round(fcW.interest + fcW.living + fcW.wages) }, () => useGame.getState().g.run.cash),
               choices: [
                 { id: 'home', label: '집으로 간다', run: () => { useProto.getState().setTab('lot'); } },
-                { id: 'stay', label: '폰을 더 본다', sub: `현금 ${comma(Math.floor(run.cash))}`, run: () => { /* 그대로 */ } },
+                { id: 'stay', label: '폰을 더 본다', subOf: () => `현금 ${comma(Math.floor(useGame.getState().g.run.cash))}`, run: () => { /* 그대로 */ } },
               ] });
           }
           else if (re?.scene) scene({ id: 'react_' + re.key, again: true, lines: re.lines.map((text) => ({ who: re.who, text })) });
