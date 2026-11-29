@@ -121,6 +121,14 @@ export interface EventDef {
   announceBefore?: number;
   cond?: { stat: string; op: string; value: number };
   oncePerRun?: boolean;
+  /** 라이트에서는 뽑지 않는다(집 시세, 물려받은 돈 지원금) */
+  notInLite?: boolean;
+  /** 라이트에서만 뽑는다 */
+  liteOnly?: boolean;
+  /** 라이트에서 쓰는 글(없으면 text) */
+  liteText?: string;
+  cooldownSettlements?: number;
+  notDuringFeeEvent?: boolean;
   effect: { type: 'rateMultiplier' | 'appraisalMultiplier' | 'cash'; value: number; settlements: number };
 }
 export interface OfferDef {

@@ -36,6 +36,9 @@ export function rollEvent(g: GameState): void {
   const pool = eventDefs.filter((e) => {
     if (e.oncePerRun && run.subsidyUsed) return false;
     if (e.cond && e.cond.stat === 'netWorth' && !(netWorth(run) < e.cond.value)) return false;
+    // 라이트에는 집과 물려받은 돈이 없다(집 시세, 지원금은 뽑지 않는다). 라이트 전용 사건은 라이트에서만
+    if (run.lite && e.notInLite) return false;
+    if (!run.lite && e.liteOnly) return false;
     // 같은 종류가 진행 중이거나 예고 중이면 겹치지 않는다
     if (run.effects.some((x) => x.id === e.id) || run.pendingEvents.some((x) => x.id === e.id)) return false;
     // 쉬는 기간(U-41): 금리 인상은 지난번에 뽑힌 뒤 cooldownSettlements 번의 정산이 지나기 전에는 다시 뽑히지 않는다
@@ -57,7 +60,7 @@ export function rollEvent(g: GameState): void {
       break;
     }
   }
-  notify(run, pick.text, 'wire', `event:${pick.id}`);
+  notify(run, run.lite && pick.liteText ? pick.liteText : pick.text, 'wire', `event:${pick.id}`);
   run.stats[`eventAt.${pick.id}`] = run.settleNo;
   if (pick.effect.type === 'cash') {
     run.cash += pick.effect.value;

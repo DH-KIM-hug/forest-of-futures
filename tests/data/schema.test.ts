@@ -124,7 +124,7 @@ describe('M0 데이터 스키마 (GDD_v2 4장)', () => {
     expect(D.friendDefs.every((f) => f.tipRole)).toBe(true);
     expect(D.housePrice).toEqual([0, 500000, 2000000, 10000000, 50000000]);
     expect(D.houseDefs.every((h) => (h as any).upkeepPerSettlement === undefined)).toBe(true);
-    expect(D.eventDefs.map((e) => e.id)).toEqual(['rate_hike', 'housing_slump', 'housing_crash', 'subsidy']);
+    expect(D.eventDefs.map((e) => e.id)).toEqual(['rate_hike', 'housing_slump', 'housing_crash', 'subsidy', 'rate_cut']);
     expect(D.eventsMeta.rollProbPerSettlement).toBe(0.13);
     expect(D.traitDefs).toHaveLength(9);
     expect(D.heirloomDefs).toHaveLength(8);
