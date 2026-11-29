@@ -1,20 +1,21 @@
 import type { ExitKind } from './engine/tradeReplay';
 
 export const lossTiers = [
-  { maximum: -75, portrait: 'loss_curl_cry', line: '한 알만 남겨 줘.', overlapMs: 500 },
-  { maximum: -50, portrait: 'loss_stagger', line: '바닥이 왜 이리 기울어!', overlapMs: 450 },
-  { maximum: -25, portrait: 'loss_gasp', line: '나 숨 쉬고 있었나?', overlapMs: 450 },
-  { maximum: -5, portrait: 'loss_tail_sweat', line: '꼬리야, 같이 버티자.', overlapMs: 500 },
-  { maximum: 0, portrait: 'loss_nod', line: '응, 보고 있어.', overlapMs: 300 },
+  { maximum: -75, portrait: 'loss_curl_cry', loopMs: 800, line: '한 알만 남겨 줘.', overlapMs: 500 },
+  { maximum: -50, portrait: 'loss_stagger', loopMs: 1200, line: '바닥이 왜 이리 기울어!', overlapMs: 450 },
+  { maximum: -25, portrait: 'loss_gasp', loopMs: 1600, line: '나 숨 쉬고 있었나?', overlapMs: 450 },
+  { maximum: -5, portrait: 'loss_tail_sweat', loopMs: 900, line: '꼬리야, 같이 버티자.', overlapMs: 500 },
+  { maximum: 0, portrait: 'loss_nod', loopMs: 2300, line: '응, 보고 있어.', overlapMs: 300 },
 ] as const;
 
 export const elationTiers = [
-  { minimum: 0, portrait: 'gain_tail', effect: undefined, line: '어라, 꼬리가 들리네!', overlapMs: 300 },
-  { minimum: 50, portrait: 'gain_bounce', effect: 'honey', line: '발뒤꿈치가 또 들렸어!', overlapMs: 300 },
-  { minimum: 100, portrait: 'elation', effect: 'hop', line: '헤헤, 내 도토리다!', overlapMs: 350 },
-  { minimum: 200, portrait: 'gain_kick', effect: 'apricot', line: '내 발이 귀까지 와!', overlapMs: 400 },
-  { minimum: 300, portrait: 'gain_spin_solo', effect: 'karaoke', line: '후렴은 돌면서 간다!', overlapMs: 450 },
-  { minimum: 500, portrait: 'gain_flip_encore', effect: 'encore', line: '앙코르? 두 번 넘지!', overlapMs: 500 },
+  { minimum: 0, portrait: 'gain_tail', loopMs: 2000, effect: undefined, line: '꼬리야, 너도 봤어?', prep: undefined, leadMs: 0, overlapMs: 300 },
+  { minimum: 25, portrait: 'gain_hum', loopMs: 1400, effect: undefined, line: '흠흠, 한 알 두 알.', prep: 'prep_stretch', leadMs: 300, overlapMs: 300 },
+  { minimum: 50, portrait: 'gain_overhead', loopMs: 1000, effect: 'honey', line: '저기 뒷가지에서도 보여?', prep: 'prep_phone', leadMs: 300, overlapMs: 400 },
+  { minimum: 100, portrait: 'gain_star_jump', loopMs: 800, effect: 'hop', line: '야호! 내 도토리가 저만큼이야!', prep: 'prep_crouch', leadMs: 350, overlapMs: 450 },
+  { minimum: 200, portrait: 'gain_karaoke', loopMs: 700, effect: 'apricot', line: '다 같이! 도! 토! 리!', prep: 'prep_offer', leadMs: 350, overlapMs: 450 },
+  { minimum: 300, portrait: 'gain_turn', loopMs: 600, effect: 'karaoke', line: '후렴은 등으로도 부른다!', prep: 'prep_twist', leadMs: 400, overlapMs: 500 },
+  { minimum: 500, portrait: 'gain_flip_encore', loopMs: 900, effect: 'encore', line: '이 숲의 도토리 여러분, 감사합니다!', prep: 'prep_tuck', leadMs: 400, overlapMs: 500 },
 ] as const;
 
 export function elationTierFor(roe: number | null) {
@@ -51,4 +52,5 @@ export function finishPortraitFor(kind: ExitKind, netRoe: number, stopRoll = 0) 
 
 // 저장된 체결 기록에는 이전 그림 이름이 들어 있을 수 있다.
 export type FinishPortrait = ReturnType<typeof finishPortraitFor> | 'crash' | 'deep_loss' | 'tail_grip'
+  | 'gain_bounce' | 'elation' | 'gain_kick' | 'gain_spin_solo'
   | 'loss_dazed' | 'elation_200' | 'elation_300' | 'elation_500';

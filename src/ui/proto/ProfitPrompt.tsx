@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
-import { canSend, cardFile, cardTitle, lossCard, renderCard, resultName, shareTrade, signedAcorns, type CardData } from './shareCard';
+import { cardFile, cardTitle, lossCard, renderCard, resultName, shareTrade, signedAcorns, type CardData } from './shareCard';
 import { recordMovie, replayCanvas } from './tradeMovie';
 import { play } from './audio';
 import { isLite } from './config';
@@ -39,7 +39,7 @@ function Preview({ p }: { p: CardData }) {
   const box = useRef<HTMLDivElement>(null);
   const tab = useProto(s => s.tab);
   const title = firstPage === 'last' ? '거래 일지' : cardTitle(p);
-  const replay = !!p.kind;
+  const replay = !!(p.kind || p.finish);
 
   useLayoutEffect(() => {
     const el = box.current;
@@ -62,15 +62,14 @@ function Preview({ p }: { p: CardData }) {
     async function prepare() {
       const cv = await renderCard(p);
       if (controller.signal.aborted) return;
-      if (!replay || p.certificate) (window as Window & { __lastCard?: string }).__lastCard = cv.toDataURL('image/png');
+      if (!p.kind || p.certificate) (window as Window & { __lastCard?: string }).__lastCard = cv.toDataURL('image/png');
       const certificate = await picture(cv, lossCard(p) ? '청산확인' : '수익인증');
       const scene = replay ? await replayCanvas(p, cv) : null;
       const last = scene ? await picture(scene.canvas, '마지막장면') : certificate;
-      const recordable = scene?.complete && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
-      const initial = { certificate, last, movie: null, ready: !recordable };
+      const initial = { certificate, last, movie: null, ready: !scene?.complete };
       setFiles(initial);
-      if (!recordable) return;
-      const movie = await recordMovie(scene, p.date, controller.signal, canSend);
+      if (!scene?.complete) return;
+      const movie = await recordMovie(scene, p.date, controller.signal);
       if (!controller.signal.aborted) setFiles({ ...initial, movie, ready: true });
     }
     prepare().catch(() => { if (!controller.signal.aborted) setNote('카드를 그리지 못했어요'); });
@@ -83,16 +82,17 @@ function Preview({ p }: { p: CardData }) {
     return () => clearTimeout(t);
   }, [files?.ready, busy, expanded, note, p]);
 
-  const save = async (picture?: Picture) => {
-    if (!files || busy) return;
+  const save = async () => {
+    if (!files?.ready || busy) return;
     setBusy(true);
-    const waiting = window.setTimeout(() => setNote('공유 창을 열었어요'), 10000);
+    setNote('');
     try {
-      const result = await shareTrade((picture ?? files.last).file, replay ? '선물의 숲 거래 일지' : title, picture ? null : files.movie);
-      if (result !== 'cancelled') play('shutter');
-      setNote(result === 'shared' ? '자랑했어요' : result === 'downloaded' ? '카드를 저장했어요' : '보내지 않았어요');
+      const result = await shareTrade(files.certificate.file, replay ? '선물의 숲 거래 일지' : title, files.movie);
+      if (result === 'cancelled') return;
+      play('shutter');
+      setNote(result === 'shared' ? '자랑했어요' : files.movie ? '사진과 영상을 저장했어요' : '사진을 저장했어요');
     } catch { setNote('보내지 못했어요'); }
-    finally { clearTimeout(waiting); setBusy(false); }
+    finally { setBusy(false); }
   };
   const open = () => { dialog.current?.showModal(); setExpanded(true); };
   const heading = lossCard(p) ? resultName(p.kind) + ' 확인서' : p.certificate || !replay ? title + ' 나왔어요' : resultName(p.kind);
@@ -103,17 +103,17 @@ function Preview({ p }: { p: CardData }) {
     <div className="tx"><b role="status">{note || heading}</b><small>{p.coin} {p.dir === 1 ? '롱' : '숏'} {p.lev}배</small><strong className={p.pnl < 0 ? 'down' : 'up'}>{signedAcorns(p.pnl)}</strong></div>
     <div className="bt">
       {!files && note ? <button onClick={() => { setNote(''); setAttempt(attempt + 1); }}>다시 그리기</button> :
-        !note && <button className="yes" data-brag disabled={!files?.ready || busy} onClick={() => save()}>{busy ? '보내는 중' : files?.ready ? '자랑하기' : '그리는 중'}</button>}
+        !note && <button className="yes" data-brag disabled={!files?.ready || busy} onClick={save}>{busy ? '보내는 중' : files?.ready ? '자랑하기' : '준비 중'}</button>}
       <button className="no" onClick={() => dismiss(p)}>{note ? '닫기' : '건너뛰기'}</button>
     </div>
     <dialog ref={dialog} className="trade-share-sheet" aria-label="카드 펼쳐 보기" onClose={() => setExpanded(false)}>
       {files && <>
-        {firstPage === 'certificate' && replay && <div className="share-pages">
+        {replay && <div className="share-pages">
           <button aria-pressed={page === 'certificate'} onClick={() => setPage('certificate')}>{lossCard(p) ? '확인서' : '인증서'}</button>
           <button aria-pressed={page === 'last'} onClick={() => setPage('last')}>마지막 장면</button>
         </div>}
-        <img src={files[page].url} alt={page === 'last' ? '거래 마지막 장면' : title} />
-        <div className="share-actions"><button className="yes" disabled={busy} onClick={() => { dialog.current?.close(); void save(files[page]); }}>카드 자랑하기</button><button onClick={() => dialog.current?.close()}>접기</button></div>
+        <img src={files[page].url} alt={page === 'last' ? '거래 마지막 장면' : cardTitle(p)} />
+        <div className="share-actions"><button className="yes" disabled={!files.ready || busy} onClick={() => { dialog.current?.close(); void save(); }}>{files.ready ? '자랑하기' : '준비 중'}</button><button onClick={() => dialog.current?.close()}>접기</button></div>
       </>}
     </dialog>
   </div>;

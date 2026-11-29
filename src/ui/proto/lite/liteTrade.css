@@ -12,9 +12,9 @@
 .pr.lite .lite-trade .pt .pt-coininfo {
   inset: 56px 0 auto; max-height: calc(100% - 64px); padding: 12px 14px 4px; gap: 10px;
   color: var(--ink); background: var(--panel); border: 1px solid var(--ink);
-  border-radius: 12px; box-shadow: none; cursor: auto; animation: none;
+  border-radius: 12px; box-shadow: none; cursor: auto; animation: none; overflow: hidden;
 }
-.pr.lite .lt-info-head { display: flex; align-items: center; gap: 10px; }
+.pr.lite .lt-info-head { flex: none; display: flex; align-items: center; gap: 10px; }
 .pr.lite .lt-info-head small { display: block; color: var(--action); font: 400 13px/18px var(--font-body); }
 .pr.lite .lt-info-head h2 { margin: 0; font: 400 22px/26px var(--font-display); }
 .pr.lite .lt-info-head .lt-info-close {
@@ -23,7 +23,7 @@
   font: 400 16px/22px var(--font-display);
 }
 .pr.lite .lt-info-head .lt-info-close:focus-visible { outline-color: var(--panel); }
-.pr.lite .lt-info-rows { margin: 0; }
+.pr.lite .lt-info-rows { margin: 0; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
 .pr.lite .lt-info-rows > div {
   display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 8px; align-items: baseline;
   padding: 10px 0; border-top: 1px solid var(--rule);
@@ -31,7 +31,7 @@
 .pr.lite .lt-info-rows dt { color: var(--action); font: 600 13px/20px var(--font-body); }
 .pr.lite .lt-info-rows dd {
   display: block; margin: 0; color: var(--ink); font: 400 13px/20px var(--font-body);
-  font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums; white-space: pre-line; word-break: keep-all; overflow-wrap: anywhere;
 }
 .pr.lite .lite-trade .pt-coins {
   flex: 0 0 56px; display: flex; align-items: center; gap: 0; padding: 0;
@@ -134,8 +134,8 @@
   content: ''; position: absolute; inset: auto 4px 0; height: 5px; pointer-events: none;
   background: radial-gradient(ellipse closest-side, var(--ink) 25%, transparent 100%); opacity: .32;
 }
-.pr.lite .lt-daromi img {
-  position: absolute; inset: auto 0 2px; z-index: 1; width: 100%; height: calc(100% - 2px);
+.pr.lite .lt-daromi > img {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
   object-fit: contain; object-position: center bottom;
   opacity: 0;
 }

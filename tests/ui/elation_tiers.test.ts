@@ -6,23 +6,25 @@ import { bare } from '../engine/helpers';
 
 it('보유 중 위험도와 배율이 달라도 순 ROE로 자세를 고른다', () => {
   expect(expressionFor('near', 200, undefined, 500, true).portrait).toBe('gain_flip_encore');
-  expect(expressionFor('watch', 200, undefined, 300, true).portrait).toBe('gain_spin_solo');
-  expect(expressionFor('watch', 200, undefined, 99, true).portrait).toBe('gain_bounce');
+  expect(expressionFor('watch', 200, undefined, 300, true).portrait).toBe('gain_turn');
+  expect(expressionFor('watch', 200, undefined, 99, true).portrait).toBe('gain_overhead');
   expect(expressionFor('watch', 200, undefined, 0, false).portrait).toBe('gain_tail');
   expect(expressionFor('watch', 5, undefined, 0, false).portrait).toBe('gain_tail');
-  expect(expressionFor('safe', null, 'tp', 100, false).portrait).toBe('elation');
+  expect(expressionFor('safe', null, 'tp', 100, false).portrait).toBe('gain_star_jump');
   expect(expressionFor('safe', null, 'sl', 100, false).portrait).toBe('calm');
 });
 
 describe('반올림 전 순 ROE의 환희 단계', () => {
   it.each([
     [0, undefined, 'gain_tail'],
-    [50, 'gain_tail', 'gain_bounce'],
-    [100, 'gain_bounce', 'elation'],
-    [200, 'elation', 'gain_kick'],
-    [300, 'gain_kick', 'gain_spin_solo'],
-    [500, 'gain_spin_solo', 'gain_flip_encore'],
+    [25, 'gain_tail', 'gain_hum'],
+    [50, 'gain_hum', 'gain_overhead'],
+    [100, 'gain_overhead', 'gain_star_jump'],
+    [200, 'gain_star_jump', 'gain_karaoke'],
+    [300, 'gain_karaoke', 'gain_turn'],
+    [500, 'gain_turn', 'gain_flip_encore'],
   ] as const)('%i%%의 직전, 경계, 직후에서 자세를 고른다', (minimum, below, at) => {
+    expect(elationTierFor(minimum - 0.1)?.portrait).toBe(below);
     expect(elationTierFor(minimum - 0.001)?.portrait).toBe(below);
     expect(elationTierFor(minimum)?.portrait).toBe(at);
     expect(elationTierFor(minimum + 0.001)?.portrait).toBe(at);
@@ -34,9 +36,9 @@ describe('반올림 전 순 ROE의 환희 단계', () => {
     expect(elationTierFor(2400)).toBe(elationTierFor(500));
   });
 
-  it('320% 보유 뒤 298%에 체결하면 발차기와 그 대사를 고른다', () => {
+  it('320% 보유 뒤 298%에 체결하면 노래방 춤과 그 대사를 고른다', () => {
     expect(elationTierFor(320)?.effect).toBe('karaoke');
-    expect(elationTierFor(298)).toMatchObject({ effect: 'apricot', line: '내 발이 귀까지 와!' });
+    expect(elationTierFor(298)).toMatchObject({ effect: 'apricot', line: '다 같이! 도! 토! 리!' });
   });
 });
 
@@ -60,7 +62,7 @@ it.each([[-1, 'wailing'], [0, 'calm'], [1, 'calm']] as const)('정산 예상액�
 });
 
 it.each([
-  ['tp', 'elation'], ['close', 'elation'], ['sl', 'calm'], ['liq', 'calm'], [undefined, 'calm'],
+  ['tp', 'gain_star_jump'], ['close', 'gain_star_jump'], ['sl', 'calm'], ['liq', 'calm'], [undefined, 'calm'],
 ] as const)('포지션이 없고 결과가 %s이면 결과 종류로 환희를 제한한다', (result, portrait) => {
   expect(expressionFor('safe', null, result, 100, false).portrait).toBe(portrait);
 });

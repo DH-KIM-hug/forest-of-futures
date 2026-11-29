@@ -93,8 +93,9 @@ export async function replayCanvas(d: CardData, certificate: HTMLCanvasElement) 
     }
     label(ended ? `체결가 ${priceText(d.exit)}` : `시세 ${priceText(head?.[1] ?? d.entry)}`, 85, 351, 38);
     if (ended) {
-      const stamp = resultName(d.kind);
-      c.strokeStyle = d.kind === 'liq' ? '#80520F' : moss; c.lineWidth = 5;
+      const kind = d.kind ?? finish?.kind;
+      const stamp = resultName(kind);
+      c.strokeStyle = kind === 'liq' ? '#80520F' : moss; c.lineWidth = 5;
       c.beginPath(); c.roundRect(83, 873, 198, 83, 13); c.stroke();
       c.textAlign = 'center'; label(stamp, 182, 932, 44, c.strokeStyle); c.textAlign = 'left';
       label(signedAcorns(d.pnl), 313, 941, 76, d.pnl < 0 ? '#3A628F' : '#AA4541', 673);
@@ -175,18 +176,15 @@ function record(scene: ReplayCanvas, mimeType: string, signal: AbortSignal): Pro
   });
 }
 
-export async function recordMovie(scene: ReplayCanvas, date: Date, signal: AbortSignal, canSend?: (file: File) => boolean): Promise<File | null> {
+export async function recordMovie(scene: ReplayCanvas, date: Date, signal: AbortSignal): Promise<File | null> {
   if (!scene.complete || !scene.canvas.captureStream || typeof MediaRecorder === 'undefined') return null;
-  const rejected = new Set<string>();
   for (const mime of formats) {
     if (signal.aborted || document.hidden) break;
     try {
-      if (rejected.has(mime.split(';')[0]) || !MediaRecorder.isTypeSupported(mime)) continue;
+      if (!MediaRecorder.isTypeSupported(mime)) continue;
       const blob = await record(scene, mime, signal);
       const ext = blob.type === 'video/mp4' ? 'mp4' : 'webm';
-      const file = new File([blob], `선물의숲_거래일지_${dateStamp(date)}.${ext}`, { type: blob.type });
-      if (!canSend || canSend(file)) return file;
-      rejected.add(blob.type);
+      return new File([blob], `선물의숲_거래일지_${dateStamp(date)}.${ext}`, { type: blob.type });
     } catch { /* 다음 내장 형식을 시도한다 */ }
   }
   return null;

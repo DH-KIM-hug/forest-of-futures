@@ -54,16 +54,21 @@
     pointer-events: none;
   }
   .pr.lite .lt-daromi .lt-acorn-rain img {
+    position: absolute;
     inset: -10px auto auto 0;
     width: 9px;
     height: 9px;
     opacity: 1;
     transition: none;
-    animation: lt-acorn-fall 3s linear infinite;
+    animation: lt-acorn-fall var(--encore-loop) linear infinite both;
   }
-  .pr.lite .lt-daromi .lt-acorn-rain img:nth-child(2) { left: auto; right: 0; animation-delay: -1s; }
-  .pr.lite .lt-daromi .lt-acorn-rain img:nth-child(3) { left: 6px; animation-delay: -2s; }
+  .pr.lite .lt-daromi .lt-acorn-rain img:nth-child(2) { left: auto; right: 0; top: -20px; }
+  .pr.lite .lt-daromi .lt-acorn-rain img:nth-child(3) { left: 6px; top: -30px; }
 }
 
 @keyframes lt-karaoke-turn { to { transform: rotate(1turn); } }
-@keyframes lt-acorn-fall { to { transform: translateY(80px) rotate(28deg); } }
+/* The second landing and bow end each encore loop. */
+@keyframes lt-acorn-fall {
+  0%, 75% { transform: translateY(0); }
+  100% { transform: translateY(100px) rotate(28deg); }
+}

@@ -31,7 +31,7 @@ import './lite.css';
 
 type Kind = 'pray' | 'near' | 'liq' | 'win' | 'lev' | 'first';
 interface WinData { name: string; dir: 1 | -1; lev: number; entry: number; exit: number; movePct: number; pnl: number; roe: number; cash: number; dec: number; record: boolean }
-interface Cut { k: number; kind: Kind; market: string; pnl?: number; lost?: number; win?: WinData; at?: Date }
+interface Cut { k: number; kind: Kind; market: string; pnl?: number; lost?: number; win?: WinData; at?: Date; flash?: boolean }
 
 const MS: Record<Kind, number> = { pray: 2600, near: 1800, liq: 2200, win: 1900, lev: 1300, first: 4500 };
 const GAP_MS = 20_000;
@@ -107,10 +107,19 @@ export function MangaCut({ trading }: { trading: boolean }) {
   const best = useRef({ gen: -1, pnl: 0 });
   const kRef = useRef(0);
   const timer = useRef<number | undefined>(undefined);
+  const nextFlashAt = useRef(0);
   const openPs = useOpenPositions();
   const g = useGame((s) => s.g);
 
   const open = (c: Cut) => {
+    if (c.kind === 'liq' && !reduced()) {
+      const now = performance.now();
+      // 연속 청산 컷을 바로 닫아도 붉은 번쩍이 한 초 안에 다시 시작되지 않는다.
+      if (now >= nextFlashAt.current) {
+        c = { ...c, flash: true };
+        nextFlashAt.current = now + 1000;
+      }
+    }
     cutRef.current = c; setCut(c);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(close, MS[c.kind]);
@@ -246,7 +255,7 @@ export function MangaCut({ trading }: { trading: boolean }) {
   const img = { near: cutNear, liq: cutLiq, win: cutWin, lev: cutLev, first: cutFirst }[cut.kind];
   return (
     <div key={cut.k} className={'manga-cut k-' + cut.kind + (calm ? ' calm' : '') + (pass ? ' pass' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label} onClick={pass || trading ? undefined : close}>
-      {cut.kind === 'liq' && <i className="mc-red" aria-hidden="true" />}
+      {cut.flash && <i className="mc-red" aria-hidden="true" />}
       <div className="mc-panel" style={{ ['--beat' as string]: beat }}>
         <img src={img} alt="" draggable={false} />
         {cut.kind === 'near' && <>

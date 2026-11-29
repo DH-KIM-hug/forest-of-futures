@@ -1,12 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { finishPortraitFor } from '../../src/tradePortrait';
-import { resultPortrait, shareTrade, type CardData } from '../../src/ui/proto/shareCard';
+import { buildShareFiles, resultPortrait, shareTrade, type CardData } from '../../src/ui/proto/shareCard';
 import { HOLD_MS, playMs, recordMovie, replayCanvas } from '../../src/ui/proto/tradeMovie';
 
 afterEach(() => vi.unstubAllGlobals());
 const png = new File(['카드'], '거래.png', { type: 'image/png' });
 const video = new File(['영상'], '거래.mp4', { type: 'video/mp4' });
-const payload = (file: File) => ({ files: [file], title: '숲' });
 
 it('한 분은 3초로, 긴 판도 마지막 1초까지 6초 안에 담는다', () => {
   expect(playMs(60)).toBe(3000);
@@ -16,39 +15,53 @@ it('한 분은 3초로, 긴 판도 마지막 1초까지 6초 안에 담는다', 
 it('자세가 없는 옛 카드는 체결 순손익과 종료 종류로 복원한다', () => {
   const card: CardData = { kind: 'tp', coin: '밤', dir: 1, lev: 50, entry: 100, exit: 104,
     roe: 200, margin: 1000, pnl: 1999, heldSec: 60, wins: 1, closes: 1, gen: 1, date: new Date() };
-  expect(resultPortrait(card)).toBe('elation');
-  expect(resultPortrait({ ...card, pnl: 2000 })).toBe('gain_kick');
+  expect(resultPortrait(card)).toBe('gain_star_jump');
+  expect(resultPortrait({ ...card, pnl: 2000 })).toBe('gain_karaoke');
   expect(resultPortrait({ ...card, kind: 'liq', pnl: -1000 })).toBe('liq_down');
   expect(resultPortrait({ ...card, kind: 'sl' })).toBe('sl_idle_a');
 });
 
 it.each([
     [0, 'loss_nod', 'gain_tail'],
-    [50, 'gain_tail', 'gain_bounce'],
-    [100, 'gain_bounce', 'elation'],
-    [200, 'elation', 'gain_kick'],
-    [300, 'gain_kick', 'gain_spin_solo'],
-    [500, 'gain_spin_solo', 'gain_flip_encore'],
+    [25, 'gain_tail', 'gain_hum'],
+    [50, 'gain_hum', 'gain_overhead'],
+    [100, 'gain_overhead', 'gain_star_jump'],
+    [200, 'gain_star_jump', 'gain_karaoke'],
+    [300, 'gain_karaoke', 'gain_turn'],
+    [500, 'gain_turn', 'gain_flip_encore'],
 ] as const)('익절 순수익률 %i%% 경계에서 종료 자세가 바뀐다', (minimum, below, at) => {
   expect(finishPortraitFor('tp', minimum - 0.001)).toBe(below);
   expect(finishPortraitFor('tp', minimum)).toBe(at);
 });
 
-it('파일을 보낼 수 있으면 영상 하나를 보내고 전송 실패 때만 PNG를 보낸다', async () => {
-  const share = vi.fn().mockResolvedValue(undefined);
-  vi.stubGlobal('navigator', { canShare: () => true, share });
-  await shareTrade(png, '숲', video);
-  expect(share.mock.calls).toEqual([[payload(video)]]);
-  share.mockClear().mockRejectedValueOnce(new Error());
-  await shareTrade(png, '숲', video);
-  expect(share.mock.calls).toEqual([[payload(video)], [payload(png)]]);
+it.each([
+  ['영상 준비 완료', video, [png, video]],
+  ['녹화 미지원', null, [png]],
+] as const)('%s일 때 준비한 파일 목록을 한 번에 보낸다', async (_, movie, expected) => {
+  expect(buildShareFiles(png, movie)).toEqual(expected);
+  const canShare = vi.fn().mockReturnValue(true);
+  const share = vi.fn();
+  vi.stubGlobal('navigator', { canShare, share });
+  expect(await shareTrade(png, '숲', movie)).toBe('shared');
+  expect(canShare.mock.calls).toEqual([[{ files: expected, title: '숲' }]]);
+  expect(share.mock.calls).toEqual(canShare.mock.calls);
 });
 
-it('영상 공유 미지원은 PNG 한 장으로 바로 공유한다', async () => {
+it.each([
+  ['묶음 공유 미지원', video, [png.name, video.name]],
+  ['녹화와 공유 모두 미지원', null, [png.name]],
+] as const)('%s이면 PNG부터 파일별로 내려받는다', async (_, movie, expected) => {
   const share = vi.fn();
-  vi.stubGlobal('navigator', { canShare: ({ files }: ShareData) => files?.[0] === png, share });
-  expect(await shareTrade(png, '숲', video)).toBe('shared');
-  expect(share.mock.calls).toEqual([[payload(png)]]);
+  const downloads: string[] = [];
+  vi.stubGlobal('navigator', { canShare: () => false, share });
+  vi.stubGlobal('document', {
+    createElement: () => ({ download: '', click() { downloads.push(this.download); }, remove() {} }),
+    body: { appendChild() {} },
+  });
+  vi.stubGlobal('window', { setTimeout: (cleanup: () => void) => cleanup() });
+  expect(await shareTrade(png, '숲', movie)).toBe('downloaded');
+  expect(share).not.toHaveBeenCalled();
+  expect(downloads).toEqual(expected);
 });
 
 it('공유 취소 뒤에는 PNG를 보내거나 저장하지 않는다', async () => {

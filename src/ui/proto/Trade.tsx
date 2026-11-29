@@ -1365,7 +1365,7 @@ function CoinInfoCard({ id, now, r1, typ, onClose }: { id: string; now: Date; r1
         <button type="button" className="lt-info-close" onClick={onClose}>닫기</button>
       </header>
       <dl className="lt-info-rows">
-        <div><dt>소개</dt><dd>{t.lore.replace(/\.\s.+$/, '.')}</dd></div>
+        <div><dt>소개</dt><dd>{t.lore}</dd></div>
         <div><dt>숲의 소문</dt><dd>{t.rumor}</dd></div>
         <div><dt>거래 시간</dt><dd>{ses ? hours : '매일 24시간'}</dd></div>
         {ses && <div><dt>장 상태</dt><dd>{nowTxt}</dd></div>}

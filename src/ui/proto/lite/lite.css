@@ -97,9 +97,10 @@
 
 /* 움직임 줄이기: 흔들림, 박동, 미끄러짐 없이 나타나기만 */
 .manga-cut.calm .mc-panel, .manga-cut.calm .mc-sfx, .manga-cut.calm .mc-sob, .manga-cut.calm .mc-vow, .manga-cut.calm .mc-winbox, .manga-cut.calm .mc-bal, .manga-cut.calm .mc-pnl, .manga-cut.calm .mc-think { animation: lm-fade .2s ease-out both; }
-.manga-cut.calm .mc-red { animation: none; opacity: .18; }
 @media (prefers-reduced-motion: reduce) {
   .manga-cut *, .lite-manga * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .manga-cut.k-liq * { animation: none !important; }
+  .manga-cut.k-liq .mc-red { display: none; }
 }
 
 /* ── 배율 공책(도입 컷 8~9): 줄 공책에 손으로 그린 그림. 만화 칸 안에 꽉 찬다 ── */
@@ -233,15 +234,15 @@
 .pr.lite.tab-phone { background: var(--bg); color: var(--ink); }
 .pr.lite.tab-phone .pr-hud.lite.tight { padding: env(safe-area-inset-top) 16px 0; background: none; border: 0; box-shadow: none; }
 
-/* 거래 컷은 머리 아래에서 자기 높이를 차지한다. 번쩍임과 입장 동작도 띠 안에서만 그린다. */
-.pr.lite.tab-phone > .manga-cut {
+/* 강제 청산은 화면 전체에 뜬다. 다른 거래 컷은 머리 아래 띠에서 자기 높이를 차지한다. */
+.pr.lite.tab-phone > .manga-cut:not(.k-liq) {
   position: relative; inset: auto; z-index: auto; flex: none;
   width: auto; margin: 2px 16px; padding: 0; overflow: hidden;
   display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px;
   background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px;
   pointer-events: none;
 }
-.pr.lite.tab-phone > .manga-cut > .mc-panel {
+.pr.lite.tab-phone > .manga-cut:not(.k-liq) > .mc-panel {
   flex: none; width: min(36%, 126px); box-shadow: none;
 }
 .pr.lite.tab-phone .mc-caption {
@@ -249,6 +250,10 @@
   font: 400 13px/1.25 var(--font-body); font-variant-numeric: tabular-nums;
 }
 .pr.lite.tab-phone .mc-caption > b { font: 400 18px/1.15 var(--font-display); }
+.pr.lite.tab-phone .k-liq .mc-caption {
+  margin-top: 6px; padding: 4px 10px; border-radius: 6px;
+  text-align: center; color: #fff; background: #1d1b19;
+}
 .pr.lite.tab-phone .mc-caption .mc-winbox, .pr.lite.tab-phone .mc-caption .mc-bal {
   position: static; display: block; width: auto; max-width: none; padding: 0; border: 0;
   background: transparent; color: inherit; box-shadow: none; animation: none; font: inherit;

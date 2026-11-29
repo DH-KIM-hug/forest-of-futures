@@ -200,21 +200,27 @@ export async function cardFile(cv: HTMLCanvasElement, date: Date, label: string)
   return new File([blob], `선물의숲_${label}_${dateStamp(date)}.png`, { type: 'image/png' });
 }
 
-export function canSend(file: File): boolean {
-  try { return !!navigator.share && !!navigator.canShare?.({ files: [file] }); }
-  catch { return false; }
+export function buildShareFiles(png: File, movie?: File | null): File[] {
+  return movie ? [png, movie] : [png];
 }
 
 export async function shareTrade(png: File, title: string, movie?: File | null): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  for (const file of movie ? [movie, png] : [png]) {
-    if (!canSend(file)) continue;
-    try { await navigator.share({ files: [file], title }); return 'shared'; }
-    catch (err) { if ((err as Error)?.name === 'AbortError') return 'cancelled'; }
+  const files = buildShareFiles(png, movie);
+  const data = { files, title };
+  try {
+    if (typeof navigator.share === 'function' && navigator.canShare?.(data)) {
+      await navigator.share(data);
+      return 'shared';
+    }
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') return 'cancelled';
   }
-  const url = URL.createObjectURL(png);
-  const a = document.createElement('a');
-  a.href = url; a.download = png.name; document.body.appendChild(a); a.click(); a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  for (const file of files) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
   return 'downloaded';
 }
 

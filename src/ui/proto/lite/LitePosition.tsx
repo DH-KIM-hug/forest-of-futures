@@ -45,22 +45,26 @@ export function LitePosition({ amount, roe, label, leverage, result, finishPortr
 
   const portrait = held ? scored : frame?.portrait ?? finishPortrait ?? scored;
   const { layers, settled, reduced } = usePortraitFade(portrait, held);
-  const { expression, tier, loop, still } = detailsFor(portrait);
+  const { expression, loop, still, tier } = detailsFor(portrait);
   const { line } = detailsFor(held && !reduced ? settled : portrait);
   const images = held && !reduced ? layers
     : [{ src: reduced || frame?.until === null ? still : loop ?? still, opacity: 1 }];
+  const showEffect = !held || reduced || images.some(layer => layer.src === loop && layer.opacity > 0);
+  const effect = showEffect ? tier?.effect : undefined;
   const signed = held || result;
   const digits = comma(Math.abs(Math.round(amount)));
   const text = (signed ? (amount < 0 ? '−' : '+') : '') + digits;
   return (
-    <div ref={panelRef} className={'pt-pl lt-position' + (result ? ' res' : '')} data-stage={stage} data-elation={tier?.effect} aria-label={held ? '내 포지션' : label} data-hl={held ? undefined : 'risk'}>
+    <div ref={panelRef} className={'pt-pl lt-position' + (result ? ' res' : '')} data-stage={stage} data-elation={effect} aria-label={held ? '내 포지션' : label} data-hl={held ? undefined : 'risk'}>
       {held && (['liq_shock', 'sl_flinch'] as const).map(name => (
         <link key={name} rel="preload" as="image" media="(prefers-reduced-motion: no-preference)" href={detailsFor(name).loop} />
       ))}
       <span className="lt-daromi" data-expression={expression} aria-hidden="true">
         {images.map(layer => <img key={layer.src} src={layer.src} alt="" className="visible"
           style={{ opacity: layer.opacity }} />)}
-        {tier?.effect === 'encore' && <span className="lt-acorn-rain" dangerouslySetInnerHTML={{ __html: acornSvg(9).repeat(3) }} />}
+        {tier && effect === 'encore' && !reduced && <span className="lt-acorn-rain"
+          style={{ '--encore-loop': `${tier.loopMs}ms` } as CSSProperties}
+          dangerouslySetInnerHTML={{ __html: acornSvg(9).repeat(3) }} />}
       </span>
       <div className="lt-account">
         <span className="lt-caption" role={result ? 'status' : undefined}>{label}</span>
