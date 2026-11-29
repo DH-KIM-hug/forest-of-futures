@@ -1,7 +1,7 @@
 // 라이트 첫 경험 줄이기(U-68, 사용자: "처음에 너무 복잡하다", "처음엔 다른 코인들 닫혀 있고. 의뢰도 닫혀 있음. 도토리일보 닫혀 있고 전광판은 아예 칸이 안 보임").
 // 처음에는 날다람쥐코인 하나만. 판을 닫을 때마다(길잡이 판은 빼고) 하나씩 열린다:
 //   - 1판: 도토코인, 밤더리움, 멍도토 + 도토리일보(머리 아이콘, 시세 줄의 바람 › 링크)
-//   - 3판: 의뢰(거래소의 의뢰 줄과 단타방 순위, 숲 게시판)
+//   - 3판: 숲 단타방(거래소의 단타방 줄, 숲 게시판)
 //   - 5판: 삼솔전자, 잣스닥
 // 전광판은 처음 다 갚을 때까지 칸도 없다(rankUnlock.ts 가 그대로 정한다). 엔딩 도감은 엔딩을 하나라도 본 뒤에(family.liteBook).
 // 센 판 수는 이 기기 전체에 남는다(생을 넘어, localStorage 'fof.lite.unlock.v1', &new=1 이면 fof.* 와 함께 지워진다).
@@ -10,13 +10,13 @@
 import { create } from 'zustand';
 
 export const LITE_UNLOCK_KEY = 'fof.lite.unlock.v1';
-export type LiteFeature = 'coins1' | 'news' | 'quests' | 'coins2';
+export type LiteFeature = 'coins1' | 'news' | 'rivals' | 'coins2';
 export interface LiteStep { id: LiteFeature; trades: number; markets?: string[] }
 /** 여는 차례. 같은 판 수에 둘이면 적힌 순서로 알린다 */
 export const LITE_LADDER: LiteStep[] = [
   { id: 'coins1', trades: 1, markets: ['DTC', 'BTH', 'MDT'] },
   { id: 'news', trades: 1 },
-  { id: 'quests', trades: 3 },
+  { id: 'rivals', trades: 3 },
   { id: 'coins2', trades: 5, markets: ['SMS', 'JQQ'] },
 ];
 /** 처음부터 열린 종목 */
@@ -41,7 +41,7 @@ export function lockedHint(id: string, trades: number): string {
 /** 열릴 때 뜨는 도장 글: 큰 글은 이름, 작은 글은 그게 무엇이고 어떻게 쓰는지(사용자: 「그냥 열렸다고 하지 말고 설명해 줘야 한다」). 두 줄 안에서 끝낸다 */
 export const unlockStamp = (s: LiteStep, name: (id: string) => string): { big: string; small: string } =>
   s.id === 'news' ? { big: '도토리일보 도착!', small: '지난 하루 코인이 얼마나 움직였는지 실려요. 머리의 신문을 펴 봐요.' }
-    : s.id === 'quests' ? { big: '의뢰 열림!', small: '숲 손님이 일을 맡겨요. 해내면 사례금을 현금으로 받아요.' }
+    : s.id === 'rivals' ? { big: '숲 단타방 열림!', small: '숲 손님들이 어떤 거래를 하는지 볼 수 있어요.' }
       : s.id === 'coins2' ? { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '주식이라 장이 열려 있을 때만 값이 움직여요.' }
         : { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '코인마다 한 거래씩, 여러 코인에 한꺼번에 걸 수 있어요.' };
 
@@ -98,8 +98,8 @@ export function liteTradeClosed(o: { tutorial: boolean }): LiteStep[] {
 export const shiftStamp = (): void => useLiteUnlock.setState((s) => ({ queue: s.queue.slice(1) }));
 
 /** 화면이 쓰는 묶음 */
-export function useLiteOpen(on: boolean): { trades: number; coin: (id: string) => boolean; news: boolean; quests: boolean } {
+export function useLiteOpen(on: boolean): { trades: number; coin: (id: string) => boolean; news: boolean; rivals: boolean } {
   const t = useLiteUnlock((s) => s.trades ?? 0);
-  if (!on) return { trades: LITE_ALL_OPEN, coin: () => true, news: true, quests: true };
-  return { trades: t, coin: (id) => marketOpen(id, t), news: featureOpen('news', t), quests: featureOpen('quests', t) };
+  if (!on) return { trades: LITE_ALL_OPEN, coin: () => true, news: true, rivals: true };
+  return { trades: t, coin: (id) => marketOpen(id, t), news: featureOpen('news', t), rivals: featureOpen('rivals', t) };
 }

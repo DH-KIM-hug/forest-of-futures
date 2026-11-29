@@ -1,16 +1,10 @@
-// 의뢰판, 숲 단타방, 트로피 장, 등급 수수료(U-56)를 게임 시계에 붙이는 곳. watch.ts 가 부른다.
+// 숲 단타방, 트로피 장, 등급 수수료(U-56)를 게임 시계에 붙이는 곳. watch.ts 가 부른다.
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
 import { marketById } from '../../engine/data';
-import { levCapNow } from '../../engine/progression';
 import { liveHistoryOf } from '../priceHistory';
-import { flySecOf } from './flyWind';
-import { flyGust } from '../../engine/feed/fly';
 import { sessionOpen, SESSIONS } from './market';
 import { closedRealOf, rankOfRun, tierAlertOk, whyOf, whyText } from './frxRank';
-import { flyAcorns } from './fx';
-import { josa } from '../../engine/util';
-import { applyClose, fitBoard, newBoard, newsLine, questById, setGust, GUST_MUL, GUST_QUEST, type CloseInfo } from './quests';
 import { newRivals, opposite, rivalById, standings, stepRivals, type RivalEvent } from './rivals';
 import { earnTrophy, trophyById } from './trophies';
 import { play, later } from './audio';
@@ -25,48 +19,26 @@ const gen = (g: GameState): number => g.family.generation ?? 1;
 let tierQueued = false;
 /** 직전 틱까지 닫은 실제 판 수. 승급 알림은 이 수가 늘어난 틱에만(판을 든 채 닫아도). null = 아직 모른다(생이 바뀐 뒤, 켠 직후는 현재 값으로 맞춘다) */
 let closedSeen: number | null = null;
-const st = { gustSaid: -1, foreSaid: -1, liqSaidAt: -9999, oppSaidAt: -9999, top: false };
+const st = { liqSaidAt: -9999, oppSaidAt: -9999, top: false };
 const dirWord = (d: 1 | -1) => (d === 1 ? '롱' : '숏');
 const mName = (id: string) => marketById[id]?.short ?? marketById[id]?.name ?? id;
 
 /** 생이 바뀌면 단타방의 기억을 지운다(watch 가 부른다) */
-export function forestNewLife(): void { st.gustSaid = -1; st.foreSaid = -1; st.top = false; closedSeen = null; }
+export function forestNewLife(): void { st.top = false; closedSeen = null; }
 
 /** 트로피를 처음 얻으면 한 줄 */
 function trophy(id: string, g: GameState, say: Say): void {
   if (earnTrophy(id, gen(g))) later(1800, () => { play('paw_stamp'); say(`[트로피 장] 「${trophyById[id].name}」 집 벽에 걸었다.`, 4500); });
 }
 
-/** 판이 닫혔다(튜토리얼 거래 빼고): 의뢰판에 대 보고, 끝난 의뢰의 사례금을 손에 넣는다. 받은 사례금의 합을 돌려준다 */
-export function forestClose(g: GameState, c: Omit<CloseInfo, 'gust'>, say: Say): number {
+/** 판이 닫혔다(튜토리얼 거래 빼고): 반대편 라이벌을 이겼는지 본다(단타방의 트로피) */
+export function forestClose(g: GameState, c: { market: string; dir: 1 | -1; pnl: number }, say: Say): void {
   const P = useProto.getState();
-  const fs = c.fly ? flySecOf(g.run) : null;
-  const info: CloseInfo = { ...c, gust: fs !== null && flyGust(fs).mul >= GUST_MUL };
   // 반대편 라이벌(같은 종목에서 반대쪽에 든 채)이 있는데 내가 이겼다
   if (P.rivals && c.pnl > 0 && opposite(P.rivals, c.market, c.dir)) trophy('rival_opp', g, say);
-  if (!P.quests) return 0;
-  const r = applyClose(P.quests, info, levCapNow(g.run));
-  if (!r.news.length) { P.patch({ quests: r.board }); return 0; }
-  const lines = r.news.map(newsLine);
-  P.patch({ quests: r.board, questFx: { k: (P.questFx?.k ?? 0) + 1, lines, done: r.finished.length > 0, market: c.market, tick: g.run.tick } });
-  let got = 0;
-  for (const t of r.tips) {
-    const q = questById[t.id];
-    got += t.amount;
-    // 지켜보는 중에 엔진을 바로 바꾸면 같은 틱이 한 번 더 지켜진다(닫힌 판을 두 번 센다): 한 줄과 함께 나중에 넣는다
-    later(1400, () => {
-      const res = useGame.getState().act({ type: 'questTip', amount: t.amount, who: q.name });
-      const n = res.ok ? Math.round(res.amount ?? t.amount) : 0;
-      play('goal_complete');
-      say(n > 0 ? `[FRX 의뢰] ${josa(q.name, '이', '가')} 사례금 ${comma(n)}을 줬다.` : `[FRX 의뢰] ${q.name}: 「${q.title}」 끝. 이번 생 사례금은 다 받았다.`, 5000, true);
-      if (n > 0 && typeof document !== 'undefined') flyAcorns((document.querySelector('[data-forestline]') ?? document.querySelector('.pr-toast') ?? document.body).getBoundingClientRect(), 6);
-    });
-    trophy('q_' + t.id, g, say);
-  }
-  return got;
 }
 
-/** 틱마다: 등급 수수료 맞추기, 의뢰판 · 단타방 시작, 돌풍 특보, 라이벌의 판 */
+/** 틱마다: 등급 수수료 맞추기, 단타방 시작, 라이벌의 판 */
 export function forestTick(g: GameState, say: Say): void {
   const run = g.run;
   const P = useProto.getState();
@@ -87,32 +59,9 @@ export function forestTick(g: GameState, say: Say): void {
   // 지켜보는 중에 엔진을 바로 바꾸면 같은 틱이 한 번 더 지켜진다(닫힌 판을 두 번 센다): 지켜보기가 끝난 뒤에 넣는다
   if ((run.feeTier ?? 0) !== tier && !run.over && !tierQueued) { tierQueued = true; window.setTimeout(() => { tierQueued = false; const g2 = useGame.getState().g; const t2 = Math.max(useProto.getState().frxBest, rankOfRun(g2.run, useProto.getState().frxBest).r); if (!g2.run.over && (g2.run.feeTier ?? 0) !== t2) useGame.getState().act({ type: 'setFeeTier', tier: t2 }); }, 0); }
   if (P.tutorial !== 'done' || run.over || !run.futures.open) return;
-  // 라이트 첫 경험(U-68): 의뢰판, 돌풍 특보, 단타방은 세 판을 닫은 뒤에 붙는다
-  if (isLite && !featureOpen('quests', liteTrades())) return;
+  // 라이트 첫 경험(U-68): 단타방은 세 판을 닫은 뒤에 붙는다
+  if (isLite && !featureOpen('rivals', liteTrades())) return;
   const seed = ((run.seed ?? 1) * 31 + gen(g)) >>> 0;
-  const cap = levCapNow(run);
-  let board = P.quests ? fitBoard(P.quests, cap) : newBoard(seed, cap);
-  // 돌풍 특보(시세 함수의 10분 마디 바람 세기에서 센다. 값은 그대로)
-  const fs = marketById.FLY?.tradable ? flySecOf(run) : null;
-  if (fs !== null) {
-    const gw = flyGust(fs);
-    if (gw.mul >= GUST_MUL) {
-      board = setGust(board, gw.endsAt);
-      if (st.gustSaid !== gw.endsAt && P.scenes.length === 0) {
-        st.gustSaid = gw.endsAt;
-        play('news_alarm', { vol: 0.7 });
-        say(`[도토리일보 돌풍 특보] ${Math.max(1, Math.ceil((gw.endsAt - fs) / 60))}분 동안 날다람쥐코인에 돌풍! 이익 거래 한 번이면 사례금!`, 7000, true);
-      }
-    } else {
-      if (board.gust && fs >= board.gust.endsAt) board = setGust(board, null);
-      const nx = flyGust(gw.endsAt);
-      if (nx.mul >= GUST_MUL && gw.endsAt - fs <= 60 && st.foreSaid !== gw.endsAt && P.scenes.length === 0) {
-        st.foreSaid = gw.endsAt;
-        say('[도토리일보 예보] 1분 뒤 날다람쥐코인에 돌풍. 날다람쥐들이 나뭇가지를 꽉 붙든다.', 6500);
-      }
-    }
-  }
-  if (board !== P.quests) P.patch({ quests: board });
   // 숲 단타방
   if (!P.rivals) { useProto.getState().patch({ rivals: newRivals(seed, run.tick) }); return; }
   let rv = P.rivals;

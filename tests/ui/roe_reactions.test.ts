@@ -199,8 +199,4 @@ describe('반응을 정하는 곳에서 손익을 정산 청구액에 견주지 
     const hits = files.flatMap((f) => code(fs.readFileSync(f, 'utf8')).split('\n').flatMap((l, i) => PATS.filter(([, p]) => p.test(l)).map(([k]) => `${f}:${i + 1} ${k}: ${l.trim().slice(0, 100)}`)));
     expect(hits).toEqual([]);
   });
-  it('claim(prev) 는 의뢰 사례금(forestClose)에만 넘긴다', () => {
-    const src = code(fs.readFileSync('src/ui/proto/watch.ts', 'utf8')).split('\n').filter((l) => /claim\(prev\)/.test(l));
-    expect(src.every((l) => l.includes('forestClose('))).toBe(true);
-  });
 });

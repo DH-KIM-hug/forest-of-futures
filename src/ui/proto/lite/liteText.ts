@@ -3,7 +3,6 @@
 import { STORY, PLACE, WHO_NAME } from '../text';
 import { SPRITES } from '../sprites';
 import { RIVALS, rivalById } from '../rivals';
-import { QUESTS } from '../quests';
 import bCrow from '../img/v5/b_crow.webp';
 import type { Line, Who } from '../protoStore';
 import { josa } from '../../../engine/util';
@@ -144,10 +143,8 @@ export function applyLiteText(): void {
   WHO_NAME.viper = '까마귀 사장';
   SPRITES.viper = { src: bCrow, w: CROW_W, h: 420 };
   SPRITES.cViper = { src: bCrow, w: CROW_W, h: 420 };
-  // 숲 전광판(단타방, 의뢰판)에서도: 부엉이 지점장은 빠지고, 독사 자리는 까마귀
+  // 숲 단타방에서도: 부엉이 지점장은 빠지고, 독사 자리는 까마귀
   for (let i = RIVALS.length - 1; i >= 0; i--) if (RIVALS[i].id === 'owl') RIVALS.splice(i, 1);
-  for (let i = QUESTS.length - 1; i >= 0; i--) if (QUESTS[i].who === 'owl') QUESTS.splice(i, 1);
-  for (const q of QUESTS) if (q.who === 'viper') q.name = '까마귀 사장';
   const crow = rivalById.viper;
   if (crow) {
     crow.name = '까마귀 사장';

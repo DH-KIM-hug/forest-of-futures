@@ -17,7 +17,7 @@ function game(cash = 150_000): GameState {
 const say = () => {};
 /** 승급 알림 상태를 처음처럼 되돌린다(튜토리얼은 끝난 것, 길잡이는 안 도는 것이 기본) */
 function reset(extra: Record<string, unknown> = {}) {
-  useProto.getState().patch({ frxBest: 0, rankUp: null, tutorial: 'done', flyTut: 'off', tab: 'phone', rivals: null, quests: null, ...extra });
+  useProto.getState().patch({ frxBest: 0, rankUp: null, tutorial: 'done', flyTut: 'off', tab: 'phone', rivals: null, ...extra });
 }
 const up = () => useProto.getState().rankUp;
 

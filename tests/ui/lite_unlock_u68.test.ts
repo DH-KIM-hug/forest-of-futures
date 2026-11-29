@@ -12,18 +12,18 @@ const ALL = ['FLY', 'DTC', 'BTH', 'MDT', 'SMS', 'JQQ'];
 const open = (n: number) => ALL.filter((id) => marketOpen(id, n));
 
 describe('여는 차례', () => {
-  it('0판: 날다람쥐코인만. 도토리일보도 의뢰도 닫혀 있다', () => {
+  it('0판: 날다람쥐코인만. 도토리일보도 단타방도 닫혀 있다', () => {
     expect(open(0)).toEqual(['FLY']);
     expect(featureOpen('news', 0)).toBe(false);
-    expect(featureOpen('quests', 0)).toBe(false);
+    expect(featureOpen('rivals', 0)).toBe(false);
   });
-  it('1판: 도토코인, 밤더리움, 멍도토 + 도토리일보. 의뢰는 아직', () => {
+  it('1판: 도토코인, 밤더리움, 멍도토 + 도토리일보. 단타방은 아직', () => {
     expect(open(1)).toEqual(['FLY', 'DTC', 'BTH', 'MDT']);
     expect(featureOpen('news', 1)).toBe(true);
-    expect(featureOpen('quests', 2)).toBe(false);
+    expect(featureOpen('rivals', 2)).toBe(false);
   });
-  it('3판: 의뢰. 5판: 삼솔전자, 잣스닥', () => {
-    expect(featureOpen('quests', 3)).toBe(true);
+  it('3판: 숲 단타방. 5판: 삼솔전자, 잣스닥', () => {
+    expect(featureOpen('rivals', 3)).toBe(true);
     expect(open(4)).not.toContain('SMS');
     expect(open(5)).toEqual(ALL);
     expect(LITE_ALL_OPEN).toBe(5);
@@ -31,7 +31,7 @@ describe('여는 차례', () => {
   it('무엇이 언제 새로 열리나(한 판씩 늘 때만, 같은 판의 둘은 적힌 순서)', () => {
     expect(newlyOpened(0, 1).map((s) => s.id)).toEqual(['coins1', 'news']);
     expect(newlyOpened(1, 2)).toEqual([]);
-    expect(newlyOpened(2, 3).map((s) => s.id)).toEqual(['quests']);
+    expect(newlyOpened(2, 3).map((s) => s.id)).toEqual(['rivals']);
     expect(newlyOpened(4, 5).map((s) => s.id)).toEqual(['coins2']);
     expect(newlyOpened(5, 6)).toEqual([]);
   });
@@ -41,10 +41,10 @@ describe('여는 차례', () => {
     const nm = (id: string) => ({ DTC: '도토코인', BTH: '밤더리움', MDT: '멍도토', SMS: '삼솔전자', JQQ: '잣스닥' } as Record<string, string>)[id] ?? id;
     expect(unlockStamp(LITE_LADDER[0], nm).big).toBe('도토코인, 밤더리움, 멍도토 열림!');
     for (const s of LITE_LADDER) { const t = unlockStamp(s, nm); expect(t.big.length).toBeLessThanOrEqual(24); expect(t.big + t.small).not.toContain('·'); expect(t.small.length).toBeGreaterThan(10); }
-    // 설명: 코인은 여러 개 동시에, 주식은 장이 열린 때만, 의뢰는 현금 사례금
+    // 설명: 코인은 여러 개 동시에, 주식은 장이 열린 때만, 단타방은 숲 손님들의 거래
     expect(unlockStamp(LITE_LADDER[0], nm).small).toContain('코인마다 한 거래씩');
     expect(unlockStamp(LITE_LADDER[3], nm).small).toContain('장이 열려 있을 때');
-    expect(unlockStamp(LITE_LADDER[2], nm).small).toContain('사례금을 현금으로');
+    expect(unlockStamp(LITE_LADDER[2], nm).small).toContain('숲 손님들');
   });
 });
 
@@ -103,12 +103,12 @@ describe('화면이 잠긴 것을 보이지 않는다(소스 검사)', () => {
     expect(ft).toContain('[data-ak="tp${FT_TP_K}"]');
     expect(ft).toContain('[data-ak="sl${FT_SL_K}"]');
   });
-  it('잠긴 종목은 자물쇠 칩, 의뢰 줄은 열린 뒤에만, 도토리일보 링크도 열린 뒤에만', () => {
+  it('잠긴 종목은 자물쇠 칩, 단타방 줄은 열린 뒤에만, 도토리일보 링크도 열린 뒤에만', () => {
     expect(trade).toMatch(/if \(!lk\.coin\(t\.id\)\) return \(/);
     expect(trade).toContain('data-locked={t.id}');
-    expect(trade).toContain('lk.quests && <ForestLine />');
+    expect(trade).toContain('lk.rivals && <ForestLine />');
     expect(trade).toMatch(/tutSt === 'done' && lk\.news\) dayNoteOpen\(true\)/);
-    expect(forest).toContain("if (isLite && !featureOpen('quests', liteTrades())) return;");
+    expect(forest).toContain("if (isLite && !featureOpen('rivals', liteTrades())) return;");
   });
   it('머리: 전광판은 처음 다 갚기 전에는 칸이 없고, 도감은 엔딩을 본 뒤, 도토리일보는 첫 판 뒤', () => {
     expect(hud).toMatch(/\{rank && \(\s*<button data-hud-rank/);

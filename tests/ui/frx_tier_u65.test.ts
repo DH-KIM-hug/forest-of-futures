@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as frx from '../../src/ui/proto/frxRank';
 import { barOf, bigWord, depositOf, goalShort, goalText, rankName, rankOf, rankOfRun, tierBy, volumeOf, whyOf, whyText, RANK_BARS } from '../../src/ui/proto/frxRank';
-import { applyClose, newBoard, questById, QUESTS, GUST_QUEST, stakeMin, tipOf, type CloseInfo } from '../../src/ui/proto/quests';
-import { QUEST_TIP, questTip, tipRoom } from '../../src/engine/questTip';
 import { bare, openFutures } from '../engine/helpers';
 import { act } from '../../src/engine/actions';
 import { pack, pickProto, unpack } from '../../src/ui/proto/protoSave';
@@ -100,14 +98,8 @@ describe('도장은 없다', () => {
     expect('stampsFor' in frx).toBe(false);
     expect('stampsOf' in frx).toBe(false);
   });
-  it('의뢰는 도장 대신 사례금(난이도)을 갖는다', () => {
-    for (const q of [...QUESTS, GUST_QUEST]) {
-      expect('reward' in q).toBe(false);
-      expect([1, 2, 3]).toContain(q.tip);
-    }
-  });
   it('화면 글에 거래 도장이 없다', () => {
-    for (const f of ['ForestBoard.tsx', 'forestWatch.ts', 'Trade.tsx', 'watch.ts', 'quests.ts', 'dev.ts', 'protoStore.ts']) {
+    for (const f of ['ForestBoard.tsx', 'forestWatch.ts', 'Trade.tsx', 'watch.ts', 'dev.ts', 'protoStore.ts']) {
       const src = readFileSync(new URL(`../../src/ui/proto/${f}`, import.meta.url), 'utf8');
       expect(src, f).not.toMatch(/도장 \+|거래 도장 \$|frxStamps|stampsOf|stampsFor/);
     }
@@ -122,38 +114,5 @@ describe('도장은 없다', () => {
     if (!u.ok) return;
     expect('frxStamps' in u.env.p).toBe(false);
     expect(u.env.p.frxBest).toBe(1); // 예탁금 30만
-  });
-});
-
-const C = (o: Partial<CloseInfo>): CloseInfo => ({ market: 'DTC', dir: 1, lev: 200, pnl: 100, roe: 5, heldSec: 40, kind: 'close', claim: 5000, fly: false, margin: 25_000, ...o });
-describe('의뢰 사례금', () => {
-  it('다음 수금 × 난이도(500 단위): 쉬운 의뢰 5,000, 어려운 의뢰 15,000, 돌풍도 15,000', () => {
-    expect(tipOf(questById.five, 5000)).toBe(5000);
-    expect(tipOf(questById.short, 5000)).toBe(10_000);
-    expect(tipOf(questById.double, 5000)).toBe(15_000);
-    expect(tipOf(GUST_QUEST, 5000)).toBe(15_000);
-    expect(tipOf(questById.double, 1e6)).toBe(QUEST_TIP.max);
-    expect(tipOf(questById.five, 0)).toBe(1000);
-  });
-  it('판돈이 다음 수금의 절반에 못 미치는 판은 세지 않는다(1배 작은 판 쌓기 막기)', () => {
-    expect(stakeMin(5000)).toBe(2500);
-    const b = { ...newBoard(3, 200), slots: [{ id: 'five', prog: 4 }, { id: 'sl', prog: 0 }, { id: 'short', prog: 0 }] };
-    const tiny = applyClose(b, C({ margin: 1000, lev: 1 }), 200);
-    expect(tiny.finished).toEqual([]);
-    expect(tiny.board).toBe(b);
-    const ok = applyClose(b, C({ margin: 2500 }), 200);
-    expect(ok.finished).toEqual(['five']);
-    expect(ok.tips).toEqual([{ id: 'five', amount: 5000 }]);
-  });
-  it('엔진: 손에 든 돈으로, 한 번 3만, 한 생 15만까지', () => {
-    const g = game(10_000);
-    expect(questTip(g, 5000, '족제비 상인').ok).toBe(true);
-    expect(g.run.cash).toBe(15_000);
-    expect(act(g, { type: 'questTip', amount: 99_999 }).amount).toBe(30_000);
-    for (let i = 0; i < 10; i++) act(g, { type: 'questTip', amount: 30_000 });
-    expect(g.run.stats.questTip).toBe(QUEST_TIP.lifeMax);
-    expect(tipRoom(g)).toBe(0);
-    expect(act(g, { type: 'questTip', amount: 5000 }).ok).toBe(false);
-    expect(g.run.cash).toBe(10_000 + QUEST_TIP.lifeMax);
   });
 });

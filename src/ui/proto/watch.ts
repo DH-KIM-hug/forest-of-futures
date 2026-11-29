@@ -745,8 +745,8 @@ export function startWatch(): void {
         // FRX 회원 등급(U-65)은 예탁금과 거래액으로 forestTick 이 본다. 여기서는 이번 생 가장 크게 딴 판만
         const prevBest = useProto.getState().bestWin;
         if (!tut) {
-          // FRX 의뢰판(U-56): 이 판이 의뢰를 끝냈으면 의뢰인의 사례금(U-65)
-          forestClose(g, { market: p.market, dir: p.dir, lev: p.lev, margin: p.margin0, pnl, roe, heldSec: run.tick - p.openTick, kind: endKind, claim: claim(prev).total, fly: !!marketById[p.market]?.synthetic }, sayCalm);
+          // 반대편 라이벌(단타방)을 이겼는지 본다
+          forestClose(g, { market: p.market, dir: p.dir, pnl }, sayCalm);
           const P2 = useProto.getState();
           if (pnl > 0 && pnl > P2.bestWin) P2.patch({ bestTrade: { pnl: Math.round(pnl), market: p.market, lev: p.lev, dir: p.dir, roe: (pnl / Math.max(1, p.margin0)) * 100 } });
           P2.patch({ bestWin: Math.max(P2.bestWin, pnl) });

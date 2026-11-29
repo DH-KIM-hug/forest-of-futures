@@ -545,9 +545,6 @@ export function ProtoTrade() {
   const posAt = useRef(0);
   const posOpenKey = run.positions[market] ? `${market}:${run.positions[market].openTick}` : '';
   useEffect(() => { if (posOpenKey) posAt.current = Date.now(); }, [posOpenKey]);
-  /** 방금 닫힌 판이 의뢰를 움직였다(U-56): 결과 카드의 꼬리표 */
-  const qfx = useProto((st0) => st0.questFx);
-  const qfxOn = !!qfx && !!result && qfx.market === result.market && Math.abs(qfx.tick - (result.tick ?? -99)) <= 1;
   // 결과 카드는 장면(추심원의 말 등)이 지나간 뒤에도 6.5초 남는다(U-48)
   const talkingNow = useProto((st0) => st0.scenes.length > 0);
   /** 수익 인증서 묻기(ProfitPrompt)가 떠 있다: 승급 축하는 그 뒤에 */
@@ -750,7 +747,7 @@ export function ProtoTrade() {
         <header className="pt-bar">
           <span className="logo"><Acorn size={17} /></span>
           <b data-short="FRX">{EXCHANGE_NAME}</b>
-          {/* FRX 회원 등급(U-51 → U-65): 튜토리얼 뒤에는 「선물」 자리에. 누르면 의뢰판(맨 위에 예탁금, 거래액, 다음 등급) */}
+          {/* FRX 회원 등급(U-51 → U-65): 튜토리얼 뒤에는 「선물」 자리에. 누르면 숲 게시판의 등급 탭 */}
           {tutSt === 'done' ? (
             <button key={rankUp ? 'rk' + rankUp.k : 'rk'} className={'pt-rank r' + Math.min(rk.r, 5) + (rk.r > 5 ? ' rX' : '') + (rankUpOn ? ' up' : '')} data-rank={rk.r} aria-label={`FRX ${rk.name} 회원, ${rankFeeText(rk.r)}, ${goalText(rk)}`}
               onClick={() => forestOpen('rank')}>
@@ -1086,9 +1083,8 @@ export function ProtoTrade() {
               <div className="roe">{money(result.pnl)}</div>
               <div className="sub" data-why>시세 <b className={result.move >= 0 ? 'up' : 'down'}>{money(result.move)}</b>  수수료 {result.fees > 0 ? <b className="down">−{comma(result.fees)}</b> : <b>0</b>}<span className="xtra">넣은 돈 {comma(Math.round(result.margin))}, {result.dirText} {result.lev}배</span></div>
               {/* 쳇바퀴 단위와 아낀 수수료(U-40: 오픈 기념 덕인지 나무 덕인지, 정가였다면 얼마를 더 냈을지)를 한 줄에 — 카드가 길어지지 않게 */}
-              {(result.worth || (result.savedBy && result.saved >= 10) || result.rolled >= 10 || result.bonus > 0 || qfxOn) && (
+              {(result.worth || (result.savedBy && result.saved >= 10) || result.rolled >= 10 || result.bonus > 0) && (
                 <div className="tags">
-                  {qfxOn && <span className={'quest' + (qfx!.done ? ' done' : '')} data-quest-res={qfx!.done ? 'done' : 'prog'}>{qfx!.lines[0]}</span>}
                   {result.bonus > 0 && <span className="bonus" data-bonus={result.bonus}>오소리 축하금 +{comma(result.bonus)}</span>}
                   {result.worth && <span className="worth" data-worth>{result.pnl >= 0 ? '' : '잃은 돈 = '}{result.worth}</span>}
                   {result.savedBy && result.saved >= 10 && <span className="saved" data-saved={result.savedBy}>{result.savedBy === 'event' ? '오픈 기념으로 아낌' : '나무로 아낌'} {comma(result.saved)}</span>}
@@ -1206,7 +1202,7 @@ export function ProtoTrade() {
       </div>
     </div>
   ) : null;
-  return frame(<>{coins}{quote}{tutSt === 'done' && !bigOn && lk.quests && <ForestLine />}{winPanel ?? chart}{unbig}{lower}{rankCardEl}{info && <CoinInfoCard id={info} now={now} r1={info === market && flyChart ? recentRange(chartHist) : rangeOf(info)} typ={typicalRange(info === market && flyChart ? chartHist : liveHistoryOf(info))} onClose={() => setInfo(null)} />}{burst && <WinBurst key={burst.k} {...burst} onDone={() => { if (useProto.getState().burst?.k === burst.k) useProto.getState().patch({ burst: null }); }} />}</>, (sheet ? ' sheet-open' : '') + (call ? ' near' : '') + (bigOn ? ' big' : '') + (pos && danger >= 0.7 ? ' edge' : '') + (nearA ? ' mga-near' : '') + (winPanel ? ' mga-won' : ''));
+  return frame(<>{coins}{quote}{tutSt === 'done' && !bigOn && lk.rivals && <ForestLine />}{winPanel ?? chart}{unbig}{lower}{rankCardEl}{info && <CoinInfoCard id={info} now={now} r1={info === market && flyChart ? recentRange(chartHist) : rangeOf(info)} typ={typicalRange(info === market && flyChart ? chartHist : liveHistoryOf(info))} onClose={() => setInfo(null)} />}{burst && <WinBurst key={burst.k} {...burst} onDone={() => { if (useProto.getState().burst?.k === burst.k) useProto.getState().patch({ burst: null }); }} />}</>, (sheet ? ' sheet-open' : '') + (call ? ' near' : '') + (bigOn ? ' big' : '') + (pos && danger >= 0.7 ? ' edge' : '') + (nearA ? ' mga-near' : '') + (winPanel ? ' mga-won' : ''));
 }
 
 /** 거래 화면이 잠겼는데 열린 판(회차 14): 종목, 손익, [정리] — 정리는 한곳 정리 판과 같은 행동(close) */

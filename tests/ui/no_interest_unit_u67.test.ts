@@ -1,11 +1,10 @@
 // U-67(사용자: "이자 한 번 치는 빼 걍", "이자 한 번 버는 거 의미 없어"): 「이자 한 번 치」를 버는 목표로 쓰는 글이 화면에 없다.
-// 익절 손절 칩은 넣은 돈의 %, 첫 실전 카드는 +50% −25%, 길잡이와 의뢰도 % 와 돈으로 말한다.
+// 익절 손절 칩은 넣은 돈의 %, 첫 실전 카드는 +50% −25%, 길잡이도 % 와 돈으로 말한다.
 // 정산 막대의 「이자 N + 생활비 N」, 대출 화면의 1분 이자처럼 실제로 나가는 돈은 그대로 둔다.
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FT_STEPS, FT_TP_K, FT_SL_K, ftActDone, FT_LEV, FT_PCT, type FtCtx } from '../../src/ui/proto/lite/flyTutSteps';
-import { QUESTS, applyClose, newBoard, type CloseInfo } from '../../src/ui/proto/quests';
 import { EXIT_PRESETS, journeyOf } from '../../src/ui/proto/stops';
 import { burstTier, holdBeat } from '../../src/ui/proto/tension';
 import { tradeReaction } from '../../src/ui/proto/react';
@@ -39,15 +38,6 @@ describe('이자 한 번 치를 버는 목표로 쓰지 않는다 (U-67)', () =>
     const kinds = ['tp', 'sl', 'close', 'liq'] as const;
     const lines = [base, ...kinds.map((kind) => ({ ...base, closed: { kind, pnl: kind === 'tp' ? 6000 : -3000 } }))].flatMap((c) => FT_STEPS.map((s) => s.line(c)));
     expect(lines.filter((l) => BAD.test(l))).toEqual([]);
-  });
-  it('의뢰는 % 로: 숏 +50% 넘게, 롱 +200% 넘게', () => {
-    expect(QUESTS.filter((q) => BAD.test(q.title + q.line))).toEqual([]);
-    expect(QUESTS.filter((q) => /이자/.test(q.title + q.line))).toEqual([]); // 의뢰 글과 한마디에 이자를 목표로 쓰지 않는다(사례금으로 말한다)
-    const C = (o: Partial<CloseInfo>): CloseInfo => ({ market: 'DTC', dir: -1, lev: 50, pnl: 5000, roe: 55, heldSec: 40, kind: 'close', claim: 0, fly: false, ...o });
-    const b = { ...newBoard(3, 200), slots: [{ id: 'short', prog: 0 }, { id: 'long2', prog: 0 }, { id: 'sl', prog: 0 }] };
-    expect(applyClose(b, C({}), 200).finished).toEqual(['short']); // 이자가 0 이어도(빚을 다 갚아도) 된다
-    expect(applyClose(b, C({ roe: 40 }), 200).finished).toEqual([]);
-    expect(applyClose(b, C({ dir: 1, roe: 210, pnl: 21000 }), 200).finished).toEqual(['long2']);
   });
   it('「이자 벌었다」 등급, 팝, 반응, 속마음, 장부 한 줄에 이자 단위가 없다', () => {
     expect(burstTier(12, 1000)).toBeNull();

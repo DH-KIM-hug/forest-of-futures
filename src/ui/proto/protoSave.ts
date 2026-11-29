@@ -36,7 +36,7 @@ export const PROTO_KEEP = [
   'winStreak', 'lossStreak', 'tinyStreak', 'feesLife', 'negRun', 'odSeen', 'loanTaken', 'sentAwayAt', 'tutorial', 'slotOf', 'gen',
   'firstTry', 'flyTut', 'coinTut', 'frxBest', 'bestWin', 'bestTrade', 'rankSeen', 'clueAt', 'tradeLife', 'claimWins', 'paidLife',
   'rolled', 'rolledKey', 'rolledTaps', 'claimWinRun', 'claimLossRun', 'claimRunSum',
-  'quests', 'rivals',
+  'rivals',
 ] as const;
 export type ProtoKept = Partial<Record<(typeof PROTO_KEEP)[number], unknown>>;
 

@@ -1,14 +1,10 @@
-// 숲 게시판(U-56, 회차 15): FRX 의뢰판 · 숲 단타방 · 트로피 장. 거래소의 「의뢰」 줄과 집 벽의 붉은 쪽지, 액자에서 연다.
+// 숲 게시판(U-56, 회차 15): 등급 · 숲 단타방 · 트로피 장. 거래소의 단타방 줄에서 연다.
 import { useEffect, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto, type Who } from './protoStore';
-import { questById, QUESTS, GUST_QUEST, progText, tipOf, stakeMin } from './quests';
 import { RIVALS, rivalById, roeOf, standings } from './rivals';
 import { TROPHIES, loadTrophies, onTrophies } from './trophies';
-import { rankOfRun, goalText, rankFeeText, tierTable } from './frxRank';
-import { claim } from './model';
-import { tipRoom } from '../../engine/questTip';
-import { flySecOf } from './flyWind';
+import { rankOfRun, tierTable } from './frxRank';
 import { marketById } from '../../engine/data';
 import { comma } from '../../engine/util';
 import { sprite, type SpriteId } from './sprites';
@@ -28,11 +24,10 @@ export function Face({ who, off = false, size = 34 }: { who: Who; off?: boolean;
 }
 const sgn = (x: number) => (x >= 0 ? '+' : '−') + comma(Math.abs(Math.round(x)));
 const mName = (id: string) => marketById[id]?.short ?? marketById[id]?.name ?? id;
-export const forestOpen = (tab: 'quest' | 'rival' | 'trophy' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: tab }); };
+export const forestOpen = (tab: 'rival' | 'trophy' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: tab }); };
 
 export function ForestBoard() {
   const tab = useProto((s) => s.forest);
-  const quests = useProto((s) => s.quests);
   const rivals = useProto((s) => s.rivals);
   const log = useProto((s) => s.rivalLog);
   const tradeLife = useProto((s) => s.tradeLife);
@@ -42,12 +37,8 @@ export function ForestBoard() {
   useEffect(() => onTrophies(() => bump((k) => k + 1)), []);
   if (!tab) return null;
   const close = () => useProto.getState().patch({ forest: null });
-  const set = (t: 'quest' | 'rival' | 'trophy' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: t }); };
+  const set = (t: 'rival' | 'trophy' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: t }); };
   const rk = rankOfRun(g.run, best);
-  const cl = claim(g).total;
-  const room = tipRoom(g);
-  const tipW = (q: { tip: number }) => (room > 0 ? `사례금 ${comma(Math.min(room, tipOf(q, cl)))}` : '사례금 끝');
-  const fs = flySecOf(g.run);
   const book = loadTrophies();
   const have = TROPHIES.filter((t) => book[t.id]).length;
   return (
@@ -55,7 +46,6 @@ export function ForestBoard() {
       <div className="box" onClick={(e) => e.stopPropagation()}>
         <div className="fb-tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'rank'} className={tab === 'rank' ? 'on' : ''} data-fb-tab="rank" onClick={() => set('rank')}>등급</button>
-          <button role="tab" aria-selected={tab === 'quest'} className={tab === 'quest' ? 'on' : ''} data-fb-tab="quest" onClick={() => set('quest')}>의뢰판</button>
           <button role="tab" aria-selected={tab === 'rival'} className={tab === 'rival' ? 'on' : ''} data-fb-tab="rival" onClick={() => set('rival')}>단타방</button>
           <button role="tab" aria-selected={tab === 'trophy'} className={tab === 'trophy' ? 'on' : ''} data-fb-tab="trophy" onClick={() => set('trophy')}>트로피 {have}</button>
         </div>
@@ -72,33 +62,6 @@ export function ForestBoard() {
               ))}
             </div>
             <p className="fb-foot">전설 다음부터는 문턱이 두 배씩 올라가요.</p>
-          </div>
-        )}
-        {tab === 'quest' && (
-          <div className="fb-body" data-fb="quest">
-            <div className="fb-tier" data-fb-tier={rk.r}>
-              <b>FRX {rk.name} 회원, {rankFeeText(rk.r)}</b>
-              <span className="ms"><span>예탁금 <b data-fb-dep>{comma(rk.dep)}</b></span><span>거래액 <b data-fb-vol>{comma(rk.vol)}</b></span></span>
-              <small data-fb-goal>{goalText(rk)}</small>
-            </div>
-            {!quests && <p className="sub">첫 거래를 끝내면 의뢰가 붙는다.</p>}
-            {quests?.gust && !quests.gust.done && (
-              <div className="fb-q gust" data-fbq="gust">
-                <Face who="news" />
-                <div className="tx"><small>{GUST_QUEST.name}{fs !== null ? `, 남은 ${Math.max(1, Math.ceil((quests.gust.endsAt - fs) / 60))}분` : ''}</small><b>{GUST_QUEST.title}</b><i>「{GUST_QUEST.line}」</i></div>
-                <em className="rw"><small className="tip" data-tip>{tipW(GUST_QUEST)}</small></em>
-              </div>
-            )}
-            {quests?.slots.map((s) => { const q = questById[s.id]; if (!q) return null; return (
-              <div key={s.id} className="fb-q" data-fbq={s.id}>
-                <Face who={q.who} />
-                <div className="tx"><small>{q.name}</small><b>{q.title}</b><i>「{q.line}」</i>
-                  <span className="bar" aria-hidden="true"><u style={{ width: `${(s.prog / q.need) * 100}%` }} /></span>
-                </div>
-                <em className="rw">{progText(s, q)}<small className="tip" data-tip>{tipW(q)}</small></em>
-              </div>
-            ); })}
-            {quests && <p className="fb-foot" data-fb-stake>증거금 {comma(stakeMin(cl))} 이상으로 건 거래만 의뢰에 쳐 줘요.</p>}
           </div>
         )}
         {tab === 'rival' && (
@@ -148,9 +111,8 @@ export function ForestBoard() {
   );
 }
 
-/** 거래소의 한 줄: 맨 앞 의뢰(또는 돌풍 특보)와 단타방 순위. 방금 라이벌의 일이 있으면 그것을 */
+/** 거래소의 한 줄: 방금 라이벌의 일과 단타방 순위 */
 export function ForestLine() {
-  const quests = useProto((s) => s.quests);
   const rivals = useProto((s) => s.rivals);
   const log = useProto((s) => s.rivalLog);
   const tradeLife = useProto((s) => s.tradeLife);
@@ -160,12 +122,9 @@ export function ForestLine() {
   const busts = useBust((st) => st.rows);
   // U-59 「오늘 망한 자들」: 2분에 한 번 받아 두고, 1분에 9초쯤 진짜 사람의 파산 소식을 띄운다
   useEffect(() => { void refreshBusts(); }, [Math.floor(tick / 120)]);
-  if (!quests) return null;
+  if (!rivals) return null;
   const bustNow = busts.length && tick % 60 < 9 ? busts[Math.floor(tick / 60) % busts.length] : null;
   const fresh = log.find((e) => tick - e.at <= 8 && e.kind !== 'open' && (e.market === ui || e.kind === 'bust'));
-  const gust = quests.gust && !quests.gust.done;
-  const s0 = quests.slots[0];
-  const q = gust ? GUST_QUEST : questById[s0?.id];
   const rows = rivals ? standings(rivals, tradeLife, prices) : [];
   const myRank = rows.findIndex((r) => r.me) + 1;
   return (
@@ -178,10 +137,6 @@ export function ForestLine() {
         <button className={'fq ev ' + fresh.kind} data-fl-ev={fresh.kind} onClick={() => forestOpen('rival')}>
           <Face who={rivalById[fresh.id].who} size={20} /><span><b>{rivalById[fresh.id].name}</b> {fresh.kind === 'liq' ? `${fresh.lev}배 청산` : fresh.kind === 'bust' ? '파산' : fresh.pnl >= 0 ? `${fresh.lev}배 익절` : `${fresh.lev}배 손절`} 「{fresh.line}」</span>
         </button>
-      ) : q ? (
-        <button className={'fq' + (gust ? ' gust' : '')} data-fl-q={gust ? 'gust' : s0.id} onClick={() => forestOpen('quest')}>
-          <Face who={q.who} size={20} /><span><em>{gust ? '돌풍 의뢰' : '의뢰'}</em>{q.title}</span><b className="pg">{gust ? '사례금' : `${progText(s0, q)}`}</b>
-        </button>
       ) : null}
       {rivals && <button className="fr" data-fl-rank={myRank} onClick={() => forestOpen('rival')} aria-label={`숲 단타방 ${myRank}위`}>단타방 <b>{myRank}위</b></button>}
     </div>
@@ -189,4 +144,3 @@ export function ForestLine() {
 }
 
 export const RIVAL_COUNT = RIVALS.length;
-export const QUEST_COUNT = QUESTS.length;

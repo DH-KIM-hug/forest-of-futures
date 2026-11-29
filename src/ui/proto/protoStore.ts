@@ -5,7 +5,6 @@ import { tipSeen, type HlKey } from './guide';
 import { loadPanel, savePanel } from './home';
 import type { AwayCard } from './away';
 import type { WinTier } from './tension';
-import type { Board } from './quests';
 import type { RivalEvent, RivalState } from './rivals';
 
 /** 이긴 판이 터지는 화면(U-48 → U-49: 어느 탭에서든). market = 닫힌 종목 */
@@ -139,15 +138,11 @@ interface P {
   forceTrade: boolean;
   /** 청산 임박 게이트(tension.ts nearGate)가 켜져 있다: 열린 판이 청산가 쪽으로 70% 넘게 갔다. 켜져 있는 동안 덜 급한 말 · 장면 · 만화 컷은 기다린다(watch.ts) */
   nearLiq: boolean;
-  /** FRX 의뢰판(U-56): 걸린 의뢰 셋과 돌풍 특보. 튜토리얼이 끝나면 생긴다 */
-  quests: Board | null;
-  /** 방금 닫힌 판이 의뢰를 움직였다(결과 카드의 꼬리표) */
-  questFx: { k: number; lines: string[]; done: boolean; market: string; tick: number } | null;
   /** 숲 단타방(U-56): 라이벌 넷의 장부와 판 · 방금 일어난 일(저장하지 않는다) */
   rivals: RivalState | null;
   rivalLog: RivalEvent[];
-  /** 숲 게시판(의뢰 · 단타방 · 트로피 장)이 열려 있다 */
-  forest: null | 'quest' | 'rival' | 'trophy' | 'rank';
+  /** 숲 게시판(단타방 · 트로피 장 · 등급)이 열려 있다 */
+  forest: null | 'rival' | 'trophy' | 'rank';
   setPanel: (open: boolean) => void;
   setTab: (t: Tab) => void;
   patch: (p: Partial<P>) => void;
@@ -165,7 +160,7 @@ const fresh = () => ({
   dayNote: false, tradeLife: 0, claimWins: 0, paidLife: 0, cheer: null as P['cheer'],
   beatUntil: 0, burst: null as Burst | null, pops: [] as Pop[], treePing: null as TreePing | null, wind: null as Wind | null, firstTry: 3, flyTut: 'off' as P['flyTut'], coinTut: 'off' as P['coinTut'], frxBest: 0, bestWin: 0, rankUp: null as P['rankUp'], bestTrade: null as P['bestTrade'], rankSeen: 0,
   rolled: 0, rolledKey: null as number | null, rolledTaps: 0, claimWinRun: 0, claimLossRun: 0, claimRunSum: 0, pointTab: null as Tab | null, forceTrade: false, nearLiq: false,
-  quests: null as Board | null, questFx: null as P['questFx'], rivals: null as RivalState | null, rivalLog: [] as RivalEvent[], forest: null as P['forest'],
+  rivals: null as RivalState | null, rivalLog: [] as RivalEvent[], forest: null as P['forest'],
 });
 
 export const useProto = create<P>((set) => ({

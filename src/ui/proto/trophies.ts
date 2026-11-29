@@ -1,6 +1,5 @@
-// 트로피 장(U-56, 회차 15): 생을 넘어 남는 수집. 의뢰마다 기념품 하나, 그리고 단타방에서 생긴 일 몇 가지.
+// 트로피 장(U-56, 회차 15): 생을 넘어 남는 수집. 단타방에서 생긴 일 몇 가지.
 // 돈, 수수료, 확률은 그대로(꾸밈뿐). 브라우저 저장(fof.trophies)에 생과 상관없이 남는다. 읽고 쓰기가 막혀도 게임은 그대로 간다.
-import { QUESTS, GUST_QUEST } from './quests';
 import type { Who } from './protoStore';
 
 export interface TrophyDef { id: string; name: string; how: string; who: Who }
@@ -9,10 +8,7 @@ export const EXTRA_TROPHIES: TrophyDef[] = [
   { id: 'rival_opp', name: '반대편의 눈물', how: '같은 종목 반대편에 든 라이벌이 지고, 나는 이긴 거래', who: 'viper' },
   { id: 'rival_bust', name: '너구리의 찢긴 장부', how: '창구 너구리가 파산하는 것을 보기', who: 'raccoon' },
 ];
-export const TROPHIES: TrophyDef[] = [
-  ...[...QUESTS, GUST_QUEST].map((q) => ({ id: 'q_' + q.id, name: q.trophy, how: `${q.name}의 의뢰: ${q.title}`, who: q.who })),
-  ...EXTRA_TROPHIES,
-];
+export const TROPHIES: TrophyDef[] = [...EXTRA_TROPHIES];
 export const trophyById: Record<string, TrophyDef> = Object.fromEntries(TROPHIES.map((t) => [t.id, t]));
 
 export const TROPHY_KEY = 'fof.trophies';
