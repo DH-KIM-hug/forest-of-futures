@@ -43,7 +43,7 @@ export const unlockStamp = (s: LiteStep, name: (id: string) => string): { big: s
   s.id === 'news' ? { big: '도토리일보 도착!', small: '지난 하루 코인이 얼마나 움직였는지 실려요. 머리의 신문을 펴 봐요.' }
     : s.id === 'quests' ? { big: '의뢰 열림!', small: '숲 손님이 일을 맡겨요. 해내면 사례금을 현금으로 받아요.' }
       : s.id === 'coins2' ? { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '주식이라 장이 열려 있을 때만 값이 움직여요. 장 마감엔 잠잠해요.' }
-        : { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '코인마다 값이 따로 놀아요. 여러 코인에 동시에 걸 수 있어요.' };
+        : { big: `${s.markets!.map(name).join(', ')} 열림!`, small: '코인마다 움직임이 달라요. 여러 개에 한꺼번에 걸 수도 있어요.' };
 
 const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
 const memOnly = !!q.get('pdev') || q.get('cheat') === '1';
