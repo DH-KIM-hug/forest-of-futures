@@ -265,7 +265,7 @@ export function closedMath(run: GameState['run'], p: Position): { kind: 'liq' | 
   return { kind, exit, pnl, fees, move: pnl + fees - refund, refund };
 }
 
-/** 빚을 다 갚은 생을 닫는다(은퇴): 엔진이 엔딩 카드를 띄운다. */
+/** 빚을 다 갚은 생을 마친다(은퇴): 엔진이 엔딩 카드를 띄운다. */
 export function retireNow(): void {
   const r = useGame.getState().act({ type: 'retireAct1' });
   if (!r.ok) say(r.msg ?? '아직 청산할 수 없다');

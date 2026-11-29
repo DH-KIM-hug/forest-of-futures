@@ -54,7 +54,7 @@ export type Action =
   | { type: 'acceptOffer'; id: string }
   | { type: 'declineOffer'; id: string }
   | { type: 'retire' }
-  /** 1막: 빚을 다 갚은 생을 닫는다(엔딩 카드 → 환생) */
+  /** 1막: 빚을 다 갚은 생을 마친다(엔딩 카드 → 환생) */
   | { type: 'retireAct1' }
   | { type: 'estateNext' }
   | { type: 'inherit'; branch: ChoiceBranch }

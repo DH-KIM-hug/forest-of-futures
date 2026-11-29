@@ -15,7 +15,7 @@ import { LITE_ENDING_TOTAL } from './liteEndings';
 function retireLite(g: GameState): Res {
   const run = g.run;
   const f = g.family;
-  logEvent(run, 'retire', '빚을 다 갚고 그 생을 닫았다');
+  logEvent(run, 'retire', '빚을 다 갚고 그 생을 마쳤다');
   const sp = liteSpecialById[CLEAR_ID];
   const { isNew, reward } = recordLiteReward(g, CLEAR_ID);
   const nw = Math.max(run.peakNetWorth, netWorth(run));
@@ -42,7 +42,7 @@ export function retireAct1(g: GameState): Res {
   const run = g.run;
   const f = g.family;
   // 열린 포지션은 그대로 둔 채 떠난다(환생하면 사라진다). 장부에는 은퇴로 적는다.
-  logEvent(run, 'retire', '빚을 다 갚고 그 생을 닫았다');
+  logEvent(run, 'retire', '빚을 다 갚고 그 생을 마쳤다');
   const snap = buildSnapshot(g, { cause: RETIRE_CAUSE, lastLender: null, shortfall: 0 });
   const cands = specialEndings.filter((e) => e.causes.includes(RETIRE_CAUSE) && evalAll(e, snap));
   const { ending, via } = chooseEnding(cands.length ? cands : specialEndings.filter((e) => e.base), new Set(Object.keys(f.ledger)));

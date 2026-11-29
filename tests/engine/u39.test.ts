@@ -298,7 +298,7 @@ describe('1막 엔딩 글 (U-39 ③)', () => {
   });
 });
 
-describe('빚을 다 갚은 생을 닫는다 (U-39 ⑧)', () => {
+describe('빚을 다 갚은 생을 마친다 (U-39 ⑧)', () => {
   const cleared = (): GameState => {
     act1(true);
     const g = fresh();
