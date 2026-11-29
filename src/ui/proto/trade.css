@@ -864,6 +864,8 @@
 .pr .pt .pt-tray .tr-all b { color: var(--up); margin-left: 4px; }
 /* 합계 칩의 테두리 · 바탕(단추가 되면서 전역 단추 초기화에 지워지던 것) */
 .pr .pt .pt-bar .pt-sum { border: 2px solid currentColor; background: #FFFDF6; padding: 0 7px; }
+/* 라이트: 포지션 요약 칩(「1개 +3,322」)은 글자이므로 본문 글꼴(굵게). 제목 글꼴은 숫자 큰 칸에만 */
+.pr.lite .pt .pt-bar .pt-sum { font-family: var(--font-body); font-weight: 800; }
 .pr .pt .pt-bar .pt-sum.up { color: var(--up); } .pr .pt .pt-bar .pt-sum.down { color: var(--down); }
 /* 포지션이 있으면 머리가 붐빈다: 오픈 기념 칩과 등급의 다음 목표 글은 접는다(주문 줄과 등급 칩을 누르면 같은 말이 있다) */
 .pr .pt .pt-bar:has(.pt-sum) .pt-fee, .pr .pt .pt-bar:has(.pt-sum) .pt-rank .rn small[data-rank-next] { display: none; }
