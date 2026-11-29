@@ -684,11 +684,6 @@ export function startWatch(): void {
       // ── 마을의 다른 돈줄은 사건으로 열린다(U-22 의 원칙을 지도에도, U-38) ──
       {
         const P = useProto.getState();
-        // 숲속 캐피탈: 튜토리얼이 끝나고 한 번 더 정산을 치른 뒤 문자가 온다
-        if (P.loanTaken && P.tutorial === 'done' && !P.seen.capitalSms && run.settleNo >= 3 && !od) {
-          sceneCalm({ id: 'capitalSms', lines: STORY.capitalSms({ unit: lenderById.capital.borrowUnit ?? 50000, perUnit: Math.ceil((lenderById.capital.borrowUnit ?? 50000) * lenderRate(g, 'capital') - 1e-9) }) });
-          P.patch({ visited: { ...useProto.getState().visited, map: false } });
-        }
         // 뒷골목: 오소리가 더는 안 빌려주는데 연체가 생겼거나, 캐피탈 한도까지 다 썼을 때 모르는 번호로 문자가 온다
         const room = (id: 'shark1' | 'capital') => Math.max(0, lenderLimit(g, id) - run.debts[id].principal);
         if (P.loanTaken && run.shark2Open && !P.seen.viperSms && room('shark1') <= 0 && (overdueSum(g) > 0 || (!!P.seen.capitalSms && room('capital') <= 0))) {
