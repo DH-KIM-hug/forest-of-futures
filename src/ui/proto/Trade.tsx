@@ -795,6 +795,7 @@ export function ProtoTrade() {
   );
 
   // 훅은 모두 이른 return 앞에서 부른다(회차 13: 잠김, 계좌 없음 화면으로 바뀌는 순간 훅 수가 달라져 화면이 통째로 꺼졌다)
+  const coinGuide = useProto((s) => s.coinTut === 'run');
 
   // 0단계: 아직 앱이 잠겨 있다. 압류로 잠겼는데 판이 열려 있으면 그 판을 여기서 닫는다(회차 14: 열린 판이 화면에서 사라졌다)
   const lockedOpen = Object.values(run.positions);
@@ -808,6 +809,12 @@ export function ProtoTrade() {
     <div className="pt-tutb" role="status" data-tut={tutSt}>{tutSt === 'await' ? <>첫 주문용 시세 <b>가진 돈 전부 {comma(tutorialMargin())}, {TUT.lev}배</b></> : <>첫 주문 진행 중</>}</div>
   ) : null;
   const unlockedTabs = tabs.filter((t) => lk.coin(t.id));
+  const canOpenCoinInfo = tutSt === 'done' && !(isLite && (flyGuide || coinGuide));
+  const toggleCoinInfo = () => {
+    if (!canOpenCoinInfo) return;
+    play('ui_tap');
+    setInfo((id) => id === market ? null : market);
+  };
   const coins = (
     <>{tutBanner}<div className="pt-coins" data-hl="coins" role="tablist" aria-label="종목">
       {(isLite && unlockedTabs.length === 1 ? unlockedTabs : tabs).map((t) => {
@@ -825,8 +832,9 @@ export function ProtoTrade() {
         return (
         <button key={t.id} role="tab" aria-selected={t.id === market} className={'pt-ct sw-' + sw + (t.id === market ? ' on' : '') + (ss?.badge ? ' shut' : '')} data-mkt={t.id} data-posdir={isLite ? t.posDir ?? undefined : undefined} aria-label={isLite ? marketById[t.id].name : undefined} data-swing={sw} data-session={ss?.state} onClick={() => {
           if (t.id === market && tutSt === 'done') {
-            if (isLite) return;
-            play('ui_tap'); setInfo((v) => (v ? null : t.id)); return; }
+            toggleCoinInfo();
+            return;
+          }
           setTrade({ market: t.id });
           // 날다람쥐코인(FLY)을 처음 열었다: 숲 신문 한 줄(생마다 한 번)
           if (marketById[t.id].synthetic && !useProto.getState().seen.flyNews) { useProto.getState().patch({ seen: { ...useProto.getState().seen, flyNews: true } }); toast(`[도토리일보] ${marketById[t.id].name} 상장. 숲이 들썩인다.`, 6000); }
@@ -846,7 +854,9 @@ export function ProtoTrade() {
         </button>
         );
       })}
-    </div></>
+    </div>
+    {isLite && canOpenCoinInfo && info && <CoinInfoCard id={info} now={now} r1={null} typ={null} onClose={() => setInfo(null)} />}
+    </>
   );
   // 첫 주문(튜토리얼)의 시세 줄에는 따로 꼬리표를 달지 않는다(U-46 사용자: "재생 종료라는 말은 대체 뭐임."): 주문 줄 위의 「첫 주문 전표」가 말하고, 끝난 뒤 전표 뒷면이 쉬운 말로 밝힌다
   const feedTag: string | null = null;
@@ -854,6 +864,9 @@ export function ProtoTrade() {
   const moodQ: string = m.synthetic && wind ? wind.gust.word : mood;
   const quote = isLite ? (
     <div className="pt-quote">
+      <button type="button" className="qn" data-coininfo-open aria-label={`${m.name} 소개 보기`} aria-haspopup="dialog" disabled={!canOpenCoinInfo} onClick={toggleCoinInfo}>
+        {m.name}{canOpenCoinInfo && <i className="inf" aria-hidden="true">i</i>}
+      </button>
       <span>{status ?? '현재가'}</span>
       <div className="px"><span className={tab.pct >= 0 ? 'up' : 'down'}><Tri up={tab.pct >= 0} />{pctTxt(tab.pct).slice(1)}</span><b>{fmtPrice(market, px)}</b></div>
     </div>
