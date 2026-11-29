@@ -13,6 +13,7 @@ import { forecast } from '../../../engine/settlement';
 import { settleSec } from '../../../engine/pace';
 import { DEBT_IDS } from '../../../engine/data';
 import { FlyTutorial } from './FlyTutorial';
+import './liteFont.css';
 import { CoinTutorial } from './CoinTutorial';
 import { useState } from 'react';
 import { openLoan } from './LiteLoan';

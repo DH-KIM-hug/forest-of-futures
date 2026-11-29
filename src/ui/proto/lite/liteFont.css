@@ -1,0 +1,53 @@
+/* 라이트 글꼴 정리(사용자: 「폰트 다른거 다 고쳐봐」). 정보 칩과 설명 글은 본문 글꼴로, 굵기는 칩이 떠 보이게 올린다.
+   제목, 큰 숫자, 버튼 이름, 사람 이름, 대사(말풍선·컷)는 제목 글꼴 그대로 둔다.
+   규칙은 글자를 실제로 가진 안쪽 요소에 건다(바깥 상자에 걸면 안쪽의 제목 글꼴 규칙이 이긴다). */
+
+/* 위쪽 빚 칩 */
+.pr.lite .debt b {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+/* 바람 칩과 분위기 줄 */
+.pr.lite .pt-wind .gw {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+.pr.lite .pt-quote .mood {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+/* 지난 판 줄의 「방금」, 위험 줄 */
+.pr.lite .tl {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+.pr.lite .pt-risk {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+
+/* 대출 화면: 머리 라벨(빚, 정산), 빚 금액 옆 역할 표, 빌리기·갚기 아래 설명 */
+.pr.lite .lt-loan .ll-head small {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+.pr.lite .lt-loan .ll-debt em {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+.pr.lite .lt-loan .ll-role {
+  font-family: var(--font-body);
+  font-weight: 800;
+}
+.pr.lite .lt-loan .ll-btns button small {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+/* 의뢰판의 작은 설명(숲 게시판 트로피 줄) */
+.pr.lite .tro small {
+  font-family: var(--font-body);
+  font-weight: 600;
+}
