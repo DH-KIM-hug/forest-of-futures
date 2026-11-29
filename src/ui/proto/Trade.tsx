@@ -208,17 +208,8 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
           {bd && <rect className="band" data-band x="0" width="100" y={bd.y} height={bd.hgt} />}
           {n >= 2 && <path className="area" d={`${line}L${X(n - 1).toFixed(2)} 100L0 100Z`} />}
           {pos && inside(pos.entry) && <line className="ln entry" x1="0" x2="100" y1={Y(pos.entry)} y2={Y(pos.entry)} />}
-          {isLite ? tags.filter((t) => t.key === 'tp' || t.key === 'sl').map((t) => {
-            const y = t.edge ? (t.edge === 'up' ? 3 : 97) : Y(t.price);
-            const end = t.edge === 'up' ? y + 3 : y - 3;
-            return <g key={t.key}><title>{t.label}</title>
-              <line className={'ln ' + t.cls} x1="86" x2="98" y1={y} y2={y} />
-              {t.edge && <path className={'ln ' + t.cls} fill="none" d={`M95 ${end} L96.5 ${y} L98 ${end}`} />}
-            </g>;
-          }) : <>
-            {pos && pos.tp !== null && inside(pos.tp) && <line className="ln tp" x1="0" x2="100" y1={Y(pos.tp)} y2={Y(pos.tp)} />}
-            {pos && pos.sl !== null && inside(pos.sl) && <line className="ln sl" x1="0" x2="100" y1={Y(pos.sl)} y2={Y(pos.sl)} />}
-          </>}
+          {pos && pos.tp !== null && inside(pos.tp) && <line className="ln tp" x1="0" x2="100" y1={Y(pos.tp)} y2={Y(pos.tp)} />}
+          {pos && pos.sl !== null && inside(pos.sl) && <line className="ln sl" x1="0" x2="100" y1={Y(pos.sl)} y2={Y(pos.sl)} />}
           {pos && liqIn && <line className="ln liq" x1="0" x2="100" y1={Y(pos.liq)} y2={Y(pos.liq)} />}
           {pats.filter((pt) => pt.to >= 0 && pt.from <= n - 1).map((pt) => <polyline key={'k' + pt.key} className="pat-sk" points={pt.pts.filter((q) => q.ago <= n - 1).map((q) => `${X(n - 1 - q.ago).toFixed(2)},${Y(q.p).toFixed(2)}`).join(' ')} />)}
           {n >= 2 && <path className="px" d={line} />}
@@ -242,7 +233,7 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
         <PhoneLane />
         {over}
       </div>
-      {!isLite && <div className="axis" aria-hidden="true">
+      <div className="axis" aria-hidden="true">
         {lims && <span className="lim" style={{ top: 2 }}>{fmtPrice(market, hi)}</span>}
         {lims && <span className="lim" style={{ bottom: 2 + fH + noteH }}>{fmtPrice(market, lo)}</span>}
         {h > 0 && placed.map((t) => (
@@ -251,7 +242,7 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
           </span>
         ))}
         {noteH > 0 && <span className="scr" style={{ bottom: 1 + fH }}>{note}</span>}
-      </div>}
+      </div>
       {fH > 0 && <div className="foot">{foot}</div>}
     </div>
   );

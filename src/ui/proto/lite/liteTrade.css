@@ -30,16 +30,26 @@
 }
 .pr.lite .lt-market .pt-quote .px b { font: 600 20px/26px var(--font-body); text-align: right; }
 .pr.lite .lt-market .pt-chart {
-  --lc: var(--ink); display: flex; flex: 1 1 auto; min-height: 34px; margin: 4px 12px;
+  --lc: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) 88px; flex: 1 1 auto; min-height: 34px; margin: 4px 12px;
 }
 .pr.lite .lt-market .plot { flex: 1; border: 0; background: transparent; border-radius: 0; }
 .pr.lite .lt-market .px { stroke-width: 1.7; }
 .pr.lite .lt-market .grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 6; }
 .pr.lite .lt-market .area, .pr.lite .lt-market .dz, .pr.lite .lt-market .dot::after { display: none; }
-.pr.lite .lt-market .ln { stroke-width: 1.5; }
-.pr.lite .lt-market .ln.liq { stroke: var(--warn); stroke-dasharray: 5 3; }
-.pr.lite .lt-market .ln.tp { stroke: var(--up); stroke-dasharray: none; }
-.pr.lite .lt-market .ln.sl { stroke: var(--down); stroke-dasharray: 2 2; }
+/* 진입·청산·익절·손절 선은 무늬와 굵기로 나누고, 꼬리표는 선과 같은 색(--tc)을 쓴다. 익절은 상승색, 손절은 하락색 */
+.pr.lite .lt-market .ln { stroke-width: 2px; }
+.pr.lite .lt-market .ln.entry { stroke: var(--ink); stroke-width: 2px; stroke-dasharray: 1 4; stroke-linecap: round; }
+.pr.lite .lt-market .ln.liq { stroke: var(--warn); stroke-width: 2.6px; stroke-dasharray: 6 4; }
+.pr.lite .lt-market .ln.tp { stroke: var(--up); stroke-width: 2.4px; stroke-dasharray: none; }
+.pr.lite .lt-market .ln.sl { stroke: var(--down); stroke-width: 2.4px; stroke-dasharray: 5 3; }
+.pr.lite .lt-market .tag { --tc: var(--ink); height: 22px; padding: 0 6px; border-radius: 7px; border: 2px solid var(--tc); background: var(--panel); color: var(--tc); font: 600 13px/18px var(--font-body); }
+.pr.lite .lt-market .tag b { font-weight: 700; }
+.pr.lite .lt-market .tag::before { background: var(--tc); }
+.pr.lite .lt-market .tag.entry { --tc: var(--ink); }
+.pr.lite .lt-market .tag.liq { --tc: var(--warn); background: var(--tc); color: var(--panel); }
+.pr.lite .lt-market .tag.tp { --tc: var(--up); }
+.pr.lite .lt-market .tag.sl { --tc: var(--down); }
+.pr.lite .lt-market .tag.now { --tc: var(--ink); background: var(--ink); color: var(--panel); }
 .pr.lite .lt-market .dot { width: 6px; height: 6px; margin: -3px; border: 0; transition: none; }
 .pr.lite .lt-market .warm { font: 400 13px/18px var(--font-body); }
 .pr.lite .lt-market .pr-lane { font: 400 13px/18px var(--font-body); background: var(--panel); color: var(--ink); border: 1px solid var(--rule); box-shadow: none; }
