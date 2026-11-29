@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { stockCheck, stockOpen, STOCK_NET_MIN, STOCK_UNLOCK_KEY } from '../../src/ui/proto/stockUnlock';
 
-describe('증권 탭 열림', () => {
+describe('주식 탭 열림', () => {
   it('처음에는 닫혀 있고, 문턱은 순자산 100만 원이다', () => {
     expect(stockOpen()).toBe(false);
     expect(STOCK_NET_MIN).toBe(1_000_000);

@@ -2,8 +2,8 @@
 export function StockTab() {
   return (
     <div className="stock-tab" data-stock-tab style={{ padding: '18px 16px', color: '#1E140E' }}>
-      <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 22 }}>증권</h3>
-      <p style={{ margin: 0, fontSize: 14, fontWeight: 700, lineHeight: 1.5 }}>증권 창구가 열렸다. 살 수 있는 주식은 곧 올라온다.</p>
+      <h3 style={{ margin: '0 0 8px', fontFamily: 'var(--font-display)', fontWeight: 400, fontSize: 22 }}>주식</h3>
+      <p style={{ margin: 0, fontSize: 14, fontWeight: 700, lineHeight: 1.5 }}>주식 창구가 열렸다. 살 수 있는 종목은 곧 올라온다.</p>
     </div>
   );
 }

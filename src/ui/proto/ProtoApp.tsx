@@ -68,7 +68,7 @@ const LITE_TABS: { id: Tab; label: string; col: string }[] = [
   { id: 'map', label: '대출', col: '#F3E7C6' },
 ];
 /** 증권 탭(라이트): 빚을 한 번 다 갚으면 생긴다(stockUnlock.ts). 열린 뒤에는 대출 옆에 붙는다 */
-const STOCK_TAB: { id: Tab; label: string; col: string } = { id: 'stock', label: '증권', col: '#C9DDF2' };
+const STOCK_TAB: { id: Tab; label: string; col: string } = { id: 'stock', label: '주식', col: '#C9DDF2' };
 /** 탭 그림(GPT, docs/art/v5/ui/pair_icons.png): 지도와 거래소. 집은 아직 코드 그림 */
 /** 라이트에서 집 탭으로 가라는 말(장면 끝, 고르는 단추 등)은 거래소로(폰이 없으면 지도로) 바꿔 듣는다 */
 // U-63: 라이트의 'map' 은 대출 탭이다. 지도로 가라는 말(사무소로 간다, 갚으러 간다)은 그대로 대출 탭으로
@@ -203,7 +203,7 @@ function TabBar() {
           <button key={t.id} data-tab={t.id} data-hl={t.id === 'map' ? 'tabMap' : undefined} className={'st' + (t.id === 'lot' ? ' home' : '') + (on ? ' on' : '') + (ok ? '' : ' lock') + (shake === t.id ? ' no' : '') + (point === t.id && ok && !on ? ' point' : '') + (force && t.id === 'map' ? ' dim' : '')} aria-current={on ? 'page' : undefined}
             onClick={() => { if (useProto.getState().scenes.length > 0) return; /* 장면이 떠 있거나 뜨려는 중(U-55): 닫을 때까지 탭은 바뀌지 않는다 */ if (ok && force && t.id === 'map') { say(FORCE_NUDGE); setShake(t.id); window.setTimeout(() => setShake(null), 400); return; } if (ok) setTab(t.id); else { setShake(t.id); window.setTimeout(() => setShake(null), 400); } }} aria-label={ok ? t.label : '잠긴 탭'}>
             {on && <i className="base" />}
-            <span className="c" style={ok ? { background: t.col } : undefined}>{ok ? (t.id === 'stock' ? '증' : isLite && t.id === 'map' ? <GIcon name="loan" size={28} /> : <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={isLite ? 28 : t.id === 'lot' ? 44 : on ? 38 : 32} />) : '?'}</span>
+            <span className="c" style={ok ? { background: t.col } : undefined}>{ok ? (t.id === 'stock' ? '주' : isLite && t.id === 'map' ? <GIcon name="loan" size={28} /> : <RowIcon kind={t.id as 'lot' | 'phone' | 'map'} size={isLite ? 28 : t.id === 'lot' ? 44 : on ? 38 : 32} />) : '?'}</span>
             <small>{ok || t.id === 'stock' ? t.label : ''}</small>
             {ok && !visited[t.id] && <i className="dot" />}
             {b && <i className={'bdg' + (b.hot ? ' hot' : '')}>{b.t}</i>}
