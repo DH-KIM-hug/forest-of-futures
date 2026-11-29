@@ -8,11 +8,11 @@ const FORBIDDEN: RegExp[] = [
 const OPS = ['=', '!=', '>=', '<=', '>', '<', 'has', 'in'];
 
 describe('M0 엔딩 데이터 (AC-v2-125, 132)', () => {
-  it('AC-v2-125 200개, 번호 중복 없음', () => {
-    expect(endings).toHaveLength(200);
-    expect(new Set(endings.map((e) => e.id)).size).toBe(200);
-    expect(endings.map((e) => e.no)).toEqual(Array.from({ length: 200 }, (_, i) => i + 1));
-    expect(endingsMeta.count).toBe(200);
+  it('AC-v2-125 압류 엔딩 4개를 제외한 196개, 기존 번호 유지', () => {
+    expect(endings).toHaveLength(196);
+    expect(new Set(endings.map((e) => e.id)).size).toBe(196);
+    expect(endings.map((e) => e.no)).toEqual(Array.from({ length: 200 }, (_, i) => i + 1).filter((no) => ![51, 78, 94, 112].includes(no)));
+    expect(endingsMeta.count).toBe(196);
   });
 
   it('AC-v2-125 모든 조건 키(와 식 안의 키)가 meta.stats 에 있다', () => {
@@ -58,13 +58,22 @@ describe('M0 엔딩 데이터 (AC-v2-125, 132)', () => {
     expect(s2.conditions).toEqual([['lastLender', '=', 'shark2']]);
   });
 
-  it('조건 패치 4.8: END-131·END-183, END-020 은 그대로', () => {
+  it('조건 패치 4.8: END-131·END-183', () => {
     const e131 = endings.find((e) => e.id === 'END-131')!;
     expect(e131.conditions).toEqual([['econ', 'in', ['slump', 'crash']], ['mineConcentration', '>=', 80]]);
     const e183 = endings.find((e) => e.id === 'END-183')!;
     expect(e183.conditions.map((c) => c[0])).toEqual(['walletDrawdown', 'walletShare', 'walletTopShare']);
     expect(e183.conditions[2]).toEqual(['walletTopShare', '>=', 80]);
-    expect(endings.find((e) => e.id === 'END-020')!.conditions).toEqual([['laborTaps', '<', 100], ['assetsEver', '=', 0]]);
+  });
+
+  it('노동 횟수를 뺀 네 엔딩의 원인과 나머지 조건', () => {
+    const noAssets = ['assetsEver', '=', 0];
+    for (const [id, causes, conditions] of [
+      ['END-020', ['BANK'], [noAssets]],
+      ['END-072', ['SHARK'], [['lastLender', '=', 'shark1'], noAssets]],
+      ['END-092', ['SHARK'], [noAssets]],
+      ['END-159', ['BANK', 'SHARK'], [['trades', '=', 0], noAssets]],
+    ] as const) expect(endings.find((e) => e.id === id)).toMatchObject({ causes, conditions });
   });
 
   it('★3 은 가릴 조건 번호가 있고 그 밖은 null', () => {
@@ -74,7 +83,7 @@ describe('M0 엔딩 데이터 (AC-v2-125, 132)', () => {
     }
   });
 
-  it('AC-v2-132 200개 모두 sceneType·shot·action 이 있다', () => {
+  it('AC-v2-132 모든 엔딩에 sceneType·shot·action 이 있다', () => {
     for (const e of endings) {
       expect(e.direction.sceneType, e.id).toBeTruthy();
       expect(e.direction.shot, e.id).toBeTruthy();

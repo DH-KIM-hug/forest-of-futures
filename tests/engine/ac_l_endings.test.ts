@@ -28,7 +28,7 @@ describe('L. 엔딩', () => {
     expect(endingById[g.pendingEnding!.id].causes).toContain('FRIEND');
   });
 
-  it('AC-v2-121 족제비 추천을 보고 8초 뒤 진입한 포지션이 청산돼 미납액 이상 손실, 오소리 한도, 가져갈 것 없음: TIP, tipSource=weasel, 미수집이면 END-181', () => {
+  it('AC-v2-121 족제비 추천을 보고 8초 뒤 진입한 포지션이 청산돼 미납액 이상 손실, 오소리 한도, 가져갈 것 없음: TIP, tipSource=weasel, END-181 후보', () => {
     const g = bare();
     openFutures(g);
     noDebts(g);
@@ -55,7 +55,9 @@ describe('L. 엔딩', () => {
     expect(g.run.over).toBe(true);
     expect(g.run.bankruptcy).toMatchObject({ cause: 'TIP', lastLender: 'shark1' });
     expect(g.run.lastPos!.tipSource).toBe('weasel');
-    expect(g.pendingEnding!.id).toBe('END-181');
+    const ids = candidatesFor(g.pendingEnding!.snapshot, 'TIP').map((e) => e.id);
+    expect(ids).toContain('END-181');
+    expect(ids).toContain(g.pendingEnding!.id);
     expect(g.pendingEnding!.isNew).toBe(true);
   });
 
@@ -106,12 +108,14 @@ describe('L. 엔딩', () => {
     expect(k.run.bankruptcy!.cause).toBe('UPKEEP');
   });
 
-  it('AC-v2-124 후보 END-158(조건 0), END-155(조건 1, ★1), END-157(조건 1, ★2)이 모두 미수집이면 END-157, 전부 수집이면 같은 순서로 다시', () => {
+  it('AC-v2-124 같은 원인에서 미수집 후보를 우선하고, 난수 구간을 희귀도 1:1:2로 나눈다', () => {
     const c = ['END-158', 'END-155', 'END-157'].map((i) => endingById[i]);
-    expect(chooseEnding(c, new Set())).toMatchObject({ ending: { id: 'END-157' }, via: 'normal' });
-    expect(chooseEnding(c, new Set(['END-157']))).toMatchObject({ ending: { id: 'END-155' } });
-    expect(chooseEnding(c, new Set(['END-157', 'END-155']))).toMatchObject({ ending: { id: 'END-158' } });
-    expect(chooseEnding(c, new Set(c.map((e) => e.id)))).toMatchObject({ ending: { id: 'END-157' }, via: 'repeat' });
+    for (const [roll, id] of [[0, 'END-158'], [0.25, 'END-155'], [0.5, 'END-157'], [0.99, 'END-157']] as const) {
+      expect(chooseEnding(c, new Set(), roll)).toMatchObject({ ending: { id }, via: 'normal' });
+      expect(chooseEnding(c, new Set(c.map((e) => e.id)), roll)).toMatchObject({ ending: { id }, via: 'repeat' });
+    }
+    expect(chooseEnding(c, new Set(['END-157']), 0.99).ending.id).toBe('END-155');
+    expect(chooseEnding(c, new Set(['END-157', 'END-155']), 0.99).ending.id).toBe('END-158');
     // 조건이 거짓인 엔딩은 후보에 들지 않는다
     const g = bare();
     const snap = snapOf(g, 'LIQ');

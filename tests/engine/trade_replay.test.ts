@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { A, bare, flatBars, openFutures, tickN } from './helpers';
-import { liqPrice, processBar, stopPrice } from '../../src/engine/futures';
+import { closeBack, liqPrice, processBar, stopPrice } from '../../src/engine/futures';
 import { recordQuote, type TradeTrace } from '../../src/engine/tradeReplay';
 
 function opened(skill: Record<string, number> = {}) {
@@ -18,8 +18,21 @@ it('진입부터 익절까지 받은 시세와 체결가를 구분하고 실제 
   tickN(g, 1, { BTH: trigger });
   const done = g.run.recentFinishes!.BTH;
   expect(done).toMatchObject({ market: 'BTH', openTick: 0, dir: 1, lev: 50, sec: 1, kind: 'tp', exit, pnl: g.run.cash - 100000 });
-  expect(done.trace?.quotes).toEqual([[0, p.entry], [1, trigger], [1, exit]]);
+  expect(done.trace?.quotes.map(([sec, price]) => [sec, price])).toEqual([[0, p.entry], [1, trigger], [1, exit]]);
   expect(done.trace?.lines).toEqual([{ sec: 0, entry: p.entry, liq: liqPrice(p), tp: exit, sl: stopPrice(p, -50) }]);
+});
+
+it('시세와 함께 순수익률과 그때의 정산금 부족 여부를 남긴다', () => {
+  const g = opened();
+  const p = g.run.positions.BTH;
+  const first = p.trace!.quotes[0];
+  expect(first[2]).toBe((closeBack(p, p.entry) - p.margin0 - p.feesPaid) / p.margin0 * 100);
+  expect(first[3]).toBe(false);
+  g.run.cash = 0;
+  tickN(g, 1);
+  expect(p.trace!.quotes.at(-1)?.[3]).toBe(true);
+  tickN(g, 1, { BTH: stopPrice(p, 110) });
+  expect(g.run.recentFinishes!.BTH.settlementShort).toBe(false);
 });
 
 it('따라가는 손절선과 실제 양수 손익을 보관한다', () => {

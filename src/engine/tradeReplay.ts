@@ -1,6 +1,8 @@
 // 초 단위 시세만 재생한다. 봉으로 건너뛴 구간은 종가 카드로 남긴다.
+import type { FinishPortrait } from '../tradePortrait';
+
 export type ExitKind = 'tp' | 'sl' | 'liq' | 'close';
-export type Quote = [sec: number, price: number];
+export type Quote = [sec: number, price: number, netRoe?: number, settlementShort?: boolean];
 export interface ReplayLines {
   sec: number;
   entry: number;
@@ -21,22 +23,28 @@ export interface TradeFinish {
   openTick: number;
   sec: number;
   kind: ExitKind;
+  portrait?: FinishPortrait;
   exit: number;
   pnl: number;
   back: number;
   roe: number;
   margin: number;
+  settlementShort?: boolean;
   lines: ReplayLines;
   trace?: TradeTrace;
 }
 
 const LIMIT = 320;
 
-export function recordQuote(trace: TradeTrace, sec: number, price: number) {
+export function recordQuote(trace: TradeTrace, sec: number, price: number, netRoe?: number, settlementShort?: boolean) {
   const quotes = trace.quotes;
   const last = quotes.at(-1);
-  if (last && last[0] === sec && last[1] === price) return;
-  quotes.push([sec, price]);
+  const quote: Quote = netRoe === undefined ? [sec, price] : [sec, price, netRoe, settlementShort];
+  if (last && last[0] === sec && last[1] === price) {
+    if (netRoe !== undefined) quotes[quotes.length - 1] = quote;
+    return;
+  }
+  quotes.push(quote);
   if (quotes.length <= LIMIT) return;
   // 시간 구간을 넓혀도 이전 구간의 극값은 후보로 남는다.
   trace.bucketSec *= 2;

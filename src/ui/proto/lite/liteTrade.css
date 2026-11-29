@@ -58,7 +58,7 @@
 }
 .pr.lite .lt-market .pt-quote .px b { font: 600 20px/26px var(--font-body); text-align: right; }
 .pr.lite .lt-market .pt-chart {
-  --lc: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) 88px; flex: 1 1 auto; min-height: 34px; margin: 4px 12px;
+  --lc: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) fit-content(85%); flex: 1 1 auto; min-height: 34px; margin: 11px 12px;
 }
 .pr.lite .lt-market .plot { flex: 1; border: 0; background: transparent; border-radius: 0; }
 .pr.lite .lt-market .px { stroke-width: 1.7; }
@@ -70,14 +70,29 @@
 .pr.lite .lt-market .ln.liq { stroke: var(--warn); stroke-width: 2.6px; stroke-dasharray: 6 4; }
 .pr.lite .lt-market .ln.tp { stroke: var(--up); stroke-width: 2.4px; stroke-dasharray: none; }
 .pr.lite .lt-market .ln.sl { stroke: var(--down); stroke-width: 2.4px; stroke-dasharray: 5 3; }
-.pr.lite .lt-market .tag { --tc: var(--ink); height: 22px; padding: 0 6px; border-radius: 7px; border: 2px solid var(--tc); background: var(--panel); color: var(--tc); font: 600 13px/18px var(--font-body); }
-.pr.lite .lt-market .tag b { font-weight: 700; }
-.pr.lite .lt-market .tag::before { background: var(--tc); }
-.pr.lite .lt-market .tag.entry { --tc: var(--ink); }
-.pr.lite .lt-market .tag.liq { --tc: var(--warn); background: var(--tc); color: var(--panel); }
-.pr.lite .lt-market .tag.tp { --tc: var(--up); }
-.pr.lite .lt-market .tag.sl { --tc: var(--down); }
-.pr.lite .lt-market .tag.now { --tc: var(--ink); background: var(--ink); color: var(--panel); }
+.pr.lite .lt-market .axis {
+  display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, max-content);
+  min-width: 0; isolation: isolate; clip-path: inset(-11px 0);
+}
+.pr.lite .lt-market .tag-slot {
+  --tc: var(--ink); position: relative; grid-row: 1; align-self: start; min-width: 0; padding-left: 6px;
+}
+/* 축 왼쪽에서 꼬리표 테두리까지, 같은 높이의 다른 글씨 뒤로 잇는다. */
+.pr.lite .lt-market .tag-slot:not([data-edge])::before {
+  content: ''; position: absolute; right: calc(100% - 6px); top: -1px;
+  width: 100vw; height: 2px; background: var(--tc); z-index: -1;
+}
+.pr.lite .lt-market .tag {
+  position: relative; left: 0; width: max-content; max-width: 100%; height: 22px; transition: none;
+  padding: 0 6px; border-radius: 7px; border: 2px solid var(--tc); background: var(--panel); color: var(--tc); font: 600 13px/18px var(--font-body);
+}
+.pr.lite .lt-market .tag b { flex: none; font-weight: 700; }
+.pr.lite .lt-market .tag > span { overflow: hidden; text-overflow: ellipsis; }
+.pr.lite .lt-market .tag::before { display: none; }
+.pr.lite .lt-market .tag-slot.liq { --tc: var(--warn); }
+.pr.lite .lt-market .tag-slot.tp { --tc: var(--up); }
+.pr.lite .lt-market .tag-slot.sl { --tc: var(--down); }
+.pr.lite .lt-market .tag.liq, .pr.lite .lt-market .tag.now { background: var(--tc); color: var(--panel); }
 .pr.lite .lt-market .dot { width: 6px; height: 6px; margin: -3px; border: 0; transition: none; }
 .pr.lite .lt-market .warm { font: 400 13px/18px var(--font-body); }
 .pr.lite .lt-market .pr-lane { font: 400 13px/18px var(--font-body); background: var(--panel); color: var(--ink); border: 1px solid var(--rule); box-shadow: none; }
@@ -114,9 +129,14 @@
 .pr.lite .lt-position[data-stage=near] .lt-room i::after {
   content: ''; position: absolute; right: 0; bottom: 0; width: 2px; height: 9px; background: var(--warn);
 }
-.pr.lite .lt-daromi { position: relative; width: 56px; height: 68px; align-self: center; }
+.pr.lite .lt-daromi { position: relative; width: 56px; height: 68px; align-self: end; isolation: isolate; }
+.pr.lite .lt-daromi::after {
+  content: ''; position: absolute; inset: auto 4px 0; height: 5px; pointer-events: none;
+  background: radial-gradient(ellipse closest-side, var(--ink) 25%, transparent 100%); opacity: .32;
+}
 .pr.lite .lt-daromi img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom;
+  position: absolute; inset: auto 0 2px; z-index: 1; width: 100%; height: calc(100% - 2px);
+  object-fit: contain; object-position: center bottom;
   opacity: 0; transition: opacity 140ms ease-out;
 }
 .pr.lite .lt-daromi img.visible { opacity: 1; }

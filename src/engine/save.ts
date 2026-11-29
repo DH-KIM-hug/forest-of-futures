@@ -94,8 +94,19 @@ export function migrate(raw: unknown): GameState | null {
   delete g.run.stats.minedCur;
   delete g.run.stats.creditedSec;
   if (isObj(x.run.wallet)) g.run.wallet = x.run.wallet;
+  g.family.ledger = Object.fromEntries(Object.entries(g.family.ledger).filter(([id]) => endingById[id]));
   g.estate = x.estate ?? null;
   g.pendingEnding = x.pendingEnding ?? null;
+  const pending = g.pendingEnding;
+  if (pending && !pending.lite) {
+    if (endingById[pending.id]) {
+      g.pendingEnding = { ...pending, collected: Object.keys(g.family.ledger).length, nearMisses: pending.nearMisses.filter((m) => endingById[m.id]) };
+    } else {
+      // 삭제된 엔딩 카드에서 저장했으면 다음 상속 단계로 이어 간다.
+      g.pendingEnding = null;
+      if (g.estate?.step === 'card') g.estate = { ...g.estate, step: 'statement' };
+    }
+  }
   g.version = 2;
   migrateLiteFruit(g, x.family?.fruit); // 옛 라이트 저장: 황금 → 열매, 본 엔딩의 열매 소급(U-62)
   return g;

@@ -31,6 +31,10 @@ export function forecast(g: GameState) {
   return { mined: 0, power: 0, wages: 0, interest, living, net: -interest - living };
 }
 
+export function settlementShort(g: GameState, { interest, living } = forecast(g)): boolean {
+  return g.run.cash < Math.round(interest + living);
+}
+
 export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void {
   const run = g.run;
   const st = run.stats;

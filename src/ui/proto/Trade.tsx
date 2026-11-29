@@ -1,4 +1,4 @@
-import { claim, isNearLiq } from './model';
+import { isNearLiq } from './model';
 // 시제품 폰 탭 = 주인공의 폰 속 거래 앱 'FRX 숲거래소'(기획 v3.1 §5).
 // 읽기 모델(vm/trade)과 엔진 행동(open/add/close/stops)은 기존 거래 화면과 같은 것을 쓴다. 생김새만 새로 만든다.
 //   - 차트는 깨끗한 사각형, 가격 꼬리표는 차트 밖 축 띠에.
@@ -21,7 +21,7 @@ import { exitFee, fundingRateNow } from '../../engine/futures';
 import { exitFeeMul } from '../../engine/skilltree';
 import { recentRange } from './tension';
 import { PhoneLane } from './Think';
-import { forecast } from '../../engine/settlement';
+import { forecast, settlementShort } from '../../engine/settlement';
 import { sellFeeRate } from '../../engine/mining';
 import { balance } from '../../engine/data';
 import { useProto } from './protoStore';
@@ -56,6 +56,7 @@ import { pushPop, treePing } from './popBus';
 import { rankOfRun, lookOf, rankName, goalShort, goalText, CASE_COL } from './frxRank';
 import { sprite } from './sprites';
 const heroFront = sprite('hero')!.src; // 포지션 카드의 주인공: 폰을 보는 새 그림(U-33)
+import type { FinishPortrait } from '../../tradePortrait';
 import { LitePosition } from './lite/LitePosition';
 import './trade.css';
 import './tradeArt.css';
@@ -130,6 +131,39 @@ const money = (x: number) => `${sign(x)}${comma(Math.abs(Math.round(x)))}`;
 
 // ── 차트 ────────────────────────────────────────────────────────────────
 interface Tag { key: string; cls: string; label: string; price: number; edge?: 'up' | 'down' }
+const LITE_TAG_HEIGHT = 22;
+
+/** 청산을 첫 열에 두고, 높이가 겹치는 꼬리표만 다음 열을 쓴다. */
+export function placeLiteChartTags(tags: Tag[], project: (price: number) => number, height: number) {
+  const lanes: number[][] = [];
+  const edgeInset = Math.min(LITE_TAG_HEIGHT / 2, height / 2);
+  const ordered = [...tags].sort((a, b) => Number(b.key === 'liq') - Number(a.key === 'liq'));
+  return ordered.map((t) => {
+    const y = t.edge === 'up' ? edgeInset : t.edge === 'down' ? height - edgeInset : project(t.price);
+    let lane = lanes.findIndex((centers) => centers.every((other) => Math.abs(y - other) >= LITE_TAG_HEIGHT));
+    if (lane === -1) lane = lanes.push([]) - 1;
+    lanes[lane].push(y);
+    return { ...t, y, lane };
+  });
+}
+
+function placeClassicChartTags(tags: Tag[], project: (price: number) => number, TOP: number, BOT: number) {
+  const GAP = 21;
+  // 꼬리표가 축 띠에 다 못 들어가면(낮은 차트에 손절·익절까지 다섯 개) 덜 급한 것부터 뺀다: 지금 값 > 청산 > 익절 > 손절 > 진입. 띠 밖으로 넘치지 않는다(U-41)
+  const PRI = ['now', 'liq', 'tp', 'sl', 'entry'];
+  const avail = Math.max(0, BOT - TOP);
+  const maxTags = Math.max(2, Math.floor(avail / 15) + 1);
+  const kept = tags.length > maxTags ? [...tags].sort((a, b) => PRI.indexOf(a.key) - PRI.indexOf(b.key)).slice(0, maxTags) : tags;
+  const gap = kept.length > 1 ? Math.min(GAP, avail / (kept.length - 1)) : GAP;
+  const placed = kept.map((t) => ({ ...t, lane: 0, y: Math.min(BOT, Math.max(TOP, project(t.price))) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < placed.length; i++) if (placed[i].y - placed[i - 1].y < gap) placed[i].y = placed[i - 1].y + gap;
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const cap = i === placed.length - 1 ? BOT : placed[i + 1].y - gap;
+    if (placed[i].y > cap) placed[i].y = cap;
+  }
+  return placed;
+}
+
 /** 날다람쥐 차트의 끝난 모양(U-57): 끝난 뒤에만. ago = 마지막 값에서 몇 초 전(시작, 끝), 꼭짓점은 옅은 점선으로 */
 export interface ChartPat { key: string; from: number; to: number; ok: boolean; label: string; pts: { ago: number; p: number }[] }
 /** 깨끗한 사각형 안에는 시세 선과 가로선뿐이다. 가격 꼬리표는 오른쪽 축 띠(차트 밖)에 둔다. */
@@ -173,24 +207,16 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
     if (pos.sl !== null) t('sl', '손절', pos.sl);
     if (pos.tp !== null) t('tp', '익절', pos.tp);
   }
-  // 꼬리표끼리 겹치지 않게 세로로 민다(축 띠 안에서만).
   // 축 띠 아래의 단추는 차트가 아주 낮으면(시트가 열렸을 때) 뺀다. 위아래 끝 값은 꼬리표 자리가 넉넉할 때만 적는다
   const fH = foot && h >= footH + 50 ? footH : 0;
   const lims = h - fH >= 130;
   const noteH = lims && note ? 14 : 0;
-  const GAP = 21, TOP = lims ? 30 : 11, BOT = Math.max(TOP, h - TOP - fH - noteH);
-  // 꼬리표가 축 띠에 다 못 들어가면(낮은 차트에 손절·익절까지 다섯 개) 덜 급한 것부터 뺀다: 지금 값 > 청산 > 익절 > 손절 > 진입. 띠 밖으로 넘치지 않는다(U-41)
-  const PRI = ['now', 'liq', 'tp', 'sl', 'entry'];
-  const avail = Math.max(0, BOT - TOP);
-  const maxTags = Math.max(2, Math.floor(avail / 15) + 1);
-  const kept = tags.length > maxTags ? [...tags].sort((a, b) => PRI.indexOf(a.key) - PRI.indexOf(b.key)).slice(0, maxTags) : tags;
-  const gap = kept.length > 1 ? Math.min(GAP, avail / (kept.length - 1)) : GAP;
-  const placed = kept.map((t) => ({ ...t, y: Math.min(BOT, Math.max(TOP, (Y(t.price) / 100) * h)) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < placed.length; i++) if (placed[i].y - placed[i - 1].y < gap) placed[i].y = placed[i - 1].y + gap;
-  for (let i = placed.length - 1; i >= 0; i--) {
-    const cap = i === placed.length - 1 ? BOT : placed[i + 1].y - gap;
-    if (placed[i].y > cap) placed[i].y = cap;
-  }
+  const top = lims ? 30 : 11;
+  const project = (price: number) => (Y(price) / 100) * h;
+  const placed = isLite ? placeLiteChartTags(tags, project, h)
+    : placeClassicChartTags(tags, project, top, Math.max(top, h - top - fH - noteH));
+  // 축의 끝 값도 첫 열을 쓴다. 꼬리표가 그 자리에 오면 끝 값만 생략한다.
+  const limitFits = (y: number) => !isLite || placed.every((t) => t.lane !== 0 || Math.abs(t.y - y) >= LITE_TAG_HEIGHT / 2 + 8);
   const liqIn = pos && inside(pos.liq);
   const dz = pos && liqIn ? (pos.dir === 1 ? { y: Y(pos.liq), hgt: 100 - Y(pos.liq) } : { y: 0, hgt: Y(pos.liq) }) : null;
   // 지난 1분 폭 띠: 포지션이 있을 때만, 지금 값에서 잃는 쪽으로 그 폭만큼
@@ -231,13 +257,17 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
         {over}
       </div>
       <div className="axis" aria-hidden="true">
-        {lims && <span className="lim" style={{ top: 2 }}>{fmtPrice(market, hi)}</span>}
-        {lims && <span className="lim" style={{ bottom: 2 + fH + noteH }}>{fmtPrice(market, lo)}</span>}
-        {h > 0 && placed.map((t) => (
-          <span key={t.key} className={'tag ' + t.cls + (t.edge ? ' edge' : '')} style={{ top: t.y }}>
-            {t.label && <b>{t.label}</b>}<span>{fmtPrice(market, t.price)}</span>
-          </span>
-        ))}
+        {lims && limitFits(10) && <span className="lim" style={{ top: 2 }}>{fmtPrice(market, hi)}</span>}
+        {lims && limitFits(h - 10) && <span className="lim" style={{ bottom: 2 + fH + noteH }}>{fmtPrice(market, lo)}</span>}
+        {h > 0 && placed.map((t) => {
+          const price = fmtPrice(market, t.price);
+          const tag = <span key={t.key} className={'tag ' + t.cls + (t.edge ? ' edge' : '')} style={isLite ? undefined : { top: t.y }}>
+            {isLite && t.edge && <b>{t.edge === 'up' ? '↑' : '↓'}</b>}
+            {t.label && <b>{t.label}</b>}<span>{price}</span>
+          </span>;
+          return isLite ? <span key={t.key} className={'tag-slot ' + t.cls} data-edge={t.edge}
+            style={{ top: t.y, gridColumn: t.lane + 1 }} title={t.label + ' ' + price}>{tag}</span> : tag;
+        })}
         {noteH > 0 && <span className="scr" style={{ bottom: 1 + fH }}>{note}</span>}
       </div>
       {fH > 0 && <div className="foot">{foot}</div>}
@@ -253,7 +283,7 @@ export const CLOSE_GUARD_MS = 300;
 /** 시트는 손절·익절 하나뿐이다. 진입은 시트 없이 한 번에 한다. */
 type Sheet = null | 'stops';
 /** pnl = 이 거래로 늘거나 준 돈(들어갈 때·나올 때 수수료 포함). move = 시세로 번 돈, fees = 낸 수수료, worth = 쳇바퀴로 치면 얼마(react.ts) */
-interface Result { k: number; kind: 'close' | 'tp' | 'sl' | 'liq'; dir: 1 | -1; pnl: number; margin: number; roe: number; name: string; dirText: string; lev: number; move: number; fees: number; /** 정가로 냈다면 더 냈을 수수료(오픈 기념 · 나무의 할인)와 그 까닭 */ saved: number; savedBy: 'event' | 'tree' | null; /** 고배율 축하금(나무 B3a, U-47) */ bonus: number; /** 닫힌 틱(의뢰 꼬리표를 맞춘다, U-56) */ tick?: number; market?: string }
+interface Result { k: number; portrait?: FinishPortrait; kind: 'close' | 'tp' | 'sl' | 'liq'; dir: 1 | -1; pnl: number; margin: number; roe: number; name: string; dirText: string; lev: number; move: number; fees: number; /** 정가로 냈다면 더 냈을 수수료(오픈 기념 · 나무의 할인)와 그 까닭 */ saved: number; savedBy: 'event' | 'tree' | null; /** 고배율 축하금(나무 B3a, U-47) */ bonus: number; /** 닫힌 틱(의뢰 꼬리표를 맞춘다, U-56) */ tick?: number; market?: string }
 /** 이 거래에서 아낀 수수료: 정가(오픈 기념이 있는 판은 끝난 뒤의 수수료율, 없는 판은 기본 수수료율)로 들어가고 나왔다면 냈을 돈 − 실제로 낸 돈 */
 export function savedFees(p: { notional: number; feeRate?: number }, paid: number, liq: boolean): { saved: number; by: 'event' | 'tree' | null } {
   const ev = openingEvent();
@@ -297,6 +327,7 @@ export function ProtoTrade() {
   const act = useGame((s) => s.act);
   const net = useGame((s) => s.net);
   const tr = useUI((s) => s.trade);
+  const afterTradeAt = useUI(s => s.afterTradeAt);
   const setTrade = useUI((s) => s.setTrade);
   const run = g.run;
   const mode = tradeMode(g);
@@ -522,7 +553,9 @@ export function ProtoTrade() {
       setSheet(null);
       // 첫 주문(튜토리얼)은 오픈 기념 문자가 오기 전이다: 아낀 수수료를 「오픈 기념」으로 적지 않는다(U-46)
       const sv = useProto.getState().tutorial === 'run' ? { saved: 0, by: null } : savedFees(was.p, fees, liq);
-      setResult((r) => ({ k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind, dir: was.p.dir, pnl, margin: was.p.margin0, roe: (pnl / Math.max(1, was.p.margin0)) * 100, name: m.name, dirText: was.p.dir === 1 ? '롱' : '숏', lev: was.p.lev, move, fees, saved: sv.saved, savedBy: sv.by, bonus: (() => { const lb = run.stats.lastBonus as { market: string; tick: number; amount: number } | undefined; return lb && lb.market === was.p.market && lb.tick === run.tick ? lb.amount : 0; })() }));
+      const finish = run.recentFinishes?.[was.p.market];
+      const portrait = !was.p.tut && finish?.openTick === was.p.openTick ? finish.portrait : undefined;
+      setResult((r) => ({ portrait, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind, dir: was.p.dir, pnl, margin: was.p.margin0, roe: (pnl / Math.max(1, was.p.margin0)) * 100, name: m.name, dirText: was.p.dir === 1 ? '롱' : '숏', lev: was.p.lev, move, fees, saved: sv.saved, savedBy: sv.by, bonus: (() => { const lb = run.stats.lastBonus as { market: string; tick: number; amount: number } | undefined; return lb && lb.market === was.p.market && lb.tick === run.tick ? lb.amount : 0; })() }));
       // 청산 소리와 이긴 판의 등급 소리는 watch.ts 가 낸다(U-49: 어느 탭에서든)
       if (!liq && !burstTier(pnl, was.p.margin0)) play(pnl > 0 ? 'close_profit' : 'close_loss');
       // 닫힌 판의 속마음은 지나간 일이다(U-48: 닫은 뒤에도 "지금 닫으면 …"이 남아 있던 것)
@@ -1024,10 +1057,11 @@ export function ProtoTrade() {
       {coins}
       <section className="lt-market">
         {quote}{chart}
-        <LitePosition amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
+        <LitePosition key={gen + '/' + market + '/' + posKey} idle={tr.afterTrade} filledAt={afterTradeAt}
+          amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
           roe={pos ? netRoe : closed?.roe ?? null}
           label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}
-          leverage={pos?.lev ?? null} result={closed?.kind} settlementShort={run.cash < claim(g, fc).total}
+          leverage={pos?.lev ?? null} result={closed?.kind} finishPortrait={closed?.portrait} settlementShort={settlementShort(g, fc)}
           danger={danger} direction={side}
           liquidation={fmtPrice(market, pos?.liq ?? prev.liq)} panelRef={plRef}
           executionKey={closed ? 'close-' + closed.tick : pos && entered ? 'open-' + entered : ''} />

@@ -6,7 +6,7 @@ import { COL, ROW, HOUSE_ART, type ArtId } from '../assets';
 import { buildingBadge } from '../vm/village';
 import { Stage } from './Stage';
 import { FriendsSheet, HomeSheet, LenderSheet, VisitSheet, WorkSheet } from './Sheets';
-import { houseDefs } from '../../engine/data';
+import { endings, houseDefs } from '../../engine/data';
 import { archiveCount } from '../vm/records';
 import { affordableUpgrades } from '../../engine/upgrades';
 import { futuresGate } from '../../engine/progression';
@@ -68,7 +68,7 @@ export function Village() {
       {LAYOUT.map((b) => {
         const { debt, od } = buildingBadge(g, b.id);
         const dark = b.id === 'shark2' && !run.shark2Open;
-        const nm = b.id === 'home' ? houseDefs[run.house].name : b.id === 'archive' ? `${b.name} ${archiveCount(g)}/200` : dark ? '어두운 골목' : b.name;
+        const nm = b.id === 'home' ? houseDefs[run.house].name : b.id === 'archive' ? `${b.name} ${archiveCount(g)}/${endings.length}` : dark ? '어두운 골목' : b.name;
         return (
           <button
             key={b.id}

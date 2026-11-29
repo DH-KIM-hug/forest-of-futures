@@ -19,6 +19,7 @@ import { prependHistory } from '../ui/priceHistory';
 import { pushDayTick, setDayHistory } from '../ui/dayHistory';
 import { simCatchUp, SIM_AWAY_CAP, type FeedMark } from '../ui/proto/protoSave';
 import { awayClock, wireAwayClock } from '../net/awayClock';
+import { entry } from '../ui/proto/config';
 
 const adapter = localStorageAdapter();
 let lastSaved = 0;
@@ -49,13 +50,10 @@ function simResume(): void {
   const away = simCatchUp(g, () => simFeed.next(), (Date.now() - r.at) / 1000);
   useGame.setState((s) => ({ g, net: away ? { ...s.net, away } : s.net }));
 }
-// 시제품(?proto=1)은 feed 값이 없으면 서버 없이 브라우저가 직접 받는 실시간 시세(hl)를 쓴다. &feed=sim 은 오프라인용 난수 시세.
-const feedSearch = (): string => {
-  const s = window.location.search;
-  const q = new URLSearchParams(s);
-  return q.get('proto') === '1' && !q.get('feed') ? s + (s ? '&' : '?') + 'feed=hl' : s;
-};
-export const feedMode: FeedMode = hasWindow ? pickFeedMode(feedSearch(), (import.meta as any).env?.VITE_FEED) : 'sim';
+// 시제품은 feed 옵션이 없으면 브라우저가 직접 받는 실시간 시세(hl)를 쓴다.
+export const feedMode: FeedMode = hasWindow
+  ? pickFeedMode(window.location.search, entry === 'proto' ? 'hl' : (import.meta as any).env?.VITE_FEED)
+  : 'sim';
 
 // 화면 확인용(U-52): &pfly=초 → 연습 시세가 그 번호에서 시작한다(날다람쥐코인의 모양이 끝나는 때로 건너뛰기)
 const simStartN = hasWindow ? Math.max(0, Math.floor(+(new URLSearchParams(window.location.search).get('pfly') ?? 0)) || 0) : 0;

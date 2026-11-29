@@ -57,7 +57,7 @@ export function EndingFlow() {
         </figure>
         <div className="card">
           <div className="cause" style={{ background: m.color }}>{m.no}  {m.causeLabel}</div>
-          <p className="line">{m.line}</p>
+          {m.line && <p className="line">{m.line}</p>}
           <div className="blk"><h4>마지막 세 장면</h4>
             {m.scenes.length === 0 && <p className="sub">기록이 없습니다.</p>}
             {m.scenes.map((s, i) => <div key={i} className="sc"><span>{s.text}</span>{s.amount !== null && <b className={s.amount >= 0 ? 'up' : 'dn'}>{s.amount >= 0 ? '+' : '−'}{comma(Math.abs(s.amount))}</b>}</div>)}

@@ -12,6 +12,7 @@ import { balance, eventById, marketById } from '../../engine/data';
 import { pdev, isLite } from './config';
 import { createLiteGame, liteAfterLoan, liteStartRun } from '../../engine/lite';
 import { applyLiteText } from './lite/liteText';
+import { afterTradeFor } from './lite/afterTrade';
 import { liteBoot, liteScene, mangaWanted, markMangaSeen } from './lite/liteDev';
 import { rebirthSeq } from './lite/liteBeats';
 import { resetGuide, setGuideOff, tips, MOMENT, type Moment } from './guide';
@@ -51,7 +52,16 @@ export function freshGame(): ReturnType<typeof createGame> {
 export function bootProto(): void {
   persistFlag.on = false;
   const st = useGame.getState();
-  if (isLite) applyLiteText();
+  if (isLite) {
+    applyLiteText();
+    // Register before autosave so each fill and its idle pose share the same save.
+    useGame.subscribe((next, prev) => {
+      if (prev.g === next.g) return;
+      const { trade, setAfterTrade } = useUI.getState();
+      const pose = afterTradeFor(trade.afterTrade, trade.market, prev.g, next.g);
+      if (pose !== trade.afterTrade) setAfterTrade(pose);
+    });
+  }
   // 튜토리얼 설명(guide.ts): &prologue=1 이나 &guide=1 이면 처음부터 다시, &guide=0 이나 장면 건너뛰기(pdev)에서는 끈다
   if (q.get('prologue') === '1' || q.get('guide') === '1') resetGuide();
   setGuideOff(q.get('guide') === '0' || (!!pdev && q.get('guide') !== '1'));

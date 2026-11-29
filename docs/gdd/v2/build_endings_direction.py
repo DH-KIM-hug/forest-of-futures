@@ -36,7 +36,7 @@ for no in sorted(D):
     c = Counter(shots.values())
     if shots[no] == 'M' and c['M'] > target + 1: shots[no] = 'F' if c['F'] < c['C'] else 'C'
 rows = []
-for no in range(1, 201):
+for no in sorted(titles):
     arch, det, det_en, ex, _ = D[no]; pose, bg, act, act_en = ARCH[arch]; t = titles[no]; sh = shots[no]
     child = arch == 'KD'; empty = arch == 'VD'
     turn = {'WN': 'face seen reflected in the window glass: ', 'LV': 'glancing back over its shoulder, face: ', 'DR': 'head turned back toward the viewer, face: ', 'AU': 'seen in three-quarter view, face: '}.get(arch, 'face: ')

@@ -1,11 +1,9 @@
 import { Game } from './ui/Game';
 import DebugApp from './DebugApp';
 import { ProtoApp } from './ui/proto/ProtoApp';
-import { isProto } from './ui/proto/config';
-
-const debug = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('debug') === '1';
+import { entry } from './ui/proto/config';
 
 export default function App() {
-  if (debug) return <DebugApp />;
-  return isProto ? <ProtoApp /> : <Game />;
+  if (entry === 'debug') return <DebugApp />;
+  return entry === 'proto' ? <ProtoApp /> : <Game />;
 }

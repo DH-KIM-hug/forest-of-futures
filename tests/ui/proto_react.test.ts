@@ -193,10 +193,11 @@ describe('새 인물과 규칙', () => {
     expect(g.run.bankruptcy!.cause).not.toBe('FRIEND');
     const e = endingById[g.pendingEnding!.id];
     expect(act1Coherent(e, g)).toBe(true);
-    expect(e.title + e.line).not.toMatch(/독사|친구|절교|조합|세무서/);
+    expect(e.title + e.line).not.toMatch(/친구|절교|조합|세무서/);
+    if (e.id !== 'END-092') expect(e.title + e.line).not.toMatch(/독사/);
     // 독사에게 빌린 생에는 독사 엔딩이 다시 후보가 된다
     g.run.stats['borrow.shark2'] = 1;
-    const viper = endings.find((x) => /독사/.test(x.title + x.line) && act1Coherent(x, g))!; // U-46: 1막에 없는 장치를 조건으로 건 엔딩(act1Unreachable)은 늘 빠진다
+    const viper = endings.find((x) => x.id !== 'END-092' && /독사/.test(x.title + x.line) && act1Coherent(x, g))!;
     expect(viper).toBeDefined();
     expect(act1Unreachable(viper)).toBe(false);
     g.run.stats['borrow.shark2'] = 0;

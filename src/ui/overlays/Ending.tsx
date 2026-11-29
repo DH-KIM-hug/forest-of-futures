@@ -20,7 +20,7 @@ export function EndingCard() {
           {m.illustration ? <img src={m.illustration} alt="" /> : <><Art id={heroArt('dazed')} className="ehero" alt="" /><p>{m.action}</p></>}
         </div>
         <h1>{m.title}</h1>
-        <p className="eline">{m.line}</p>
+        {m.line && <p className="eline">{m.line}</p>}
         <section className="blk" aria-label="마지막 세 장면">
           <h4>마지막 세 장면</h4>
           {m.scenes.length === 0 && <p className="sub2">기록이 없습니다.</p>}

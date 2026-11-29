@@ -46,7 +46,7 @@ const LOCK_HINT: Record<LenderId, string> = {
   shark2: '캐피탈한테 밀리면 소개받는 곳',
 };
 /** 이름 옆 작은 꼬리표(U-65): 금리 사다리 */
-const ROLE: Partial<Record<LenderId, string>> = { shark1: '제일 싼 곳', shark2: '불법 사채' };
+const ROLE: Partial<Record<LenderId, string>> = { shark2: '불법 사채' };
 /** 라이트의 돈줄 사다리: 오소리 → 캐피탈 → 까마귀(엔진 shark2). 조합은 없다 */
 const LITE_IDS = LENDER_IDS.filter((id) => id !== 'bank');
 

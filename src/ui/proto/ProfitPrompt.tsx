@@ -63,7 +63,7 @@ function Preview({ p }: { p: CardData }) {
       if (controller.signal.aborted) return;
       if (!replay || p.certificate) (window as Window & { __lastCard?: string }).__lastCard = cv.toDataURL('image/png');
       const certificate = await picture(cv, lossCard(p) ? '청산확인' : '수익인증');
-      const scene = replay ? replayCanvas(p, cv) : null;
+      const scene = replay ? await replayCanvas(p, cv) : null;
       const last = scene ? await picture(scene.canvas, '마지막장면') : certificate;
       const recordable = scene?.complete && typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
       const initial = { certificate, last, movie: null, ready: !recordable };

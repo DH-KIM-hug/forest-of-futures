@@ -6,7 +6,8 @@ import { addFeeMul, applyBirth, callLoanCut, exitFeeMul, feeRate, liqRefund, lon
 import { closeBack, entryFee, exitFee, liqPrice } from '../../src/engine/futures';
 import { seizeFor } from '../../src/engine/seizure';
 import { fixedInterest, interestDue } from '../../src/engine/selectors';
-import { act1Coherent } from '../../src/engine/endings';
+import { act1Coherent, candidatesFor, finalizeEnding } from '../../src/engine/endings';
+import { buildSnapshot } from '../../src/engine/snapshot';
 import { act1Text, ENDING_TOTAL, specialEndings, storyNames } from '../../src/engine/act1';
 import type { GameState } from '../../src/engine/types';
 
@@ -281,7 +282,35 @@ describe('1막 엔딩 글 (U-39 ③)', () => {
     g.run.stats['borrow.capital'] = 1;
     expect(act1Coherent(endingById['END-018'], g)).toBe(true);
   });
-  it('글이 빈 엔딩과 1막에 없는 것(가게 · 일터 · 줍기 · 대를 이어)을 말하는 엔딩은 고르지 않는다', () => {
+  it('독사 대출이 없는 1막에서 빈 글·자식·독사 문구로도 후보에 남는 엔딩은 지정한 네 건뿐이다', () => {
+    act1(true);
+    const g = fresh();
+    const exceptions = endings.filter((e) => {
+      const { title, line } = act1Text(e);
+      return (!line.trim() || /자식|독사|뒷골목|밤시장/.test(title + line)) && act1Coherent(e, g);
+    });
+    expect(exceptions.map((e) => e.id)).toEqual(['END-020', 'END-072', 'END-092', 'END-159']);
+    for (const e of exceptions) {
+      for (const cause of e.causes) {
+        for (const laborTaps of [0, 2000]) {
+          const life = fresh();
+          life.run.stats.laborTaps = laborTaps;
+          for (const other of endings) if (other.id !== e.id) life.family.ledger[other.id] = { count: 1, firstAt: 1, holders: [], scenes: [] };
+          const picked = finalizeEnding(life, { cause, lastLender: 'shark1', shortfall: 0 });
+          expect(picked).toMatchObject({ id: e.id, via: 'normal', ...act1Text(e) });
+        }
+      }
+    }
+  });
+  it('필터를 통과한 후보가 없으면 해당 원인의 기본 엔딩을 준다', () => {
+    act1(true);
+    const g = fresh();
+    const ctx = { cause: 'FRIEND', lastLender: null, shortfall: 0 };
+    const snap = buildSnapshot(g, ctx);
+    expect(candidatesFor(snap, ctx.cause).filter((e) => act1Coherent(e, g))).toHaveLength(0);
+    expect(finalizeEnding(g, ctx)).toMatchObject({ id: 'END-101', via: 'normal' });
+  });
+  it('END-020은 제목만 보이고 나머지 후보에는 대사가 있다. 1막에 없는 가게·일터·줍기·대물림은 거른다', () => {
     act1(true);
     const g = fresh();
     g.run.stats['borrow.capital'] = 1; g.run.stats['borrow.shark2'] = 1;
@@ -289,7 +318,8 @@ describe('1막 엔딩 글 (U-39 ③)', () => {
     expect(ok.length).toBeGreaterThan(60);
     for (const e of ok) {
       const x = act1Text(e);
-      expect(x.line.trim().length, e.id).toBeGreaterThan(0);
+      if (e.id === 'END-020') expect(x).toEqual({ title: '1금융권 신용 회복 실패', line: '' });
+      else expect(x.line.trim().length, e.id).toBeGreaterThan(0);
       expect(x.title + x.line, e.id).not.toMatch(/가게|일터|좌판|주운|주웠|대를 이어|석 달|셋방/);
     }
     expect(act1Coherent(endingById['END-175'], g)).toBe(false); // "대를 이어 만 번을 주웠고"

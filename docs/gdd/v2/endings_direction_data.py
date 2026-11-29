@@ -84,7 +84,6 @@ D = {
 48:('NT','두 배가 된 숫자의 장부','a ledger where the figure has doubled',6,'M'),
 49:('LB','밤새 못 잔 눈','eyes that have not slept',2,'C'),
 50:('PK','바닥에 깔린 당일 대출 전단지 사이','among same-day-loan flyers littering the ground',5,'M'),
-51:('PK','자루가 없어 앞섶에 주워 담음, 멀어지는 압류 수레','gathering acorns into the hem of its shirt because its sack is gone, the seizure cart rolling away behind',6,'M'),
 52:('NT','수레 대신 등에 진 짐','a load on its back where a cart should be',2,'F'),
 53:('LB','벗어 든 앞치마','an apron folded in its paw',1,'M'),
 54:('NT','줍는 대로 남의 자루로 들어감','every acorn it picks pours into a collector sack',6,'M'),
@@ -111,7 +110,6 @@ D = {
 75:('NT','숫자가 지워진 장부','a ledger whose figures are scratched out',10,'M'),
 76:('DR','독사의 정보 쪽지가 바닥에','a viper tip slip on the ground',4,'M'),
 77:('VD','오소리 사무실의 빈 의자, 이자만 적힌 장부, 문 앞에 선 어린 다로미','an empty chair at the badger office, a ledger of interest only, a young chipmunk waiting at the door',0,'M'),
-78:('PK','뒤집힌 가방, 빼앗긴 두 알','an upturned bag, two acorns gone',6,'C'),
 79:('LV','창구마다 고개를 젓는 골목을 지나','past a lane of lenders all shaking their heads',0,'M'),
 80:('VD','동틀 녘 일터의 가득 찬 자루와 벗어 둔 장갑, 자루는 수레에 실림','a full sack and a pair of gloves left at dawn, the sack already on the collector cart; worked through the night and was not there in the morning',0,'M'),
 81:('DG','딱지가 붙은 작업복 소매','a tag stuck on its work sleeve',5,'C'),
@@ -127,7 +125,6 @@ D = {
 91:('DR','고개 젓는 독사의 그림자','a shadow shaking its head',6,'M'),
 92:('SH','갑판 기둥에 새긴 날짜 표시가 빼곡함, 수평선뿐인 바다','tally marks crowding the deck post, nothing but horizon, harbor long gone',2,'F'),
 93:('CC','책상 유리 밑에 낀 독사의 차용증','a viper IOU under the desk glass',3,'C'),
-94:('WN','제 자리에 선 남의 좌판','someone else stall on its old corner',0,'M'),
 95:('NT','티끌만큼 줄어든 원금 표시','a principal that dropped by a crumb',8,'C'),
 96:('WN','세금 내려고 판 가게, 새 주인의 개업 화환','the shop it sold to pay tax, opening wreaths for the new owner',1,'M'),
 97:('BR','휴지 한 곽이 전 재산','one tissue box as its whole estate',6,'C'),
@@ -145,7 +142,6 @@ D = {
 109:('BG','비상금 없이 겨울을 난 친구의 여윈 가게','the thin shop of a friend who wintered without savings',9,'M'),
 110:('TC','내용증명이 텐트 줄에 걸림','a formal demand pinned to the tent rope',7,'M'),
 111:('BR','친구가 준 주머니를 뒤집어 쥠','a friend pouch turned inside out in its paw',3,'C'),
-112:('SV','간판은 그대로인 제 옛 가공점, 낯선 주인','its old workshop, same sign, a stranger behind the counter',2,'M'),
 113:('DR','친구 글씨가 보이는 양도 장부','a transfer ledger in a friend handwriting',4,'M'),
 114:('DO','문 안에서 들리는 웃음소리','laughter heard from inside',1,'C'),
 115:('LV','빈 주머니 셋을 허리에 달고','three empty friend pouches at its waist',6,'M'),
@@ -238,7 +234,6 @@ D = {
 DARK = {
 3: '첫 집이었습니다. 부엉이 지점장의 경매 망치 한 번에 넘어갔고, 빚은 집값보다 조금 더 남았습니다.',
 24: '석 달 안에 포기하지 않으면 전부 받은 것으로 본다는 조항을 아무도 읽어 주지 않았습니다. 엄마의 빚은 내 이름이 되었고, 다음 칸에는 내 아이의 이름이 들어갑니다.',
-51: '오소리 소장은 싼 것부터 가져갑니다. 첫 번째는 내일 일하러 갈 때 멜 자루였습니다.',
 74: '곰 형이 이번에는 진짜 바닥이라고 했습니다. 바닥 밑에는 텐트 칠 자리도 없었습니다.',
 92: '선불금은 독사 대부가 받았고 배는 다로미가 탔습니다. 돌아오는 날짜는 계약서에 없고, 텐트 자리에는 벌써 다른 텐트가 섰습니다.',
 134: '집은 물려받았습니다. 그 집에 사는 값은 물려받지 못했고, 부모가 평생 지킨 대문에 경매 공고가 붙었습니다.',
@@ -333,7 +328,6 @@ ETERNAL = [54, 56, 57, 92, 113, 45, 72, 59, 63]  # 영원한 노역 계열(쳇�
 DARK.update({
 3: '첫 집이었습니다. 지금은 다른 가족이 그 집에서 저녁을 먹습니다. 다로미는 창밖에서 그 불빛을 보고, 빚은 집값보다 조금 더 남았습니다.',
 24: '석 달 안에 포기하지 않으면 전부 받은 것으로 봅니다. 아무도 읽어 주지 않았습니다. 엄마의 빚 장부는 이제 아이가 들고 있고, 장부는 아이의 키만 합니다.',
-51: '오소리 소장은 싼 것부터 가져갑니다. 첫 번째는 자루였습니다. 이제 주운 도토리를 옷자락에 담아 나르고, 하루 벌이는 반으로 줄었습니다.',
 74: '곰 형이 이번에는 진짜 바닥이라고 했습니다. 지금 다로미가 자는 다리 밑이 그 바닥입니다. 다리 너머로 곰 형의 가게 불빛이 보입니다.',
 92: '선불금은 독사 대부가 받았고 배는 다로미가 탔습니다. 갑판 기둥의 날짜 표시는 여덟 달째이고, 돌아오는 날짜는 계약서에 없습니다.',
 134: '집은 물려받았습니다. 그 집에 사는 값은 물려받지 못했습니다. 부모의 장롱과 가족 사진이 대문 밖에서 비를 맞고, 다로미는 그 옆에서 밤을 납니다.',
@@ -380,8 +374,6 @@ D[74] = ('SV', '곰 형의 가게. 곰 형은 손님에게 차트를 가리키�
 DARK[74] = '곰 형이 이번에는 진짜 바닥이라고 했습니다. 지금은 곰 형의 가게 바닥을 닦고 계산대 뒤 종이상자에서 잡니다. 곰 형은 오늘도 손님에게 바닥이라고 말합니다.'
 
 # ── 쳇바퀴 채굴 [사용자 확정 2026-11-25] ──
-D[51] = ('NT', '쳇바퀴가 놓였던 빈 받침대, 수레에 쳇바퀴째 실려 가는 뒷모습, 남은 한 대를 혼자 돌림', 'an empty stand where a hamster wheel stood, the wheel being carted away whole, running alone in the one wheel left', 6, 'M')
-DARK[51] = '오소리 소장은 싼 것부터 가져갑니다. 첫 번째는 보조 쳇바퀴였습니다. 남은 한 대로 캐는 양은 반이고, 이자는 그대로입니다.'
 DARK[54] = '시작도 쳇바퀴였고 끝도 쳇바퀴입니다. 이번에는 자물쇠가 걸려 있고, 캔 것은 한 톨도 내 지갑으로 오지 않습니다. 이번 세대에 돌린 {laborTaps}번은 연습이었습니다. 깡패는 과자를 먹으며 휴대폰을 봅니다.'
 D[131] = ('NT', '역마진 딱지가 붙은 쳇바퀴 줄, 돌릴수록 줄어드는 지갑 표시, 전기 계량기만 빠르게 돎', 'a row of wheels tagged as loss-making, a wallet gauge shrinking with every turn, only the power meter spinning fast', 2, 'M')
 DARK[131] = '코인 값이 내려 캐는 값이 전기세에 못 미쳤습니다. 멈추면 이자를 못 내고, 돌리면 손해가 쌓입니다. 그래도 돌립니다.'

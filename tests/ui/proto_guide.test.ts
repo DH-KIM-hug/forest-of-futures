@@ -1,5 +1,5 @@
 // 튜토리얼 대사 v1(U-32): 모든 설명 줄이 제대로 풀리는지(말하는 사람·글·비추는 화면 조각), 그리고 한 줄이 평생 한 번만 나오는지.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fresh, A } from '../engine/helpers';
@@ -7,6 +7,9 @@ import { HL, MOMENT, T, TIPS, TIP_IDS, hlSel, markTip, resetGuide, setGuideOff, 
 import { STORY, WHO_NAME, prologueTalk } from '../../src/ui/proto/text';
 import { tipArgs } from '../../src/ui/proto/model';
 import { useProto } from '../../src/ui/proto/protoStore';
+
+vi.hoisted(() => vi.stubGlobal('window', { location: { search: '?classic=1' } }));
+afterAll(() => vi.unstubAllGlobals());
 
 const DIR = join(__dirname, '../../src/ui/proto');
 const SRC = readdirSync(DIR).filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(join(DIR, f), 'utf8')).join('\n');

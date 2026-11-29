@@ -68,7 +68,7 @@ describe('대본 받아쓰기에서 찾은 것 (U-46)', () => {
     const { act1Unreachable } = await import('../../src/engine/endings');
     const { endingById } = await import('../../src/engine/data');
     for (const id of ['END-010', 'END-015', 'END-034', 'END-073', 'END-130', 'END-156', 'END-162', 'END-179', 'END-042', 'END-089', 'END-056', 'END-060', 'END-061', 'END-091', 'END-098']) expect(act1Unreachable(endingById[id]), id).toBe(true);
-    expect(act1Unreachable(endingById['END-051'])).toBe(false);
+    expect(act1Unreachable(endingById['END-016'])).toBe(false);
   });
   it('오소리 대부는 존댓말로 거절한다 · 금리 인상은 숲속중앙조합 · 뒷골목 문자는 막힌 까닭으로 시작한다', async () => {
     const { lenderById, eventById: ev } = await import('../../src/engine/data');

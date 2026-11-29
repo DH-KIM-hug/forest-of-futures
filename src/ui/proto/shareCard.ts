@@ -1,8 +1,10 @@
 // 수익 인증서: 오프스크린 캔버스로 1080x1350 PNG 를 그린다. 우리 게임 안의 카드이며 실제 거래소 모양을 따라 하지 않는다.
 import type { TradeFinish } from '../../engine/tradeReplay';
 import QRCode from 'qrcode';
-import { sprite } from './sprites';
-import { acornVecSvg } from './art';
+import { finishPortraitFor } from '../../tradePortrait';
+import { balance } from '../../engine/data';
+import { dangerOf } from './tension';
+import { stageFor, portraits } from './lite/positionPortrait';
 import { coinLogo } from './coins';
 
 // 시세 출처 주소 검사(AC-v2-138)가 '프로토콜://' 글자를 막으므로, 우리 앱 주소는 조각으로 잇는다.
@@ -63,6 +65,31 @@ function text(c: CanvasRenderingContext2D, s: string, x: number, y: number, size
   c.font = `${size}px ${FONT}`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y);
 }
 const loadImg = (src: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+export function priceStage(price: number, liq: number, lev: number) {
+  return stageFor(dangerOf(Math.abs(price - liq) / price * 100, lev, balance.trading.maintenanceRate));
+}
+
+export function resultPortrait(d: CardData) {
+  const f = d.finish;
+  if (f?.portrait) return f.portrait;
+  const margin = f?.margin ?? d.margin;
+  const roe = margin ? (f?.pnl ?? d.pnl) / Math.max(1, margin) * 100 : d.roe;
+  return finishPortraitFor(f?.kind ?? d.kind ?? 'close', roe);
+}
+
+export function loadPortrait(name: typeof portraits[number]['name']) {
+  return loadImg(portraits.find(p => p.name === name)!.still);
+}
+
+export function drawSharePortrait(c: CanvasRenderingContext2D, hero: HTMLImageElement, dx = 0, dy = 0) {
+  c.fillStyle = '#FAF9F2';
+  c.fillRect(735, 984, 250, 280);
+  const scale = Math.min(226 / hero.width, 254 / hero.height);
+  const w = hero.width * scale, h = hero.height * scale;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(hero, 860 - w / 2 + dx, 1250 - h + dy, w, h);
+}
 
 export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   try { await Promise.all([document.fonts.load(`40px Jua`, '수익 인증서 0123456789'), document.fonts.load('40px Jua', 'abc')]); await document.fonts.ready; } catch { /* 글꼴 실패해도 대체 글꼴로 그린다 */ }
@@ -152,14 +179,8 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
     text(c, word, 0, 24, ts, stamp, 'center');
     c.restore();
   }
-  // 주인공 (오른쪽 아래): 크게 이긴 판은 웃는 얼굴
-  try {
-    const hero = await loadImg(sprite(d.roe >= 100 ? 'heroHappy' : 'hero')!.src);
-    const h = 225, w = (hero.width / hero.height) * h;
-    c.imageSmoothingQuality = 'high';
-    c.fillStyle = 'rgba(74,70,64,.15)'; c.beginPath(); c.ellipse(850, 1248, 110, 16, 0, 0, 7); c.fill();
-    c.drawImage(hero, 850 - w / 2, 1250 - h, w, h);
-  } catch { /* 그림이 없어도 카드는 나온다 */ }
+  // 오른쪽 아래는 거래가 끝난 순간의 다람지 자리다.
+  drawSharePortrait(c, await loadPortrait(resultPortrait(d)));
 
   // QR (왼쪽 아래)
   const qr = document.createElement('canvas');

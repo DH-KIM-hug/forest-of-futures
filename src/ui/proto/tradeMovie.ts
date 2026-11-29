@@ -1,6 +1,8 @@
 // 캔버스 한 장이 영상의 끝 장면과 PNG를 함께 맡는다.
 import type { Quote } from '../../engine/tradeReplay';
-import { CARD_H, CARD_W, dateStamp, resultName, signedAcorns, type CardData } from './shareCard';
+import { CARD_H, CARD_W, dateStamp, priceStage, drawSharePortrait, loadPortrait, resultName, signedAcorns, type CardData } from './shareCard';
+import { expressionFor, portraits } from './lite/positionPortrait';
+import { reduced } from './fx';
 
 const fps = 24;
 export const playMs = (sec: number) => Math.min(5000, Math.max(0, sec) * 50);
@@ -13,7 +15,7 @@ const lineTypes = [
   ['sl', '손절', '#3A628F'], ['tp', '익절', '#AA4541'],
 ] as const;
 
-export function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
+export async function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W; canvas.height = CARD_H;
   const c = canvas.getContext('2d')!;
@@ -23,6 +25,10 @@ export function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
   const quotes = trace && !trace.incomplete ? trace.quotes : [];
   const lines = trace?.lines.length ? trace.lines : finish ? [finish.lines] : [];
   const complete = !!trace && !trace.incomplete && quotes.length > 1 && quotes[0][0] === 0 && sec > 0 && quotes.at(-1)?.[0] === sec;
+  const stills = new Map(complete ? await Promise.all(
+    portraits.map(async ({ name }) => [name, await loadPortrait(name)] as const),
+  ).catch(() => []) : []);
+  const duration = playMs(sec);
   const prices = [d.entry, d.exit, ...quotes.map(q => q[1])];
   for (const l of lines) for (const [k] of lineTypes) if (l[k] !== null) prices.push(l[k]!);
   const hi = Math.max(...prices), lo = Math.min(...prices);
@@ -40,7 +46,7 @@ export function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
     const at = progress * sec;
     c.drawImage(certificate, 0, 0);
     // 종목과 QR은 인증서를 공유한다. 끝나기 전에는 종료 도장과 손익을 가린다.
-    c.fillStyle = paper; c.fillRect(55, 49, 970, 157); c.fillRect(54, 310, 972, 695);
+    c.fillStyle = paper; c.fillRect(55, 49, 970, 157); c.fillRect(54, 310, 972, 674);
     c.fillStyle = moss; c.beginPath(); c.roundRect(70, 70, 940, 120, 30); c.fill();
     label('숲거래소 거래 일지', 105, 148, 56, '#FFFFFF');
     c.textAlign = 'right'; label(`${Math.floor(at)}초`, 966, 144, 42, '#E7EBDD'); c.textAlign = 'left';
@@ -66,7 +72,8 @@ export function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
       if (q[0] > at) {
         if (head) {
           const f = (at - head[0]) / (q[0] - head[0]);
-          head = [at, head[1] + (q[1] - head[1]) * f];
+          const roe = head[2] !== undefined && q[2] !== undefined ? head[2] + (q[2] - head[2]) * f : head[2];
+          head = [at, head[1] + (q[1] - head[1]) * f, roe, head[3]];
           c.lineTo(x(at), y(head[1]));
         }
         break;
@@ -91,13 +98,28 @@ export function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
       c.beginPath(); c.roundRect(83, 873, 198, 83, 13); c.stroke();
       c.textAlign = 'center'; label(stamp, 182, 932, 44, c.strokeStyle); c.textAlign = 'left';
       label(signedAcorns(d.pnl), 313, 941, 76, d.pnl < 0 ? '#3A628F' : '#AA4541', 673);
-    } else label('거래 중', 85, 937, 52, moss);
+    } else {
+      label('거래 중', 85, 937, 52, moss);
+      if (active && head) {
+        const [, price, netRoe, short] = head;
+        // 옛 기록은 당시 진입가와 배율로 수익률을 복원한다.
+        const roe = netRoe ?? (price - active.entry) / active.entry * d.dir * d.lev * 100;
+        const { portrait, expression, tier } = expressionFor(priceStage(price, active.liq, d.lev), d.lev, undefined, roe, short ?? false);
+        const hero = stills.get(portrait);
+        if (hero) {
+          const t = reduced() ? 0 : progress * duration / 1000;
+          const dx = expression === 'cold_sweat' ? 5 * Math.sin(t * 48) : 0;
+          const dy = tier ? -9 * Math.abs(Math.sin(t * 7)) : expression === 'wailing' ? 3 * Math.sin(t * 22) : 0;
+          drawSharePortrait(c, hero, dx, dy);
+        }
+      }
+    }
   }
   draw(1, true);
-  return { canvas, draw, complete, duration: playMs(sec) };
+  return { canvas, draw, complete: complete && stills.size > 0, duration };
 }
 
-type ReplayCanvas = ReturnType<typeof replayCanvas>;
+type ReplayCanvas = Awaited<ReturnType<typeof replayCanvas>>;
 const formats = [
   'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4',
   'video/webm;codecs=vp8', 'video/webm',

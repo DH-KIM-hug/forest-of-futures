@@ -2,6 +2,7 @@
 import { balance, endingById, endings, heirloomDefs, traitDefs, type EndingDef } from './data';
 import { buildSnapshot, type SnapCtx } from './snapshot';
 import { forecast } from './settlement';
+import { nextRandom } from './rng';
 import { determineCause } from './bankruptcy';
 import { netWorth } from './selectors';
 import { act1On, act1Text } from './act1';
@@ -53,11 +54,17 @@ export const evalAll = (e: EndingDef, snap: Snap): boolean => e.conditions.every
 export const candidatesFor = (snap: Snap, cause: string): EndingDef[] => endings.filter((e) => e.causes.includes(cause) && evalAll(e, snap));
 
 const cmp = (a: EndingDef, b: EndingDef) => b.conditions.length - a.conditions.length || b.rarity - a.rarity || a.no - b.no;
-/** 미수집 중 조건 수가 많은 것 -> 희귀도 높은 것 -> 번호 작은 것. 전부 수집했으면 같은 순서로 하나를 다시. */
-export function chooseEnding(cands: EndingDef[], collected: Set<string>): { ending: EndingDef; via: 'normal' | 'repeat' } {
-  const fresh = cands.filter((e) => !collected.has(e.id)).sort(cmp);
-  if (fresh.length) return { ending: fresh[0], via: 'normal' };
-  return { ending: [...cands].sort(cmp)[0], via: 'repeat' };
+/** 미수집 후보(전부 모았으면 전체 후보)에서 희귀도를 무게로 하나 뽑는다. roll은 [0, 1). */
+export function chooseEnding(cands: EndingDef[], collected: Set<string>, roll = Math.random()): { ending: EndingDef; via: 'normal' | 'repeat' } {
+  const fresh = cands.filter((e) => !collected.has(e.id));
+  const pool = fresh.length ? fresh : cands;
+  const via = fresh.length ? 'normal' : 'repeat';
+  let ticket = roll * pool.reduce((sum, e) => sum + e.rarity, 0);
+  for (const ending of pool) {
+    ticket -= ending.rarity;
+    if (ticket < 0) return { ending, via };
+  }
+  return { ending: pool[pool.length - 1], via };
 }
 
 /** 1막 시제품(balance.act1, U-38)에 없는 것을 말하는 엔딩인가: 친구·정보·세금·조합·집·대물림은 1막에 없고, 독사·캐피탈은 실제로 빌린 생에만 나온다.
@@ -73,14 +80,16 @@ export function act1Unreachable(e: EndingDef): boolean {
   }
   return false;
 }
+const ACT1_TEXT_EXCEPTIONS = new Set(['END-020', 'END-072', 'END-092', 'END-159']);
 export function act1Coherent(e: EndingDef, g: GameState): boolean {
   if (!act1On()) return true;
+  if (act1Unreachable(e)) return false;
+  if (ACT1_TEXT_EXCEPTIONS.has(e.id)) return true;
   // 1막용으로 고쳐 쓴 글(data/endings_act1.json)이 있으면 그 글을 본다. 글이 빈 엔딩은 보여 줄 것이 없으므로 고르지 않는다(U-39 ③)
   const x = act1Text(e);
   if (!x.line.trim()) return false;
   const t = x.title + ' ' + x.line;
   if (ACT1_NEVER.test(t)) return false;
-  if (act1Unreachable(e)) return false;
   const st = g.run.stats;
   if (/독사|뒷골목|밤시장/.test(t) && !((st['borrow.shark2'] as number | undefined) ?? 0)) return false;
   // 1막의 족제비는 상인이다(캐피탈 창구는 너구리). 예전 글의 "족제비 대표"는 storyNames 가 "창구 너구리"로 바꿨으니 캐피탈은 이 둘로 본다(U-46: "법원 집행관 족제비"가 캐피탈로 잘못 걸러지던 것)
@@ -90,10 +99,13 @@ export function act1Coherent(e: EndingDef, g: GameState): boolean {
 
 function pick(g: GameState, snap: Snap, cause: string) {
   const collected = new Set(Object.keys(g.family.ledger));
-  let cands = candidatesFor(snap, cause).filter((e) => act1Coherent(e, g));
-  if (!cands.length) cands = endings.filter((e) => e.causes.includes(cause) && e.base && act1Coherent(e, g));
-  if (!cands.length) cands = endings.filter((e) => e.causes.includes(cause) && e.base);
-  return { ...chooseEnding(cands, collected), cands };
+  const cands = candidatesFor(snap, cause).filter((e) => act1Coherent(e, g));
+  // 미리보기와 파산은 같은 상태에서 같은 제비를 읽고 진행용 난수는 소비하지 않는다.
+  if (cands.length) return chooseEnding(cands, collected, nextRandom({ rng: g.run.rng }));
+  const bases = endings.filter((e) => e.causes.includes(cause) && e.base).sort(cmp);
+  const coherent = bases.filter((e) => act1Coherent(e, g));
+  // 후보가 없으면 예전처럼 기본 엔딩 중 미수집 우선, 기존 정렬의 첫 항목을 고른다.
+  return chooseEnding(coherent.length ? coherent : bases, collected, 0);
 }
 
 // ── 이대로 가면 / 한 끗 차이 ────────────────────────────────────────────

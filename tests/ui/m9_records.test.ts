@@ -20,7 +20,7 @@ function bankrupt(gen = 3) {
 }
 
 describe('AC-v2-128 엔딩 카드', () => {
-  it('번호·원인 띠, 마지막 세 장면(시각), 한 끗 차이(최대 2), 다음 세대에 남는 것, 새 엔딩, 장부 n / 200', () => {
+  it('번호·원인 띠, 마지막 세 장면(시각), 한 끗 차이(최대 2), 다음 세대에 남는 것, 새 엔딩, 장부 n / 196', () => {
     const g = bare();
     giveWheel(g, 'DTC');
     for (const t of ['tap', 'tap']) A(g, { type: t as 'tap' });
@@ -38,7 +38,7 @@ describe('AC-v2-128 엔딩 카드', () => {
     for (const x of m.misses) expect(x.text).toMatch(/ → END-\d{3} · \?\?\?$/);
     expect(m.next.trace.length).toBeGreaterThan(0);
     expect(m.status).toBe('새 엔딩');
-    expect(m.ledger).toBe('1 / 200');
+    expect(m.ledger).toBe('1 / 196');
     expect(m.cta).toBe('상속 개시');
     expect(m.line).not.toMatch(/[{}]/); // AC-v2-129: {laborTaps} 같은 자리표시자가 채워진다
   });
@@ -143,10 +143,30 @@ describe('AC-v2-127·130·131 기록관', () => {
     if (b.lantern.on) expect(b.lantern.text.slice(0, 6)).not.toBe(a.lantern.text.slice(0, 6));
     else expect(b.lantern.text).toContain('이미');
   });
-  it('미수집 칸은 ???, 원인, 행동 문장 단서. 200칸', () => {
+  it('옛 저장의 압류 엔딩은 도감에서 빠지고 열린 카드는 상속으로 이어진다', () => {
+    const g = bankrupt();
+    const pending = g.pendingEnding!;
+    const entry = g.family.ledger[pending.id];
+    const removedIds = [51, 78, 94, 112].map((no) => `END-${String(no).padStart(3, '0')}`);
+    for (const id of removedIds) g.family.ledger[id] = entry;
+    const [removed] = removedIds;
+    pending.nearMisses = [{ id: removed, hint: '', missing: '' }];
+    pending.collected = 5;
+    const restored = migrate(JSON.parse(serialize(g, 1)))!;
+    expect(albumModel(restored).count).toBe('1 / 196');
+    expect(restored.family.ledger).toEqual({ [pending.id]: entry });
+    expect(restored.pendingEnding).toMatchObject({ id: pending.id, collected: 1, nearMisses: [] });
+
+    pending.id = removed;
+    const skipped = migrate(JSON.parse(serialize(g, 2)))!;
+    expect(skipped.pendingEnding).toBeNull();
+    expect(skipped.estate?.step).toBe('statement');
+    expect(A(skipped, { type: 'inherit', branch: 'renounce' }).ok).toBe(true);
+  });
+  it('미수집 칸은 ???, 원인, 행동 문장 단서. 196칸', () => {
     const g = bare();
     const a = albumModel(g);
-    expect(a.entries).toHaveLength(200);
+    expect(a.entries).toHaveLength(196);
     const e = a.entries.find((x) => x.clueVisible)!;
     expect(e.title).toBe('???');
     expect(e.causes.length).toBeGreaterThan(0);

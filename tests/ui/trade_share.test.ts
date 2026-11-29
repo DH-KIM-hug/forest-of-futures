@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { shareTrade } from '../../src/ui/proto/shareCard';
+import { finishPortraitFor } from '../../src/tradePortrait';
+import { resultPortrait, shareTrade, type CardData } from '../../src/ui/proto/shareCard';
 import { HOLD_MS, playMs, recordMovie, replayCanvas } from '../../src/ui/proto/tradeMovie';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -10,6 +11,23 @@ const payload = (file: File) => ({ files: [file], title: '숲' });
 it('한 분은 3초로, 긴 판도 마지막 1초까지 6초 안에 담는다', () => {
   expect(playMs(60)).toBe(3000);
   expect(playMs(86400) + HOLD_MS).toBe(6000);
+});
+
+it('자세가 없는 옛 카드는 체결 순손익과 종료 종류로 복원한다', () => {
+  const card: CardData = { kind: 'tp', coin: '밤', dir: 1, lev: 50, entry: 100, exit: 104,
+    roe: 200, margin: 1000, pnl: 1999, heldSec: 60, wins: 1, closes: 1, gen: 1, date: new Date() };
+  expect(resultPortrait(card)).toBe('elation');
+  expect(resultPortrait({ ...card, pnl: 2000 })).toBe('elation_200');
+  expect(resultPortrait({ ...card, kind: 'liq', pnl: -1000 })).toBe('liq_down');
+  expect(resultPortrait({ ...card, kind: 'sl' })).toBe('sl_idle_a');
+});
+
+it.each([
+  [50, 'calm', 'gain_tail'], [100, 'gain_tail', 'elation'], [200, 'elation', 'elation_200'],
+  [300, 'elation_200', 'elation_300'], [500, 'elation_300', 'elation_500'],
+] as const)('익절 순수익률 %i%% 경계에서 종료 자세가 바뀐다', (minimum, below, at) => {
+  expect(finishPortraitFor('tp', minimum - 0.001)).toBe(below);
+  expect(finishPortraitFor('tp', minimum)).toBe(at);
 });
 
 it('파일을 보낼 수 있으면 영상 하나를 보내고 전송 실패 때만 PNG를 보낸다', async () => {
@@ -37,7 +55,7 @@ it('공유 취소 뒤에는 PNG를 보내거나 저장하지 않는다', async (
 });
 
 it('녹화 미지원이나 불완전한 거래는 영상을 만들지 않는다', async () => {
-  const scene = { canvas: {}, complete: true } as ReturnType<typeof replayCanvas>;
+  const scene = { canvas: {}, complete: true } as Awaited<ReturnType<typeof replayCanvas>>;
   expect(await recordMovie(scene, new Date(), new AbortController().signal)).toBeNull();
   scene.complete = false;
   expect(await recordMovie(scene, new Date(), new AbortController().signal)).toBeNull();
@@ -75,7 +93,7 @@ it('녹화 형식은 지원하지만 실제 녹화가 실패하면 트랙을 정
     static isTypeSupported(mime: string) { return mime === 'video/mp4' || mime === 'video/webm;codecs=vp8'; }
     constructor() { throw new Error('인코더 없음'); }
   });
-  const scene = { canvas: { captureStream }, complete: true } as unknown as ReturnType<typeof replayCanvas>;
+  const scene = { canvas: { captureStream }, complete: true } as unknown as Awaited<ReturnType<typeof replayCanvas>>;
   expect(await recordMovie(scene, new Date(), new AbortController().signal)).toBeNull();
   expect(stop).toHaveBeenCalledTimes(2);
 });

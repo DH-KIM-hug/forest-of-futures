@@ -1,0 +1,73 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { migrate, serialize } from '../../src/engine/save';
+import * as rng from '../../src/engine/rng';
+import { resultPortrait, type CardData } from '../../src/ui/proto/shareCard';
+import { processPrice } from '../../src/engine/futures';
+import { afterTradeFor, afterTradeFrame } from '../../src/ui/proto/lite/afterTrade';
+import { expressionFor, lossFor } from '../../src/ui/proto/lite/positionPortrait';
+import { useUI } from '../../src/ui/uiStore';
+import { A, bare, clone, openFutures } from '../engine/helpers';
+
+afterEach(() => vi.restoreAllMocks());
+
+it.each([
+  [-0.01, 'loss_dazed'], [-24.9, 'loss_dazed'], [-25, 'tail_grip'], [-49.9, 'tail_grip'],
+  [-50, 'deep_loss'], [-74.9, 'deep_loss'], [-75, 'crash'], [-100, 'crash'], [0, undefined],
+] as const)('반올림 전 %f%% 손실 경계', (roe, expected) => {
+  expect(lossFor(roe)).toBe(expected);
+});
+
+it('주의 단계에 접힌 귀가 있는 손실 자세만 바꾼다', () => {
+  expect(expressionFor('watch', 100, undefined, -10, true).portrait).toBe('loss_dazed_watch');
+  expect(expressionFor('watch', 100, undefined, -30, true).portrait).toBe('tail_grip');
+  expect(expressionFor('near', 100, undefined, -80, true).portrait).toBe('cold_sweat');
+});
+
+it.each([[0.49, 'sl_idle_a'], [0.5, 'sl_idle_b']] as const)('손절 난수 %f를 한 번만 뽑아 %s를 유지한다', (value, idle) => {
+  const held = bare();
+  openFutures(held);
+  expect(A(held, { type: 'open', market: 'DTC', lev: 5, dir: 1, marginPct: 25, sl: -10, tp: null }).ok).toBe(true);
+  const filled = clone(held);
+  const random = vi.spyOn(rng, 'nextRandom').mockReturnValue(value);
+  processPrice(filled, 'DTC', held.run.prices.DTC * .97);
+  const saved = JSON.parse(serialize(filled, 0));
+  const finish = migrate(saved)!.run.recentFinishes!.DTC;
+  expect(finish.portrait).toBe(idle);
+  expect(filled.run.tradeLog.at(-1)).toMatchObject({ portrait: idle });
+  const card: CardData = { ...finish, finish, coin: '도토리', entry: finish.lines.entry,
+    heldSec: finish.sec, wins: 0, closes: 1, gen: 1, date: new Date() };
+  expect(resultPortrait(card)).toBe(idle);
+  delete saved.run.recentFinishes.DTC.portrait;
+  const legacy = migrate(saved)!.run.recentFinishes!.DTC;
+  expect(resultPortrait({ ...card, finish: legacy })).toBe('sl_idle_a');
+  const pose = afterTradeFor(undefined, 'DTC', held, filled);
+  expect(pose).toBe(idle);
+  expect(afterTradeFor(pose, 'DTC', held, filled)).toBe(idle);
+  expect(afterTradeFor(pose, 'DTC', filled, clone(filled))).toBe(idle);
+  expect(afterTradeFor(pose, 'DTC', filled, held)).toBeUndefined();
+  expect(random).toHaveBeenCalledTimes(1);
+});
+
+it('청산과 두 손절의 마지막 프레임에서 정확히 멎는다', () => {
+  expect(afterTradeFrame('liq_down', 399).portrait).toBe('liq_shock');
+  expect(afterTradeFrame('liq_down', 400)).toEqual({ portrait: 'liq_down', until: null });
+  for (const idle of ['sl_idle_a', 'sl_idle_b'] as const) {
+    expect(afterTradeFrame(idle, 239).portrait).toBe('sl_flinch');
+    expect(afterTradeFrame(idle, 240)).toEqual({ portrait: idle, until: idle === 'sl_idle_b' ? 840 : null });
+    expect(afterTradeFrame(idle, 840)).toEqual({ portrait: idle, until: null });
+  }
+});
+
+it('주문 설정은 자세를 유지하고 종목을 왕복하면 지난 자세를 지운다', () => {
+  const ui = useUI.getState();
+  try {
+    ui.setTrade({ market: 'FLY', afterTrade: 'sl_idle_b' });
+    ui.setTrade({ pct: 50 });
+    expect(useUI.getState().trade.afterTrade).toBe('sl_idle_b');
+    ui.setTrade({ market: 'DTC' });
+    ui.setTrade({ market: 'FLY' });
+    expect(useUI.getState().trade.afterTrade).toBeUndefined();
+  } finally {
+    useUI.setState(ui);
+  }
+});

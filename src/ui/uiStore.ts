@@ -2,6 +2,8 @@
 import { create } from 'zustand';
 import type { LenderId } from '../engine/types';
 
+import type { AfterTrade } from './proto/lite/afterTrade';
+
 const PKEY = 'fof.prologue.v2';
 const seen = (): boolean => { try { return typeof localStorage !== 'undefined' && localStorage.getItem(PKEY) === '1'; } catch { return true; } };
 
@@ -24,7 +26,9 @@ interface UI {
   /** tpK · slK = 도토리로 건 출구(다음 정산 청구액의 몇 배를 따면/잃으면 나온다, U-41). 걸려 있으면 ROE(sl · tp)보다 먼저다 */
   trade: { market: string; lev: number | null; pct: number; sl: number | null; tp: number | null; tpK?: number | null; slK?: number | null;
     /** keep = 증거금 「정산 빼고 전부」(다음 정산에 낼 돈은 손에 남긴다, U-42) */
-    keep?: boolean };
+    keep?: boolean; afterTrade?: AfterTrade };
+  afterTradeAt: number | null;
+  setAfterTrade: (pose: AfterTrade | undefined) => void;
   awayDismissed: number;
   awayAt: number;
   prologue: boolean;
@@ -57,7 +61,15 @@ export const useUI = create<UI>((set) => ({
   dismissVisit: (key) => set({ seenVisit: key, sheet: null }),
   say: (toast) => set({ toast }),
   doShake: () => set((s) => ({ shake: s.shake + 1 })),
-  setTrade: (t) => set((s) => ({ trade: { ...s.trade, ...t } })),
+  afterTradeAt: null,
+  setAfterTrade: (afterTrade) => set(s => ({
+    trade: { ...s.trade, afterTrade }, afterTradeAt: afterTrade ? Date.now() : null,
+  })),
+  setTrade: (t) => set(s => {
+    const switched = t.market !== undefined && t.market !== s.trade.market;
+    return { trade: { ...s.trade, ...(switched && { afterTrade: undefined }), ...t },
+      afterTradeAt: switched ? null : s.afterTradeAt };
+  }),
   dismissAway: () => set((s) => ({ awayDismissed: s.awayAt })),
   markAway: (awayAt) => set({ awayAt }),
 }));

@@ -43,7 +43,7 @@ function synth(base: Snap, conds: [string, string, any][]): Snap {
   return s;
 }
 
-describe('M3 엔딩 200개: 조건을 만족하는 상태를 만들면 후보에 든다', () => {
+describe('M3 엔딩별 검사: 조건을 만족하는 상태를 만들면 후보에 든다', () => {
   const g = createGame({ seed: 1 });
   for (const e of endings) {
     it(`${e.id} ${e.title}`, () => {

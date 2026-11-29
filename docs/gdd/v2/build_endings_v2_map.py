@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""선물의 숲 v2 — 엔딩 200종을 '원인 × 상황' 틀로 다시 묶는 표를 만든다.
+"""선물의 숲 v2 — 엔딩 196종을 '원인 × 상황' 틀로 다시 묶는 표를 만든다.
 실행: python3 docs/gdd/v2/build_endings_v2_map.py  → docs/gdd/v2/endings_v2_map.csv
 제목·대사 원문은 data/endings.json 에서 읽는다(이 스크립트는 data/ 를 고치지 않는다).
 
@@ -66,7 +66,6 @@ M = {
 48: ('SHARK', 'sharkDebt >= 2 * sharkBorrowed', '사채 빚이 실제로 빌린 돈의 2배를 넘김(연체 이자가 원금에 얹힘)', 3, 'keep', ''),
 49: ('SHARK', 'time = 밤 & lastLender = shark2 & contacts = false', '연락처를 내지 않은 채 밤 정산에 독사 연체로 파산', 2, 'keep', 'v1 기기 시각 → 게임 속 밤'),
 50: ('SHARK', 'flyerLoans >= 3', "속보 띠의 '당일 대출' 전단지로 3번 넘게 빌리고 파산", 2, 'keep', ''),
-51: ('SHARK', 'lastLender = shark1 & house >= 1', '집이 있는데 오소리 대부 연체로 파산', 2, 'keep', ''),
 52: ('SEIZE', 'seized has generator & lastLender = shark1', '오소리 대부에게 소형 발전기를 압류당하고 파산', 1, 'keep', ''),
 53: ('SHARK', 'od.shark2 >= 6', '독사 연체 누적 6회 이상', 3, 'keep', ''),
 54: ('SHARK|SEIZE', 'garnished >= 50000', '가압류 딱지로 떼인 수입이 한 세대에 5만 도토리를 넘김', 2, 'keep', ''),
@@ -93,7 +92,6 @@ M = {
 75: ('SHARK', 'odTotal >= 10', '한 세대 연체 누적 10회', 2, 'keep', ''),
 76: ('TIP', 'tipSource = viper_sure & holdSec <= 10', "독사 대부의 '확실한 정보'를 따라 들어가 10초 안에 청산", 2, 'keep', 'v1 대용 조건 → 독사의 정보'),
 77: ('SHARK', 'interestOnlyStreak >= 20', '도장 없이 이자만 20회 연속 내다가 파산', 2, 'keep', ''),
-78: ('SHARK', 'lastLender = shark1 & garnished > 0 & assetsOwned = 0', '오소리 가압류로 수입을 떼이다 자산이 하나도 없이 파산', 1, 'keep', ''),
 79: ('LEGACY|SHARK', 'grudgeCount >= 2', '원한을 품은 채권처가 둘 이상인 가문이 사채 파산', 3, 'rewrite', '경찰 신고 → 채권처끼리 장부를 돌려 봄'),
 80: ('SHARK', 'time = 아침 & nightTaps >= 50 & garnished > 0', '밤 회차에 50번 넘게 일하고 아침 정산에 가압류당하며 파산', 3, 'keep', 'v1 기기 시각 → 게임 속 밤·아침'),
 81: ('SHARK', 'debt.bank > 0 & debt.capital > 0 & debt.shark1 > 0 & debt.shark2 > 0', '조합·캐피탈·오소리·독사 빚을 모두 진 채 파산', 3, 'keep', ''),
@@ -109,7 +107,6 @@ M = {
 91: ('SHARK', 'last = rollover_refused', "독사 대부에게 '이자 미루기'를 거절당한 직후 파산", 2, 'keep', ''),
 92: ('SHARK', 'laborTaps >= 1000 & assetsEver = 0', '자산 없이 노동만 1,000회 넘게 하고 사채 파산', 2, 'keep', ''),
 93: ('SHARK', 'doubleBorrow.shark2 >= 1', '독사 대출 버튼을 2초 안에 두 번 눌러 두 건이 접수된 세대가 파산', 2, 'tweak', ''),
-94: ('SHARK', 'time = 아침 & lastLender = shark1 & od.shark1 >= 4', '오소리 연체 누적 4회 이상, 아침 정산에 파산', 2, 'keep', 'v1 기기 시각 → 게임 속 아침'),
 95: ('SHARK', 'last = stamp:shark1 & lastStampAmount < 1000', '마지막 행동이 오소리 빚에 1,000 도토리 미만 도장', 2, 'keep', ''),
 96: ('SHARK', 'refi.friend_to_shark2 >= 1', '친구에게 빌려 60초 안에 독사 빚에 도장을 찍은 세대가 사채 파산', 2, 'tweak', '명의 차용 → 친구 돈으로 사채 갚기'),
 97: ('SHARK', 'lastLender = shark2', '독사 대부 이자를 2회 연속 못 내고 압류할 자산도 없음', 1, 'keep', '사채 2단계의 기본 엔딩'),
@@ -128,7 +125,6 @@ M = {
 109: ('FRIEND', 'broken has maxedFriend', '한도 끝까지 빌린 친구와 절교', 2, 'keep', ''),
 110: ('FRIEND', 'friendOd >= 5', '갚기로 한 날을 5번 넘긴 세대가 관계 파산', 2, 'keep', ''),
 111: ('LIQ', 'fundedBy = friend & lev = 200', '친구에게 빌리고 60초 안에 200배로 진입한 포지션이 청산', 2, 'keep', ''),
-112: ('FRIEND', 'last3 has sell_asset', '자산을 판 직후 관계 파산', 2, 'tweak', ''),
 113: ('SHARK', 'lastLender = shark2 & claimsSold > 0 & borrow.shark2 = 0', '독사에게 직접 빌린 적 없이, 친구가 넘긴 채권으로 독사 연체 파산', 2, 'keep', ''),
 114: ('FRIEND', 'borrowedThenTraded >= 1', '친구에게 빌리고 60초 안에 거래에 넣은 적이 있는 세대가 관계 파산', 1, 'keep', ''),
 115: ('LIQ', 'fundedByFriends >= 3', '친구 세 명 이상의 돈이 들어간 포지션이 청산', 3, 'keep', ''),
@@ -219,10 +215,10 @@ M = {
 199: ('LIQ|TIP', 'lossRecord = true & lastLoss >= 1000000', '한 번의 청산 손실이 100만 도토리 이상이고 가문 최대 기록', 3, 'keep', ''),
 200: ('LIQ|TIP', 'fam.bankruptcies >= 50 & fam.collected >= 150 & lev >= 100', '가문 누적 파산 50번, 장부 150쪽을 채운 뒤 100배 이상 청산', 3, 'keep', '맨 마지막 엔딩'),
 }
-assert sorted(M) == list(range(1, 201)), 'rows 1..200 필요'
+assert len(M) == 196 and M.keys() <= src.keys(), '원본의 엔딩 196개 필요'
 
 # ── 2차 재배치 [사용자 확정 2026-11-25] ──
-# 사채·관계에서 내용이 겹치는 24개를 낚임·압류 연쇄·대물림·유지비로 옮기고 제목·대사·그림을 다시 쓴다(번호 유지).
+# 사채·관계에서 내용이 겹치는 20개를 낚임·압류 연쇄·대물림·유지비로 옮기고 제목·대사·그림을 다시 쓴다(번호 유지).
 # 값: (원인, 상황 조건, 도감 단서, 희귀도, 새 제목, 새 대사, 새 그림 모티프)
 MOVE = {
  # 낚임 8
@@ -234,11 +230,7 @@ MOVE = {
  126: ('TIP', 'fam.bankruptcies.TIP >= 3', '가문에서 세 번째 낚임 파산', 3, '3대째 귀가 얇은 집', '윗대도 남의 말을 듣고 들어갔습니다. 정보 수첩의 그 칸에는 빗나간 표시만 늘었습니다.', '빗금으로 가득한 정보 수첩을 넘기는 다로미'),
  84: ('TIP', 'tipSource = wire_break & marginPct = 100', "'고가·저가 갱신' 속보를 믿고 전액을 넣었다가 청산", 2, '속보는 사실이었다', '고가를 넘었다는 속보는 사실이었습니다. 넘은 뒤에 더 오른다는 말은 속보에 없었습니다.', '고가 선 바로 위에서 꺾인 차트와 빈 지갑'),
  136: ('TIP', 'tipSource = weasel & fundedBy = capital', '족제비 대표의 추천을 듣고, 캐피탈에서 빌린 돈으로 들어간 포지션이 청산', 2, '추천과 한도를 함께 받다', '족제비 대표가 종목을 추천하며 한도를 올려 주었습니다. 종목은 내렸고 한도는 빚이 되었습니다.', '웃는 족제비 대표의 명함과 한도 상향 안내문'),
- # 압류 연쇄 7
- 51: ('SEIZE', 'seized has wheel2', '보조 쳇바퀴를 쳇바퀴째 압류당하고 파산', 1, '자루부터 가져갑니다', '오소리 소장은 싼 것부터 가져갑니다. 첫 번째는 도토리 자루였습니다.', '자루를 메고 가는 오소리 소장의 뒷모습'),
- 78: ('SEIZE', 'seized has helper', '알바 햄스터의 쳇바퀴를 압류당하고 파산', 2, '알바 햄스터의 마지막 출근', '알바 햄스터의 근로 계약이 채권처로 넘어갔습니다. 내일부터 다른 가게로 출근합니다.', '작업모를 벗어 두고 나가는 햄스터'),
- 94: ('SEIZE', 'seized has row', '쳇바퀴 줄을 압류당하고 파산', 2, '좌판 자리의 새 주인', '길목 좌판에 압류 딱지가 붙었습니다. 다음 날 같은 자리에 다른 좌판이 섰습니다.', '딱지 붙은 좌판과 그 옆에 새로 펴지는 파라솔 잎'),
- 112: ('SEIZE', 'seized has shed', '채굴 헛간 이상의 설비를 압류당하고 파산', 3, '간판은 그대로, 주인만 바뀌다', '가공점이 공매로 넘어갔습니다. 새 주인은 간판을 바꾸지 않았습니다.', '같은 간판 아래 낯선 주인이 문을 여는 가게'),
+ # 압류 연쇄 3
  131: ('SEIZE', 'econ in slump|crash', '불경기나 공황에 자산이 압류되며 파산', 2, '불경기에는 딱지가 빨리 붙는다', '손님이 줄어 수입이 반 토막 났습니다. 이자는 줄지 않았습니다.', '손님 없는 가게 문에 붙은 가압류 딱지'),
  65: ('SEIZE', 'assetsSeized >= 3', '한 세대에 자산을 3개 이상 압류당하고 파산', 2, '압류 수레 세 번', '압류 수레가 세 번 다녀갔습니다. 네 번째에는 실을 것이 없었습니다.', '빈 일터 앞에 멈춘 빈 수레'),
  121: ('SEIZE', 'seizedBoughtWithLoan = true', '빚을 내어 산 자산을 압류당하고 파산', 2, '빚으로 산 가게', '빚을 내어 가게를 샀습니다. 가게는 넘어갔고 빚은 남았습니다.', '대출 서류와 압류 딱지가 나란히 붙은 문'),
@@ -374,7 +366,7 @@ def signs(cause, mods):
     return ' / '.join(out)
 
 rows = []
-for no in range(1, 201):
+for no in sorted(M):
     cause, mods, clue, rarity, flag, note = M[no]
     e = src[no]
     for c in cause.split('|'):
@@ -431,8 +423,9 @@ L += ['', f'## 2-2. 한 번 더 어둡게 쓴 {len(DARK)}개 (결과가 벌어�
       "- 사채 엔딩의 '처리 직전' 장면은 직전 순간이나 흔적만 쓴다. 깡패가 하는 일임이 글에서 분명하고, 깡패의 무심한 행동 하나를 넣는다. 피·부상·결과는 쓰지 않는다.",
       '- END-054의 `{laborTaps}`는 그 세대의 노동 횟수로 바꿔 보여 준다.', '',
       '| 번호 | 제목 | 앞의 대사(v1 또는 2·2-1장에서 고친 것) | 새 대사 | 구분 | 위험 메모 |', '|---|---|---|---|---|---|']
+titles = {r['id']: r['title_v2'] for r in rows}
 for no in sorted(DARK):
-    L.append(f"| {src[no]['id']} | {esc(rows[no-1]['title_v2'])} | {esc(prev(no))} | {esc(DARK[no])} | {'죽음 암시' if no in DEATH else '어둡게'} | {RISK.get(no, '')} |")
+    L.append(f"| {src[no]['id']} | {esc(titles[src[no]['id']])} | {esc(prev(no))} | {esc(DARK[no])} | {'죽음 암시' if no in DEATH else '어둡게'} | {RISK.get(no, '')} |")
 tw = [r for r in rows if r['text'] == 'tweak']
 L += ['', f'## 3. 낱말·숫자만 손볼 {len(tw)}개 (글 작업 대기)', '', '| 번호 | 제목 | v1 대사 | 손볼 곳 |', '|---|---|---|---|']
 for r in tw: L.append(f"| {r['id']} | {esc(r['title_v1'])} | {esc(r['line_v1'])} | {esc(r['note'])} |")

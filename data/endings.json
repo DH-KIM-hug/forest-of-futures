@@ -1,7 +1,7 @@
 {
  "meta": {
   "version": 2,
-  "count": 200,
+  "count": 196,
   "causes": [
    "LIQ",
    "TIP",
@@ -1558,11 +1558,6 @@
    ],
    "conditions": [
     [
-     "laborTaps",
-     "<",
-     100
-    ],
-    [
      "assetsEver",
      "=",
      0
@@ -2848,45 +2843,6 @@
    "base": false
   },
   {
-   "id": "END-051",
-   "no": 51,
-   "title": "자루부터 가져갑니다",
-   "line": "오소리 소장이 물건을 하나씩 수레에 싣습니다. 마지막 자루까지 실었는데 장부에는 이자가 그대로 남았습니다.",
-   "causes": [
-    "SEIZE"
-   ],
-   "conditions": [
-    [
-     "seized",
-     "has",
-     "wheel2"
-    ]
-   ],
-   "rarity": 1,
-   "clue": "이전 버전의 기록",
-   "hiddenCondIndex": null,
-   "foreshadow": "자산 위의 가압류 딱지 → 압류 수레가 실어 감 / 압류 수레",
-   "trace": "일터에 남의 간판. 기질 '장사꾼 피'(자산 수입 +10%, 가압류 딱지가 연체 1회 일찍 붙음)",
-   "direction": {
-    "pose": "일하는 중",
-    "expression": "통곡(눈물·콧물)",
-    "expressionRef": "docs/art/style-bold/despair/d4_wail.png",
-    "shot": "가까이",
-    "props": "빈 받침대와 멀어지는 수레",
-    "background": "일터, 깊은 밤",
-    "action": "빈 받침대와 멀어지는 수레",
-    "sceneType": "결과 뒤의 삶",
-    "deathImplied": false,
-    "eternalLabor": false,
-    "risk": "",
-    "promptEn": "close-up; a cute round chipmunk with dot eyes; an aged chipmunk still working at night to pay interest; an empty stand where a hamster wheel stood, the wheel being carted away whole, running alone in the one wheel left; face: tears streaming in two lines, a small drop of snot, mouth wide open in a wail; bold black outline style, character in warm colors against a cold desaturated background; no blood, no wounds, no text"
-   },
-   "illustration": null,
-   "textStatus": "moved",
-   "v1Category": "사채·추심",
-   "base": false
-  },
-  {
    "id": "END-052",
    "no": 52,
    "title": "차량(수레) 강제 압류",
@@ -3761,11 +3717,6 @@
      "shark1"
     ],
     [
-     "laborTaps",
-     ">=",
-     500
-    ],
-    [
      "assetsEver",
      "=",
      0
@@ -3997,45 +3948,6 @@
    },
    "illustration": null,
    "textStatus": "keep",
-   "v1Category": "사채·추심",
-   "base": false
-  },
-  {
-   "id": "END-078",
-   "no": 78,
-   "title": "마지막 출근",
-   "line": "가게 열쇠를 넘겼습니다. 내일부터는 다른 사람이 문을 엽니다.",
-   "causes": [
-    "SEIZE"
-   ],
-   "conditions": [
-    [
-     "seized",
-     "has",
-     "helper"
-    ]
-   ],
-   "rarity": 2,
-   "clue": "이전 버전의 기록",
-   "hiddenCondIndex": null,
-   "foreshadow": "자산 위의 가압류 딱지 → 압류 수레가 실어 감 / 압류 수레",
-   "trace": "일터에 남의 간판. 기질 '장사꾼 피'(자산 수입 +10%, 가압류 딱지가 연체 1회 일찍 붙음)",
-   "direction": {
-    "pose": "쪼그려 앉아 줍기",
-    "expression": "통곡(눈물·콧물)",
-    "expressionRef": "docs/art/style-bold/despair/d4_wail.png",
-    "shot": "가까이",
-    "props": "뒤집힌 가방, 빼앗긴 두 알",
-    "background": "장터 바닥, 파장한 저녁",
-    "action": "파장한 장터 바닥에서 남이 흘린 도토리 부스러기를 줍는다. 뒤집힌 가방, 빼앗긴 두 알",
-    "sceneType": "결과 뒤의 삶",
-    "deathImplied": false,
-    "eternalLabor": false,
-    "risk": "",
-    "promptEn": "close-up; a cute round chipmunk with dot eyes; crouched picking up acorn crumbs others dropped on an emptied market ground; an upturned bag, two acorns gone; face: tears streaming in two lines, a small drop of snot, mouth wide open in a wail; bold black outline style, character in warm colors against a cold desaturated background; no blood, no wounds, no text"
-   },
-   "illustration": null,
-   "textStatus": "moved",
    "v1Category": "사채·추심",
    "base": false
   },
@@ -4615,11 +4527,6 @@
    ],
    "conditions": [
     [
-     "laborTaps",
-     ">=",
-     1000
-    ],
-    [
      "assetsEver",
      "=",
      0
@@ -4687,45 +4594,6 @@
     "eternalLabor": false,
     "risk": "",
     "promptEn": "close-up; a cute round chipmunk with dot eyes; working a headset in a windowless call room among rows of bowed backs; a viper IOU under the desk glass; face: blank white circle eyes with no pupils, small slack mouth; bold black outline style, character in warm colors against a cold desaturated background; no blood, no wounds, no text"
-   },
-   "illustration": null,
-   "textStatus": "moved",
-   "v1Category": "사채·추심",
-   "base": false
-  },
-  {
-   "id": "END-094",
-   "no": 94,
-   "title": "좌판 자리의 새 주인",
-   "line": "길목 좌판에 압류 딱지가 붙었습니다. 다음 날 같은 자리에 다른 좌판이 섰습니다.",
-   "causes": [
-    "SEIZE"
-   ],
-   "conditions": [
-    [
-     "seized",
-     "has",
-     "row"
-    ]
-   ],
-   "rarity": 2,
-   "clue": "이전 버전의 기록",
-   "hiddenCondIndex": null,
-   "foreshadow": "자산 위의 가압류 딱지 → 압류 수레가 실어 감 / 압류 수레",
-   "trace": "일터에 남의 간판. 기질 '장사꾼 피'(자산 수입 +10%, 가압류 딱지가 연체 1회 일찍 붙음)",
-   "direction": {
-    "pose": "뒷모습",
-    "expression": "보이지 않음(처진 귀·꼬리·어깨로)",
-    "expressionRef": null,
-    "shot": "멀리",
-    "props": "제 자리에 선 남의 좌판",
-    "background": "가게(집) 창밖, 저녁",
-    "action": "남의 것이 된 제 가게(집)를 창밖에서 들여다본다. 제 자리에 선 남의 좌판",
-    "sceneType": "결과 뒤의 삶",
-    "deathImplied": false,
-    "eternalLabor": false,
-    "risk": "",
-    "promptEn": "wide shot, small figure; a cute round chipmunk with dot eyes; seen from behind looking in through the window of what used to be its own place, warm light inside, cold outside; someone else stall on its old corner; face not visible; despair shown by drooped ears, limp tail and sagging shoulders; bold black outline style, character in warm colors against a cold desaturated background; no blood, no wounds, no text"
    },
    "illustration": null,
    "textStatus": "moved",
@@ -5417,45 +5285,6 @@
    },
    "illustration": null,
    "textStatus": "keep",
-   "v1Category": "친구·관계",
-   "base": false
-  },
-  {
-   "id": "END-112",
-   "no": 112,
-   "title": "간판은 그대로, 주인만 바뀌다",
-   "line": "가공점이 공매로 넘어갔습니다. 새 주인은 간판을 바꾸지 않았습니다.",
-   "causes": [
-    "SEIZE"
-   ],
-   "conditions": [
-    [
-     "seized",
-     "has",
-     "shed"
-    ]
-   ],
-   "rarity": 3,
-   "clue": "채굴 헛간 이상의 설비를 압류당하고 파산",
-   "hiddenCondIndex": 0,
-   "foreshadow": "자산 위의 가압류 딱지 → 압류 수레가 실어 감 / 압류 수레",
-   "trace": "일터에 남의 간판. 기질 '장사꾼 피'(자산 수입 +10%, 가압류 딱지가 연체 1회 일찍 붙음)",
-   "direction": {
-    "pose": "일하는 중",
-    "expression": "눈 밑 그늘",
-    "expressionRef": null,
-    "shot": "중간",
-    "props": "간판은 그대로인 제 옛 가공점, 낯선 주인",
-    "background": "남의 가게 안, 낮",
-    "action": "남의 가게에서 바닥을 닦는다. 간판은 그대로인 제 옛 가공점, 낯선 주인",
-    "sceneType": "결과 뒤의 삶",
-    "deathImplied": false,
-    "eternalLabor": false,
-    "risk": "",
-    "promptEn": "medium shot; a cute round chipmunk with dot eyes; scrubbing the floor of a shop that belongs to someone else; its old workshop, same sign, a stranger behind the counter; face: dot eyes with dark hatched shadows beneath, mouth a short line pulled down at both ends; bold black outline style, character in warm colors against a cold desaturated background; no blood, no wounds, no text"
-   },
-   "illustration": null,
-   "textStatus": "moved",
    "v1Category": "친구·관계",
    "base": false
   },
@@ -7358,11 +7187,6 @@
     "SHARK"
    ],
    "conditions": [
-    [
-     "laborTaps",
-     ">=",
-     300
-    ],
     [
      "trades",
      "=",

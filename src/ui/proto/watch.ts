@@ -68,7 +68,7 @@ export function noteClose(c: ShareClose): void {
     roe: stop ? roeOf(c) : c.roe, pnl: c.pnl,
     entry: c.entry, exit: c.exit, heldSec: c.heldSec, wins, closes, gen: c.gen, date: new Date(),
     gold: c.gold && card && !stop, market: c.market, margin: c.margin,
-    tier: burstTier(c.pnl, c.margin)?.word, kind, certificate: card, finish: isLite ? c.finish : undefined,
+    tier: burstTier(c.pnl, c.margin)?.word, kind, certificate: card, finish: c.finish,
   } : null;
   if (isLite && c.sameBatch && P.profit) {
     P.patch({ wins, closes, profitQueue: data ? [...P.profitQueue, data] : P.profitQueue });
