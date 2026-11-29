@@ -563,7 +563,7 @@ export function startWatch(): void {
           id: `come${run.settleNo}`, unlock: 'map', again: true,
           lines: STORY.collectorCome({ interest: c.interest, living: c.living, cash: Math.floor(run.cash), lend: officeOffer(g).lend, again: P.sentAwayAt >= 0, reborn: lifeNo(g) > 1 }, tipArgs(g)),
           choices: [
-            { id: 'go', label: '사무소로 간다', sub: '조건 보기', primary: true, run: () => { useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
+            { id: 'go', label: '사무소로 간다', primary: true, run: () => { useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
             { id: 'away', label: '이번엔 돌려보낸다', sub: '연체', run: sendAway },
           ],
         });

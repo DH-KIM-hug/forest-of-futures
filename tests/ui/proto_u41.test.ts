@@ -130,7 +130,7 @@ describe('정산을 넘겨 들고 있기 (U-41)', () => {
   it('손에 낼 돈이 있으면: 손에서 나가는 돈 · 포지션은 그대로 · 펀딩비 · 남는 돈', () => {
     const c = carryOf({ cash: 56_800, income: 0, due: 19_100, settleIn: 20, notional: 10_000_000, fundingRate: 0.00001 })!;
     expect(c).toMatchObject({ due: 19_100, left: 37_700, funding: 100 });
-    expect(c.text).toBe('0:20 뒤 정산 −19,100, 포지션은 그대로, 37,700 남음');
+    expect(c.text).toBe('포지션은 그대로, 37,700 남음');
   });
   it('손에 낼 돈이 모자라면 null(붉은 줄이 대신 말한다) · 낼 돈이 없으면 null', () => {
     expect(carryOf({ cash: 5_000, income: 0, due: 19_100, settleIn: 20, notional: 1e7, fundingRate: 1e-5 })).toBeNull();

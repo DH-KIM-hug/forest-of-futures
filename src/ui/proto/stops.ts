@@ -120,8 +120,7 @@ export function carryOf(o: { cash: number; income: number; due: number; settleIn
   const left = Math.floor(o.cash + o.income - o.due);
   if (left < 0) return null; // 모자라면 "청산해야 낸다"는 붉은 줄(tension.ts squeezeOf)이 대신 말한다
   const funding = Math.ceil(o.notional * o.fundingRate - 1e-9);
-  const mm = `${Math.floor(Math.max(0, o.settleIn) / 60)}:${String(Math.max(0, o.settleIn) % 60).padStart(2, '0')}`;
-  return { due: Math.round(o.due), left, funding, text: `${mm} 뒤 정산 −${n(o.due)}, 포지션은 그대로, ${n(left)} 남음` };
+  return { due: Math.round(o.due), left, funding, text: `포지션은 그대로, ${n(left)} 남음` };
 }
 
 /** 출구 칩(U-67, 사용자: "이자 한 번 치는 빼 걍"): 넣은 돈의 몇 배를 벌면 익절, 잃으면 손절. 0.5 = +50%. 1~200배 어디서나 같은 뜻이다 */
