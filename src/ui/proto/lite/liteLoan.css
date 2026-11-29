@@ -45,6 +45,8 @@
 .pr.lite .pr-tabs .st .c { width: 34px; height: 34px; border-width: 2px; border-color: #1E140E; box-shadow: none; transform: none; }
 .pr.lite .pr-tabs .st.on .c { width: 34px; height: 34px; transform: none; }
 .pr.lite .pr-tabs .st small, .pr.lite .pr-tabs .st.on small { height: auto; font-size: 17px; line-height: 1; color: #1E140E; }
+/* 증권 탭이 열리면 아래 줄이 셋(거래소, 대출, 증권)이 된다 */
+.pr.lite .pr-tabs.three { grid-template-columns: repeat(3, 1fr); }
 .pr.lite .pr-tabs .st.on { background: #1E140E; box-shadow: 3px 3px 0 #E9B13A; }
 .pr.lite .pr-tabs .st.on small { color: #fff; }
 .pr.lite .pr-tabs .st.on::after, .pr.lite .pr-tabs .base { display: none; }

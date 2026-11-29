@@ -18,7 +18,7 @@ export interface TreePing { k: number; id: string; text: string }
 export interface Wind { k: number; market: string; amount: number; name: string }
 
 /** 탭 셋(U-29·U-30): 지도 · 집(가운데) · 거래소. 'phone' 은 거래소 탭의 내부 이름(중고폰 속 FRX 앱). */
-export type Tab = 'lot' | 'phone' | 'map';
+export type Tab = 'lot' | 'phone' | 'map' | 'stock';
 export interface Collector { interest: number; fill: number; overdue: boolean; at: number }
 
 /** 컷인에 나오는 사람(§7.7). hero = 주인공 속마음, sms = 폰 문자, note = 지문 */

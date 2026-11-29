@@ -11,7 +11,7 @@ export interface GuideIn {
   /** 몇 번째 생(1 부터) */ life: number;
   prologue: boolean;
   tutorial: 'none' | 'await' | 'run' | 'lost' | 'notice' | 'done';
-  tab: 'lot' | 'map' | 'phone';
+  tab: 'lot' | 'map' | 'phone' | 'stock';
   waiting: boolean; loanTaken: boolean; forceTrade: boolean; panelOpen: boolean;
   /** 엄마의 쳇바퀴에 알바가 있다 */ momStaffed: boolean;
   /** 보조 쳇바퀴 수 · 그 가운데 알바가 든 수 */ extras: number; extrasStaffed: number;
