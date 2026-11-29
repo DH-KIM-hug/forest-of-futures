@@ -10,12 +10,12 @@ import { LITE } from '../../src/engine/lite';
 
 const textsOf = (ps: ReturnType<typeof prologuePages>) => ps.flatMap((p) => [...p.balloons.map((b) => b.text), ...(p.sfx ?? []).map((s) => s.text), p.card ?? '', ...(p.words ?? []).map((w) => w.t), ...(p.twist ? [p.twist.beat, p.twist.stamp, ...p.twist.lines] : [])]);
 
-describe('라이트 도입 만화(패러디 일곱 쪽)', () => {
+describe('라이트 도입 만화(패러디 여섯 쪽)', () => {
   const ps = prologuePages();
-  it('쪽 순서: 6 기도 → 1 청산 직전 → 2 청산 → 7 절망의 표제지 → 5 대부의 유혹 → 4 배율 공책 → 3 다짐', () => {
-    expect(ps.map((p) => p.id)).toEqual(['p6', 'p1', 'p2', 'x', 'p5', 'p4', 'p3']);
+  it('쪽 순서: 6 기도 → 1 청산 직전 → 2 청산 → 5 대부의 유혹 → 4 배율 공책 → 3 다짐(「제1화 기도」 표제지는 뺐다)', () => {
+    expect(ps.map((p) => p.id)).toEqual(['p6', 'p1', 'p2', 'p5', 'p4', 'p3']);
     expect(ps[0].words?.some((w) => w.t === '어느 날')).toBe(true);
-    expect(ps[3].words?.find((w) => w.k === 'logo')?.t).toBe('제1화 기도');
+    expect(ps.some((p) => p.words?.some((w) => w.t === '제1화 기도'))).toBe(false);
     for (const p of ps) { expect(p.src).toBeTruthy(); expect(p.ar).toBeGreaterThan(0); }
   });
   it('5쪽의 「빌렸다」는 그림 위 글이 아니라 넘길 때 뜨는 반전 카드(엔진 숫자)', () => {
@@ -38,7 +38,7 @@ describe('라이트 도입 만화(패러디 일곱 쪽)', () => {
     expect(all).toContain(`빚 ${(coin + unit).toLocaleString('ko-KR')}`);
   });
   it('다짐 쪽은 승리가 아니다(WIN 상자 없음)', () => {
-    const t = textsOf([ps[6]]).join('\n');
+    const t = textsOf([ps[5]]).join('\n');
     expect(t).not.toMatch(/WIN|이익확정/);
     expect(t).toContain('반드시');
   });

@@ -137,7 +137,6 @@ export function prologuePages(): Panel[] {
         { x: 34, y: 70.5, w: 37, h: 5, t: '평가손익', k: 'out', fs: 3.6, d: 2.8 },
         { x: 32, y: 76.5, w: 41, h: 6, t: `${n(lost)} 도토리`, k: 'out', fs: 4.6, c: '#C0182A', d: 3 },
         { x: 73, y: 74, w: 20, h: 8, t: '이 돈은', k: 'out', fs: 6, d: 3.3 },
-        { x: 20, y: 94.2, w: 60, h: 4.6, t: '[ 선물의 숲 ]', k: 'ghost', fs: 6.4, d: 0 },
       ],
     },
     {
@@ -172,7 +171,6 @@ export function prologuePages(): Panel[] {
         { x: 81, y: 75, w: 12, h: 5, t: '부들…', k: 'out', fs: 3, rot: 6, d: 2.1 },
       ],
     },
-    despairPanel({ sub: '제1화 기도', fresh: true }),
     {
       id: 'p5', src: pg5, ar: 1034 / 1497, alt: '오소리 대부가 빨대 컵을 들고 바짝 다가와 달콤하게 웃는다. 아래 두 칸: 웃는 대부, 곁눈질하며 땀 흘리는 다로미.',
       twist: { beat: '그리고…', stamp: '빌렸다.', lines: [`빌린 돈 +${n(f.unit)}`, `정산마다 이자 ${n(f.per)}`] },
