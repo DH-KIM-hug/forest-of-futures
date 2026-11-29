@@ -83,7 +83,7 @@ function RankLocked() {
         <div className="rk-plaque" data-rank-locked>
           <i className="lock big" aria-hidden="true" />
           <b>{LOCK_TEASER}</b>
-          <small>빚을 0 으로 만드는 날 자물쇠가 풀린다.</small>
+          
         </div>
         <ul className="rk-tease" aria-label="열리면 붙는 판">
           {BOARDS.map((b) => <li key={b}>{BOARD_LABEL[b].tab}</li>)}

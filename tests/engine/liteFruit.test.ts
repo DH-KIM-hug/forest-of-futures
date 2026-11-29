@@ -50,7 +50,7 @@ describe('열매: 새 엔딩만', () => {
     expect(g2.pendingEnding!.lite!.reward!.fruit).toBe(0);
     expect(g2.family.fruit).toBe(1);
     expect(rebirthFruit(g2.pendingEnding).main).toBe('새 엔딩 없음');
-    expect(rebirthFruit(g.pendingEnding).main).toBe('이번 생에 새 엔딩 1개 → 열매 +1');
+    expect(rebirthFruit(g.pendingEnding).main).toBe('이번 생에 새 엔딩 1개');
   });
   it('라이트 생은 황금을 받지 않는다(갚은 원금이 있어도)', () => {
     const g = createLiteGame();

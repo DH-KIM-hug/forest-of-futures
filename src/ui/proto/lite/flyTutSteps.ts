@@ -61,7 +61,7 @@ export const FT_STEPS: FtStep[] = [
   { id: 'dirQ', kind: 'text', phase: 'pre', who: 'hero', target: 'orders', line: () => '내려가도 돈을 번다고요?' },
   { id: 'dirA', kind: 'text', phase: 'pre', who: 'boss', target: 'orders', sfx: '쪼옥', line: () => '맞히기만 하면요.' },
   // ── 4. 배율과 청산선 ──
-  { id: 'lev', kind: 'act', phase: 'pre', who: 'boss', target: 'lev50', line: (c) => `배율은 ${c.lev}배로 하죠. 눌러 봐요.` },
+  { id: 'lev', kind: 'act', phase: 'pre', who: 'boss', target: 'lev50', line: (c) => `배율은 ${c.lev}배로 하죠.` },
   { id: 'lev200', kind: 'text', phase: 'pre', who: 'boss', target: 'lev200', line: () => `${FT_SHOW_LEV}배도 있어요. 그건 나중에.` },
   { id: 'liq', kind: 'text', phase: 'pre', who: 'boss', target: 'chart', ghostLiq: true, line: () => '빨간 줄은 청산선. 저기 닿으면 건 돈이 다 사라져요.' },
   { id: 'liqQ', kind: 'text', phase: 'pre', who: 'hero', target: 'chart', ghostLiq: true, line: () => '사라진 돈은 어디로 가요?' },
@@ -69,12 +69,12 @@ export const FT_STEPS: FtStep[] = [
   // ── 5. 증거금 ──
   { id: 'mg', kind: 'act', phase: 'pre', who: 'boss', target: 'mg25', line: () => `넣을 돈은 ${FT_PCT}%만. 전부 거는 손님은 제가 제일 좋아하고요.` },
   // ── 6. 익절과 손절 ──
-  { id: 'stopsOpen', kind: 'act', phase: 'pre', who: 'boss', target: 'cond', line: () => '언제 내릴지 미리 정해 둬요. 여기를 눌러요.' },
+  { id: 'stopsOpen', kind: 'act', phase: 'pre', who: 'boss', target: 'cond', line: () => '언제 내릴지 미리 정해 둬요.' },
   { id: 'stopsTp', kind: 'act', phase: 'pre', who: 'boss', target: 'tpChip', line: () => `익절은 +${Math.round(FT_TP_K * 100)}%. 이만큼 벌면 알아서 청산돼요.` },
   { id: 'stops', kind: 'act', phase: 'pre', who: 'boss', target: 'slChip', line: () => `손절은 −${Math.round(FT_SL_K * 100)}%. 딱 이만큼만 잃어요.` },
   // ── 7. 주문하고 지켜보기 ──
   { id: 'order', kind: 'act', phase: 'pre', who: 'boss', target: 'orderBtns', line: () => '이제 롱이나 숏. 감 가는 쪽으로.' },
-  { id: 'pnl', kind: 'text', phase: 'hold', who: 'boss', target: 'posNet', line: (c) => (c.net === null ? '이 숫자가 지금 손익이에요.' : c.net >= 0 ? `이 숫자가 지금 손익. 벌써 +${n(c.net)}이네요.` : `이 숫자가 지금 손익. −${n(c.net)}. 그런 날도 있죠.`) },
+  { id: 'pnl', kind: 'text', phase: 'hold', who: 'boss', target: 'posNet', line: (c) => (c.net === null ? '이 숫자가 지금 손익이에요.' : c.net >= 0 ? `이 숫자가 지금 손익. 벌써 벌었네요.` : `이 숫자가 지금 손익. 그런 날도 있죠.`) },
   { id: 'posLiq', kind: 'text', phase: 'hold', who: 'boss', target: 'posLiq', line: () => '이게 0이 되면 끝이에요.' },
   // ── 8. 닫기(한 번 누르기, 아니면 익절 손절이 알아서) ──
   { id: 'wait', kind: 'wait', phase: 'hold', who: 'boss', target: 'close', line: () => '익절이나 손절 값에 닿으면 알아서 청산돼요. 급하면 직접 청산해요.' },

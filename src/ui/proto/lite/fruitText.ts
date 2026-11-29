@@ -33,7 +33,7 @@ export function rebirthFruit(p: PendingEnding | null): { main: string; sub: stri
   const sub: string[] = [];
   if (r.gift) sub.push(giftText(r.gift));
   if (r.milestone) sub.push(`도감 ${r.milestone.at}개 보상, 열매 +${r.milestone.fruit}`);
-  return { main: `이번 생에 새 엔딩 ${r.newCount}개 → 열매 +${r.fruit}`, sub, fruit: r.fruit };
+  return { main: `이번 생에 새 엔딩 ${r.newCount}개`, sub, fruit: r.fruit };
 }
 
 

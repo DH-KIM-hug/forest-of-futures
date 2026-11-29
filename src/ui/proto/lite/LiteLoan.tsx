@@ -110,7 +110,7 @@ export function LiteLoan() {
                 <b>{pl.name} <small>{pl.npc}</small>{ROLE[id] && <i className={'ll-role r-' + id}>{ROLE[id]}</i>}</b>
                 <p className="ll-debt"><em>빚 {comma(d.principal)}</em>{d.overdue > 0 && <i className="ll-od" data-loan-od={d.overdue}>연체 {d.overdue}회</i>}</p>
                 <p data-loan-int={interestDue(g, id)}>이자 {per} {comma(interestDue(g, id))}</p>
-                {more && <p data-loan-more={more.extra}>더 빌리면 {manTxt(more.amt)}, 이자 {comma(more.extra)}{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</p>}
+                {more && <p data-loan-more={more.extra}>더 빌리면 이자 {comma(more.extra)}{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</p>}
                 {more && <p data-loan-room={b.room}>남은 한도 {comma(b.room)}</p>}
               </div>
               <div className={'ll-btns' + (showPay ? '' : ' two')}>

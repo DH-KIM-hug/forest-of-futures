@@ -98,12 +98,12 @@ export const STORY = {
   ],
   /** 장면 10 빌린 뒤 첫 정산: 오늘 건 다 냈다 */
   firstSettle: (interest: number, A: TipArgs): Line[] => [
-    L('collector', `이자 ${n(interest)}, 생활비 ${n(A.living)}. 네, 맞아요. 오늘 건 다 냈어요.`),
+    L('collector', `이자랑 생활비 맞아요. 오늘 건 다 냈어요.`),
     L('note', '다로미가 막 받아 온 돈을 다시 센다. 종이 띠 자국이 아직 남아 있다.'),
   ],
   /** 다음 생의 첫 정산 */
   rebornSettle: (interest: number): Line[] => [
-    L('collector', `이자 ${n(interest)} 받았습니다. 영수증은… 아, 벌써 손 내밀고 계시네.`),
+    L('collector', `이자 받았습니다. 영수증은… 아, 벌써 손 내밀고 계시네.`),
   ],
   settleWin: (interest: number): Line[] => [L('collector', `이자 ${n(interest)} 받았습니다. 영수증 문 옆에 둘게요.`, 'smile')],
   settleLose: (interest: number): Line[] => [L('collector', `이자 ${n(interest)}, 다시 세 봐도 모자라요.`, 'flat')],
@@ -283,7 +283,7 @@ export const STORY = {
   /** 장면 28 오픈 기념이 끝난 정산: 얼마를 아꼈는지, 이제 얼마를 내는지(숫자는 전부 실제 값) */
   feeEventEnd: (o: { ratePct: number; trades: number; saved: number; lev: number }): Line[] => [
     L('sms', `[FRX 숲거래소] 오늘부터 주문 수수료 ${o.ratePct}%.`),
-    L('sms', o.trades > 0 ? `무료 기간 이용 ${o.trades}건, 아낀 수수료 ${n(o.saved)}. 이용해 주셔서 고마워요 ♥` : `무료 기간 이용 0건. 다음 주문부터 수수료 ${o.ratePct}%가 적용됩니다 ♥`),
+    L('sms', o.trades > 0 ? `무료 기간 이용 ${o.trades}건, 아낀 수수료 ${n(o.saved)}. 이용해 주셔서 고마워요 ♥` : `무료 기간 이용 0건. 다음 주문부터 적용돼요 ♥`),
     L('hero', `${o.lev}배면 들어갈 때마다, 나올 때마다 넣은 돈의 ${+(o.ratePct * o.lev).toFixed(2)}%씩 나가네.`),
   ],
   // ── 장면 36 빚 없는 생을 이어 간다([계속 산다]): 모은 돈의 고비 ──

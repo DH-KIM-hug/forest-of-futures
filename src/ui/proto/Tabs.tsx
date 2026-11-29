@@ -115,7 +115,7 @@ export function MapTab() {
             {(() => {
               if (!loanTaken) return null;
               const w = payAllWarn(g, id);
-              return w ? <p className="pay-warn" data-pay-warn={w.short}>전부 갚으면 손에 {comma(w.left)}. {run.settleIn}초 뒤 정산에 {comma(w.short)} 모자라 연체</p> : null;
+              return w ? <p className="pay-warn" data-pay-warn={w.short}>전부 갚으면 손에 {comma(w.left)}. 정산에 {comma(w.short)} 모자라 연체</p> : null;
             })()}
             {/* 정산 빼고 갚기(U-42): 다음 정산에 낼 돈은 손에 남기고 갚는다. [전부]는 그 돈까지 갚아 버린다 — 둘의 차이가 단추에 보인다 */}
             {id === 'shark1' && loanTaken && keepPay && keepPay.amount > payAmt && keepPay.amount < Math.min(d.principal, Math.floor(run.cash)) && (
@@ -145,7 +145,7 @@ function VillageMap({ known, onPick }: { known: readonly string[]; onPick: (id: 
         const ok = home || known.includes(id);
         const d = home ? null : run.debts[id as LenderId];
         const sub = home ? `정산 ${Math.floor(Math.max(0, run.settleIn) / 60)}:${String(Math.max(0, run.settleIn) % 60).padStart(2, '0')}`
-          : !ok ? '' : id === 'shark1' && waiting ? '추심원이 기다린다' : d!.overdue > 0 ? `연체 ${d!.overdue}회` : d!.principal > 0 ? `빚 ${manTxt(d!.principal)}` : id === 'bank' && run.house <= 0 ? '문이 닫혀 있다' : '빚 없음';
+          : !ok ? '' : d!.overdue > 0 ? `연체 ${d!.overdue}회` : d!.principal > 0 ? `빚 ${manTxt(d!.principal)}` : id === 'bank' && run.house <= 0 ? '문이 닫혀 있다' : '빚 없음';
         return (
           <button key={id} className={'pin' + (ok ? '' : ' fog') + (home ? ' home' : '') + (!home && ok && (d!.overdue > 0 || (id === 'shark1' && waiting)) ? ' hot' : '')} data-pin={id} data-known={ok ? '1' : '0'}
             style={{ left: `${p.x * 100}%`, top: `${((p.y - MAP_CROP.top) / MAP_CROP.h) * 100}%` }} disabled={!ok}
@@ -180,7 +180,7 @@ function Ledger() {
           <span className="nm">{r.label}</span>
           <span className="bar"><u style={{ width: `${r.start > 0 ? (r.left / r.start) * 100 : 0}%` }} /></span>
           <b className="amt">{r.left <= 0 ? '지움' : comma(r.left)}</b>
-          <small className="iv">{r.left <= 0 ? '' : r.fixed ? `고정금리 ${r.ratePct}%, 정산 이자 ${comma(r.interest)}` : `이자 ${comma(r.interest)}`}</small>
+          <small className="iv">{r.left <= 0 ? '' : r.fixed ? `고정금리, 정산 이자 ${comma(r.interest)}` : `이자 ${comma(r.interest)}`}</small>
         </div>
       ))}
       {closes > 0 && <div className="lg-jr" data-journey="ledger">{jr.text}</div>}
@@ -207,7 +207,7 @@ export function CapitalTerms({ room }: { room: number }) {
       <div><i>값</i>{manTxt(unit)} 대출, 정산 이자 <b>+{comma(perUnit)}</b>{isLite ? null : <small> (바퀴 한 대의 정산당 예상 순수입 {comma(hm.net)})</small>}</div>
       <div><i>한도</i>기본 {comma(l.limitByHouse![g.run.house])}{isLite ? null : <> + 쳇바퀴 한 대당 <b>+{comma(perWheel)}</b></>}</div>
       <div><i>걷기</i>정산 때 자동이체, 잔액 부족 시 연체</div>
-      <div className={od > 0 ? 'hot' : ''}><i>밀리면</i>{l.maxOverdue}회 연체 시 {isLite ? <b>파산</b> : <><b>비싼 바퀴부터</b> 압류</>}{od > 0 ? `, 현재 ${od}회` : ''}</div>
+      <div className={od > 0 ? 'hot' : ''}><i>밀리면</i>{l.maxOverdue}회 연체 시 {isLite ? <b>파산</b> : <><b>비싼 바퀴부터</b> 압류</>}</div>
     </div>
   );
 }

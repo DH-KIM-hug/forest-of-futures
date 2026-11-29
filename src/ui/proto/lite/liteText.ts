@@ -106,12 +106,12 @@ export const LITE_STORY: Partial<typeof STORY> = {
   /** 소개(U-65): 오소리 추심원이 캐피탈을, 캐피탈 너구리가 까마귀를. 연체가 아니다 */
   refer: (o) => o.from === 'shark1' ? [
     L('collector', `${n(o.paid)} 모자라네요. 괜찮아요, 좋은 데 소개해 드릴게요.`, 'smile'),
-    L('note', `영수증: 숲속 캐피탈에서 ${n(o.paid)} 빌려 오소리에 냈다.`),
+    L('note', `영수증: 숲속 캐피탈에서 빌려 오소리에 냈다.`),
   ] : [
     L('raccoon', `어머, ${n(o.paid)} 밀리셨네요. 반짝이는 거 좋아하는 분 아세요? 소개해 드릴게요.`, 'smile'),
     L('viper', `까악. 서류는 내가 다 했어. 손에 ${n(o.paid)}, 장부엔 ${n(o.signed)}.`, 'smile'),
     L('snake', '사장님 몫은 내가 걷는다. 1분마다.', 'flat'),
-    L('note', `영수증: 반짝 전당포에서 ${n(o.signed)} 빌려 캐피탈에 ${n(o.paid)} 냈다.`),
+    L('note', `영수증: 반짝 전당포에서 빌려 캐피탈에 냈다.`),
   ],
   /** 까마귀(불법 사채)는 소개로만 안다. 문자는 오지 않는다 */
   viperSms: () => [],

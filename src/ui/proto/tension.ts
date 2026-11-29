@@ -157,10 +157,9 @@ export interface Squeeze { /** 정산 때 낼 돈(이자 + 생활비 + 일당) *
 export function squeezeOf(o: { cash: number; income: number; due: number; settleIn: number; holding: boolean }): Squeeze | null {
   const have = Math.floor(o.cash + o.income);
   if (!(o.due > 0) || have >= o.due) return null;
-  const mm = `${Math.floor(Math.max(0, o.settleIn) / 60)}:${String(Math.max(0, o.settleIn) % 60).padStart(2, '0')}`;
   const text = o.holding
-    ? `${mm} 뒤 낼 돈 ${n(o.due)}, 손에 ${n(have)}. 청산해야 낼 수 있다`
-    : `걸고 나면 손에 ${n(have)}. ${mm} 뒤 낼 돈 ${n(o.due)}, 모자라면 연체`;
+    ? `정산에 낼 돈 ${n(o.due)}, 손에 ${n(have)}. 청산해야 낼 수 있다`
+    : `걸고 나면 손에 ${n(have)}. 정산에 낼 돈 ${n(o.due)}, 모자라면 연체`;
   return { due: Math.round(o.due), have, short: Math.round(o.due - have), text };
 }
 

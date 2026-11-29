@@ -815,7 +815,7 @@ export function startWatch(): void {
             scene({ id: 'react_lossRun', hold: true, lines: lossRunLines({ sum: Math.abs(runSum), spins: wn > 0 ? Math.round(Math.abs(runSum) / wn) : null, due: Math.round(fcW.interest + fcW.living + fcW.wages) }, () => useGame.getState().g.run.cash),
               choices: [
                 { id: 'home', label: '집으로 간다', run: () => { useProto.getState().setTab('lot'); } },
-                { id: 'stay', label: '폰을 더 본다', subOf: () => `현금 ${comma(Math.floor(useGame.getState().g.run.cash))}`, run: () => { /* 그대로 */ } },
+                { id: 'stay', label: '폰을 더 본다', run: () => { /* 그대로 */ } },
               ] });
           }
           else if (re?.scene) scene({ id: 'react_' + re.key, again: true, lines: re.lines.map((text) => ({ who: re.who, text })) });

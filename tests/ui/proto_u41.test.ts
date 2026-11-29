@@ -103,7 +103,7 @@ describe('출구를 도토리로 (U-41)', () => {
     const hist = Array.from({ length: 600 }, (_, i) => 100 * (1 + Math.sin(i / 30) * 0.002));
     const c = orderCtx({ margin: 50_000, lev: 200, feeRate: 0, maint: 0.001 });
     const line = planLine({ tpNet: 15_500, slNet: 15_500, st: acornStops(c, 15_500, 15_500), hist })!;
-    expect(line).toMatch(/^익절 \+15,500 \(유리한 쪽 0\.1[56]%, 지난 10분에 \d+번\), 손절 −15,500 \(반대쪽 0\.1[56]%\)$/);
+    expect(line).toMatch(/^익절 \(유리한 쪽 0\.1[56]%, 지난 10분에 \d+번\), 손절 \(반대쪽 0\.1[56]%\)$/);
     const small = orderCtx({ margin: 10_000, lev: 200, feeRate: 0, maint: 0.001 });
     expect(planLine({ tpNet: 15_500, slNet: 15_500, st: acornStops(small, 15_500, 15_500), hist })).toContain('손절 −15,500보다 청산이 먼저다');
     expect(planLine({ tpNet: null, slNet: null, st: acornStops(c, null, null), hist })).toBeNull();
@@ -118,7 +118,7 @@ describe('출구를 도토리로 (U-41)', () => {
     expect(halfHint(quiet, null)).toBeNull();
     const c = orderCtx({ margin: 45_000, lev: 200, feeRate: 0, maint: 0.001 });
     const st = acornStops(c, 15_500, 15_500);
-    expect(planLine({ tpNet: 15_500, slNet: 15_500, st, hist: quiet, hint: halfHint(quiet, st.tpMove) })).toMatch(/^익절 \+15,500 \(유리한 쪽 0\.17%, 지난 10분엔 없었다\), 손절 −15,500 \(반대쪽 0\.17%\)$/); // U-44: 반 번 폭의 덧말은 뺐다(halfHint 셈은 남는다)
+    expect(planLine({ tpNet: 15_500, slNet: 15_500, st, hist: quiet, hint: halfHint(quiet, st.tpMove) })).toMatch(/^익절 \(유리한 쪽 0\.17%, 지난 10분엔 없었다\), 손절 \(반대쪽 0\.17%\)$/); // U-44: 반 번 폭의 덧말은 뺐다(halfHint 셈은 남는다)
     expect(chipCount(quiet, 0.05)).toMatch(/^\d+번$/);
     expect(chipCount(quiet, -0.17)).toBe('0번');
     expect(chipCount(quiet.slice(0, 30), 0.05)).toBeNull();

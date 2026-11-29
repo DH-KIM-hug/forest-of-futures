@@ -84,8 +84,8 @@ export function swingText(hist: number[], pct: number): string | null {
 export function planLine(o: { tpNet: number | null; slNet: number | null; st: AcornStops; hist: number[]; /** 익절 폭이 한 번도 안 나온 조용한 장: 더 작은 출구(이자 반 번 치)의 폭은 몇 번 나왔는지 덧붙인다 */ hint?: string | null }): string | null {
   const parts: string[] = [];
   const pc = (x: number) => (Math.abs(x) >= 1 ? Math.abs(x).toFixed(1) : Math.abs(x).toFixed(2));
-  if (o.tpNet !== null && o.st.tpMove !== null) { const s = swingText(o.hist, o.st.tpMove); parts.push(`익절 +${n(o.tpNet)} (유리한 쪽 ${pc(o.st.tpMove)}%${s ? `, ${s}` : ''})`); }
-  if (o.slNet !== null) parts.push(o.st.slMove !== null ? `손절 −${n(o.slNet)} (반대쪽 ${pc(o.st.slMove)}%)` : o.st.slWhy === 'liq' ? `손절 −${n(o.slNet)}보다 청산이 먼저다` : `수수료만으로 −${n(o.slNet)}를 넘는다`);
+  if (o.tpNet !== null && o.st.tpMove !== null) { const s = swingText(o.hist, o.st.tpMove); parts.push(`익절 (유리한 쪽 ${pc(o.st.tpMove)}%${s ? `, ${s}` : ''})`); }
+  if (o.slNet !== null) parts.push(o.st.slMove !== null ? `손절 (반대쪽 ${pc(o.st.slMove)}%)` : o.st.slWhy === 'liq' ? `손절 −${n(o.slNet)}보다 청산이 먼저다` : `수수료만으로 −${n(o.slNet)}를 넘는다`);
   // 수수료가 승률을 기울였으면 그 기울기를 적는다(U-42 ④): 익절은 멀고 손절은 가깝다
   const od = o.tpNet !== null && o.slNet !== null ? oddsText(fairOdds(o.st)) : null;
   if (od) parts.push(`수수료까지 치면 ${od}`);

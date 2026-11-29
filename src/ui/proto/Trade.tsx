@@ -1073,7 +1073,7 @@ export function ProtoTrade() {
           })()}
           <button className={'pt-btn close' + (arm ? ' arm' : '') + (netNow >= 0 ? ' gain' : '')} data-hl="closeBtn" onClick={doClose}>
             <span>{arm ? '한 번 더 누르면 포지션 청산' : '포지션 청산'}</span>
-            <small>{rawPos ? comma(Math.round(rawPos.margin0)) : ''} <b className={arm ? '' : netNow >= 0 ? 'up' : 'down'}>{money(netNow)}</b>{arm ? ' 확정' : ''}</small>
+            <small>{rawPos ? comma(Math.round(rawPos.margin0)) : ''} {arm ? ' 확정' : ''}</small>
           </button>
         </>
       ) : (

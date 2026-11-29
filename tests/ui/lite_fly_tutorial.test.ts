@@ -88,9 +88,9 @@ describe('날다람쥐 길잡이 대사', () => {
   it('지고 있으면 지고 있다고 말한다(가짜 위로 없음)', () => {
     const lose = { ...base, net: -1234 };
     const pnl = FT_STEPS.find((s) => s.id === 'pnl')!.line(lose);
-    expect(pnl).toContain('−1,234');
     expect(pnl).toContain('그런 날도 있죠');
-    expect(FT_STEPS.find((s) => s.id === 'pnl')!.line({ ...base, net: 500 })).toContain('+500');
+    expect(pnl).toContain('그런 날도 있죠');
+    expect(FT_STEPS.find((s) => s.id === 'pnl')!.line({ ...base, net: 500 })).toContain('벌써 벌었네요');
     const res = FT_STEPS.find((s) => s.id === 'result')!;
     expect(res.line({ ...base, closed: { kind: 'sl', pnl: -5300 } })).toMatch(/^손절\. −5,300/);
     expect(res.line({ ...base, closed: { kind: 'tp', pnl: 5300 } })).toMatch(/^익절\. \+5,300/);
