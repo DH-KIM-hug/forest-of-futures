@@ -14,7 +14,5 @@ export function endIntro(g: GameState): Res {
   run.intro = false;
   const k = settleSec(run) / from;
   run.settleIn = Math.max(1, Math.round(run.settleIn * k));
-  const cs = run.stats.creditedSec as number | undefined;
-  if (cs) run.stats.creditedSec = cs * k;
   return { ok: true };
 }

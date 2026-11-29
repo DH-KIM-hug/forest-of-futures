@@ -1,5 +1,5 @@
 // 1막 시제품(balance.act1) 전용 엔딩 글과 200개 밖의 엔딩(data/endings_act1.json, DECISIONS_LOG U-39).
-// 본 게임의 엔딩 200개와 조건은 그대로다. 1막에 없는 것을 말하는 글만 1막의 물건(쳇바퀴·폰·장부)으로 바꿔 보여 준다.
+// 본 게임의 엔딩 200개와 조건은 그대로다. 1막에 없는 것을 말하는 글만 폰과 장부 이야기으로 바꿔 보여 준다.
 import act1Json from '../../data/endings_act1.json';
 import { balance, endingById, endings, type EndingDef } from './data';
 import { josa } from './util';

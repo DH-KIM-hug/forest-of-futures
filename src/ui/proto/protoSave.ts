@@ -33,9 +33,9 @@ export function protoSaveKey(search: string): string | null {
 /** 화면 쪽 생의 기록 중 저장하는 것. 장면, 알림, 터지는 화면 같은 그 순간의 것은 넣지 않는다 */
 export const PROTO_KEEP = [
   'tab', 'visited', 'everUnlocked', 'goalIdx', 'everOpened', 'seen', 'cutCount', 'negSettles', 'wins', 'closes',
-  'winStreak', 'lossStreak', 'tinyStreak', 'feesLife', 'negRun', 'odSeen', 'loanTaken', 'sentAwayAt', 'tutorial', 'slotOf', 'gen',
-  'firstTry', 'flyTut', 'coinTut', 'frxBest', 'bestWin', 'bestTrade', 'rankSeen', 'clueAt', 'tradeLife', 'claimWins', 'paidLife',
-  'rolled', 'rolledKey', 'rolledTaps', 'claimWinRun', 'claimLossRun', 'claimRunSum',
+  'winStreak', 'lossStreak', 'tinyStreak', 'feesLife', 'negRun', 'odSeen', 'loanTaken', 'sentAwayAt', 'tutorial', 'gen',
+  'firstTry', 'flyTut', 'coinTut', 'frxBest', 'bestWin', 'rankSeen', 'clueAt', 'tradeLife', 'claimWins', 'paidLife',
+  'claimWinRun', 'claimLossRun', 'claimRunSum',
   'rivals',
 ] as const;
 export type ProtoKept = Partial<Record<(typeof PROTO_KEEP)[number], unknown>>;

@@ -2,6 +2,9 @@
 //   창구 너구리: 회사 돈 200배, 오른 쪽을 쫓는다. 족제비 상인: 숏만 50배. 부엉이 지점장: 롱만 5배, 손절은 칼같이. 독사 대부: 100배, 움직인 반대로.
 // 그들의 돈은 내 게임의 돈과 섞이지 않는다(경제 숫자, 전광판 그대로). 판을 열 때의 방향과 기다림은 틱 번호의 해시로 정한다(같은 시세면 같은 판).
 // 순수 함수만. 시험: tests/ui/proto_u56.test.ts
+import { roePct } from '../../engine/futures';
+import type { Position } from '../../engine/types';
+import { isLite } from './config';
 import type { Who } from './protoStore';
 
 export interface RivalDef {
@@ -56,6 +59,10 @@ export const RIVALS: RivalDef[] = [
     } },
 ];
 export const rivalById: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
+// 라이트 단타방에서는 창구 너구리만 거래한다. 신문에 등장하는 마을 사람은 별도다.
+export const LITE_TRADERS = [rivalById.raccoon];
+const roomTraders = isLite ? LITE_TRADERS : RIVALS;
+
 /** 생마다 받는 밑천(그들의 장부, 내 돈과 섞이지 않는다) */
 export const RIVAL_BANK = 100_000;
 /** 청산으로 보는 손실(ROE %) */
@@ -77,23 +84,21 @@ const u = (a: number, b: number, c = 0): number => (mix(a, b, c) + 0.5) / 429496
 const RID: Record<string, number> = { raccoon: 1, weasel: 2, owl: 3, viper: 4 };
 export const pickLine = (xs: string[], a: number, b: number): string => xs[mix(a, b, 9) % xs.length];
 
-export function newRivals(seed: number, t: number): RivalState {
+export function newRivals(seed: number, t: number, traders = roomTraders): RivalState {
   const r: Record<string, RivalOne> = {};
-  for (const d of RIVALS) r[d.id] = { bank: RIVAL_BANK, pos: null, nextAt: t + 8 + Math.floor(u(seed, RID[d.id], t) * 40), wins: 0, losses: 0, liqs: 0, busts: 0, best: 0 };
+  for (const d of traders) r[d.id] = { bank: RIVAL_BANK, pos: null, nextAt: t + 8 + Math.floor(u(seed, RID[d.id], t) * 40), wins: 0, losses: 0, liqs: 0, busts: 0, best: 0 };
   return { t, r, seed: seed >>> 0 };
 }
-/** 이번 생 그들이 거래로 번 돈(파산해 다시 빌린 밑천은 뺀다) */
-export const rivalPnl = (o: RivalOne): number => o.bank - RIVAL_BANK * (1 + o.busts) + (o.pos ? o.pos.margin : 0);
 export const roeOf = (p: RivalPos, px: number): number => (px / p.entry - 1) * p.dir * p.lev * 100;
 
 /**
  * 한 틱. prices = 지금 값, moves = 종목마다 지난 30초 값의 쪽(+1 오름, −1 내림, 0), markets = 지금 열 수 있는 종목(날다람쥐가 있으면 그것 먼저)
  * 시간 t 는 게임 틱(초). 열린 판은 틱마다 값에 대 보고, 빈 손이면 nextAt 에 새 판.
  */
-export function stepRivals(s: RivalState, t: number, prices: Record<string, number>, moves: Record<string, number>, markets: string[]): { state: RivalState; events: RivalEvent[] } {
+export function stepRivals(s: RivalState, t: number, prices: Record<string, number>, moves: Record<string, number>, markets: string[], traders = roomTraders): { state: RivalState; events: RivalEvent[] } {
   const events: RivalEvent[] = [];
   const r: Record<string, RivalOne> = {};
-  for (const d of RIVALS) {
+  for (const d of traders) {
     const o0 = s.r[d.id];
     if (!o0) continue;
     const o: RivalOne = { ...o0, pos: o0.pos ? { ...o0.pos } : null };
@@ -140,20 +145,21 @@ export function stepRivals(s: RivalState, t: number, prices: Record<string, numb
   return { state: { ...s, t, r }, events };
 }
 
-/** 단타방 순위: 나(이번 생 거래 손익)와 그들. 높은 순 */
-export function standings(s: RivalState, me: number, prices: Record<string, number>): { id: string; name: string; pnl: number; me: boolean }[] {
-  const rows: { id: string; name: string; pnl: number; me: boolean }[] = RIVALS.filter((d) => s.r[d.id]).map((d) => {
-    const o = s.r[d.id];
-    const open = o.pos && prices[o.pos.market] > 0 ? Math.max(-o.pos.margin, o.pos.margin * roeOf(o.pos, prices[o.pos.market]) / 100) : 0;
-    return { id: d.id, name: d.name, pnl: rivalPnl(o) + open, me: false };
-  });
-  rows.push({ id: 'me', name: '나', pnl: me, me: true });
-  // 같은 손익이면 내가 앞(아직 아무도 안 움직였을 때 꼴찌로 시작하지 않게)
-  return rows.sort((a, b) => b.pnl - a.pnl || (a.me ? -1 : b.me ? 1 : 0));
-}
+interface RoomPosition { market: string; dir: 1 | -1; lev: number; roe: number | null }
+interface RoomMember { id: string; name: string; who: Who; positions: RoomPosition[] }
 
-/** 내 판과 같은 종목에서 반대로 든 라이벌(있으면 한 명) */
-export function opposite(s: RivalState, market: string, dir: 1 | -1): RivalDef | null {
-  for (const d of RIVALS) { const p = s.r[d.id]?.pos; if (p && p.market === market && p.dir !== dir) return d; }
-  return null;
+export function positionHolders(state: RivalState | null, mine: Record<string, Position>, prices: Record<string, number>, traders = roomTraders): RoomMember[] {
+  const members: RoomMember[] = [];
+  const positions = Object.values(mine).map((p) => ({
+    market: p.market, dir: p.dir, lev: p.lev, roe: prices[p.market] > 0 ? roePct(p, prices[p.market]) : null,
+  }));
+  if (positions.length) members.push({ id: 'me', name: '나', who: 'hero', positions });
+  for (const { id, name, who } of traders) {
+    const p = state?.r[id]?.pos;
+    if (!p) continue;
+    members.push({ id, name, who, positions: [{
+      market: p.market, dir: p.dir, lev: p.lev, roe: prices[p.market] > 0 ? roeOf(p, prices[p.market]) : null,
+    }] });
+  }
+  return members;
 }

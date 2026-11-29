@@ -25,7 +25,6 @@ import { GIFT_PAIRS } from '../../engine/liteFruit';
 import { liteEndingById } from '../../engine/liteEndings';
 
 /** 사건 기록의 물건 이름을 집에 적힌 이름으로(채권처 이름은 데이터가 이미 지도의 이름이다, U-39 ⑦) */
-const placeName = (t: string): string => t.replace(/도토코인 쳇바퀴/g, '엄마의 쳇바퀴');
 
 /** 폴라로이드 속 마지막 사진(U-40 그림): 파산 = 색이 빠진 빈 집에 폰을 든 주인공, 은퇴 = 색이 남은 해 질 녘의 집. */
 function Photo({ retired, id }: { retired: boolean; /** 엔딩 id: 은퇴 엔딩 넷은 사진이 따로 있다(U-41) */ id?: string }) {
@@ -61,7 +60,7 @@ export function EndingFlow() {
           <p className="line">{m.line}</p>
           <div className="blk"><h4>마지막 세 장면</h4>
             {m.scenes.length === 0 && <p className="sub">기록이 없습니다.</p>}
-            {m.scenes.map((s, i) => <div key={i} className="sc"><span>{placeName(s.text)}</span>{s.amount !== null && <b className={s.amount >= 0 ? 'up' : 'dn'}>{s.amount >= 0 ? '+' : '−'}{comma(Math.abs(s.amount))}</b>}</div>)}
+            {m.scenes.map((s, i) => <div key={i} className="sc"><span>{s.text}</span>{s.amount !== null && <b className={s.amount >= 0 ? 'up' : 'dn'}>{s.amount >= 0 ? '+' : '−'}{comma(Math.abs(s.amount))}</b>}</div>)}
           </div>
           {/* 포지션에 걸려 있던 돈(U-56): 파산하면 폰째로 넘어가고 열린 판은 그대로 사라진다. 걸어 둔 돈과 그때의 값 */}
           {!retired && Object.keys(g.run.positions).length > 0 && (

@@ -203,22 +203,17 @@ export function HomeSheet() {
 export function WorkSheet({ tab: initial }: { tab?: 'wallet' | 'equip' | 'upgrade' }) {
   const g = useGame((s) => s.g);
   const close = useUI((s) => s.close);
-  const [tab, setTab] = useState<'wallet' | 'equip' | 'upgrade'>(initial ?? 'wallet');
   const { run, note } = useDo();
-  const w = workModel(g);
+  const [tab, setTab] = useState(initial === 'upgrade' ? 'upgrade' : 'wallet');
   const hold = useHold();
+  const w = workModel(g);
   return (
     <SheetFrame title="일터" sub={TIME_LABEL[g.run.settleNo % 4]} onBack={close}>
       <div className="chips tabs" role="tablist">
-        {([['wallet', '지갑'], ['equip', '설비'], ['upgrade', '업그레이드']] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>
-            {l}{k === 'upgrade' && w.affordableDot && <i className="dot" />}
-          </button>
-        ))}
+        {(['wallet', 'upgrade'] as const).map(k => <button key={k} role="tab" aria-selected={tab === k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{k === 'wallet' ? '지갑' : '업그레이드'}</button>)}
       </div>
-      {tab === 'wallet' && (
-        <div className="list">
-          {w.wallet.rows.length === 0 && <p className="sub">쳇바퀴가 없어서 지갑이 비어 있습니다.</p>}
+      {tab === 'wallet' && <div className="list">
+          {w.wallet.rows.length === 0 && <p className="sub">지갑이 비어 있습니다.</p>}
           {w.wallet.rows.map((r) => (
             <div key={r.coin} className="item">
               <div className="row sb">
@@ -232,58 +227,20 @@ export function WorkSheet({ tab: initial }: { tab?: 'wallet' | 'equip' | 'upgrad
                   <button className="act" onClick={() => run({ type: 'sell', coin: r.coin, part: 'all' })}>전부 팔기</button>
                 </span>
               </div>
-              <label className="check"><input type="checkbox" checked={r.autoSell} onChange={(e) => run({ type: 'autoSell', coin: r.coin, on: e.target.checked })} />캐는 즉시 팔기 (수수료 0.5%)</label>
-              <label className="check"><input type="checkbox" checked={g.run.coinWheels[r.coin].on} onChange={(e) => run({ type: 'toggleWheel', coin: r.coin, on: e.target.checked })} />쳇바퀴 켜짐</label>
             </div>
           ))}
-          <p className="sub">{w.wallet.concentration.text}</p>
-        </div>
-      )}
-      {tab === 'equip' && (
-        <div className="list">
-          <b className="h">종목 쳇바퀴</b>
-          {w.slots.map((s) => (
-            <div key={s.coin} className="item row sb">
-              <span className="nm">{s.name}{s.owned && ' ✓'}<span className="sub block">{s.owned ? '가동 중' : s.reason ? s.reason : '살 수 있습니다'}{!s.owned && s.progress && s.reason ? ` — 지금 ${comma(s.progress.current)}` : ''}</span></span>
-              {!s.owned && <button className="act" disabled={!s.canBuy} onClick={() => run({ type: 'buyWheel', coin: s.coin })}>{short(s.cost)}</button>}
-            </div>
-          ))}
-          <b className="h">설비 사다리</b>
-          {w.tiers.map((t) => (
-            <div key={t.id} className="item">
-              <div className="row sb"><span className="nm">{t.name} <span className="sub">{t.units}/{t.max}</span></span><span className="mono">{t.nextCost === null ? '최대' : short(t.nextCost)}</span></div>
-              <div className="chips wrap">
-                {t.targets.length === 0 && <span className="sub">종목 쳇바퀴가 필요합니다.</span>}
-                {t.targets.map((x) => (
-                  <button key={x.coin} disabled={!!x.reason} title={x.reason ?? ''} onClick={() => run({ type: 'buyEquip', tier: t.id, coin: x.coin })}>{x.short}에 붙이기</button>
-                ))}
-              </div>
-              {t.targets.length > 0 && t.targets.every((x) => x.reason) && <span className="sub">{t.targets[0].reason}</span>}
-            </div>
-          ))}
-          {w.equipment.length > 0 && <b className="h">붙어 있는 설비</b>}
-          {w.equipment.map((u) => (
-            <div key={u.uid} className="item row sb">
-              <span className="nm">{u.name} · {u.coinShort}<span className="sub block">순수입 {signed(Math.round(u.net))}{u.reverse ? ' · 역마진' : ''}{u.tagBy ? ' · 딱지' : ''}</span></span>
-              <span className="inl">
-                <button onClick={() => run({ type: 'toggleEquip', uid: u.uid })}>{u.on ? '끄기' : '켜기'}</button>
-                <button onClick={() => run({ type: 'sellEquip', uid: u.uid })}>팔기</button>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+        </div>}
       {tab === 'upgrade' && (
         <div className="list">
           {w.upgrades.map((u) => (
-            <div key={u.key} className="item row sb">
-              <span className="nm">{u.name}{u.targetLabel && <span className="sub"> · {u.targetLabel}</span>}<span className="sub block">{u.level}/{u.max}단계 · {u.effect}</span></span>
+            <div key={u.track} className="item row sb">
+              <span className="nm">{u.name}<span className="sub block">{u.level}/{u.max}단계 {u.effect}</span></span>
               <span className="inl">
                 {u.afford && <i className="dot" />}
                 <button
                   className={u.afford ? 'act' : ''}
                   disabled={!u.can || !u.afford}
-                  {...hold(() => run({ type: 'upgrade', track: u.track, target: u.target }))}
+                  {...hold(() => run({ type: 'upgrade', track: u.track }))}
                 >
                   {u.cost === null ? '최고' : short(u.cost)}
                 </button>

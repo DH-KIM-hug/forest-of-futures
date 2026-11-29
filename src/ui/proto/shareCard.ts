@@ -1,7 +1,7 @@
 // 수익 인증서: 오프스크린 캔버스로 1080x1350 PNG 를 그린다. 우리 게임 안의 카드이며 실제 거래소 모양을 따라 하지 않는다.
+import type { TradeFinish } from '../../engine/tradeReplay';
 import QRCode from 'qrcode';
-import heroFront from './img/hero_front.png';
-import heroHappyImg from './img/v5/c_hero_happy.webp';
+import { sprite } from './sprites';
 import { acornVecSvg } from './art';
 import { coinLogo } from './coins';
 
@@ -18,9 +18,17 @@ export interface CardData {
   heldSec: number; wins: number; closes: number; gen: number; date: Date;
   /** 금테 인증서(스킬트리 B4 전설의 몰빵) */
   gold?: boolean;
+  kind?: TradeFinish['kind'];
+  certificate?: boolean;
+  finish?: TradeFinish;
   /** U-49: 종목 열쇠(로고), 넣은 돈, 이긴 판의 등급 글자(짭짤하다 · 한 방 · 두 배 · 대박 · 전설 · 이자 벌었다) */
   market?: string; margin?: number; tier?: string;
 }
+
+export const resultName = (kind: CardData['kind']) => ({ tp: '익절', sl: '손절', liq: '강제청산', close: '정리' })[kind ?? 'close'];
+export const signedAcorns = (pnl: number) => `${pnl < 0 ? '−' : '+'}${Math.round(Math.abs(pnl)).toLocaleString('ko-KR')} 도토리`;
+export const lossCard = (d: CardData) => d.kind === 'liq' || d.kind === 'sl';
+export const cardTitle = (d: CardData) => lossCard(d) ? '숲거래소 청산 확인서' : d.gold ? '금테 수익 인증서' : '수익 인증서';
 
 /** 자랑 한 줄(U-49): 판의 크기 · 배율 · 버틴 시간에서 고른다. 같은 판이면 늘 같은 줄 */
 export function brag(d: Pick<CardData, 'roe' | 'lev' | 'heldSec' | 'pnl' | 'coin'>): string {
@@ -73,8 +81,8 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
 
   // 머리띠
   box(c, 70, 70, 940, 120, 30, d.gold ? '#F3D774' : '#3E6049');
-  text(c, d.gold ? '금테 수익 인증서' : '수익 인증서', 110, 148, d.gold ? 54 : 62, d.gold ? O : '#FFFFFF');
-  if (!d.tier) text(c, 'FRX 숲거래소 선물', 970, 146, 30, '#E9EDE4', 'right');
+  text(c, cardTitle(d), 110, 148, lossCard(d) ? 53 : d.gold ? 54 : 62, d.gold ? O : '#FFFFFF');
+  if (!d.tier && !lossCard(d)) text(c, 'FRX 숲거래소 선물', 970, 146, 30, '#E9EDE4', 'right');
 
   // 종목 줄(U-49: 로고가 있으면 앞에)
   const long = d.dir === 1;
@@ -106,12 +114,12 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   c.lineJoin = 'round'; c.lineWidth = 16; c.strokeStyle = '#fff'; c.textAlign = 'left'; c.strokeText(roeS, 76, 520);
   text(c, roeS, 76, 520, size, gain ? '#AA4541' : '#3A628F');
   text(c, '수익률', 84, 350, 36, '#5E665B');
-  text(c, `${gain ? '+' : '−'}${comma(Math.abs(d.pnl))} 도토리`, 84, 648, 76, O);
+  text(c, signedAcorns(d.pnl), 84, 648, 76, lossCard(d) ? (d.pnl < 0 ? '#3A628F' : '#AA4541') : O);
   text(c, '실현 손익', 84, 578, 32, '#625c53');
 
   // 자랑 한 줄(U-49): 기울어진 띠
   c.save(); c.translate(CARD_W / 2, 712);
-  const line = brag(d);
+  const line = lossCard(d) ? (d.pnl > 0 ? '도토리를 챙겨 숲길로 돌아왔다.' : ['도토리가 먼저 퇴근했다.', '청산선에 도착. 여기서부터는 숲길이다.', '빈 바구니에 영수증 한 장.'][Math.abs(Math.round(d.pnl)) % 3]) : brag(d);
   let ls = 40; c.font = `${ls}px ${FONT}`;
   while (c.measureText(line).width > 860 && ls > 26) { ls -= 2; c.font = `${ls}px ${FONT}`; }
   const lw = c.measureText(line).width + 60;
@@ -122,7 +130,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   // 정보 판
   box(c, 70, 764, 940, 190, 34, '#FAF9F2');
   const rows: [string, string][] = [
-    ...(d.margin ? [['넣은 돈 → 받은 돈', `${comma(d.margin)} → ${comma(d.margin + d.pnl)}`] as [string, string]] : []),
+    ...(d.margin ? [['넣은 돈 → 받은 돈', `${comma(d.margin)} → ${comma(d.finish?.back ?? Math.max(0, d.margin + d.pnl))}`] as [string, string]] : []),
     ['진입가 → 청산 시세', `${px(d.entry)} → ${px(d.exit)}`],
   ].slice(0, 2) as [string, string][];
   rows.forEach(([k, v], i) => {
@@ -133,19 +141,20 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   });
 
   // 등급 도장(U-49): 머리띠 오른쪽에 비스듬히 찍힌다
-  if (d.tier) {
+  if (d.tier || lossCard(d)) {
     c.save(); c.translate(830, 132); c.rotate(-0.16);
-    const word = d.tier + (d.roe >= 100 ? '!' : '');
+    const stamp = d.kind === 'liq' ? '#80520F' : lossCard(d) && d.pnl < 0 ? '#3A628F' : '#AA4541';
+    const word = lossCard(d) ? resultName(d.kind) : d.tier + (d.roe >= 100 ? '!' : '');
     let ts = 66; c.font = `${ts}px ${FONT}`;
     while (c.measureText(word).width > 300 && ts > 40) { ts -= 4; c.font = `${ts}px ${FONT}`; }
     const tw2 = c.measureText(word).width + 56;
-    rr(c, -tw2 / 2, -52, tw2, 100, 18); c.fillStyle = '#FAF9F2'; c.fill(); c.lineWidth = 9; c.strokeStyle = '#AA4541'; c.stroke();
-    text(c, word, 0, 24, ts, '#AA4541', 'center');
+    rr(c, -tw2 / 2, -52, tw2, 100, 18); c.fillStyle = '#FAF9F2'; c.fill(); c.lineWidth = 9; c.strokeStyle = stamp; c.stroke();
+    text(c, word, 0, 24, ts, stamp, 'center');
     c.restore();
   }
   // 주인공 (오른쪽 아래): 크게 이긴 판은 웃는 얼굴
   try {
-    const hero = await loadImg(d.roe >= 50 ? heroHappyImg : heroFront);
+    const hero = await loadImg(sprite(d.roe >= 100 ? 'heroHappy' : 'hero')!.src);
     const h = 225, w = (hero.width / hero.height) * h;
     c.imageSmoothingQuality = 'high';
     c.fillStyle = 'rgba(74,70,64,.15)'; c.beginPath(); c.ellipse(850, 1248, 110, 16, 0, 0, 7); c.fill();
@@ -165,16 +174,30 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   return cv;
 }
 
-export async function saveCard(cv: HTMLCanvasElement, date: Date): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'));
-  const name = `선물의숲_수익인증_${dateStamp(date)}.png`;
-  const file = new File([blob], name, { type: 'image/png' });
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (nav.canShare?.({ files: [file] })) {
-    try { await nav.share({ files: [file], title: '선물의 숲 수익 인증서' }); return 'shared'; } catch (e) { if ((e as Error).name === 'AbortError') return 'cancelled'; }
+export async function cardFile(cv: HTMLCanvasElement, date: Date, label: string): Promise<File> {
+  const blob = await new Promise<Blob>((resolve, reject) => cv.toBlob(b => b ? resolve(b) : reject(new Error('PNG')), 'image/png'));
+  return new File([blob], `선물의숲_${label}_${dateStamp(date)}.png`, { type: 'image/png' });
+}
+
+export function canSend(file: File): boolean {
+  try { return !!navigator.share && !!navigator.canShare?.({ files: [file] }); }
+  catch { return false; }
+}
+
+export async function shareTrade(png: File, title: string, movie?: File | null): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  for (const file of movie ? [movie, png] : [png]) {
+    if (!canSend(file)) continue;
+    try { await navigator.share({ files: [file], title }); return 'shared'; }
+    catch (err) { if ((err as Error)?.name === 'AbortError') return 'cancelled'; }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  const url = URL.createObjectURL(png);
+  const a = document.createElement('a');
+  a.href = url; a.download = png.name; document.body.appendChild(a); a.click(); a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
   return 'downloaded';
+}
+
+/** 기존 수익 인증서를 PNG로 바로 보내는 진입점. */
+export async function saveCard(cv: HTMLCanvasElement, date: Date) {
+  return shareTrade(await cardFile(cv, date, '수익인증'), '선물의 숲 수익 인증서');
 }

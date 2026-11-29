@@ -1,5 +1,5 @@
 // 파생값(저장하지 않고 계산). GDD_v2 5.3
-import { balance, COINS, DEBT_IDS, friendDefs, housePrice, lenderById, tierById, treeById, wheelByCoin, upgradeTracks } from './data';
+import { balance, COINS, DEBT_IDS, friendDefs, housePrice, lenderById, tierById, treeById, upgradeTracks } from './data';
 import { floorS, ceilS } from './rng';
 import { treeLevel, traitMul, traitVal } from './legacy';
 import type { CoinId, DebtId, EquipmentUnit, GameState, LenderId, RunState } from './types';
@@ -20,7 +20,7 @@ export function lenderRate(g: GameState, id: DebtId): number {
 }
 
 export const ownedCoins = (run: RunState): CoinId[] => COINS.filter((c) => run.coinWheels[c]);
-export const stage = (run: RunState): 0 | 1 | 2 => (ownedCoins(run).length === 0 && !run.lite ? 0 : run.futures.open ? 2 : 1);
+export const stage = (run: RunState): 0 | 1 | 2 => (run.futures.open ? 2 : 1);
 export const price = (run: RunState, coin: string): number => run.prices[coin] ?? run.refPrice[coin];
 export const refPrice = (run: RunState, coin: string): number => run.refPrice[coin];
 
@@ -38,18 +38,17 @@ const A = balance.assets;
 export const equipAppraisal = (u: EquipmentUnit): number => u.cost * A.appraisalRate;
 export const equipAppraisalSum = (run: RunState, bankOnly = false): number =>
   run.equipment.reduce((a, u) => a + (!bankOnly || tierById[u.tier].bankCollateral ? equipAppraisal(u) : 0), 0);
-export const wheelAppraisalSum = (run: RunState): number => ownedCoins(run).reduce((a, c) => a + wheelByCoin[c].cost * A.appraisalRate, 0);
 
 export const friendDebtTotal = (run: RunState): number => friendDefs.reduce((a, f) => a + run.friends[f.id].debt, 0);
 export const lenderDebtTotal = (run: RunState): number => DEBT_IDS.reduce((a, id) => a + run.debts[id].principal, 0);
 export const totalDebt = (run: RunState): number => lenderDebtTotal(run) + friendDebtTotal(run);
 export const sharkDebt = (run: RunState): number => run.debts.shark1.principal + run.debts.shark2.principal;
 
-/** 순자산 = 현금 + 지갑 + 포지션 + 설비·쳇바퀴 평가액(구매가의 80%) + 집 평가액 × 0.9 − 총부채. 업그레이드 값은 들어가지 않는다. */
+/** 순자산 = 현금 + 지갑 + 포지션 + 설비 평가액(구매가의 80%) + 집 평가액 × 0.9 − 총부채. 업그레이드 값은 들어가지 않는다. */
 export function netWorth(run: RunState): number {
   const positions = Object.values(run.positions).reduce((a, p) => a + p.margin, 0);
   return (
-    run.cash + walletValue(run) + positions + equipAppraisalSum(run) + wheelAppraisalSum(run) +
+    run.cash + walletValue(run) + positions + equipAppraisalSum(run) +
     houseValue(run) * 0.9 - totalDebt(run)
   );
 }
@@ -70,7 +69,7 @@ export function lenderLimit(g: GameState, id: LenderId): number {
   if (id === 'bank') {
     lim = houseValue(run) * (traitVal(g, 'bankLtv') ?? l.ltv!) + equipAppraisalSum(run, true) * A.collateralLtvBank;
   } else if (id === 'capital') {
-    lim = l.limitByHouse![run.house] * houseMul + (equipAppraisalSum(run) + wheelAppraisalSum(run)) * A.collateralLtvCapital + walletValue(run) * balance.mining.walletLtvCapital;
+    lim = l.limitByHouse![run.house] * houseMul + equipAppraisalSum(run) * A.collateralLtvCapital + walletValue(run) * balance.mining.walletLtvCapital;
   } else {
     lim = l.limitByHouse![run.house] * houseMul;
   }

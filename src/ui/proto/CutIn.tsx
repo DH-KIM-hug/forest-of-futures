@@ -17,9 +17,8 @@ import heroFront from './img/hero_front.png';
 import { sprite, BUST_OF, blinkOf } from './sprites';
 import { aliveStyle, talkBob, useBlink } from './alive';
 
-function Bust({ who, sceneId, phone }: { who: Who; smile: boolean; sceneId?: string; phone?: boolean }) {
-  // 반신은 전부 새 그림이다(U-40, sprites.ts BUST_OF). 알바가 나가는 장면은 봇짐을 멘 햄스터가 같이 나온다.
-  if (who === 'weasel' && sceneId === 'quit' && sprite('hamsterQuit')) return <span className="bust duo"><img src={sprite('weasel')!.src} alt="" /><img className="prop" data-art="hamsterQuit" src={sprite('hamsterQuit')!.src} alt="" /></span>;
+function Bust({ who, phone }: { who: Who; smile: boolean; phone?: boolean }) {
+  // 반신은 전부 새 그림이다(U-40, sprites.ts BUST_OF).
   const id = BUST_OF[who];
   const art = id ? sprite(id) : null;
   if (art) return <img className="bust" data-art={id} src={art.src} alt="" />;
@@ -81,7 +80,7 @@ function CutInScene({ sc }: { sc: Scene }) {
   const cashNow = useGame((st0) => Math.floor(st0.g.run.cash));
   const [spot, setSpot] = useState<Spot | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  // 쳇바퀴를 연타하던 손가락이 대사를 넘겨 버리지 않게, 줄이 뜨고 0.6초는 탭을 받지 않는다
+  // 앞선 입력이 대사를 넘겨 버리지 않게, 줄이 뜨고 0.6초는 탭을 받지 않는다
   const shownAt = useRef(performance.now());
   const held = useRef(false);
   const n = sc.lines.length;
@@ -130,7 +129,7 @@ function CutInScene({ sc }: { sc: Scene }) {
     const tab = hlTab(line.hl);
     const P = useProto.getState();
     if (tab && P.tab !== tab && (tab === 'lot' || P.everUnlocked[tab])) P.setTab(tab);
-    // 집 아래 판은 이 줄이 짚는 것이 보이는 상태로 맞춘다(U-34: 세상의 쳇바퀴·한 줄 = 접힘, 칸·견줌 막대 = 펴짐)
+    // 집 아래 판은 이 줄이 짚는 것이 보이는 상태로 맞춘다(U-34: 세상의 인물과 한 줄 = 접힘, 칸·견줌 막대 = 펴짐)
     const panel = hlPanel(line.hl);
     if (panel) P.setPanel(panel === 'open');
     const sel = hlSel(line.hl);
@@ -180,7 +179,7 @@ function CutInScene({ sc }: { sc: Scene }) {
       {/* 화면 전체가 넘기는 자리(U-46 사용자: "탭하면 다음 / 닫기 할 때 그 상태창을 탭하는 게 너무 힘들어"): 투명한 단추 한 장이 세상 위 · 카드 아래를 덮는다(iOS 는 단추가 아닌 곳의 탭을 click 으로 안 넘긴다) */}
       {!warn && <button type="button" className="pr-tapall" data-tapall aria-label={pick ? '글자 다 보기' : last ? '닫기' : '다음'} onClick={(e) => { e.stopPropagation(); next(); }} />}
       {spot && <div className="pr-spot" style={{ left: spot.x, top: spot.y, width: spot.w, height: spot.h }} aria-hidden="true"><i className={'arr ' + (top ? 'dn' : 'up')} /></div>}
-      <div key={line.who} className="bustbox"><span ref={bustRef} className={'al-html' + (line.who === 'boss' ? ' headbob' : '')} style={aliveStyle(line.who)} data-alive={line.who}><Bust who={line.who} smile={smile} sceneId={sc.id} phone={phone} /></span></div>
+      <div key={line.who} className="bustbox"><span ref={bustRef} className={'al-html' + (line.who === 'boss' ? ' headbob' : '')} style={aliveStyle(line.who)} data-alive={line.who}><Bust who={line.who} smile={smile} phone={phone} /></span></div>
       {st && !st.win && <div className="stamp">연체</div>}
       {/* 설명 건너뛰기(U-46): 카드에서 떨어진 화면 구석의 작은 단추 — 넘기려고 누르다가 잘못 닿지 않게 */}
       {sc.guide && !last && <button className={'pr-skipall' + (top ? ' low' : '')} data-skip onClick={(e) => { e.stopPropagation(); skip(); }}>건너뛰기 ›</button>}
@@ -190,8 +189,7 @@ function CutInScene({ sc }: { sc: Scene }) {
         <p key={i}><Typed text={lineText} shown={sp.shown} /></p>
         {st && i === 0 && (
           <div className="meta">
-            {/* 정산 때 나간 것을 한 줄씩(U-46 사용자: "일당은 언제 나가는 돈인지?") — 이자 · 생활비 · 일당은 정산마다 같이 나간다 */}
-            {st.living !== undefined && <span className="parts" data-settle-parts>이자 <b className="dn">−{comma(st.interest + (st.other ?? 0))}</b> 생활비 <b className="dn">−{comma(st.living)}</b>{(st.wages ?? 0) > 0 && <> 일당 {st.hamsters ?? 0}마리 <b className="dn">−{comma(st.wages ?? 0)}</b></>}</span>}
+            {st.living !== undefined && <span className="parts" data-settle-parts>이자 <b className="dn">−{comma(st.interest + (st.other ?? 0))}</b> 생활비 <b className="dn">−{comma(st.living)}</b></span>}
             <span>이번 정산 <b className={st.net >= 0 ? 'up' : 'dn'}>{st.net >= 0 ? '+' : '−'}{comma(Math.abs(st.net))}</b></span>
           </div>
         )}

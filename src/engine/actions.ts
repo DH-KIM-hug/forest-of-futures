@@ -1,10 +1,9 @@
 // 플레이어 행동(액션). 모두 제자리 수정이고 Res 를 돌려준다. 순수 래퍼는 game.ts 의 step.
-import { buyEquip, hire, moveEquip, ride, sellEquip, sellWheel, setAutoSell, toggleEquip, toggleWheel } from './equipment';
+import { sellEquip } from './equipment';
 import { moveTo } from './housing';
 import { borrow, rollover, stamp, type Mult } from './loans';
-import { sell, tap } from './mining';
+import { sell } from './mining';
 import { acceptOffer, declineOffer } from './offers';
-import { purchaseWheel } from './progression';
 import { borrowFriend, stampFriend } from './friends';
 import { buyUpgrade } from './upgrades';
 import type { CoinId, GameState, LenderId, DebtId, Res, Dir } from './types';
@@ -82,16 +81,9 @@ export function act(g: GameState, a: Action): Res {
     case 'visit': return visit(g, a.place);
     case 'background': return onBackground(g);
     case 'foreground': return onForeground(g);
-    case 'tap': return tap(g);
-    case 'ride': return ride(g, a.coin);
-    case 'buyWheel': return purchaseWheel(g, a.coin);
-    case 'sellWheel': return sellWheel(g, a.coin);
-    case 'buyEquip': return buyEquip(g, a.tier, a.coin);
-    case 'hire': return hire(g, a.uid, a.coin);
-    case 'moveEquip': return moveEquip(g, a.uid, a.coin);
-    case 'toggleEquip': return toggleEquip(g, a.uid, a.on);
-    case 'toggleWheel': return toggleWheel(g, a.coin, a.on);
-    case 'autoSell': return setAutoSell(g, a.coin, a.on);
+    case 'tap': case 'ride': case 'buyWheel': case 'sellWheel': case 'hire':
+    case 'buyEquip': case 'moveEquip': case 'toggleEquip': case 'toggleWheel': case 'autoSell':
+      return { ok: false, code: 'retired' };
     case 'sellEquip': return sellEquip(g, a.uid);
     case 'sell': return sell(g, a.coin, a.part);
     case 'upgrade': return buyUpgrade(g, a.track, a.target);

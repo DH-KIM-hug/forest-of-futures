@@ -9,7 +9,7 @@ import { STORY } from '../../src/ui/proto/text';
 import { LITE_STORY } from '../../src/ui/proto/lite/liteText';
 
 const T = (o: Partial<TradeEnd> = {}): TradeEnd => ({ pnl: 0, margin: 25_000, lev: 200, liq: false, heldSec: 40, fundedBy: null, allIn: false, ...o });
-const C = (o: Partial<TradeCtx> = {}): TradeCtx => ({ wheelNet: 0, cashAfter: 80_000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {}, ...o });
+const C = (o: Partial<TradeCtx> = {}): TradeCtx => ({ cashAfter: 80_000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {}, ...o });
 /** 넣은 돈 m 에 ROE r% 인 판 */
 const at = (r: number, m = 25_000): TradeEnd => T({ margin: m, pnl: (m * r) / 100 });
 const R0: BigRun = { winRun: 0, lossRun: 0, runSum: 0 };

@@ -1,13 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { A, bare, giveCoinValue, giveWheel, noDebts, openFutures, tapN, tickN } from './helpers';
-import { futuresGate, tradeGate } from '../../src/engine/progression';
+import { A, bare, giveCoinValue, noDebts, openFutures, tapN } from './helpers';
+import { tradeGate } from '../../src/engine/progression';
 import { levCapNow, waiverAvailable } from '../../src/engine/futures';
 import { stage } from '../../src/engine/selectors';
 
 function ready() {
   const g = bare();
-  giveWheel(g, 'DTC');
-  g.run.minedValue = 50000;
   g.run.cash = 100000;
   return g;
 }
@@ -17,17 +15,6 @@ function learn(g: ReturnType<typeof bare>) {
 }
 
 describe('B. 선물 계좌 개설과 배율 상한 (M2)', () => {
-  it('AC-v2-18 누적 채굴 49,999 면 개설 버튼이 없고 조건 첫 줄이 미충족, 50,000 + 예탁금이면 버튼이 생긴다', () => {
-    const g = ready();
-    g.run.minedValue = 49999;
-    const a = futuresGate(g);
-    expect(a.buttonVisible).toBe(false);
-    expect(a.conditions[0]).toMatchObject({ id: 'mined', met: false, current: 49999, need: 50000 });
-    expect(A(g, { type: 'openAccount' }).ok).toBe(false);
-    g.run.minedValue = 50000;
-    expect(futuresGate(g).buttonVisible).toBe(true);
-    expect(futuresGate(g).conditions[0].met).toBe(true);
-  });
 
   it('AC-v2-19 사전교육 3장 + 모의거래 1회 뒤 개설: 현금은 줄지 않고 단계 2, 상한 50(U-47), open_account. 모의거래 손익은 현금에 안 들어간다', () => {
     const g = ready();
@@ -98,21 +85,17 @@ describe('B. 선물 계좌 개설과 배율 상한 (M2)', () => {
     learn(g);
     A(g, { type: 'openAccount' });
     expect(stage(g.run)).toBe(2);
-    delete g.run.coinWheels.DTC;
-    expect(stage(g.run)).toBe(0);
     const c0 = g.run.cash;
-    expect(A(g, { type: 'tap' })).toMatchObject({ ok: false, code: 'nowheel' });
+    expect(A(g, { type: 'tap' })).toMatchObject({ ok: false, code: 'retired' });
     expect(g.run.cash - c0).toBe(0);
     expect(g.run.futures.open).toBe(true);
   });
 
-  it('AC-v2-24 거래 탭: 단계 0 은 자물쇠, 단계 1 은 읽기 전용 + 조건 3줄, 단계 2 는 주문', () => {
+  it('AC-v2-24 거래 탭: 계좌를 열기 전에는 읽기 전용과 개설 조건 2줄, 단계 2 는 주문', () => {
     const g = bare();
-    expect(tradeGate(g)).toMatchObject({ mode: 'locked', text: '쳇바퀴가 있어야 시세가 보입니다' });
-    giveWheel(g, 'DTC');
     const t1 = tradeGate(g);
     expect(t1.mode).toBe('readonly');
-    expect(t1.conditions.map((c) => c.id)).toEqual(['mined', 'deposit', 'edu']);
+    expect(t1.conditions.map((c) => c.id)).toEqual(['deposit', 'edu']);
     expect(t1.conditions.every((c) => typeof c.current === 'number' && typeof c.need === 'number')).toBe(true);
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 1000 }).ok).toBe(false); // 주문 버튼 없음
     openFutures(g);

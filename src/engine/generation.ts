@@ -1,8 +1,7 @@
 // 세대 끝 -> 재산 명세서 -> 세 갈래(상속포기·한정승인·단순승인, 은퇴=증여) -> 가문 특성 트리 -> 다음 세대 (GDD_v2 3.14).
 // 한 계산·이월·기질·원한/연줄·유품 전당·고리 끊기. 숫자는 data/balance.json(inheritance)·legacy.json 에서 읽는다.
 import {
-  balance, COINS, DEBT_IDS, friendDefs, heirloomDefs, legacy, lenderById, tierById, tierDefs, traitById, traitDefs, treeById, treeDefs, wheelByCoin, wheelById, endingById
-} from './data';
+  balance, DEBT_IDS, friendDefs, heirloomDefs, legacy, lenderById, tierById, tierDefs, traitById, traitDefs, treeById, treeDefs, endingById } from './data';
 import { ceilS, floorS } from './rng';
 import { clone, newRun } from './game';
 import { auctionPot, lowestEquip, positionsCash } from './estate';
@@ -10,12 +9,12 @@ import { createFriends } from './friends';
 import { forecast } from './settlement';
 import { refreshShark2Open, refuse } from './loans';
 import { treeCost, treeLevel, traitVal } from './legacy';
-import { equipAppraisalSum, houseValue, netWorth, ownedCoins, stage, totalDebt, wheelAppraisalSum, walletValue } from './selectors';
+import { equipAppraisalSum, houseValue, netWorth, ownedCoins, stage, totalDebt, walletValue } from './selectors';
 import { logEvent, notify } from './util';
 import { bump } from './stats';
 import { applyBirth, grantAward } from './skilltree';
 import { applyPostTutorial } from './act1Start';
-import type { Branch, CoinId, DebtId, Estate, GameState, HanCalc, Res, RunState } from './types';
+import type { Branch, DebtId, Estate, GameState, HanCalc, Res, RunState } from './types';
 
 const INH = balance.inheritance;
 const SC = legacy.score;
@@ -52,8 +51,10 @@ export function hanCalc(g: GameState, branch: ChoiceBranch): HanCalc {
 export const hanTotal = (g: GameState): number => g.family.han + g.family.hanSpent;
 
 // ── 가문 특성 트리 (AC-v2-113) ──────────────────────────────────────────
+const retiredTraits = new Set(['grip', 'craft', 'heirwheel', 'lastwheel', 'exempt']);
+
 export function treeStatus(g: GameState) {
-  return treeDefs.map((t) => {
+  return treeDefs.filter(t => !retiredTraits.has(t.id)).map((t) => {
     const lv = treeLevel(g.family, t.id);
     const cost = lv >= t.maxLevel ? null : treeCost(t.id, lv);
     return { id: t.id, name: t.name, level: lv, max: t.maxLevel, cost, canBuy: cost !== null && cost <= g.family.han, seenAs: t.seenAs };
@@ -61,6 +62,7 @@ export function treeStatus(g: GameState) {
 }
 export function buyTree(g: GameState, id: string): Res {
   const t = treeById[id];
+  if (retiredTraits.has(id)) return refuse('retired', '종료된 특성입니다.');
   if (!t) return refuse('unknown', '없는 특성');
   const f = g.family;
   const lv = treeLevel(f, id);
@@ -96,28 +98,6 @@ export function estateNext(g: GameState): Res {
 }
 
 // ── 다음 세대의 빚·재산 만들기 ──────────────────────────────────────────
-function addWheel(run: RunState, coin: CoinId): void {
-  if (run.coinWheels[coin]) return;
-  run.coinWheels[coin] = { on: true, autoSell: false, tagBy: null };
-  run.wallet[coin] ??= { qty: 0, locked: 0 };
-  if (!run.riding) run.riding = coin;
-}
-function addEquip(run: RunState, tier: string, coin: CoinId, sign = false): void {
-  run.uidSeq += 1;
-  run.equipment.push({ uid: `e${run.uidSeq}`, tier, coin, on: true, cost: tierById[tier].cost, tagBy: null, boughtWithLoan: false, inheritedSign: sign, boughtTick: run.tick });
-}
-/** 가문 특성 '물려받은 쳇바퀴'(heirwheel) 단계의 시작 소지품. 이미 있으면 더하지 않는다. */
-function grantHeirwheel(run: RunState, lv: number): void {
-  if (lv <= 0) return;
-  for (const part of String(treeById.heirwheel.effect.levels[lv - 1]).split('+')) {
-    if (part.startsWith('wheel:')) addWheel(run, wheelById[part].coin as CoinId);
-    else if (part.startsWith('tier:')) {
-      const t = part.slice(5);
-      if (!run.equipment.some((u) => u.tier === t)) addEquip(run, t, 'DTC');
-    }
-  }
-}
-
 /** 학자금(캐피탈)과 연대보증(오소리). 부모 사채 잔액의 50%, 5만~15만. */
 function studentAndGuarantee(run: RunState, parent: RunState): { student: number; guarantee: number } {
   const sharkParent = parent.debts.shark1.principal + parent.debts.shark2.principal;
@@ -177,7 +157,6 @@ export function buildNextRun(g: GameState, branch: Branch): { run: RunState; inf
   const brokenStart = f.traits.map((t) => traitById[t]?.extra?.brokenStartTrust).find((v) => v != null);
   if (brokenStart != null) for (const fr of friendDefs) if (parent.friends[fr.id]?.broken) run.friends[fr.id].trust = brokenStart;
 
-  const heirLv = treeLevel(f, 'heirwheel');
   if (branch === 'renounce' || branch === 'limited') {
     run.house = 0;
     run.futures.edu = INH.edu[branch];
@@ -186,18 +165,14 @@ export function buildNextRun(g: GameState, branch: Branch): { run: RunState; inf
       info.grudge = unpaidLenders(parent, auctionPot(parent));
     } else {
       const low = lowestEquip(parent);
-      const keepWheels: CoinId[] = parent.coinWheels.DTC ? ['DTC'] : [];
-      const pot = auctionPot(parent, { uids: low ? [low.uid] : [], wheels: keepWheels });
+      const pot = auctionPot(parent, { uids: low ? [low.uid] : [] });
+      if (low) {
+        run.equipment = [{ ...low, tagBy: null, boughtWithLoan: false }];
+        if (parent.upgrades.tier[low.tier]) run.upgrades.tier[low.tier] = clone(parent.upgrades.tier[low.tier]);
+      }
       info.surplus = Math.max(0, pot - totalDebt(parent));
       run.cash = INH.limitedCash + info.surplus + seedCash;
       info.grudge = unpaidLenders(parent, pot);
-      addWheel(run, 'DTC');
-      if (parent.coinWheels.DTC) run.upgrades.coinWheel.DTC = { ...(parent.upgrades.coinWheel.DTC ?? {}) };
-      if (low) {
-        run.uidSeq += 1;
-        run.equipment.push({ ...low, uid: `e${run.uidSeq}`, coin: 'DTC', on: true, tagBy: null, boughtWithLoan: false, inheritedSign: false });
-        if (parent.upgrades.tier[low.tier]) run.upgrades.tier[low.tier] = parent.upgrades.tier[low.tier];
-      }
       const hk = legacy.keep.limited.houseFloorIfParentAtLeast;
       run.house = parent.house >= hk.parent ? hk.keep : 0;
       run.upgrades.body = halfBody(parent.upgrades.body);
@@ -210,20 +185,13 @@ export function buildNextRun(g: GameState, branch: Branch): { run: RunState; inf
     // simple / gift: 남은 것 전부
     run.cash = parent.cash + (branch === 'simple' ? INH.simpleCash : INH.giftCash) + seedCash;
     run.wallet = clone(parent.wallet);
-    run.coinWheels = clone(parent.coinWheels);
-    for (const w of Object.values(run.coinWheels)) w.tagBy = null;
     run.walletTagBy = null;
     run.equipment = parent.equipment.map((u) => ({ ...u, tagBy: null, boughtWithLoan: false }));
-    run.riding = parent.riding;
     run.house = parent.house;
     run.futures = clone(parent.futures);
     if (run.futures.open) run.futures.openedAtSettle = 0;
-    run.upgrades = { body: halfBody(parent.upgrades.body), run: {}, coinWheel: clone(parent.upgrades.coinWheel), tier: clone(parent.upgrades.tier) };
+    run.upgrades = { body: halfBody(parent.upgrades.body), run: {}, coinWheel: {}, tier: clone(parent.upgrades.tier) };
     if (branch === 'simple') {
-      addWheel(run, 'DTC');
-      // 가업 간판: 부모가 가져 본 가장 높은 단계의 한 단계 아래
-      const maxEver = parent.stats.maxTierEver ?? -1;
-      if (maxEver >= 1) addEquip(run, tierDefs[maxEver - 1].id, 'DTC', true);
       const streak = g.estate?.simpleStreakBefore ?? 0;
       const cap = INH.simpleDebtCapBase * Math.min(INH.simpleDebtCapMaxMul, 1 + streak);
       const real: Partial<Record<DebtId, number>> = {
@@ -243,10 +211,9 @@ export function buildNextRun(g: GameState, branch: Branch): { run: RunState; inf
       }
     }
   }
-  grantHeirwheel(run, heirLv);
   // 세금(단순승인·증여): 순재산의 30만 초과분 × 30%
   if (branch === 'simple' || branch === 'gift') {
-    const assets = run.cash + walletValue(run) + equipAppraisalSum(run) + wheelAppraisalSum(run) + houseValue(run) * 0.9;
+    const assets = run.cash + walletValue(run) + equipAppraisalSum(run) + houseValue(run) * 0.9;
     const net = assets - info.inheritedTotal;
     info.estateNet = Math.floor(net);
     info.tax = floorS(Math.max(0, net - INH.taxDeduction) * INH.taxRate) + parent.debts.tax.principal;
@@ -381,7 +348,6 @@ export interface BranchCard {
 }
 function describeKeeps(run: RunState): string[] {
   const out: string[] = [];
-  for (const c of COINS) if (run.coinWheels[c]) out.push(wheelByCoin[c].name);
   const by: Record<string, number> = {};
   for (const u of run.equipment) by[u.tier] = (by[u.tier] ?? 0) + 1;
   for (const [t, n] of Object.entries(by)) out.push(`${tierById[t].name} ${n}대`);

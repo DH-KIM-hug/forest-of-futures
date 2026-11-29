@@ -150,13 +150,12 @@ describe('자리를 비운 사이', () => {
     expect(c.cashDelta).toBe(-56000);
     expect(c.debtDelta).toBe(0);
   });
-  it('U-58 추심원 쪽지: 문 앞에서 기다렸고 이자는 안 붙었다. 정산 한 번 길이도 안 비웠으면 쪽지 없음', () => {
-    const note = (awaySec: number) => awayCard(rep({ awaySec, economySettlements: 0 }), { cash: 0, debt: 0 }, { cash: 0, debt: 0 }, o).note;
-    expect(note(720)).toBe('문 앞에서 기다렸어요. 안 계시면 안 받아요. 이자도 안 붙였어요.');
-    expect(note(3 * 3600)).toBe('문 앞에 쭈그려 앉아 기다렸어요. 다리 저려요. 이자는 안 붙였어요.');
-    expect(note(2 * 86400)).toBe('문 앞에서 밤을 샜어요. 이자는 안 붙였어요. 대신 이제 놓치지 않아요.');
-    expect(note(90)).toBeNull();
-    for (const s of [720, 3 * 3600, 2 * 86400]) expect(note(s)).not.toContain('·');
+  it('포지션 없이 오래 비우면 사건 줄이 비고 현금과 빚의 변화는 0이다', () => {
+    const report = rep({ awaySec: 3 * 3600, openAtLeave: [], entries: [], economySettlements: 0 });
+    const purse = { cash: 60000, debt: 500000 };
+    expect(awayCard(report, purse, purse, o)).toStrictEqual({
+      title: '자리를 비운 3시간 0분', rows: [], left: [], stillOpen: 0, cashDelta: 0, debtDelta: 0, bankrupt: false,
+    });
   });
   it('익절은 이익으로 적힌다', () => {
     const c = awayCard(rep({ entries: [{ tick: 1100, kind: 'tp', text: '멍도토 롱 50배 익절', amount: 26000 }] }), { cash: 0, debt: 0 }, { cash: 78000, debt: 0 }, o);

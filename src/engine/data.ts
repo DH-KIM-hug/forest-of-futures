@@ -235,7 +235,7 @@ export const skillPathEndings = (skilltreeJson as unknown as { pathEndings: Reco
 export const skillById = Object.fromEntries(skillNodes.map((n) => [n.id, n])) as Record<string, SkillNodeDef>;
 export const endingById = Object.fromEntries(endings.map((e) => [e.id, e])) as Record<string, EndingDef>;
 
-export const COINS = coinWheelDefs.map((w) => w.coin) as import('./types').CoinId[]; // 채굴 가능 종목
+export const COINS = marketDefs.filter(m => m.minable).map(m => m.id) as import('./types').CoinId[]; // 현물 지갑에 보관할 수 있는 종목
 export const MARKET_IDS = marketDefs.map((m) => m.id);
 export const LENDER_IDS = ['bank', 'capital', 'shark1', 'shark2'] as const;
 export const DEBT_IDS = ['bank', 'capital', 'shark1', 'shark2', 'tax'] as const;

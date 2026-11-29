@@ -42,7 +42,7 @@ describe('U-55 봉투', () => {
     const { g } = midGame();
     const r = stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 50, margin: 10_000 } });
     expect(r.ok).toBe(true);
-    const P = { tutorial: 'done', loanTaken: true, frxBest: 2, bestTrade: { pnl: 3, market: 'FLY', lev: 50, dir: 1, roe: 12 }, scenes: [{ id: 'x' }], toast: '지워질 것', burst: { k: 1 } };
+    const P = { tutorial: 'done', loanTaken: true, frxBest: 2, bestWin: 3, scenes: [{ id: 'x' }], toast: '지워질 것', burst: { k: 1 } };
     const raw = pack({ g, p: pickProto(P), trade: { market: 'DTC', lev: 50, pct: 25, sl: null, tp: null }, feed: { kind: 'sim', n: g.run.lastSeenTick, mids: {} }, now: 123_456 });
     const u = unpack(raw);
     expect(u.ok).toBe(true);
@@ -53,9 +53,17 @@ describe('U-55 봉투', () => {
     expect(Object.keys(u.env.g.run.positions)).toEqual(['DTC']);
     expect(u.env.g.run.positions.DTC.entry).toBe(g.run.positions.DTC.entry);
     expect(u.env.g.run.prices).toEqual(g.run.prices);
-    expect(u.env.p).toEqual({ tutorial: 'done', loanTaken: true, frxBest: 2, bestTrade: P.bestTrade });
+    expect(u.env.p).toEqual({ tutorial: 'done', loanTaken: true, frxBest: 2, bestWin: P.bestWin });
     expect(u.env.trade).toMatchObject({ market: 'DTC', lev: 50 });
     expect(u.env.feed).toEqual({ kind: 'sim', n: g.run.lastSeenTick, mids: {} });
+  });
+  it('예전 트로피와 벽 액자 기록이 있어도 같은 생을 이어 간다', () => {
+    const { g } = midGame();
+    const p = { tutorial: 'done', frxBest: 2, trophy: { rival_top: true }, bestTrade: { pnl: 3 }, forest: 'trophy' };
+    const old = pack({ g, p, trade: null, feed: { kind: 'sim', n: g.run.tick, mids: {} }, now: 100 });
+    const saved = unpack(old);
+    expect(saved.ok && saved.env.p).toEqual({ tutorial: 'done', frxBest: 2 });
+    expect(saved.ok && saved.env.g.run.tick).toBe(g.run.tick);
   });
   it('그 순간의 것(장면, 알림, 터지는 화면, 문 앞의 추심원)은 저장하지 않는다', () => {
     for (const k of ['scenes', 'toast', 'burst', 'pops', 'waiting', 'forceTrade', 'prologue', 'away', 'collector', 'think']) expect(PROTO_KEEP as readonly string[]).not.toContain(k);

@@ -100,7 +100,7 @@ export function orderOdds(o: { margin: number; lev: number; claim: number; feeRa
 // 「이자의 ±N%」(claimShare, 포지션 카드의 한 줄)는 뺐다(U-67, 사용자: "이자 한 번 버는 거 의미 없어")
 
 // ── 주인공의 몸 ──────────────────────────────────────────────────────────
-/** idle = 포지션 없음, phone = 폰만 본다, pace = 쳇바퀴 옆을 서성인다(잃는 중), hop = 들썩인다(따는 중), frozen = 굳었다(청산이 흔들리는 폭 안) */
+/** idle = 포지션 없음, phone = 폰만 본다, pace = 집 앞을 서성인다(잃는 중), hop = 들썩인다(따는 중), frozen = 굳었다(청산이 흔들리는 폭 안) */
 export type HeroMood = 'idle' | 'phone' | 'pace' | 'hop' | 'frozen';
 /** 크게 따는 중, 크게 잃는 중: 넣은 돈의 25%(11-28 결정: 정산 청구액에 견주던 갈래는 뺐다) */
 export const MOOD_BIG_ROE = 25;
@@ -117,12 +117,11 @@ export function heroMood(o: { hasPos: boolean; roe: number; pnl: number; reach: 
 export interface HoldSnap {
   /** 지금 정리하면 넣은 돈에 더해지거나 빠지는 돈 */ pnl: number;
   roe: number; heldSec: number; reach: Reach;
-  /** 다음 정산에 낼 돈(이자 + 생활비). 들고 있는 사이 쳇바퀴를 굴린 돈(rolled)에만 견준다. 손익의 크기는 ROE 로 잰다(11-28 결정) */ claim: number;
+  /** 다음 정산에 낼 돈(이자 + 생활비). 손익의 크기는 ROE 로 잰다(11-28 결정) */ claim: number;
   /** 이 포지션에서 본 가장 큰 이익(돈, ROE %), 가장 깊은 손실(ROE %) */ peakPnl: number; peakRoe: number; lowRoe: number;
   /** 들고 있는 사이 지나간 정산 수 */ settles: number;
   /** 다음 정산에 낼 돈이 포지션에 묶여 있다(그리고 정산이 1분 안이다) */ squeezed?: boolean;
   /** 이 포지션에 낸 수수료(0 이면 오픈 기념 무료 — "수수료만 냈다"는 말은 거짓이 된다) */ feesPaid?: number;
-  /** 이 판을 들고 있는 동안 쳇바퀴를 굴려 번 돈(U-42) */ rolled?: number;
 }
 /** 같은 열쇠의 줄을 포지션마다 번갈아 쓴다(U-40): nth = 이번 생에 연 포지션 순번. 첫 줄은 회차 2 의 줄 그대로다. */
 const rot = (nth: number, ...v: string[]): string => v[((nth % v.length) + v.length) % v.length];
@@ -142,7 +141,6 @@ export function holdBeat(s: HoldSnap, seen: Record<string, boolean>, nth = 0): H
     ?? (s.peakRoe >= HOLD_ROE.gaveBack && s.pnl <= s.peakPnl * 0.3 ? B('gaveBack', `아까 +${n(s.peakPnl)} 떴을 때 왜 그냥 봤지.`) : null)
     ?? (s.roe <= -50 ? B('half', '반이나 없어졌어.') : null)
     ?? (s.lowRoe <= -25 && s.pnl >= 0 ? B('even', '아까는 본전만 오면 나간다 그랬는데.') : null)
-    ?? ((s.rolled ?? 0) >= claim * 0.05 ? B('rolled', `기다리면서 ${n(s.rolled!)} 벌었다. 낼 돈의 ${Math.round((s.rolled! / claim) * 100)}%쯤.`) : null)
     ?? (s.settles >= 1 ? B('settled', '종 벌써 쳤네. 이건 아직 그대로네.') : null)
     ?? (s.heldSec >= 75 && Math.abs(s.roe) < 4 && s.lowRoe > -8 && s.peakRoe < HOLD_ROE.flatPeak
       ? (free ? B('flat', '폰 멈췄나?', '딴 종목도 이런가.')

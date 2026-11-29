@@ -13,6 +13,8 @@ import { bustNewsItems, refreshBusts, useBust } from './bustNews';
 import { openBoard } from './ranking';
 import { Face } from './ForestBoard';
 import { play } from './audio';
+import { isLite } from './config';
+import { LiteDayNote } from './lite/LiteDayNote';
 
 /** 「오늘 망한 자들」(U-59): 전광판에 이름을 올린 이들의 파산 소식. 모자라면 숲 단타방 마을 사람들 이야기로 채운다. 누르면 전광판 */
 export function BustNews({ max = 5 }: { max?: number }) {
@@ -41,8 +43,12 @@ const closedLine = (id: string, now: number): string => {
 
 export function DayNoteSheet() {
   const on = useProto((s) => s.dayNote);
-  useGame((s) => Math.floor(s.g.run.tick / 5)); // 5초마다 다시 읽는다
   if (!on) return null;
+  return isLite ? <LiteDayNote /> : <ClassicDayNote />;
+}
+
+function ClassicDayNote() {
+  useGame((s) => Math.floor(s.g.run.tick / 5)); // 5초마다 다시 읽는다
   const mk = marketDefs.filter((m) => m.tradable).map((m) => ({ id: m.id, name: m.name }));
   const now = Date.now();
   const note = dayNote(mk, Object.fromEntries(mk.map((m) => [m.id, dayBars(m.id)])), now);
@@ -68,7 +74,7 @@ export function DayNoteSheet() {
         </div>
         <BustNews />
         <p className="boss" data-note-boss><b>오소리 대부</b>「{note.boss}」</p>
-        <button className="buy on wide" data-daynote-ok onClick={() => dayNoteOpen(false)}><span>접는다</span></button>
+        <button className="buy on wide" data-daynote-ok onClick={() => dayNoteOpen(false)}><span>닫기</span></button>
       </div>
     </div>
   );

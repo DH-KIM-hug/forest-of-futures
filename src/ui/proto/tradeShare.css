@@ -1,0 +1,11 @@
+.pr .trade-share .share-thumb { padding: 0; border: 0; box-shadow: none; background: transparent; flex: none; }
+.pr .trade-share .share-thumb img { display: block; }
+.pr .trade-share .tx { flex: 1 1 auto; }
+.pr .trade-share .bt { flex-flow: column; gap: 4px; flex: none; }
+.pr .trade-share .bt button { min-height: 44px; }
+.trade-share-sheet { max-width: min(90vw, 410px); max-height: 90dvh; padding: 12px; box-sizing: border-box; border: 2px solid #3e6049; border-radius: 18px; background: #faf9f2; color: #30382f; }
+.trade-share-sheet::backdrop { background: rgb(21 35 25 / 65%); }
+.trade-share-sheet img { display: block; width: 100%; max-height: 65dvh; object-fit: contain; margin: 8px auto; }
+.trade-share-sheet .share-pages, .trade-share-sheet .share-actions { display: flex; justify-content: center; gap: 8px; }
+.pr .trade-share-sheet button { min-height: 44px; background: #faf9f2; color: #30382f; }
+.pr .trade-share-sheet [aria-pressed="true"], .pr .trade-share-sheet .yes { color: #faf9f2; background: #3e6049; border-color: #3e6049; }

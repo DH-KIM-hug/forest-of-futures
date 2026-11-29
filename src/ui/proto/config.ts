@@ -11,7 +11,7 @@ const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.se
 export const isProto = q.get('proto') === '1';
 export const isFast = q.get('fast') === '1';
 export const isCheat = q.get('cheat') === '1';
-/** 라이트 모드(&lite=1): 선물과 빚만 남긴다. 쳇바퀴 · 알바 · 집이 없고, 첫 화면은 만화다(ui/proto/lite) */
+/** 라이트 모드(&lite=1): 선물과 빚만 남긴다. 집이 없고, 첫 화면은 만화다(ui/proto/lite) */
 /** 라이트가 이제 기본(U-66, 사용자 결정 2026-11-28: 단순판으로만 간다). 옛 클리커 판은 &classic=1 (또는 &lite=0)로만 연다 */
 export const isLite = isProto && q.get('lite') !== '0' && q.get('classic') !== '1';
 export const FAST_INTERVAL = 20;

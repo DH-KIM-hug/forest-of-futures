@@ -158,11 +158,9 @@ export interface GateLine { id: string; ok: boolean; text: string }
 export function gateLines(g: GameState): GateLine[] {
   const gate = futuresGate(g);
   const t = (id: string) => gate.conditions.find((c) => c.id === id)!;
-  const m = t('mined');
   const d = t('deposit');
   const e = t('edu');
   return [
-    { id: 'mined', ok: m.met, text: `누적 채굴 ${comma(m.need)}어치 (지금 ${comma(m.current)})` },
     { id: 'edu', ok: e.met, text: `캐피탈에서 사전교육·모의거래${e.met ? '' : ` (${e.current}/${e.need})`}` },
     { id: 'deposit', ok: d.met, text: `예탁금 ${comma(d.need)} 확인` },
   ];
@@ -216,7 +214,7 @@ export function awayModel(r: AwayReport, nowMs: number, closes: number[] = []): 
   });
   const s = r.settlementSummary;
   const footer = r.economySettlements > 0
-    ? `정산은 ${r.economySettlements}회만 돌았습니다: 캔 값 +${comma(s.mined)} / 전기세 −${comma(s.power)} / 이자 −${comma(s.interest)}`
+    ? `정산은 ${r.economySettlements}회 진행됐습니다. 이자 −${comma(s.interest)}`
     : null;
   const span = Math.max(1, r.toTick - r.fromTick);
   return {

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { A, bare, giveWheel, openFutures, settleOnce } from '../engine/helpers';
+import { A, bare, openFutures, settleOnce } from '../engine/helpers';
 import { chartModel, awayModel, awayDuration, gateLines, levRuler, orderPreview, positionView, shortLine, tradeMode, tutorialLine, fmtPrice } from '../../src/ui/vm/trade';
 import { tickerNotice } from '../../src/ui/vm/village';
 import { ChartBox } from '../../src/ui/trade/Chart';
@@ -11,29 +11,17 @@ import { EDU_PAGES } from '../../src/ui/trade/FuturesOpen';
 import type { AwayReport } from '../../src/engine/types';
 
 describe('AC-v2-24 거래 탭 잠금 3단계', () => {
-  it('단계 0: 자물쇠와 문구, 차트 자리는 비어 있다', () => {
+  it('단계 1: 읽기 전용 + 조건 2줄과 현재 값', () => {
     const g = bare();
-    const m = tradeMode(g);
-    expect(m.mode).toBe('locked');
-    expect(m.text).toBe('쳇바퀴가 있어야 시세가 보입니다');
-    expect(m.lines).toEqual([]);
-  });
-  it('단계 1: 읽기 전용 + 조건 3줄과 현재 값', () => {
-    const g = bare();
-    giveWheel(g, 'DTC');
-    g.run.minedValue = 31_200;
     const m = tradeMode(g);
     expect(m.mode).toBe('readonly');
-    expect(m.lines.map((l) => l.id)).toEqual(['mined', 'edu', 'deposit']);
-    expect(m.lines[0]).toMatchObject({ ok: false, text: '누적 채굴 50,000어치 (지금 31,200)' });
-    expect(m.lines[1].text).toContain('사전교육·모의거래');
-    expect(m.lines[2]).toMatchObject({ ok: true, text: '예탁금 30,000 확인' });
+    expect(m.lines.map((l) => l.id)).toEqual(['edu', 'deposit']);
+    expect(m.lines[0].text).toContain('사전교육·모의거래');
+    expect(m.lines[1]).toMatchObject({ ok: true, text: '예탁금 30,000 확인' });
     expect(m.ready).toBe(false);
   });
   it('조건이 다 차면 창구에서 열 수 있다는 안내, 계좌가 열리면 주문 단계', () => {
     const g = bare();
-    giveWheel(g, 'DTC');
-    g.run.minedValue = 60_000;
     for (let i = 0; i < 3; i++) A(g, { type: 'eduPage' });
     A(g, { type: 'mockTrade' });
     expect(tradeMode(g).ready).toBe(true);
@@ -137,8 +125,7 @@ describe('포지션 줄·숏 보험 줄·처음 세 번 설명', () => {
   it('지갑 도토코인 N어치 — 숏으로 지킨 비율 N%', () => {
     const g = bare();
     openFutures(g, 50);
-    giveWheel(g, 'DTC');
-    g.run.wallet.DTC.qty = 12_400 / g.run.prices.DTC;
+    g.run.wallet.DTC = { qty: 12_400 / g.run.prices.DTC, locked: 0 };
     expect(shortLine(g, 'DTC')).toBe('지갑 도토코인 12,400어치 — 숏으로 지킨 비율 0%');
     expect(shortLine(g, 'JQQ')).toBeNull();
   });
@@ -185,7 +172,7 @@ describe('자리를 비운 사이 시간표', () => {
     expect(m.rows[0].sinceLeave).toBe('나간 지 2시간 13분');
     expect(m.rows[0].tone).toBe('loss');
     expect(m.rows[1].tone).toBe('gain');
-    expect(m.footer).toBe('정산은 2회만 돌았습니다: 캔 값 +11,400 / 전기세 −7,980 / 이자 −18,000');
+    expect(m.footer).toBe('정산은 2회 진행됐습니다. 이자 −18,000');
     expect(m.openAtLeave[0]).toBe('밤더리움 롱 200배 (증거금 42,000)');
     expect(m.marks).toHaveLength(2);
   });

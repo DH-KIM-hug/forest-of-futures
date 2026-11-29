@@ -210,18 +210,18 @@ describe('H. 선물 거래', () => {
     expect(h.run.positions.DTC.fundedBy).toBeNull();
   });
 
-  it('AC-v2-72 실제 청산에서 즉시 파산: 빚 30만, 쳇바퀴 1대면 파산하지 않고, 쳇바퀴·설비 0 이고 지갑 0 이면 그 자리에서, 빚 0 이면 아니다', () => {
-    const mk = (opt: { wheel?: boolean; debt?: boolean }) => {
+  it('AC-v2-72 실제 청산에서 즉시 파산: 빚 30만, 설비 1대면 파산하지 않고, 설비 0 이고 지갑 0 이면 그 자리에서, 빚 0 이면 아니다', () => {
+    const mk = (opt: { equip?: boolean; debt?: boolean }) => {
       const g = bare();
       openFutures(g);
       if (!opt.debt) noDebts(g);
-      if (opt.wheel) giveWheel(g, 'DTC');
+      if (opt.equip) giveEquip(g, 'generator', 'DTC', 400000);
       g.run.cash = 100000;
       A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, marginPct: 100 });
       tickN(g, 1, { DTC: ref * 0.5 });
       return g;
     };
-    const a = mk({ wheel: true, debt: true });
+    const a = mk({ equip: true, debt: true });
     expect(a.run.positions.DTC).toBeUndefined();
     expect(a.run.over).toBe(false);
     const b = mk({ debt: true });
@@ -230,7 +230,7 @@ describe('H. 선물 거래', () => {
     const c = mk({});
     expect(c.run.over).toBe(false);
     const d = bare();
-    giveEquip(d, 'wheel2', 'DTC', 20000);
+    giveEquip(d, 'generator', 'DTC', 400000);
     d.run.cash = 0;
     expect(checkLiquidationWipeout(d)).toBe(false);
   });

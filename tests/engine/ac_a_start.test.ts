@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { A, bare, fresh, giveCoinValue, giveEquip, giveWheel, noDebts, settleOnce, tickN } from './helpers';
+import { A, bare, fresh, giveCoinValue, giveEquip, noDebts, settleOnce, tickN } from './helpers';
 import { interestDue, netWorth, ownedCoins, stage } from '../../src/engine/selectors';
 import { timeOfDay } from '../../src/engine/util';
 import { balance } from '../../src/engine/data';
 
 describe('A. 시작·시간·정산', () => {
-  it('AC-v2-01 시작 상태(U-29): 현금 0, 엄마 빚 30만은 전부 오소리(옛 이자 0.5%, U-47), 엄마의 도토코인 쳇바퀴 한 대', () => {
+  it('AC-v2-01 시작 상태(U-29): 현금 0, 엄마 빚 30만은 전부 오소리(옛 이자 0.5%, U-47), 보유 설비 없음', () => {
     const g = fresh();
     expect(g.family.generation).toBe(2);
     expect(g.run.cash).toBe(0);
@@ -15,9 +15,8 @@ describe('A. 시작·시간·정산', () => {
     expect(interestDue(g, 'shark1')).toBe(1500); // 물려받은 300,000 × 옛 이자 0.5%(U-47: 정산 60초라 1/3)
     expect(g.run.house).toBe(0);
     expect(stage(g.run)).toBe(1);
-    expect(ownedCoins(g.run)).toEqual(['DTC']);
-    expect(g.run.coinWheels.DTC).toEqual({ on: true, autoSell: true, tagBy: null });
-    expect(g.run.riding).toBe('DTC');
+    expect(ownedCoins(g.run)).toEqual([]);
+    expect(g.run.riding).toBeNull();
     expect(g.run.equipment).toHaveLength(0);
     expect(g.run.futures.open).toBe(false);
     expect(g.family.han).toBe(0);
@@ -55,7 +54,7 @@ describe('A. 시작·시간·정산', () => {
     expect(g.run.debts.shark1).toMatchObject({ principal: 301500, inherited: 300000, overdue: 1 });
     expect(interestDue(g, 'shark1')).toBe(1520); // 300,000 × 0.5% + 얹힌 1,500 × 1.3%(19.5, 올림)
     expect(g.run.debts.capital).toMatchObject({ principal: 330, overdue: 0 });
-    expect(g.run.coinWheels.DTC.tagBy).toBe('shark1'); // 가압류 딱지
+    expect(g.run.coinWheels).toEqual({});
   });
 
   it('AC-v2-04 현금이 있으면: 이자 1,500 + 생활비 330 이 빠지고 연체 없음', () => {
@@ -125,10 +124,8 @@ describe('A. 시작·시간·정산', () => {
     const g = fresh();
     g.run.cash = 1000000;
     g.run.house = 1;
-    giveEquip(g, 'wheel2', 'DTC', 100000, false);
+    giveEquip(g, 'generator', 'DTC', 100000, false);
     giveCoinValue(g, 'DTC', 200000);
-    // 쳇바퀴(엄마의 도토코인 쳇바퀴 10,000)도 80% 로 친다
-    expect(netWorth(g.run)).toBeCloseTo(1000000 + 200000 + 80000 + 8000 + 450000 - 300000, 4);
-    void giveWheel;
+    expect(netWorth(g.run)).toBeCloseTo(1000000 + 200000 + 80000 + 450000 - 300000, 4);
   });
 });

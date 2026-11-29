@@ -11,6 +11,8 @@ import { addFeeMul, dayLimitHit, effectiveLevCapsRun, exitFeeMul, feeEventLeft, 
 import type { Bar } from './feed/types';
 import type { Dir, GameState, LastPos, Position, Res, RunState } from './types';
 
+import { recordQuote, recordLines, type ExitKind } from './tradeReplay';
+
 const T = balance.trading;
 /** 거래 기록의 튜토리얼 표시: 튜토리얼 판이면 tut 을 단다(거래액과 승급 셈에서 뺀다, frxRank.ts) */
 const tutMark = (p: Position): { tut?: true } => (p.tut ? { tut: true } : {});
@@ -28,6 +30,13 @@ export function liqPrice(p: Position): number {
 }
 /** 손절·익절가 = 진입가 × (1 + 방향 × ROE / 배율). ROE 는 %. */
 export const stopPrice = (p: Position, roe: number): number => p.entry * (1 + (p.dir * roe) / 100 / p.lev);
+function replayLines(p: Position, tick: number) {
+  return { sec: Math.max(0, tick - p.openTick), entry: p.entry, liq: liqPrice(p),
+    tp: p.tpRoe === null ? null : stopPrice(p, p.tpRoe), sl: p.slRoe === null ? null : stopPrice(p, p.slRoe) };
+}
+function trackLines(p: Position, tick: number) {
+  if (p.trace) recordLines(p.trace, replayLines(p, tick));
+}
 /** 100% 선택 시 증거금 = floor(현금 / (1 + 배율 × 0.04%)). */
 export function marginFromPct(cash: number, lev: number, pct: number, rate: number = T.feeRate): number {
   if (pct >= 100) return floorS(cash / (1 + lev * rate));
@@ -153,6 +162,7 @@ export function openPosition(g: GameState, o: OpenParams): Res {
     if (lastC.liq) p.revenge = { dir: lastC.dir === o.dir ? 'same' : 'opposite', within: run.settleNo - lastC.settleNo };
     if (lastC.dir !== o.dir && run.tick - lastC.tick <= 180) bump(run, 'flips', 1); // 3분 안에 뒤집었다(정산 간격과 무관한 실제 시간)
   }
+  if (!p.tut) p.trace = { quotes: [[0, price]], lines: [replayLines(p, run.tick)], bucketSec: 1 };
   run.positions[o.market] = p;
   if (feeEventLeft(run) > 0) bump(run, 'eventNotional', notional); // 오픈 기념 동안 수수료 없이 오간 크기(끝날 때 "아낀 수수료"를 셈한다)
   bump(run, 'tradesOpened', 1);
@@ -189,6 +199,7 @@ export function addToPosition(g: GameState, o: { market: string; margin?: number
   p.margin0 += m2;
   p.feesPaid += fee;
   p.adds += 1;
+  trackLines(p, run.tick);
   if (feeEventLeft(run) > 0) bump(run, 'eventNotional', n2);
   logEvent(run, 'add', `${marketById[o.market].name} 추가 진입`, m2);
   run.tradeLog.push({ n: run.tick, market: o.market, dir: p.dir, lev: p.lev, margin: m2, price, kind: 'add', ...tutMark(p) });
@@ -205,6 +216,7 @@ export function setStops(g: GameState, market: string, sl: number | null, tp: nu
   }
   p.slRoe = sl;
   p.tpRoe = tp;
+  trackLines(p, run.tick);
   return { ok: true };
 }
 
@@ -223,6 +235,7 @@ export function addMargin(g: GameState, market: string, amount: number): Res {
   run.cash -= amt;
   p.margin += amt;
   p.margin0 += amt;
+  trackLines(p, run.tick);
   p.marginAdded = (p.marginAdded ?? 0) + amt;
   bump(run, 'marginAdded', amt);
   logEvent(run, 'addMargin', `${marketById[market].name} 증거금 추가`, amt);
@@ -236,9 +249,7 @@ export function marginCallDone(g: GameState): Res {
 }
 
 // ── 정리·청산 ───────────────────────────────────────────────────────────
-type EndKind = 'liq' | 'sl' | 'tp' | 'close';
-
-function finish(g: GameState, p: Position, price: number, kind: EndKind, opts: { viaFunding?: boolean } = {}): void {
+function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: { viaFunding?: boolean } = {}): void {
   const run = g.run;
   // 강제 청산이면 돌아오는 돈이 없다. 비상금 주머니(C2)가 켜져 있으면 넣은 증거금의 일부만 돌아온다.
   const refund = kind === 'liq' ? liqRefund(run, p.margin0, p.marginAdded ?? 0) : 0;
@@ -254,6 +265,16 @@ function finish(g: GameState, p: Position, price: number, kind: EndKind, opts: {
   }
   const loss = Math.max(0, -pnl);
   if (loss > 0) bump(run, 'dayLoss', loss);
+  if (!p.tut) {
+    const lines = replayLines(p, run.tick);
+    if (p.trace) {
+      recordLines(p.trace, lines);
+      recordQuote(p.trace, lines.sec, price);
+    }
+    (run.recentFinishes ??= {})[p.market] = { market: p.market, dir: p.dir, lev: p.lev,
+      openTick: p.openTick, sec: lines.sec, kind, exit: price, pnl, back, roe: kind === 'liq' ? -100 : roePct(p, price),
+      margin: p.margin0, lines, trace: p.trace };
+  }
   delete run.positions[p.market];
   if (run.marginCall?.market === p.market) run.marginCall = null;
   run.futures.closedTrades += 1;
@@ -414,7 +435,9 @@ function treeRide(g: GameState, p: Position, price: number, roe: number): void {
 export function processPrice(g: GameState, market: string, price: number): void {
   const run = g.run;
   const p = run.positions[market];
-  if (!p || run.over || run.marketStatus === 'halted') return;
+  if (!p || run.over) return;
+  if (p.trace) recordQuote(p.trace, run.tick - p.openTick, price);
+  if (run.marketStatus === 'halted') return;
   if (run.marketStatus === 'open') {
     if (p.reservedStops) {
       p.slRoe = p.reservedStops.sl;
@@ -443,6 +466,7 @@ export function processPrice(g: GameState, market: string, price: number): void 
   treeRide(g, p, price, roe);
   let hit = touched(p, price);
   if (hit === 'liq' && holdOnce(g, p)) hit = touched(p, price);
+  trackLines(p, run.tick);
   if (hit === 'liq') finish(g, p, price, 'liq');
   else if (hit === 'sl') finish(g, p, stopPrice(p, p.slRoe!), 'sl');
   else if (hit === 'tp') finish(g, p, stopPrice(p, p.tpRoe!), 'tp');
@@ -457,6 +481,7 @@ export function applyFundingOne(g: GameState, p: Position): void {
   if (!(rate > 0)) return;
   const f = ceilS(p.notional * rate);
   p.margin -= f;
+  trackLines(p, run.tick);
   p.fundingPaid += f;
   bump(run, 'fundingPaid', f);
   const price = run.prices[p.market];
@@ -477,6 +502,7 @@ export function processBar(g: GameState, bar: Bar): void {
   const run = g.run;
   const p = run.positions[bar.market];
   if (!p || run.over) return;
+  if (p.trace) p.trace.incomplete = true;
   const unfav = p.dir === 1 ? bar.l : bar.h;
   const fav = p.dir === 1 ? bar.h : bar.l;
   const crossed = (price: number, level: number) => (p.dir === 1 ? price <= level : price >= level);

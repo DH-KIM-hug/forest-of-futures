@@ -1,5 +1,5 @@
 // 엔딩 카드·재산 명세서·기록관·전광판의 읽기 모델(시험: tests/ui/m9_records.test.ts).
-import { endings, endingById, heirloomDefs, houseDefs, legacy, lenderById, tipsData, traitById, wheelByCoin } from '../../engine/data';
+import { endings, endingById, heirloomDefs, houseDefs, legacy, lenderById, tipsData, traitById } from '../../engine/data';
 import { liteEndingById } from '../../engine/liteEndings';
 import { archiveEntry, previewEnding, type ArchiveEntry } from '../../engine/endings';
 import { canRetire, hanTotal, statement, treeStatus, type BranchCard } from '../../engine/generation';
@@ -96,7 +96,6 @@ export function statementModel(g: GameState): StatementModel {
   const rows: { label: string; value: string }[] = [
     { label: '현금', value: comma(p.cash) },
     { label: '지갑', value: comma(p.wallet) },
-    { label: '종목 쳇바퀴', value: p.coins.length ? p.coins.map((c) => wheelByCoin[c].name.replace(' 쳇바퀴', '')).join(', ') : '없음' },
     { label: '설비', value: `${p.equipment}대` },
     { label: '집', value: houseDefs[p.house].name },
     { label: '빚', value: Object.entries(p.debts).filter(([, v]) => v > 0).map(([k, v]) => `${k === 'tax' ? '세금' : lenderById[k].name} ${comma(v)}`).join(' · ') || '없음' },

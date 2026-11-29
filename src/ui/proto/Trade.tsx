@@ -1,4 +1,4 @@
-import { isNearLiq } from './model';
+import { claim, isNearLiq } from './model';
 // 시제품 폰 탭 = 주인공의 폰 속 거래 앱 'FRX 숲거래소'(기획 v3.1 §5).
 // 읽기 모델(vm/trade)과 엔진 행동(open/add/close/stops)은 기존 거래 화면과 같은 것을 쓴다. 생김새만 새로 만든다.
 //   - 차트는 깨끗한 사각형, 가격 꼬리표는 차트 밖 축 띠에.
@@ -9,7 +9,7 @@ import { GIcon } from './icons';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useGame } from '../../store/gameStore';
 import { tutorialOpen, tutorialIntro, tutorialMargin } from './tutorial';
-import { TUT, hamsterMath, lifeNo } from './model';
+import { TUT, lifeNo } from './model';
 import { flySecOf, windNow, donePatterns } from './flyWind';
 import { flySeconds } from '../../engine/feed/fly';
 import { ForestLine, forestOpen } from './ForestBoard';
@@ -21,8 +21,7 @@ import { exitFee, fundingRateNow } from '../../engine/futures';
 import { exitFeeMul } from '../../engine/skilltree';
 import { recentRange } from './tension';
 import { PhoneLane } from './Think';
-import { forecast, miningLeftShare } from '../../engine/settlement';
-import { rollTarget } from '../../engine/mining';
+import { forecast } from '../../engine/settlement';
 import { sellFeeRate } from '../../engine/mining';
 import { balance } from '../../engine/data';
 import { useProto } from './protoStore';
@@ -31,7 +30,6 @@ import { comma, josa } from '../../engine/util';
 import { clone } from '../../engine/game';
 import { marketById } from '../../engine/data';
 import { marginFromPct, shortInsurance } from '../../engine/futures';
-import { wheelWorth } from './react';
 import { has, feeRate, nodeEffect, activeLevels, longChartSec, tailRun } from '../../engine/skilltree';
 import { skillById } from '../../engine/data';
 import { price } from '../../engine/selectors';
@@ -39,7 +37,6 @@ import type { Position } from '../../engine/types';
 import { historyOf, liveHistoryOf, markLive } from '../priceHistory';
 import { coinLogo } from './coins';
 import { EXIT_PRESETS, acornStops, carryOf, chipCount, exitAmount, keepDueMargin, netForRoe, orderCtx, planLine, stopLabel, swingCount, swingText as swingCountText, type StopCtx } from './stops';
-import { rollWheel, rolledFor } from './roll';
 import { dayNoteOpen } from './daynote';
 import { closedInThisLife, ctxOfPosition, plans, reapplyPlan } from './exitPlan';
 import { STORY } from './text';
@@ -256,7 +253,7 @@ export const CLOSE_GUARD_MS = 300;
 /** 시트는 손절·익절 하나뿐이다. 진입은 시트 없이 한 번에 한다. */
 type Sheet = null | 'stops';
 /** pnl = 이 거래로 늘거나 준 돈(들어갈 때·나올 때 수수료 포함). move = 시세로 번 돈, fees = 낸 수수료, worth = 쳇바퀴로 치면 얼마(react.ts) */
-interface Result { k: number; kind: 'close' | 'tp' | 'sl' | 'liq'; dir: 1 | -1; pnl: number; margin: number; roe: number; name: string; dirText: string; lev: number; move: number; fees: number; worth: string | null; /** 정가로 냈다면 더 냈을 수수료(오픈 기념 · 나무의 할인)와 그 까닭 */ saved: number; savedBy: 'event' | 'tree' | null; /** 이 판을 들고 있는 동안 쳇바퀴를 굴려 번 돈(U-42) */ rolled: number; /** 고배율 축하금(나무 B3a, U-47) */ bonus: number; /** 닫힌 틱(의뢰 꼬리표를 맞춘다, U-56) */ tick?: number; market?: string }
+interface Result { k: number; kind: 'close' | 'tp' | 'sl' | 'liq'; dir: 1 | -1; pnl: number; margin: number; roe: number; name: string; dirText: string; lev: number; move: number; fees: number; /** 정가로 냈다면 더 냈을 수수료(오픈 기념 · 나무의 할인)와 그 까닭 */ saved: number; savedBy: 'event' | 'tree' | null; /** 고배율 축하금(나무 B3a, U-47) */ bonus: number; /** 닫힌 틱(의뢰 꼬리표를 맞춘다, U-56) */ tick?: number; market?: string }
 /** 이 거래에서 아낀 수수료: 정가(오픈 기념이 있는 판은 끝난 뒤의 수수료율, 없는 판은 기본 수수료율)로 들어가고 나왔다면 냈을 돈 − 실제로 낸 돈 */
 export function savedFees(p: { notional: number; feeRate?: number }, paid: number, liq: boolean): { saved: number; by: 'event' | 'tree' | null } {
   const ev = openingEvent();
@@ -345,8 +342,6 @@ export function ProtoTrade() {
   /** 한곳 정리 판이 열린 때(U-56 ①) */
   const trayAt = useRef(0);
   const trayArmT = useRef<number | undefined>(undefined);
-  const [rollK, setRollK] = useState(0);
-  const [rollGain, setRollGain] = useState<string | null>(null);
   /** 이긴 판이 터지는 화면(U-48): 어느 종목이 닫혀도, 어느 탭에서든(U-49) — watch.ts 가 띄운다 */
   const burst = useProto((s0) => s0.burst);
   /** 들고 있는 동안 숫자 옆에 터지는 고비(U-48): +50%, 두 배!, 이자 한 번, 반 날아감, 살았다! — Juice.tsx usePosPops 가 모든 포지션을 본다(U-49) */
@@ -455,8 +450,7 @@ export function ProtoTrade() {
   const fc = forecast(g);
   const dueAll = fc.interest + fc.living + fc.wages;
   // 정산까지 더 들어올 돈: 캐는 값은 틱마다 들어온다(U-43) — 이번 구간에 아직 안 들어온 몫만 센다
-  const income = fc.mined * (1 - sellFeeRate(run)) * miningLeftShare(run);
-  const freeWheel = rollTarget(run) !== null; // 알바가 없는 쳇바퀴가 있어야 주인공이 굴린다(U-43)
+  const income = 0;
   // 정산 빼고 전부(U-42 ③): 다음 정산에 낼 돈(이자 + 생활비 + 일당)은 손에 남기고 나머지를 건다. 엔진에는 그만큼의 비율을 넘긴다
   const keepM = keepDueMargin({ cash: run.cash, due: dueAll, lev, feeRate: feeRate(g, lev) });
   const keepOn = !!tr.keep;
@@ -528,7 +522,7 @@ export function ProtoTrade() {
       setSheet(null);
       // 첫 주문(튜토리얼)은 오픈 기념 문자가 오기 전이다: 아낀 수수료를 「오픈 기념」으로 적지 않는다(U-46)
       const sv = useProto.getState().tutorial === 'run' ? { saved: 0, by: null } : savedFees(was.p, fees, liq);
-      setResult((r) => ({ k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind, dir: was.p.dir, pnl, margin: was.p.margin0, roe: (pnl / Math.max(1, was.p.margin0)) * 100, name: m.name, dirText: was.p.dir === 1 ? '롱' : '숏', lev: was.p.lev, move, fees, worth: wheelWorth(pnl, hamsterMath(useGame.getState().g).net), saved: sv.saved, savedBy: sv.by, rolled: Object.keys(run.positions).length === 0 ? Math.round(rolledFor(was.p.openTick)) : 0, bonus: (() => { const lb = run.stats.lastBonus as { market: string; tick: number; amount: number } | undefined; return lb && lb.market === was.p.market && lb.tick === run.tick ? lb.amount : 0; })() }));
+      setResult((r) => ({ k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind, dir: was.p.dir, pnl, margin: was.p.margin0, roe: (pnl / Math.max(1, was.p.margin0)) * 100, name: m.name, dirText: was.p.dir === 1 ? '롱' : '숏', lev: was.p.lev, move, fees, saved: sv.saved, savedBy: sv.by, bonus: (() => { const lb = run.stats.lastBonus as { market: string; tick: number; amount: number } | undefined; return lb && lb.market === was.p.market && lb.tick === run.tick ? lb.amount : 0; })() }));
       // 청산 소리와 이긴 판의 등급 소리는 watch.ts 가 낸다(U-49: 어느 탭에서든)
       if (!liq && !burstTier(pnl, was.p.margin0)) play(pnl > 0 ? 'close_profit' : 'close_loss');
       // 닫힌 판의 속마음은 지나간 일이다(U-48: 닫은 뒤에도 "지금 닫으면 …"이 남아 있던 것)
@@ -680,15 +674,6 @@ export function ProtoTrade() {
   const dayLim = run.dayLossLimit ?? null;
   const DAY_OPTS: (number | null)[] = [null, 10000, 30000, 50000, 100000];
   const stepOf = (opts: (number | null)[], cur: number | null, d: 1 | -1) => opts[(opts.indexOf(cur) + d + opts.length) % opts.length];
-  // 들고 있는 동안 쳇바퀴 굴리기(U-42): 엔진의 tap 그대로(초당 상한도 그대로)
-  const rolledNow = useProto((st0) => (rawPos && st0.rolledKey !== null && Object.values(run.positions).some((x) => x.openTick === st0.rolledKey) ? st0.rolled : 0));
-  const doRoll = () => {
-    const r = rollWheel();
-    if (!r.ok) { if (r.why === 'nowheel') { say('바퀴가 있던 자리다. 집에서 다시 살 수 있다.'); play('insufficient'); } return; }
-    playTap();
-    setRollGain(r.sold ? `+${comma(r.gain)}` : `+${comma(r.worth)} 코인`);
-    setRollK((k) => k + 1);
-  };
   const curSl = pos ? pos.slRoe : ordSl;
   const curTp = pos ? pos.tpRoe : ordTp;
   const applyPos = (sl: number | null, tp: number | null) => {
@@ -801,7 +786,7 @@ export function ProtoTrade() {
   const lockedOpen = Object.values(run.positions);
   if (mode.mode === 'locked') {
     return frame(
-      <div className="pt-lockbox"><Lock size={34} /><p>{(run.stats.assetsSeized ?? 0) > 0 ? '연결된 쳇바퀴가 없어요. 집에서 한 대를 다시 놓으면 거래를 다시 열 수 있어요.' : mode.text}</p>{lockedOpen.length > 0 && <LockedPositions ps={lockedOpen} />}</div>,
+      <div className="pt-lockbox"><Lock size={34} /><p>{mode.text}</p>{lockedOpen.length > 0 && <LockedPositions ps={lockedOpen} />}</div>,
     );
   }
 
@@ -977,7 +962,7 @@ export function ProtoTrade() {
   const tutAwait = tutSt === 'await';
   const levShown = tutAwait ? TUT.lev : lev;
   const marginChips = (
-    <div className="pt-mg k5" data-hl="mg" role="radiogroup" aria-label="증거금">
+    <div className="pt-mg k6" data-hl="mg" role="radiogroup" aria-label="증거금">
       {MARGIN_PCTS.filter((p) => p < 100).map((p) => (
         <button key={p} role="radio" aria-checked={!tutAwait && !keepOn && pct === p} className={'pt-chip' + (!tutAwait && !keepOn && pct === p ? ' on' : '')} onClick={() => setTrade({ pct: p, keep: false })}>
           <b>{`${p}%`}</b><small>{comma(marginFromPct(run.cash, lev, p, feeRate(g, lev)))}</small>
@@ -1042,7 +1027,8 @@ export function ProtoTrade() {
         <LitePosition amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
           roe={pos ? netRoe : closed?.roe ?? null}
           label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}
-          held={!!pos} result={!!closed} forced={closed?.kind === 'liq'} danger={danger} direction={side}
+          leverage={pos?.lev ?? null} result={closed?.kind} settlementShort={run.cash < claim(g, fc).total}
+          danger={danger} direction={side}
           liquidation={fmtPrice(market, pos?.liq ?? prev.liq)} panelRef={plRef}
           executionKey={closed ? 'close-' + closed.tick : pos && entered ? 'open-' + entered : ''} />
       </section>
@@ -1198,13 +1184,10 @@ export function ProtoTrade() {
             <div className="big">
               <div className="roe">{money(result.pnl)}</div>
               <div className="sub" data-why>시세 <b className={result.move >= 0 ? 'up' : 'down'}>{money(result.move)}</b>  수수료 {result.fees > 0 ? <b className="down">−{comma(result.fees)}</b> : <b>0</b>}<span className="xtra">넣은 돈 {comma(Math.round(result.margin))}, {result.dirText} {result.lev}배</span></div>
-              {/* 쳇바퀴 단위와 아낀 수수료(U-40: 오픈 기념 덕인지 나무 덕인지, 정가였다면 얼마를 더 냈을지)를 한 줄에 — 카드가 길어지지 않게 */}
-              {(result.worth || (result.savedBy && result.saved >= 10) || result.rolled >= 10 || result.bonus > 0) && (
+              {((result.savedBy && result.saved >= 10) || result.bonus > 0) && (
                 <div className="tags">
                   {result.bonus > 0 && <span className="bonus" data-bonus={result.bonus}>오소리 축하금 +{comma(result.bonus)}</span>}
-                  {result.worth && <span className="worth" data-worth>{result.pnl >= 0 ? '' : '잃은 돈 = '}{result.worth}</span>}
                   {result.savedBy && result.saved >= 10 && <span className="saved" data-saved={result.savedBy}>{result.savedBy === 'event' ? '오픈 기념으로 아낌' : '나무로 아낌'} {comma(result.saved)}</span>}
-                  {result.rolled >= 10 && <span className="rolled" data-rolled-res={result.rolled}>그동안 굴려 +{comma(result.rolled)}</span>}
                 </div>
               )}
             </div>
@@ -1216,15 +1199,7 @@ export function ProtoTrade() {
           <div key={'p' + entered} ref={plRef} className={'pt-pl ' + (plus ? 'plus' : 'minus') + (call ? ' call' : '') + (entered ? ' in' : '')} aria-label="내 포지션">
             {nearA && <span className="mga-thump" aria-hidden="true">쿵덕 쿵덕!!</span>}
             <div className="pl-top">
-              {/* 들고 있는 동안 쳇바퀴를 굴린다(U-42): 주인공을 누르면 한 번 굴린다 — 눈은 폰에, 발은 쳇바퀴에. 굴려 번 돈은 따로 센다 */}
-              {freeWheel ? (
-              <button className={'pt-roll' + (rollK ? ' on' : '')} data-roll data-rolled={Math.round(rolledNow)} disabled={tutSt !== 'done'} onPointerDown={doRoll} aria-label={`쳇바퀴 굴리기 (들고 있는 동안 굴려 번 돈 ${comma(Math.round(rolledNow))})`}>
-                <img className={'me' + (call ? ' shake' : '') + (nearA ? ' sweat' : '')} src={nearA ? mgaNear : heroFront} alt="" />
-                <i key={rollK} className={'wh' + (rollK ? ' spin' : '')} aria-hidden="true"><img src={(sprite('wheelEmpty') ?? sprite('wheel'))!.src} alt="" /></i>
-                {rollGain && <span key={'g' + rollK} className="gain" aria-hidden="true">{rollGain}</span>}
-                <small>{rolledNow >= 1 ? `+${comma(Math.round(rolledNow))}` : '굴리기'}</small>
-              </button>
-              ) : <img className={'me' + (call ? ' shake' : '') + (nearA ? ' sweat' : '')} src={nearA ? mgaNear : heroFront} alt="" />}
+                            <img className={'me' + (call ? ' shake' : '') + (nearA ? ' sweat' : '')} src={nearA ? mgaNear : heroFront} alt="" />
               <div className={'big' + (whyOpen ? ' more' : '')} data-hl="posNet" onClick={() => setWhyOpen((v) => !v)}>
                 <div key={flash ? 'f' + flash.k : 'f'} className={'roe' + (flash ? (flash.up ? ' fl-up' : ' fl-dn') : '')} data-netroe>{Math.abs(roeShow) >= 100 ? `${sign(roeShow)}${Math.abs(roeShow).toFixed(0)}%` : roeTxt(roeShow)}</div>
                 <div className="sub" data-net><b>{money(netRoll)}</b>{' 도토리'}</div>
@@ -1253,7 +1228,7 @@ export function ProtoTrade() {
             )}
             {sqHold ? <div className="pt-squeeze" data-squeeze="hold">{sqHold.text}</div> : carry && run.settleIn <= CARRY_SHOW_SEC ? <div className="pt-carry" data-carry>{carry.text}</div> : (
             <div className="fact">
-              <Coin id={market} size={16} /><b className={pos.dir === 1 ? 'up' : 'down'}>{pos.dirText}</b> {pos.lev}배{(pos.tags.length > 0 || rolledNow >= 10) && <span>{pos.tags.join(', ')}{pos.tags.length > 0 && rolledNow >= 10 ? ', ' : ''}{rolledNow >= 10 ? `굴려 +${comma(Math.round(rolledNow))}` : ''}</span>}
+              <Coin id={market} size={16} /><b className={pos.dir === 1 ? 'up' : 'down'}>{pos.dirText}</b> {pos.lev}배{pos.tags.length > 0 && <span>{pos.tags.join(', ')}</span>}
             </div>
             )}
             </div>
@@ -1339,7 +1314,7 @@ function LockedPositions({ ps }: { ps: { market: string; dir: 1 | -1; lev: numbe
 const COIN_INFO = (coinInfoJson as { coins: Record<string, { lore: string; rumor: string }> }).coins;
 const COIN_KIND: Record<string, string> = { DTC: '코인', BTH: '코인', MDT: '밈코인', SMS: '주식', JQQ: '지수', FLY: '밈코인' };
 const pctFmt = (r: number) => (r < 0.1 ? r.toFixed(3) : r.toFixed(2)) + '%';
-/** 종목 소개 카드: 로고, 이름, 설명, 숲의 소문, 거래 시간과 평소 1분 폭(실시간). 보기만 하고, 아무 데나 누르면 닫힌다 */
+/** 종목 소개 카드. 클래식은 전체 소개와 평소 1분 폭까지 보여 준다. */
 function CoinInfoCard({ id, now, r1, typ, onClose }: { id: string; now: Date; r1: number | null; typ: number | null; onClose: () => void }) {
   const m = marketById[id];
   const t = COIN_INFO[id];
@@ -1347,6 +1322,21 @@ function CoinInfoCard({ id, now, r1, typ, onClose }: { id: string; now: Date; r1
   const ses = SESSIONS[id] ? sessionOf(id, now, r1) : null;
   const hours = SESSIONS[id] ? `평일 본장 ${sessionHoursKst(id, now)} (한국 시간)` : '24시간, 주말에도 쉬지 않는다';
   const nowTxt = ses ? (ses.state === 'open' ? '지금 장중' : ses.state === 'after' ? '지금 본장 마감, 그래도 조금 움직인다' : ses.state === 'holiday' ? '장중인데 조용함, 휴장인 듯' : '지금 본장 마감') : '지금 열려 있음';
+  if (isLite) return (
+    <section className="pt-coininfo" data-coininfo={id} role="dialog" aria-label={`${m.name} 소개`}>
+      <header className="lt-info-head">
+        <Coin id={id} size={40} />
+        <div><small>{COIN_KIND[id] ?? '종목'}</small><h2>{m.name}</h2></div>
+        <button type="button" className="lt-info-close" onClick={onClose}>닫기</button>
+      </header>
+      <dl className="lt-info-rows">
+        <div><dt>소개</dt><dd>{t.lore.replace(/\.\s.+$/, '.')}</dd></div>
+        <div><dt>숲의 소문</dt><dd>{t.rumor}</dd></div>
+        <div><dt>거래 시간</dt><dd>{ses ? hours : '매일 24시간'}</dd></div>
+        {ses && <div><dt>장 상태</dt><dd>{nowTxt}</dd></div>}
+      </dl>
+    </section>
+  );
   return (
     <div className="pt-coininfo" data-coininfo={id} role="dialog" aria-label={`${m.name} 소개`} onClick={onClose}>
       <div className="ci-top"><Coin id={id} size={40} /><div className="ci-nm"><b>{m.name}</b><small>{COIN_KIND[id] ?? '종목'}</small></div></div>
@@ -1354,7 +1344,7 @@ function CoinInfoCard({ id, now, r1, typ, onClose }: { id: string; now: Date; r1
       <p className="ci-rumor"><b>숲의 소문</b>{t.rumor}</p>
       <dl className="ci-facts">
         <div><dt>거래 시간</dt><dd>{hours}<small>{nowTxt}</small></dd></div>
-        {!isLite && <div><dt>평소 1분 폭</dt><dd data-ci-typ>{typ === null ? '계산 중' : pctFmt(typ)}<small>{r1 === null ? '지난 1분 계산 중' : `지난 1분 ${pctFmt(r1)}`}</small></dd></div>}
+        <div><dt>평소 1분 폭</dt><dd data-ci-typ>{typ === null ? '계산 중' : pctFmt(typ)}<small>{r1 === null ? '지난 1분 계산 중' : `지난 1분 ${pctFmt(r1)}`}</small></dd></div>
       </dl>
       <span className="ci-x">누르면 닫힘</span>
     </div>

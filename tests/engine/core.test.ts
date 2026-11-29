@@ -81,9 +81,9 @@ describe('엔진 코어', () => {
   it('step 은 순수하다: 넣은 상태를 바꾸지 않는다', () => {
     const s = createGame({ seed: 5 });
     const before = JSON.stringify(s);
-    const s2 = step(s, { type: 'action', action: { type: 'tap' } });
+    const s2 = step(s, { type: 'action', action: { type: 'borrow', lender: 'shark1' } });
     expect(JSON.stringify(s)).toBe(before);
-    expect(s2.run.cash).toBe(1); // 시작 현금 0 + 첫 탭 2 × 0.995 = 1.99
+    expect(s2.run.cash).toBe(100000);
     expect(s.run.cash).toBe(0);
     const feed = new SimFeed(1);
     const s3 = step(s2, { type: 'tick', tick: feed.next() });

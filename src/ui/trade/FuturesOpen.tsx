@@ -44,15 +44,6 @@ export function CapitalFutures() {
       </div>
     );
   }
-  if (!gate.buttonVisible) {
-    const m = gate.conditions[0];
-    return (
-      <div className="ledger edu">
-        <b>선물 계좌</b>
-        <span className="sub">누적 채굴 {comma(m.need)}어치가 되면 개설할 수 있습니다 (지금 {comma(m.current)}).</span>
-      </div>
-    );
-  }
   const eduDone = f.edu >= need;
   const page = EDU_PAGES[Math.min(f.edu, EDU_PAGES.length - 1)];
   const mockDone = f.mock || mock === 0;
@@ -62,7 +53,7 @@ export function CapitalFutures() {
       <div className="steps" aria-label="진행">
         {Array.from({ length: Math.max(need, 1) }, (_, i) => <i key={i} className={i < f.edu || need === 0 ? 'on' : ''} />)}
         <i className={mockDone ? 'on' : ''} />
-        <i className={gate.conditions[1].met ? 'on' : ''} />
+        <i className={gate.conditions[0].met ? 'on' : ''} />
       </div>
       {!eduDone && (
         <>
@@ -86,7 +77,7 @@ export function CapitalFutures() {
       )}
       {eduDone && mockDone && (
         <>
-          <span className={'sub'}>예탁금 확인: 현금 + 지갑 {comma(gate.conditions[1].current)} / {comma(gate.conditions[1].need)} {gate.conditions[1].met ? '확인됨' : '모자랍니다'} (확인만 하고 떼지 않습니다)</span>
+          <span className={'sub'}>예탁금 확인: 현금 + 지갑 {comma(gate.conditions[0].current)} / {comma(gate.conditions[0].need)} {gate.conditions[0].met ? '확인됨' : '모자랍니다'} (확인만 하고 떼지 않습니다)</span>
           <button className="act" disabled={!gate.canOpen} onClick={() => go({ type: 'openAccount' })}>선물 계좌 개설</button>
         </>
       )}

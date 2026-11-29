@@ -44,7 +44,7 @@ describe('여는 차례', () => {
     // 설명: 코인은 여러 개 동시에, 주식은 장이 열린 때만, 단타방은 숲 손님들의 거래
     expect(unlockStamp(LITE_LADDER[0], nm).small).toContain('코인마다 한 거래씩');
     expect(unlockStamp(LITE_LADDER[3], nm).small).toContain('장이 열려 있을 때');
-    expect(unlockStamp(LITE_LADDER[2], nm).small).toContain('숲 손님들');
+    expect(unlockStamp(LITE_LADDER[2], nm).small).toContain('지금 판을 든 손님');
   });
 });
 
@@ -107,7 +107,7 @@ describe('화면이 잠긴 것을 보이지 않는다(소스 검사)', () => {
     expect(trade).toContain('isLite && unlockedTabs.length === 1 ? unlockedTabs : tabs');
     expect(trade).toMatch(/if \(!lk\.coin\(t\.id\)\) return \(/);
     expect(trade).toContain('data-locked={t.id}');
-    expect(hud).toContain("{rivals && <button aria-label=\"숲 게시판\" onClick={() => forestOpen('rival')}");
+    expect(hud).toContain("{rivals && <button aria-label=\"숲 단타방\" onClick={() => forestOpen('rival')}");
     expect(hud).toMatch(/\{news && \(\s*<button data-hud-news/);
     expect(forest).toContain("if (isLite && !featureOpen('rivals', liteTrades())) return;");
   });

@@ -1,7 +1,7 @@
 // 파산 확정과 원인 판정(GDD_v2 3.6, 3.15 원인 순서). 엔딩 고르기는 M3.
 import { balance, DEBT_IDS } from './data';
 import { brokenCount } from './friends';
-import { lenderLimit, ownedCoins, totalDebt, walletValue } from './selectors';
+import { lenderLimit, totalDebt, walletValue } from './selectors';
 import { logEvent, notify } from './util';
 import { finalizeEnding } from './endings';
 import { openEstate } from './generation';
@@ -53,14 +53,14 @@ export function declareBankruptcy(g: GameState, ctx: BankruptCtx): void {
   notify(run, '파산', 'warn', 'bankrupt');
 }
 
-/** 청산 직후 즉시 파산: 현금 + 지갑 + 다른 포지션 평가액 < 1,000 이고 설비·종목 쳇바퀴 0, 총부채 > 0. 파산이면 true. */
+/** 청산 직후 즉시 파산: 현금 + 지갑 + 다른 포지션 평가액 < 1,000 이고 설비 0, 총부채 > 0. 파산이면 true. */
 export function checkLiquidationWipeout(g: GameState): boolean {
   const run = g.run;
   if (run.over) return false;
   const eq = run.cash + walletValue(run) + Object.values(run.positions).reduce((a, p) => a + p.margin, 0);
-  // 라이트(engine/lite.ts): 쳇바퀴가 원래 없다. 오소리 사무소가 아직 더 빌려주는 동안은 살아 있다(빌리러 갈 수 있다). 한도까지 다 쓴 뒤의 몰빵 청산은 그 자리에서 끝
-  if (run.lite && lenderLimit(g, 'shark1') - run.debts.shark1.principal > 0) return false;
-  if (eq < balance.trading.wipeoutBelow && run.equipment.length === 0 && ownedCoins(run).length === 0 && totalDebt(run) > 0) {
+  // 라이트와 첫 주문 튜토리얼은 오소리의 다음 대출로 이어진다.
+  if ((run.lite || run.intro) && lenderLimit(g, 'shark1') - run.debts.shark1.principal > 0) return false;
+  if (eq < balance.trading.wipeoutBelow && run.equipment.length === 0 && totalDebt(run) > 0) {
     declareBankruptcy(g, { lastLender: null, shortfall: 0, immediate: true });
     return true;
   }

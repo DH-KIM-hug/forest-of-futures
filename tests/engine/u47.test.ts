@@ -2,10 +2,9 @@
 // 배율은 처음부터 50배, 위험 고지 확인서에 발도장을 찍는 순간 200배. B1 = 한 번 버티기, B3a = 고배율 축하금.
 // 날다람쥐코인(FLY)이 여섯째 종목으로 들어오고, 포지션은 종목마다 하나씩 거래할 수 있는 종목 수(6)만큼.
 import { describe, expect, it } from 'vitest';
-import { A, bare, giveEquip, giveWheel, openFutures, settleOnce, tickN } from './helpers';
+import { A, bare, openFutures, settleOnce, tickN } from './helpers';
 import { balance, marketDefs } from '../../src/engine/data';
 import { endIntro, settleSec } from '../../src/engine/pace';
-import { forecast } from '../../src/engine/settlement';
 import { MAX_POSITIONS, levCapNow, liqPrice, waiverAvailable } from '../../src/engine/futures';
 import { holdBuffer } from '../../src/engine/skilltree';
 import { SimFeed, SIM_FLY_EPOCH } from '../../src/engine/feed/simFeed';
@@ -49,38 +48,19 @@ describe('정산 간격 (U-47)', () => {
     expect(g.run.settleIn).toBe(60);
   });
 
-  it('endIntro 는 이번 구간에서 지난 몫을 지키며 남은 시간과 이미 넣은 캐는 값의 초를 3배로 늘린다', () => {
+  it('endIntro 는 이번 구간에서 지난 몫을 지키며 남은 시간을 3배로 늘린다', () => {
     const g = bare();
-    giveWheel(g, 'DTC', { autoSell: true });
-    g.run.coinWheels.DTC.staffed = true;
     g.run.intro = true;
     g.run.settleIn = 20;
     tickN(g, 5); // 20초 중 5초가 지났다(1/4)
     expect(g.run.settleIn).toBe(15);
-    expect(g.run.stats.creditedSec).toBeCloseTo(5, 9);
     endIntro(g);
     expect(g.run.settleIn).toBe(45);
-    expect(g.run.stats.creditedSec).toBeCloseTo(15, 9); // 60초 중 1/4 = 15초어치가 이미 들어왔다
     // 한 번 더 불러도 아무 일 없다
     expect(endIntro(g).ok).toBe(true);
     expect(g.run.settleIn).toBe(45);
   });
 
-  it('알바 햄스터의 초당 수입은 그대로(2% 안): 2,170/60 ≈ 6,500/180', () => {
-    expect(balance.labor.grossPerSettle).toBe(2170);
-    const perSecNow = balance.labor.grossPerSettle / balance.settlement.intervalSec;
-    const perSecOld = 6500 / 180;
-    expect(Math.abs(perSecNow / perSecOld - 1)).toBeLessThan(0.02);
-    // 엔진으로도: 쳇바퀴 둘(알바 둘)을 60초 돌리면 2,170 × 2어치
-    const g = bare();
-    giveWheel(g, 'DTC', { autoSell: true });
-    g.run.coinWheels.DTC.staffed = true; // 엄마의 쳇바퀴에도 알바
-    giveEquip(g, 'wheel2', 'DTC', 50000);
-    g.run.settleIn = 60;
-    expect(forecast(g).mined).toBeCloseTo(2170 * 2, 6);
-    const wageOld = 1600 / 180, wageNow = balance.labor.wage / 60;
-    expect(Math.abs(wageNow / wageOld - 1)).toBeLessThan(0.02);
-  });
 });
 
 describe('배율 (U-47): 처음 50배, 확인서 발도장으로 바로 200배', () => {

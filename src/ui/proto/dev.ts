@@ -78,17 +78,16 @@ export function bootProto(): void {
   if (t) useProto.getState().setTab(t as Tab);
 }
 
-/** 프롤로그가 끝났다: 판을 새로 깔고(프롤로그 동안 흐른 시세·시계를 버린다) 시계를 돌린다. 첫 탭 한 번은 프롤로그에서 쳇바퀴를 굴린 그 탭이다. */
+/** 프롤로그가 끝났다: 판을 새로 깔고(프롤로그 동안 흐른 시세·시계를 버린다) 시계를 돌린다. */
 export function endPrologue(): void {
   const st = useGame.getState();
   st.setGame(freshGame());
   useProto.getState().patch({ prologue: false });
   st.setSpeed(1);
-  if (isLite) { markMangaSeen(); liteBoot(true); return; } // 라이트: 만화가 끝나면 거래소(굴릴 쳇바퀴가 없다)
-  st.act({ type: 'tap' });
+  if (isLite) { markMangaSeen(); liteBoot(true); return; } // 라이트: 만화가 끝나면 거래소
 }
 
-/** 환생(T-1·T-3): 엔진은 아직 상속(상속포기 갈래)으로 다음 판을 만든다. 시제품은 그 판을 첫 생과 같은 새 판(엄마 빚 30만 · 현금 0 · 엄마의 쳇바퀴 한 대, balance.start)으로 덮는다.
+/** 환생(T-1·T-3): 엔진은 아직 상속(상속포기 갈래)으로 다음 판을 만든다. 시제품은 그 판을 첫 생과 같은 새 판(엄마 빚 30만 · 현금 0, balance.start)으로 덮는다.
  *  남기는 것: 가문 기록(황금 도토코인, 엔딩 장부, 세대 번호)과 시세·시계. 지우는 것: 상속의 흔적(학자금·연대보증 빚, 원한, 기질, 사전교육 1장). */
 export function rebirthOverride(): void {
   const st = useGame.getState();
@@ -101,26 +100,22 @@ export function rebirthOverride(): void {
   run.settleIn = balance.settlement.intervalSec;
   g.run = run;
   g.family.traits = []; g.family.deepBlood = false; g.family.lenderRelations = {};
-  if (isLite) liteStartRun(run); // 라이트: 쳇바퀴 없이 코인 빚 30만에서
+  if (isLite) liteStartRun(run); // 라이트: 코인 빚 30만에서
   applyBirth(g); // 스킬트리: 지난 생까지 산 노드가 이번 생에 켜진다
   if (isLite) liteAfterLoan(g); // 라이트: 첫 대출을 받은 자리(빚 40만, 손에 10만, FRX 열림)
   else applyPostTutorial(g);
-  if (isLite) window.setTimeout(rebirthSeq, 300); // 장면 E: 다시, 어느 날 // U-46: 새 생은 첫 생의 튜토리얼이 끝난 자리에서(손에 10만 · 빚 50만 · 쳇바퀴 둘 · 알바 둘 · 폰)
+  if (isLite) window.setTimeout(rebirthSeq, 300); // 장면 E: 다시, 어느 날 // U-46: 새 생은 첫 생의 튜토리얼이 끝난 자리에서(손에 10만 · 빚 50만 · 폰)
   run.peakNetWorth = netWorth(run);
   st.setGame(g);
 }
 
-/** 1막 그대로의 중반 살림(화면 확인용, U-39): 오소리에게 두 번 빌려 빚 50만 · 폰 · 쳇바퀴 두 대에 알바 둘 · 끝난 거래 3건(50배). 전부 엔진 행동으로 만든다. */
-function midgame(base: GameState, o: { cash?: number; closed?: number; waiver?: boolean; wheels?: number } = {}): GameState {
+/** 1막 그대로의 중반 살림(화면 확인용, U-39): 오소리에게 두 번 빌려 빚 50만 · 폰 · 끝난 거래 3건(50배). 전부 엔진 행동으로 만든다. */
+function midgame(base: GameState, o: { cash?: number; closed?: number; waiver?: boolean } = {}): GameState {
   const g = clone(base);
   const A = (action: Action) => stepMut(g, { type: 'action', action });
   A({ type: 'borrow', lender: 'shark1' });
   A({ type: 'openAccount', sponsor: true });
   A({ type: 'borrow', lender: 'shark1' });
-  A({ type: 'hire', coin: 'DTC' });
-  g.run.cash = 400_000;
-  for (let i = 0; i < (o.wheels ?? 1); i++) A({ type: 'buyEquip', tier: 'wheel2', coin: 'DTC' });
-  g.run.equipment.forEach((u) => A({ type: 'hire', uid: u.uid }));
   g.run.futures.closedTrades = o.closed ?? 3;
   if (o.waiver) g.run.futures.waiver = true;
   g.run.cash = o.cash ?? 100_000;
@@ -150,7 +145,6 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
   const un = { lot: true, phone: true, map: true } as const;
   const seen = Object.fromEntries([...KNOWN_AFTER_FIRST_LIFE, 'firstSettle', 'office'].map((k) => [k, true]));
   P.patch({ seen, cutCount: 1, loanTaken: true, tutorial: 'done', firstTry: name === 'first' ? 3 : 0 });
-  if (q.get('ptro')) P.patch({ bestTrade: { pnl: 15_812, market: 'FLY', lev: 200, dir: 1, roe: 128 }, bestWin: 15_812 }); // U-53 벽의 액자 확인용
   base.run.intro = false; // 장면 건너뛰기는 튜토리얼이 끝난 판이다(정산 60초)
   base.run.settleIn = balance.settlement.intervalSec;
   const ready = () => {
@@ -179,7 +173,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     case 'half': {
       // 반 익절(나무 A1): 50배 롱이 +40% 쯤 이익인 판. pauto=1 이면 3초 뒤 [반 익절]을 누른다
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: q.get('ptab') === 'lot' ? 'lot' : 'phone', seen: { ...seen, capitalSms: true, feeEventSms: true, flyNews: true } });
-      let g = midgame(base, { closed: 10, waiver: true, cash: 120_000, wheels: 2 });
+      let g = midgame(base, { closed: 10, waiver: true, cash: 120_000 });
       g.run.skill = { R: 1, A1: 1 };
       stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 50, marginPct: 50, sl: null, tp: null } });
       const p = g.run.positions.DTC;
@@ -192,7 +186,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     case 'wind': case 'trail': case 'popb': {
       // 나무가 판에 한 일: wind = 한 번 버티기(B1)가 다음 틱에 잡는다, trail = 따라가는 손절(C1) + 고비 보상(R), popb = 고비 보상만
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: q.get('ptab') === 'lot' ? 'lot' : 'phone', seen: { ...seen, capitalSms: true, feeEventSms: true, flyNews: true } });
-      let g = midgame(base, { closed: 10, waiver: true, cash: 120_000, wheels: 2 });
+      let g = midgame(base, { closed: 10, waiver: true, cash: 120_000 });
       g.run.skill = name === 'wind' ? { R: 1, B1: 10 } : name === 'trail' ? { R: 2, C1: 1 } : { R: 3 };
       stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 200, marginPct: 25, sl: name === 'trail' ? -50 : null, tp: null } });
       const p = g.run.positions.DTC;
@@ -228,14 +222,12 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
       return g;
     }
     case 'wallet': {
-      // 지갑 시트 확인용: 도토코인 쳇바퀴 + 코인 몇 가지를 들고 있다(바로 팔기는 끔)
+      // 지갑 시트 확인용: 코인 몇 가지를 들고 있다
       const g = ready();
       g.run.cash = 12_480;
       for (const c of ['DTC', 'MDT', 'BTH']) {
-        g.run.coinWheels[c] ??= { on: true, autoSell: false, tagBy: null };
         g.run.wallet[c] = { qty: c === 'DTC' ? 0.0418 : c === 'MDT' ? 12.25 : 0.368, locked: 0 };
       }
-      g.run.coinWheels.DTC.autoSell = true;
       P.patch({ tab: 'lot', wallet: new URLSearchParams(window.location.search).get('pwal') === '1' });
       return clone(g);
     }
@@ -255,16 +247,11 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
       return g;
     }
     case 'cabin0': case 'cabin1': case 'cabin2': case 'cabin3': {
-      // 집 그림 확인용: 쳇바퀴와 알바가 늘어난 방(0 = 폰만 받음, 1 = 첫 쳇바퀴에 알바 + 빈 쳇바퀴 하나, 2 = 세 대, 3 = 꽉 참)
       const g = clone(base);
-      const n = name === 'cabin0' ? 0 : name === 'cabin1' ? 1 : name === 'cabin2' ? 2 : 5;
       P.patch({ everUnlocked: { ...un }, visited: { ...un } });
       g.run.cash = 500_000;
       stepMut(g, { type: 'action', action: { type: 'borrow', lender: 'shark1' } });
       stepMut(g, { type: 'action', action: { type: 'openAccount', sponsor: true } });
-      if (name !== 'cabin0') stepMut(g, { type: 'action', action: { type: 'hire', coin: 'DTC' } });
-      for (let i = 0; i < n; i++) stepMut(g, { type: 'action', action: { type: 'buyEquip', tier: 'wheel2', coin: 'DTC' } });
-      g.run.equipment.forEach((u, i) => { if (name !== 'cabin1' && (name === 'cabin3' || i < 1)) stepMut(g, { type: 'action', action: { type: 'hire', uid: u.uid } }); });
       g.run.cash = name === 'cabin0' ? 91_240 : 31_240;
       g.run.settleIn = balance.settlement.intervalSec;
       return clone(g);
@@ -285,7 +272,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     case 'multi': case 'multihome': {
       // U-47 여러 종목을 함께 든다: 도토코인 롱 50배, 밤더리움 숏 25배, 날다람쥐코인 롱 200배(발도장을 찍은 생)
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: name === 'multi' ? 'phone' : 'lot', seen: { ...seen, capitalSms: true, flyNews: true } });
-      const g = midgame(base, { cash: 160_000, waiver: true, wheels: 2 });
+      const g = midgame(base, { cash: 160_000, waiver: true });
       stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 50, margin: 30_000, sl: null, tp: null } });
       stepMut(g, { type: 'action', action: { type: 'open', market: 'BTH', dir: -1, lev: 25, margin: 30_000, sl: null, tp: null } });
       stepMut(g, { type: 'action', action: { type: 'open', market: 'FLY', dir: 1, lev: 200, margin: 20_000, sl: null, tp: null } });
@@ -300,7 +287,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     case 'clear': {
       // 빚이 1만 남았다: 지도에서 [전부]를 누르면 완납 장면 → 은퇴할지 고른다
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: 'map', seen: { ...seen, capitalSms: true, repay: true, ledger_repeatCleared: true, ledger_firstCleared: true, ledger_mom20: true, ledger_mom10: true } });
-      const g = midgame(base, { cash: 61_240, wheels: q.get('pwheels') ? +q.get('pwheels')! : 1 });
+      const g = midgame(base, { cash: 61_240 });
       const d = g.run.debts.shark1;
       d.principal = 10_000; d.inherited = 10_000; d.tranches = [];
       g.run.stats['repaid.shark1'] = 490_000; g.run.stats.stamps = 49;
@@ -319,7 +306,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     case 'cont': {
       // 빚을 다 갚고 [계속한다]를 고른 생: 모은 돈의 고비가 목표다
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, seen: { ...seen, capitalSms: true, feeEventSms: true, continued: true, clear: true, act2Hook: true } });
-      const g = midgame(base, { cash: q.get('pcash') ? +q.get('pcash')! : 96_400, wheels: 3 });
+      const g = midgame(base, { cash: q.get('pcash') ? +q.get('pcash')! : 96_400 });
       const d = g.run.debts.shark1;
       d.principal = 0; d.inherited = 0; d.tranches = [];
       g.run.stats['repaid.shark1'] = 500_000;
@@ -355,7 +342,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     case 'win': case 'winhold': case 'winrun': case 'lossrun': {
       // 크게 딴 판(11-28 결정: 넣은 돈만큼 넘게, ROE +100% 이상): 200배 절반에 익절 +110% 를 걸어 둔 포지션. win = 다음 틱에 익절가를 넘어 있다(엔진이 익절로 닫는다 → 장면, 집의 잔치). winhold = 아직 들고 있다(정산이 가깝다)
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: 'phone', seen: { ...seen, capitalSms: true, feeEventSms: true, dayNoteHint: true }, tradeLife: 4_200, closes: 6, wins: 4, paidLife: 24_400 });
-      let g = midgame(base, { closed: 10, waiver: true, cash: 120_000, wheels: 2 });
+      let g = midgame(base, { closed: 10, waiver: true, cash: 120_000 });
       stepMut(g, { type: 'action', action: { type: 'stamp', lender: 'shark1', mult: 1 } }); // 한 번 갚아 본 살림: 목표 막대가 금박 도장(5만)이다
       P.patch({ goalIdx: 5, everOpened: true, seen: { ...useProto.getState().seen, repay: true, momClue_frame: true, momClue_reason: true } });
       stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 200, marginPct: 50, sl: null, tp: null } });
@@ -392,12 +379,10 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
       return clone(g);
     }
     case 'cheer': {
-      // 크게 딴 뒤의 집: 알바가 뛰고 쳇바퀴에 불이 켜진다
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: 'lot', seen: { ...seen, capitalSms: true, feeEventSms: true }, tradeLife: 21_900, claimWins: 1, closes: 7, wins: 5, paidLife: 24_400, cheer: { at: Date.now(), amount: 15_812, roe: 102 } });
-      const g = midgame(base, { closed: 11, waiver: true, cash: 136_000, wheels: 3 });
+      const g = midgame(base, { closed: 11, waiver: true, cash: 136_000 });
       stepMut(g, { type: 'action', action: { type: 'stamp', lender: 'shark1', mult: 1 } });
       P.patch({ goalIdx: 5, everOpened: true, seen: { ...useProto.getState().seen, repay: true } });
-      if (q.get('pidle')) { g.run.equipment[2].staffed = false; }
       return clone(g);
     }
     default: return base;

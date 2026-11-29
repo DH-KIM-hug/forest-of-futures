@@ -3,99 +3,39 @@ import { balance, lenderById, tierById, tierDefs } from './data';
 import { ceilS, floorS } from './rng';
 import { declareBankruptcy, type BankruptCtx } from './bankruptcy';
 import { decayEffects, rollEvent } from './events';
-import { equipGross, equipNetNow, equipPower, isActive, laborWage, removeEquip, spokesGross, staffedWheelGross, tierWage, wheelStaffed } from './equipment';
 import { settleFriends, brokenCount } from './friends';
-import { depositMined, forcedSell, payFromWallet } from './mining';
+import { removeEquip } from './equipment';
+import { forcedSell } from './mining';
 import { rollOffer } from './offers';
 import { applyFunding } from './futures';
 import { closeBars } from './market';
 import { runTips } from './tips';
 import { ensureTag, removeTags, seizeFor } from './seizure';
-import { interestDue, livingDue, netWorth, ownedCoins, price, refPrice } from './selectors';
+import { interestDue, livingDue, netWorth } from './selectors';
 import { bump } from './stats';
 import { lendersMeta } from './data';
 import { onTaxPaid } from './generation';
-import { settleSec } from './pace';
 import { refreshShark2Open } from './loans';
 import { liteRefer } from './liteRefer';
 import { comma, logEvent, notify } from './util';
-import type { CoinId, DebtId, GameState, PayId, RunState } from './types';
+import type { DebtId, GameState, PayId } from './types';
 
 const PAY = balance.settlement.payOrder as PayId[];
 const LENDERS = ['shark2', 'shark1', 'capital', 'bank'] as const;
 
-/** 다음 정산 수지 예상(지금 시세 기준). HUD 의 `캔 값 / 전기세 / 이자·생활비`. */
+/** 다음 정산 수지 예상(지금 시세 기준). 이자와 생활비. */
 export function forecast(g: GameState) {
-  const run = g.run;
-  let mined = 0;
-  let power = 0;
-  for (const u of run.equipment) {
-    if (!isActive(run, u)) continue;
-    mined += equipGross(g, u) * (price(run, u.coin) / refPrice(run, u.coin));
-    power += equipPower(g, u);
-  }
-  let wages = 0;
-  for (const c of ownedCoins(run)) {
-    if (run.coinWheels[c].on) mined += spokesGross(g, c) * (price(run, c) / refPrice(run, c));
-    if (wheelStaffed(run, c)) { mined += staffedWheelGross(c) * (price(run, c) / refPrice(run, c)); wages += laborWage(); }
-  }
-  for (const u of run.equipment) if (isActive(run, u)) wages += tierWage(u.tier);
   let interest = 0;
   for (const id of LENDERS) interest += interestDue(g, id);
   const living = livingDue(g);
-  return { mined, power, wages, interest, living, net: mined - power - wages - interest - living };
+  return { mined: 0, power: 0, wages: 0, interest, living, net: -interest - living };
 }
-
-/** 캐는 값을 sec 초어치 넣는다(U-43 사용자: "알바로 버는 돈은 거의 0.1초당 올라가고, 정산은 20초당"): 켜진 설비 · 알바가 도는 쳇바퀴 · 관성 바퀴가 정산 한 번에 캐는 값 × sec ÷ 정산 간격.
- *  가압류(딱지 30%)와 바로 팔기는 depositMined 가 그대로 한다. 엔진은 틱(1초)마다 1초어치를 넣는다. 화면은 그 사이를 0.1초 걸음으로 이어 보여 준다. */
-export function creditMining(g: GameState, sec: number): number {
-  const run = g.run;
-  if (!(sec > 0) || run.over) return 0;
-  const k = sec / settleSec(run);
-  const perCoin: Partial<Record<CoinId, number>> = {};
-  for (const u of run.equipment) if (isActive(run, u)) perCoin[u.coin] = (perCoin[u.coin] ?? 0) + equipGross(g, u);
-  for (const c of ownedCoins(run)) if (run.coinWheels[c].on) perCoin[c] = (perCoin[c] ?? 0) + spokesGross(g, c) + (wheelStaffed(run, c) ? staffedWheelGross(c) : 0);
-  let sum = 0;
-  for (const c of ownedCoins(run)) {
-    const v = (perCoin[c] ?? 0) * k;
-    if (v > 0) {
-      sum += v * (price(run, c) / refPrice(run, c));
-      depositMined(g, c, v);
-    }
-  }
-  run.stats.creditedSec = ((run.stats.creditedSec as number | undefined) ?? 0) + sec;
-  run.stats.minedCur = ((run.stats.minedCur as number | undefined) ?? 0) + sum;
-  return sum;
-}
-/** 이번 정산 구간에서 아직 안 들어온 캐는 값의 몫(0~1): 정산까지 남은 수입을 어림할 때 쓴다 */
-export const miningLeftShare = (run: RunState): number => Math.max(0, 1 - (((run.stats.creditedSec as number | undefined) ?? 0) / settleSec(run)));
 
 export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void {
   const run = g.run;
   const st = run.stats;
   const rep = { settleNo: run.settleNo + 1, mined: 0, power: 0, interest: 0, living: 0, tax: 0, paid: 0, unpaid: 0, forcedSold: 0, wages: 0, quit: 0 };
-  // 가압류는 캐는 돈이 틱마다 들어올 때도 떼인다(U-43): 이 정산 몫은 지난 정산이 끝난 때부터 센다
   const garnishedBefore = (st.garnishedMark as number | undefined) ?? 0;
-  const forcedBefore = (st.forcedSold as number) ?? 0;
-
-  // 1. 채굴: 캐는 값은 틱마다 조금씩 들어온다(creditMining, U-43). 정산은 이번 구간에 아직 안 들어온 나머지만 넣고(틱 없이 정산만 부르는 따라잡기 · 미리 보기는 구간 전체가 여기서 들어온다),
-  //    구간 동안 캔 값의 합을 보고서에 적는다. 한 구간의 합은 예전(정산 때 한꺼번에)과 같다.
-  creditMining(g, Math.max(0, settleSec(run) - ((st.creditedSec as number | undefined) ?? 0)));
-  rep.mined = Math.round(((st.minedCur as number | undefined) ?? 0) * 1e6) / 1e6; // 틱마다 나눠 넣은 값의 합(끝자리 오차를 턴다)
-  st.creditedSec = 0;
-  st.minedCur = 0;
-
-  // 2. 전기세: 그 종목 지갑의 코인에서 시가로(모자라면 평가액 큰 종목 순). 즉시 팔기 종목은 현금에서 낸다.
-  let powerRemainder = 0;
-  const powerBy: Partial<Record<CoinId, number>> = {};
-  for (const u of run.equipment) if (isActive(run, u)) powerBy[u.coin] = (powerBy[u.coin] ?? 0) + equipPower(g, u);
-  for (const c of ownedCoins(run)) {
-    const p = powerBy[c] ?? 0;
-    if (p <= 0) continue;
-    rep.power += p;
-    powerRemainder += run.coinWheels[c].autoSell ? p : payFromWallet(run, c, p);
-  }
-  powerRemainder = ceilS(powerRemainder);
 
   // 3. 펀딩비(열린 포지션마다 명목의 0.001%, 뺀 뒤 청산 검사). 오프라인에서는 봉 처리가 따로 붙인다.
   if (!opts.skipFunding) applyFunding(g);
@@ -125,7 +65,7 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   due.tax = taxDue;
   rep.tax = taxDue;
   rep.living = livingDue(g);
-  due.upkeep = rep.living + run.upkeepArrears + powerRemainder;
+  due.upkeep = rep.living + run.upkeepArrears;
   const claim = Object.values(due).reduce((a, b) => a + b, 0);
   st.lastClaim = claim;
 
@@ -148,23 +88,6 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   // 6-0. 라이트의 소개(U-65): 못 낸 돈을 다음 돈줄이 대신 낸다(연체가 아니다). rep.unpaid 는 모자랐던 돈 그대로.
   // 소개로도 못 메우면(까마귀, 또는 다음 돈줄 한도가 모자람) 연체 없이 이 정산에 파산(아래 파산 검사)
   const referBust = liteRefer(g, unpaid, rep);
-
-  // 6-1. 알바 일당(U-30): 이자·생활비를 낸 뒤 남은 현금에서 한 마리씩. 못 받은 알바는 그 자리에서 나간다(빚으로 남지 않는다).
-  const payWage = (w: number, leave: () => void) => {
-    if (w <= 0) return;
-    if (run.cash >= w) {
-      run.cash -= w;
-      rep.wages += w;
-    } else {
-      leave();
-      rep.quit += 1;
-      bump(run, 'hamstersQuit', 1);
-      logEvent(run, 'quit:hamster', '알바 햄스터가 일당을 못 받고 나갔다', w);
-    }
-  };
-  for (const c of ownedCoins(run)) if (wheelStaffed(run, c)) payWage(laborWage(), () => { run.coinWheels[c].staffed = false; });
-  for (const u of run.equipment) if (isActive(run, u)) payWage(tierWage(u.tier), () => { u.staffed = false; });
-  if (rep.quit > 0) notify(run, `알바 햄스터 ${rep.quit}마리가 일당을 못 받고 나갔다. 빈 쳇바퀴는 돌지 않는다.`, 'warn');
 
   // 세금: 기한이 지났는데 남았으면 비싼 설비부터 공매(구매가의 50%), 그래도 남으면 캐피탈 빚으로
   if (taxDue > 0 && unpaid.tax > 0) {
@@ -271,7 +194,6 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   (st.garnishBySettle as number[]).push(gAdd);
   st.garnishedMark = (st.garnished as number) ?? 0;
   if ((st.garnishBySettle as number[]).length > 3) (st.garnishBySettle as number[]).shift();
-  void forcedBefore;
   if (trig.length) declareBankruptcy(g, trig[0]);
 
   // 정산 봉을 닫고 정보 규칙을 돌린다
@@ -297,7 +219,7 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   st.stampedCycle = 0;
   run.lastSettlement = rep;
   if (!run.over)
-    notify(run, `정산: 캔 값 +${comma(rep.mined)} / 전기세 -${comma(rep.power)} / 이자·생활비 -${comma(rep.interest + rep.living)}`, 'settle');
+    notify(run, `정산: 이자와 생활비 -${comma(rep.interest + rep.living)}`, 'settle');
 }
 
 const tierRank = (tier: string): number => tierDefs.findIndex((x) => x.id === tier);

@@ -6,7 +6,7 @@ import { clone } from '../../engine/game';
 import { act as engineAct } from '../../engine/actions';
 import { treeAward } from '../../engine/skilltree';
 import { balance } from '../../engine/data';
-import { hamsterMath, ratePct } from './model';
+import { ratePct } from './model';
 import { comma } from '../../engine/util';
 import { lenderById } from '../../engine/data';
 import { interestDue, lenderLimit, nextBorrowRate } from '../../engine/selectors';
@@ -198,16 +198,14 @@ export function CapitalTerms({ room }: { room: number }) {
   const l = lenderById.capital;
   const unit = Math.min(l.borrowUnit!, Math.max(room, 0)) || l.borrowUnit!;
   const perUnit = Math.ceil(unit * l.rate - 1e-9);
-  const hm = hamsterMath(g);
   const A = balance.assets as { appraisalRate: number; collateralLtvCapital: number };
-  const perWheel = Math.floor(50_000 * A.appraisalRate * A.collateralLtvCapital);
   const od = g.run.debts.capital.overdue;
   return (
     <div className="pr-terms" data-terms="capital" aria-label="숲속 캐피탈 조건">
-      <div><i>값</i>{manTxt(unit)} 대출, 정산 이자 <b>+{comma(perUnit)}</b>{isLite ? null : <small> (바퀴 한 대의 정산당 예상 순수입 {comma(hm.net)})</small>}</div>
-      <div><i>한도</i>기본 {comma(l.limitByHouse![g.run.house])}{isLite ? null : <> + 쳇바퀴 한 대당 <b>+{comma(perWheel)}</b></>}</div>
+      <div><i>값</i>{manTxt(unit)} 대출, 정산 이자 <b>+{comma(perUnit)}</b></div>
+      <div><i>한도</i>기본 {comma(l.limitByHouse![g.run.house])}</div>
       <div><i>걷기</i>정산 때 자동이체, 잔액 부족 시 연체</div>
-      <div className={od > 0 ? 'hot' : ''}><i>밀리면</i>{l.maxOverdue}회 연체 시 {isLite ? <b>파산</b> : <><b>비싼 바퀴부터</b> 압류</>}</div>
+      <div className={od > 0 ? 'hot' : ''}><i>밀리면</i>{l.maxOverdue}회 연체 시 {isLite ? <b>파산</b> : <b>담보 압류</b>}</div>
     </div>
   );
 }

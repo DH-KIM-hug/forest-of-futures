@@ -138,7 +138,7 @@ describe('되풀이되지 않는 줄', () => {
     expect(holdBeat({ ...snap, feesPaid: 120 }, {}, 0)!.text).toBe('값은 그대론데 수수료만 나갔다.');
   });
   it('청산 반응도 무료일 때는 수수료를 벌었다고 하지 않는다. 본전 세 판은 낸 수수료가 있을 때만 수수료 얘기', () => {
-    const ctx = { wheelNet: 3000, cashAfter: 50000, liqs: 1, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {} };
+    const ctx = { cashAfter: 50000, liqs: 1, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {} };
     const t = { pnl: -30000, margin: 30000, lev: 50, liq: true, heldSec: 40, fundedBy: null, allIn: false };
     expect(tradeReaction(t, { ...ctx, feeFree: true })!.lines[0]).toContain('수수료도 없었어요');
     expect(tradeReaction(t, ctx)!.lines[0]).toContain('수수료도 나갔어요');

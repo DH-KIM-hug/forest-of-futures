@@ -45,9 +45,3 @@
   font-family: var(--font-body);
   font-weight: 600;
 }
-
-/* 의뢰판의 작은 설명(숲 게시판 트로피 줄) */
-.pr.lite .tro small {
-  font-family: var(--font-body);
-  font-weight: 600;
-}

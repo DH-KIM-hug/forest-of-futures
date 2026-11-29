@@ -261,8 +261,8 @@ describe('도토리일보 시세면 (U-41)', () => {
 });
 
 describe('새 그림 8장 (U-41)', () => {
-  it('빈 쳇바퀴 · 빈손으로 걷는 주인공 · 굳은 주인공 · 은퇴 사진 넷 · 누를 수 있는 지도가 등록돼 있다', () => {
-    for (const id of ['wheelEmpty', 'heroWalkEmpty', 'heroFrozen', 'endRetire1', 'endRetire2', 'endRetire3', 'endRetire4', 'village2'] as const) expect(sprite(id)).not.toBeNull();
+  it('빈손으로 걷는 주인공 · 굳은 주인공 · 은퇴 사진 넷 · 누를 수 있는 지도가 등록돼 있다', () => {
+    for (const id of ['heroWalkEmpty', 'heroFrozen', 'endRetire1', 'endRetire2', 'endRetire', 'endRetire4', 'village2'] as const) expect(sprite(id)).not.toBeNull();
   });
   it('은퇴 엔딩 넷(END-R01~R04)마다 사진이 하나씩 — 데이터의 은퇴 엔딩과 빠짐없이 맞는다', () => {
     const ids = (specialEndings as unknown as { id: string }[]).filter((e) => e.id.startsWith('END-R')).map((e) => e.id);

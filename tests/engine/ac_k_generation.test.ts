@@ -1,11 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { A, bare, giveEquip, giveWheel, noDebts, openFutures, settleOnce, tapN, clone } from './helpers';
+import { A, bare, giveEquip, noDebts, openFutures, settleOnce, clone } from './helpers';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
-import { hanCalc, openEstate, previewBranch, statement, treeStatus, hanTotal, canRetire, pawn } from '../../src/engine/generation';
-import { endings, legacy, treeById } from '../../src/engine/data';
-import { treeCost, traitVal } from '../../src/engine/legacy';
+import { hanCalc, previewBranch, statement, treeStatus, hanTotal, canRetire, pawn } from '../../src/engine/generation';
+import { endings, legacy } from '../../src/engine/data';
+import { traitVal } from '../../src/engine/legacy';
 import { interestDue, lenderLimit, stage } from '../../src/engine/selectors';
-import { wheelStatus, futuresMinedValueNeeded } from '../../src/engine/progression';
 import { estateSurplus } from '../../src/engine/estate';
 import type { GameState } from '../../src/engine/types';
 
@@ -134,7 +133,7 @@ describe('K. 세대·가훈·가문 특성', () => {
     expect(Number.isFinite(c.award)).toBe(true);
   });
 
-  it('AC-v2-105 부모가 캐피탈 20만·오소리 16만: 상속포기 -> 물려받는 빚 0, 학자금 15만 + 연대보증 8만, 현금 70,000, 빈 오두막, 도토코인 쳇바퀴 한 대(새 판의 기본, U-29)뿐 설비·계좌 없음, 단계 1, 떼인 채권처 한도 절반', () => {
+  it('AC-v2-105 부모가 캐피탈 20만·오소리 16만: 상속포기 -> 물려받는 빚 0, 학자금 15만 + 연대보증 8만, 현금 70,000, 빈 오두막, 설비·계좌 없음, 단계 1, 떼인 채권처 한도 절반', () => {
     const g = parentWithDebts({ capital: 200000, shark1: 160000 });
     bust(g);
     inherit(g, 'renounce');
@@ -145,12 +144,12 @@ describe('K. 세대·가훈·가문 특성', () => {
     expect(startDebt(g)).toBe(230000);
     expect(r.cash).toBe(70000);
     expect(r.house).toBe(0);
-    expect(r.coinWheels).toEqual({ DTC: { on: true, autoSell: true, tagBy: null } });
+    expect(r.coinWheels).toEqual({});
     expect(r.equipment).toEqual([]);
     expect(r.futures.open).toBe(false);
     expect(stage(r)).toBe(1);
     expect(g.family.lenderRelations.capital).toBe('grudge');
-    expect(lenderLimit(g, 'capital')).toBe((200000 + 10000 * 0.8 * 0.5) * 0.5); // (빈 오두막 한도 + 쳇바퀴 평가액 8,000 의 50%) × 원한 절반 = 102,000
+    expect(lenderLimit(g, 'capital')).toBe(200000 * 0.5); // (빈 오두막 한도 + 쳇바퀴 평가액 8,000 의 50%) × 원한 절반 = 102,000
   });
 
   it('AC-v2-106 부모에게 사채가 없으면 연대보증 5만(시작 빚 20만), 사채 50만이면 15만(30만)', () => {
@@ -166,26 +165,20 @@ describe('K. 세대·가훈·가문 특성', () => {
     expect(startDebt(b)).toBe(300000);
   });
 
-  it('AC-v2-107 창고에 살던 부모의 한정승인: 오두막, 도토코인 쳇바퀴 + 가장 낮은 설비 1대(와 붙은 업그레이드), 나머지는 경매로 부모 빚을 갚고 남으면 현금, 현금 70,000 + 잉여금, 단계 1', () => {
+  it('AC-v2-107 창고에 살던 부모의 한정승인: 오두막, 가장 낮은 설비 1대(와 붙은 업그레이드), 나머지는 경매로 부모 빚을 갚고 남으면 현금, 현금 70,000 + 잉여금, 단계 1', () => {
     const g = parentWithDebts({ capital: 100000 });
     g.run.house = 2;
-    giveWheel(g, 'DTC');
-    giveWheel(g, 'MDT');
-    giveEquip(g, 'wheel2', 'DTC', 20000);
-    giveEquip(g, 'wheel2', 'MDT', 25000);
-    giveEquip(g, 'helper', 'DTC', 60000);
-    g.run.upgrades.coinWheel.DTC = { oil: 2 };
-    g.run.upgrades.coinWheel.MDT = { oil: 5 };
+    giveEquip(g, 'generator', 'DTC', 400000);
+    giveEquip(g, 'shed', 'MDT', 600000);
     g.run.cash = 0;
     bust(g);
-    // 경매: 설비 50% (25000 → 12500, 60000 → 30000) + 멍도토 쳇바퀴 50% 7,500 + 집 70% 1,400,000 − 빚 100,000
-    const surplus = 12500 + 30000 + 7500 + 1_400_000 - 100000;
+    const surplus = 300000 + 1_400_000 - 100000;
     inherit(g, 'limited');
     const r = g.run;
     expect(r.house).toBe(1);
-    expect(Object.keys(r.coinWheels)).toEqual(['DTC']);
-    expect(r.equipment.map((u) => [u.tier, u.coin])).toEqual([['wheel2', 'DTC']]);
-    expect(r.upgrades.coinWheel).toEqual({ DTC: { oil: 2 } });
+    expect(Object.keys(r.coinWheels)).toEqual([]);
+    expect(r.equipment.map((u) => [u.tier, u.coin])).toEqual([['generator', 'DTC']]);
+    expect(r.upgrades.coinWheel).toEqual({});
     expect(r.cash).toBe(70000 + surplus);
     expect(startDebt(g)).toBe(200000);
     expect(stage(r)).toBe(1);
@@ -211,13 +204,13 @@ describe('K. 세대·가훈·가문 특성', () => {
     expect(g.family.lenderRelations.shark2).toBe('tie');
   });
 
-  it('AC-v2-109 부모가 소형 발전기까지 가져 봤고 파산 때 설비 0대: 단순승인 -> 쳇바퀴 줄 1대(inheritedSign) + 도토코인 쳇바퀴, 단계 1', () => {
+  it('AC-v2-109 부모가 소형 발전기까지 가져 봤고 파산 때 설비 0대: 단순승인 -> 옛 설비를 새로 지급하지 않음, 단계 1', () => {
     const g = parentWithDebts({ capital: 200000 });
     g.run.stats.maxTierEver = 3; // generator
     bust(g);
     inherit(g, 'simple');
-    expect(g.run.equipment.map((u) => [u.tier, u.inheritedSign])).toEqual([['row', true]]);
-    expect(Object.keys(g.run.coinWheels)).toEqual(['DTC']);
+    expect(g.run.equipment.map((u) => [u.tier, u.inheritedSign])).toEqual([]);
+    expect(Object.keys(g.run.coinWheels)).toEqual([]);
     expect(stage(g.run)).toBe(1);
   });
 
@@ -262,8 +255,7 @@ describe('K. 세대·가훈·가문 특성', () => {
     const g = bare();
     noDebts(g);
     g.run.house = 1;
-    g.run.cash = 542000; // + 쳇바퀴 8,000 + 오두막 450,000 = 1,000,000
-    giveWheel(g, 'DTC');
+    g.run.cash = 550000; // + 오두막 450,000 = 1,000,000
     g.run.peakNetWorth = 1_000_000;
     A(g, { type: 'retire' });
     expect(g.run.over).toBe(true);
@@ -277,9 +269,9 @@ describe('K. 세대·가훈·가문 특성', () => {
     A(g, { type: 'nextGeneration' });
     const r = g.run;
     expect(r.branch).toBe('gift');
-    expect(r.cash).toBe(542000);
+    expect(r.cash).toBe(550000);
     expect(r.house).toBe(1);
-    expect(Object.keys(r.coinWheels)).toEqual(['DTC']);
+    expect(Object.keys(r.coinWheels)).toEqual([]);
     expect(r.debts.tax.principal).toBe(210000);
     expect(r.taxDueIn).toBe(24); // U-47: 기한 8 -> 24회(정산 60초)
     expect(Object.keys(g.family.ledger).length).toBe(ledgerBefore);
@@ -290,39 +282,21 @@ describe('K. 세대·가훈·가문 특성', () => {
     expect(canRetire(h)).toBe(false);
   });
 
-  it('AC-v2-113 가훈 20, grip 0단계: 1단계 5·2단계 8·3단계 12. 두 단계를 사면 가훈 7, 채굴 1회 +20%', () => {
-    const g = bare();
-    g.family.han = 20;
-    expect([0, 1, 2].map((l) => treeCost('grip', l))).toEqual([5, 8, 12]);
-    expect(A(g, { type: 'buyTree', id: 'grip' }).ok).toBe(true);
-    expect(A(g, { type: 'buyTree', id: 'grip' }).ok).toBe(true);
-    expect(g.family.han).toBe(7);
-    expect(g.family.hanSpent).toBe(13);
-    expect(g.family.tree.grip).toBe(2);
-    expect(A(g, { type: 'buyTree', id: 'grip' }).ok).toBe(false); // 12 > 7
-    giveWheel(g, 'DTC');
-    tapN(g, 10);
-    expect(g.run.wallet.DTC.qty * g.run.refPrice.DTC).toBeCloseTo(24, 6); // 2 × 1.2 × 10
-    expect(treeStatus(g).find((t) => t.id === 'grip')).toMatchObject({ level: 2, cost: 12, canBuy: false });
-  });
-
-  it('AC-v2-114 heirwheel 1: 상속포기로 시작해도 도토코인 쳇바퀴·단계 1. seed 2: 시작 현금 +40,000. prep 2: 선물 계좌 채굴 조건 30,000, 밤더리움 쳇바퀴 12,000', () => {
+  it('AC-v2-114 heirwheel 1: 상속포기 때 옛 특성은 설비를 주지 않고 seed 2는 시작 현금 +40,000', () => {
     const g = parentWithDebts({ capital: 200000 });
     g.family.tree = { heirwheel: 1, seed: 2, prep: 2 };
     bust(g);
     inherit(g, 'renounce');
-    expect(Object.keys(g.run.coinWheels)).toEqual(['DTC']);
+    expect(Object.keys(g.run.coinWheels)).toEqual([]);
     expect(stage(g.run)).toBe(1);
     expect(g.run.cash).toBe(70000 + 40000);
-    expect(futuresMinedValueNeeded(g)).toBe(30000);
-    expect(wheelStatus(g, 'BTH').progress!.need).toBe(12000);
     // 단계 3: 도토코인 + 보조 쳇바퀴 1대 + 밤더리움
     const h = parentWithDebts({ capital: 200000 });
     h.family.tree = { heirwheel: 3 };
     bust(h);
     inherit(h, 'renounce');
-    expect(Object.keys(h.run.coinWheels).sort()).toEqual(['BTH', 'DTC']);
-    expect(h.run.equipment.map((u) => u.tier)).toEqual(['wheel2']);
+    expect(Object.keys(h.run.coinWheels).sort()).toEqual([]);
+    expect(h.run.equipment.map((u) => u.tier)).toEqual([]);
   });
 
   it('AC-v2-115 haggle 3: 오소리 이자율 1.3% × 0.97³(U-47). nerve 2: 계좌를 열 때 상한 200', () => {
@@ -333,7 +307,6 @@ describe('K. 세대·가훈·가문 특성', () => {
     expect(interestDue(g, 'shark1')).toBe(Math.ceil(100000 * 0.013 * Math.pow(0.97, 3)));
     g.run.minedValue = 50000;
     g.run.cash = 100000;
-    giveWheel(g, 'DTC');
     for (let i = 0; i < 3; i++) A(g, { type: 'eduPage' });
     A(g, { type: 'mockTrade' });
     expect(A(g, { type: 'openAccount' }).ok).toBe(true);
@@ -413,6 +386,17 @@ describe('K. 세대·가훈·가문 특성', () => {
       expect(f.heirlooms.h_liq).toBeDefined();
       expect(f.generation).toBe(4);
     }
+  });
+
+  it('AC-v2-113 은퇴한 특성은 가훈을 쓰지 않고 새 밑천 구매는 단계별 비용을 쓴다', () => {
+    const g = bare();
+    g.family.han = 25;
+    expect(A(g, { type: 'buyTree', id: 'grip' }).ok).toBe(false);
+    expect(treeStatus(g).some(t => t.id === 'grip')).toBe(false);
+    expect(A(g, { type: 'buyTree', id: 'seed' }).amount).toBe(8);
+    expect(A(g, { type: 'buyTree', id: 'seed' }).amount).toBe(13);
+    expect(g.family.han).toBe(4);
+    expect(g.family.hanSpent).toBe(21);
   });
 
   // ── M4 보조 규칙 ────────────────────────────────────────────────────

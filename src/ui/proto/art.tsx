@@ -60,40 +60,6 @@ export const Tree = ({ cx, cy, r, h }: { cx: number; cy: number; r: number; h: n
     </g>
   </g>
 );
-/** 쳇바퀴: 받침 + 두께 + 바퀴 + 안쪽 살 줄무늬(돌면 줄무늬가 흐른다). (cx, cy) = 받침 발밑 */
-/** 쳇바퀴가 돌 때 튀는 전기(번개 하나). 쳇바퀴 = 발전 → 채굴 */
-export const Zap = ({ cx, cy, s = 1, delay = 0 }: { cx: number; cy: number; s?: number; delay?: number }) => (
-  <g className="pa-zap" style={{ animationDelay: `${delay}s`, transformOrigin: `${cx}px ${cy}px` }}>
-    <path transform={`translate(${cx} ${cy}) scale(${s})`} d="M2 -12 L-6 1 H0 L-3 12 L7 -2 H1 L4 -12 Z" fill="#F8D648" stroke={O} strokeWidth={2} strokeLinejoin="round" />
-  </g>
-);
-export const Wheel = ({ cx, cy, w, col, spin = false }: { cx: number; cy: number; w: number; col: string; spin?: boolean }) => {
-  const y = cy - w * 0.56;
-  return (
-    <g>
-      <Poly p={[[cx - w * 0.3, cy], [cx + w * 0.3, cy], [cx + w * 0.12, cy - w * 0.5], [cx - w * 0.12, cy - w * 0.5]]} fill={C.darkWood} sw={2} />
-      <ellipse cx={cx + w * 0.1} cy={y} rx={w * 0.4} ry={w * 0.46} fill={dk(col, 0.75)} stroke={O} strokeWidth={2.5} />
-      <ellipse cx={cx} cy={y} rx={w * 0.4} ry={w * 0.46} fill={col} stroke={O} strokeWidth={2.5} />
-      <ellipse cx={cx} cy={y} rx={w * 0.28} ry={w * 0.33} fill={C.cream} stroke={O} strokeWidth={2} />
-      <ellipse className={spin ? 'pa-spin' : undefined} cx={cx} cy={y} rx={w * 0.34} ry={w * 0.395} fill="none" stroke={O} strokeOpacity={0.55} strokeWidth={w * 0.05} strokeDasharray={`${w * 0.06} ${w * 0.1}`} />
-      {spin && <Zap cx={cx + w * 0.42} cy={y - w * 0.42} s={Math.max(0.8, w / 50)} />}
-      {spin && <Zap cx={cx - w * 0.44} cy={y - w * 0.2} s={Math.max(0.65, w / 64)} delay={0.45} />}
-    </g>
-  );
-};
-export const Hamster = ({ cx, cy, h, run = false }: { cx: number; cy: number; h: number; run?: boolean }) => (
-  <g className={run ? 'pa-hop' : undefined} style={{ transformOrigin: `${cx}px ${cy}px` }}>
-    <ellipse cx={cx} cy={cy + 1} rx={h * 0.32} ry={h * 0.08} fill="#000" opacity={0.12} />
-    <ellipse cx={cx} cy={cy - h * 0.3} rx={h * 0.3} ry={h * 0.32} fill="#E8C27A" stroke={O} strokeWidth={2} />
-    <circle cx={cx - h * 0.22} cy={cy - h * 0.95} r={h * 0.1} fill="#E8C27A" stroke={O} strokeWidth={2} />
-    <circle cx={cx + h * 0.22} cy={cy - h * 0.95} r={h * 0.1} fill="#E8C27A" stroke={O} strokeWidth={2} />
-    <circle cx={cx} cy={cy - h * 0.7} r={h * 0.3} fill="#E8C27A" stroke={O} strokeWidth={2} />
-    <ellipse cx={cx} cy={cy - h * 0.6} rx={h * 0.17} ry={h * 0.11} fill="#FBEBCB" />
-    <rect x={cx - h * 0.28} y={cy - h * 0.98} width={h * 0.56} height={h * 0.12} rx={3} fill={C.wall} stroke={O} strokeWidth={1.8} />
-    <circle cx={cx - h * 0.1} cy={cy - h * 0.7} r={1.6} fill={O} />
-    <circle cx={cx + h * 0.1} cy={cy - h * 0.7} r={1.6} fill={O} />
-  </g>
-);
 /** 다람쥐(단짝): 회갈색 몸, 큰 꼬리, 리본 없음 */
 export const Squirrel = ({ cx, cy, h, hop = false }: { cx: number; cy: number; h: number; hop?: boolean }) => (
   <g className={hop ? 'pa-hop' : undefined} style={{ transformOrigin: `${cx}px ${cy}px` }}>
@@ -186,18 +152,10 @@ export function RowIcon({ kind, size = 44 }: { kind: string; size?: number }) {
   switch (kind) {
     case 'pile':
       return <Ico size={size}><Dia cx={25} cy={42} hw={20} fill="#C9A46A" sw={2} /><ellipse cx={19} cy={28} rx={4.5} ry={5.5} fill={C.dtc} stroke={O} strokeWidth={1.8} /><ellipse cx={31} cy={30} rx={4.5} ry={5.5} fill={C.dtc} stroke={O} strokeWidth={1.8} /><ellipse cx={25} cy={22} rx={4.5} ry={5.5} fill={C.dtc} stroke={O} strokeWidth={1.8} /></Ico>;
-    case 'wheel':
-      return <Ico size={size}><Wheel cx={25} cy={47} w={42} col={C.dtc} /></Ico>;
-    case 'wheel2':
-      return <Ico size={size}><Wheel cx={20} cy={47} w={34} col={C.dtc} /><Wheel cx={33} cy={47} w={26} col={C.mdt} /></Ico>;
-    case 'helper':
-      return <Ico size={size}><Hamster cx={25} cy={46} h={38} /></Ico>;
     case 'squirrel':
       return <Ico size={size}><Squirrel cx={24} cy={46} h={40} /></Ico>;
     case 'bear':
       return <Ico size={size}><BearFace cx={25} cy={28} r={16} /></Ico>;
-    case 'row':
-      return <Ico size={size}><Dia cx={25} cy={46} hw={22} fill={C.dirt} sw={2} /><Wheel cx={14} cy={40} w={20} col={C.dtc} /><Wheel cx={25} cy={44} w={22} col={C.bth} /><Wheel cx={36} cy={40} w={20} col={C.mdt} /></Ico>;
     case 'generator':
       return <Ico size={size}><Cube cx={25} cy={46} hw={16} h={18} fill="#A9A39A" /><path d="M27 12 l-6 10 h6 l-4 9 l9 -12 h-6 l4 -7z" fill={C.mdt} stroke={O} strokeWidth={1.8} strokeLinejoin="round" /></Ico>;
     case 'shed':
@@ -205,7 +163,7 @@ export function RowIcon({ kind, size = 44 }: { kind: string; size?: number }) {
     case 'powerroom':
       return <Ico size={size}><Cube cx={25} cy={47} hw={18} h={22} fill="#8FB8B0" /><path d="M27 9 l-6 10 h6 l-4 9 l9 -12 h-6 l4 -7z" fill={C.mdt} stroke={O} strokeWidth={1.8} strokeLinejoin="round" /></Ico>;
     case 'farm':
-      return <Ico size={size}><Room cx={25} cy={47} hw={22} h={18} wall="#B98552" floor={C.dirt} /><Wheel cx={25} cy={40} w={18} col={C.sms} /></Ico>;
+      return <Ico size={size}><Room cx={25} cy={47} hw={22} h={18} wall="#B98552" floor={C.dirt} /></Ico>;
     case 'phone':
       return <GIcon name="phone" size={size} />;
     case 'map':
@@ -215,14 +173,12 @@ export function RowIcon({ kind, size = 44 }: { kind: string; size?: number }) {
     case 'upg':
       return <Ico size={size}><path d="M25 6 C38 14 40 28 30 40 h-10 C10 28 12 14 25 6z" fill="#9CC77F" stroke={O} strokeWidth={2.2} strokeLinejoin="round" /><path d="M25 36 V16 M18 22 l7 -7 l7 7" fill="none" stroke={O} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /></Ico>;
     case 'lot':
-      return <Ico size={size}><Room cx={25} cy={46} hw={21} h={17} wall="#D9B98A" floor="#E3C9A0" /><Wheel cx={25} cy={41} w={17} col={C.dtc} /></Ico>;
-    case 'hamwheel':
-      return <Ico size={size}><Wheel cx={25} cy={47} w={42} col={C.dtc} /><Hamster cx={25} cy={36} h={20} /></Ico>;
+      return <Ico size={size}><Room cx={25} cy={46} hw={21} h={17} wall="#D9B98A" floor="#E3C9A0" /></Ico>;
     case 'bank': case 'capital': case 'shark1': case 'shark2': {
       const col = kind === 'bank' ? '#8FB8B0' : kind === 'capital' ? C.mdt : kind === 'shark1' ? '#A9A39A' : '#8E79B8';
       return <Ico size={size}><Room cx={25} cy={46} hw={21} h={16} wall={col} floor={C.floor} /><Cube cx={25} cy={40} hw={7} h={8} fill={C.wall} /></Ico>;
     }
     default:
-      return <Ico size={size}><Wheel cx={25} cy={47} w={40} col={C.dtc} /></Ico>;
+      return null;
   }
 }

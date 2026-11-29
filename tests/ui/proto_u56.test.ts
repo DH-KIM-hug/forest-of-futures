@@ -1,14 +1,12 @@
-// U-56(회차 15): 숲 단타방, 트로피 장, 등급 수수료, 연습 시세 날다람쥐의 벽시계, 한 번 누르기 정리
+// U-56(회차 15): 숲 단타방, 등급 수수료, 연습 시세 날다람쥐의 벽시계, 한 번 누르기 정리
 import { describe, it, expect } from 'vitest';
-import { newRivals, stepRivals, standings, opposite, RIVALS, RIVAL_BANK } from '../../src/ui/proto/rivals';
-import { TROPHIES } from '../../src/ui/proto/trophies';
+import { newRivals, stepRivals, positionHolders, LITE_TRADERS } from '../../src/ui/proto/rivals';
 import { tierFee, TIER_FEE_STEP, baseFeeRate } from '../../src/engine/skilltree';
 import { SimFeed, SIM_FLY_EPOCH } from '../../src/engine/feed/simFeed';
 import { flyPrice } from '../../src/engine/feed/fly';
 import { createGame } from '../../src/engine/game';
 import { act } from '../../src/engine/actions';
 import { CLOSE_GUARD_MS } from '../../src/ui/proto/Trade';
-
 
 describe('숲 단타방', () => {
   it('같은 씨앗, 같은 값이면 같은 판. 200배 너구리는 값이 반대로 가면 청산된다', () => {
@@ -24,16 +22,37 @@ describe('숲 단타방', () => {
     expect(evA.some((e) => e.startsWith('raccoonliq'))).toBe(true);
     expect(a.r.raccoon.liqs).toBeGreaterThan(0);
   });
-  it('순위에는 나와 넷이 있고, 반대편 라이벌을 찾는다', () => {
-    const s = newRivals(1, 0);
-    s.r.viper.pos = { market: 'FLY', dir: -1, lev: 100, entry: 100, margin: 40000, at: 0 };
-    s.r.viper.bank = RIVAL_BANK - 40000;
-    const rows = standings(s, 12345, { FLY: 101 });
-    expect(rows).toHaveLength(RIVALS.length + 1);
-    expect(rows[0].me).toBe(true);
-    expect(rows.find((r) => r.id === 'viper')!.pnl).toBeCloseTo(-40000, 0);
-    expect(opposite(s, 'FLY', 1)?.id).toBe('viper');
-    expect(opposite(s, 'FLY', -1)).toBeNull();
+  it('라이트 단타방에는 현재 판을 든 손님만 보이고 청산되면 바로 사라진다', () => {
+    const prices = { FLY: 100 };
+    const s = newRivals(1, 0, LITE_TRADERS);
+    expect(Object.keys(s.r)).toEqual(['raccoon']);
+    expect(positionHolders(s, {}, prices, LITE_TRADERS)).toEqual([]);
+    const opened = stepRivals(s, 60, prices, { FLY: 1 }, ['FLY'], LITE_TRADERS);
+    // 예전 저장에서 제외된 손님이 아직 판을 들고 있어도 명단에 넣지 않는다.
+    opened.state.r.weasel = { ...opened.state.r.raccoon };
+    const rows = positionHolders(opened.state, {}, prices, LITE_TRADERS);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: 'raccoon', positions: [{ market: 'FLY', dir: 1, lev: 200, roe: 0 }] });
+    const closed = stepRivals(opened.state, 61, { FLY: 99 }, {}, ['FLY'], LITE_TRADERS);
+    expect(closed.events.map((e) => e.kind)).toEqual(['liq']);
+    expect(positionHolders(closed.state, {}, prices, LITE_TRADERS)).toEqual([]);
+  });
+
+  it('내가 여러 종목을 들면 한 명으로 보이고 마지막 판까지 닫으면 빠진다', () => {
+    const g = createGame({ seed: 2, prices: { FLY: 100, DTC: 100 } });
+    g.run.futures.open = true;
+    g.run.cash = 100_000;
+    const rows = () => positionHolders(null, g.run.positions, g.run.prices, LITE_TRADERS);
+    expect(rows()).toEqual([]);
+    for (const market of ['DTC', 'FLY']) {
+      expect(act(g, { type: 'open', market, dir: 1, lev: 5, margin: 10_000 }).ok).toBe(true);
+    }
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].positions.map((p) => p.market)).toEqual(['DTC', 'FLY']);
+    expect(act(g, { type: 'close', market: 'DTC' }).ok).toBe(true);
+    expect(rows()[0].positions.map((p) => p.market)).toEqual(['FLY']);
+    expect(act(g, { type: 'close', market: 'FLY' }).ok).toBe(true);
+    expect(rows()).toEqual([]);
   });
 });
 

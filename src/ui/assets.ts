@@ -4,7 +4,6 @@
 export const ART_IDS = [
   'bld_bank', 'bld_capital', 'bld_board', 'bld_archive', 'bld_friends', 'bld_shark1', 'bld_shark2_locked', 'bld_shark2_open',
   'house_0_tent', 'house_1_cabin', 'house_2_warehouse', 'house_3_villa', 'house_4_mansion',
-  'wheel_DTC', 'wheel_BTH', 'wheel_MDT', 'wheel_SMS',
   'hero_idle', 'hero_pick', 'hero_run', 'hero_joy', 'hero_sweat', 'hero_greed', 'hero_dazed',
   'npc_owl', 'npc_weasel', 'npc_badger', 'npc_viper', 'npc_squirrel', 'npc_raccoon', 'npc_rabbit', 'npc_fox', 'npc_bear',
   'bg_village',
@@ -37,7 +36,6 @@ export const ART_FALLBACK: Record<ArtId, { label: string; color: string }> = {
   bld_shark1: { label: '오소리', color: '#b9b2a6' }, bld_shark2_locked: { label: '골목', color: '#8a8f96' }, bld_shark2_open: { label: '독사', color: '#9db38a' },
   house_0_tent: { label: '텐트', color: '#e8dcc0' }, house_1_cabin: { label: '오두막', color: '#d9b98b' }, house_2_warehouse: { label: '창고', color: '#e0c48a' },
   house_3_villa: { label: '별장', color: '#f1e3c2' }, house_4_mansion: { label: '저택', color: '#f5cf5b' },
-  wheel_DTC: { label: '도토코인', color: '#8B5E3C' }, wheel_BTH: { label: '밤더리움', color: '#7A5BB5' }, wheel_MDT: { label: '멍도토', color: '#E0B52E' }, wheel_SMS: { label: '삼솔전자', color: '#3F7CC4' },
   hero_idle: { label: '다로미', color: '#f2b36b' }, hero_pick: { label: '줍기', color: '#f2b36b' }, hero_run: { label: '달리기', color: '#f2b36b' },
   hero_joy: { label: '환희', color: '#f6c97f' }, hero_sweat: { label: '식은땀', color: '#e8b08a' }, hero_greed: { label: '탐욕', color: '#f0a05a' }, hero_dazed: { label: '멍', color: '#cdbba0' },
   npc_owl: { label: '부엉이', color: '#d9cdb0' }, npc_weasel: { label: '족제비', color: '#e8c58a' }, npc_badger: { label: '오소리', color: '#c0bab0' }, npc_viper: { label: '독사', color: '#a9c28f' },
@@ -46,7 +44,6 @@ export const ART_FALLBACK: Record<ArtId, { label: string; color: string }> = {
 };
 
 export const HOUSE_ART: ArtId[] = ['house_0_tent', 'house_1_cabin', 'house_2_warehouse', 'house_3_villa', 'house_4_mansion'];
-export const WHEEL_ART: Record<string, ArtId> = { DTC: 'wheel_DTC', BTH: 'wheel_BTH', MDT: 'wheel_MDT', SMS: 'wheel_SMS' };
 export const NPC_ART: Record<string, ArtId> = {
   bank: 'npc_owl', capital: 'npc_weasel', shark1: 'npc_badger', shark2: 'npc_viper',
   squirrel: 'npc_squirrel', raccoon: 'npc_raccoon', rabbit: 'npc_rabbit', fox: 'npc_fox', bear: 'npc_bear',

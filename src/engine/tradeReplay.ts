@@ -1,0 +1,68 @@
+// 초 단위 시세만 재생한다. 봉으로 건너뛴 구간은 종가 카드로 남긴다.
+export type ExitKind = 'tp' | 'sl' | 'liq' | 'close';
+export type Quote = [sec: number, price: number];
+export interface ReplayLines {
+  sec: number;
+  entry: number;
+  liq: number;
+  tp: number | null;
+  sl: number | null;
+}
+export interface TradeTrace {
+  quotes: Quote[];
+  lines: ReplayLines[];
+  bucketSec: number;
+  incomplete?: boolean;
+}
+export interface TradeFinish {
+  market: string;
+  dir: 1 | -1;
+  lev: number;
+  openTick: number;
+  sec: number;
+  kind: ExitKind;
+  exit: number;
+  pnl: number;
+  back: number;
+  roe: number;
+  margin: number;
+  lines: ReplayLines;
+  trace?: TradeTrace;
+}
+
+const LIMIT = 320;
+
+export function recordQuote(trace: TradeTrace, sec: number, price: number) {
+  const quotes = trace.quotes;
+  const last = quotes.at(-1);
+  if (last && last[0] === sec && last[1] === price) return;
+  quotes.push([sec, price]);
+  if (quotes.length <= LIMIT) return;
+  // 시간 구간을 넓혀도 이전 구간의 극값은 후보로 남는다.
+  trace.bucketSec *= 2;
+  const kept = [quotes[0]];
+  for (let i = 1; i < quotes.length - 1;) {
+    const bucket = Math.floor(quotes[i][0] / trace.bucketSec);
+    let min = i, max = i;
+    do {
+      if (quotes[i][1] < quotes[min][1]) min = i;
+      if (quotes[i][1] > quotes[max][1]) max = i;
+      i++;
+    } while (i < quotes.length - 1 && Math.floor(quotes[i][0] / trace.bucketSec) === bucket);
+    kept.push(quotes[Math.min(min, max)]);
+    if (min !== max) kept.push(quotes[Math.max(min, max)]);
+  }
+  kept.push(quotes[quotes.length - 1]);
+  trace.quotes = kept;
+}
+
+export function recordLines(trace: TradeTrace, next: ReplayLines) {
+  const last = trace.lines.at(-1);
+  if (last && last.entry === next.entry && last.liq === next.liq && last.sl === next.sl && last.tp === next.tp) return;
+  if (last?.sec === next.sec) trace.lines.pop();
+  if (trace.lines.length >= LIMIT) {
+    trace.incomplete = true;
+    trace.lines.pop();
+  }
+  trace.lines.push(next);
+}

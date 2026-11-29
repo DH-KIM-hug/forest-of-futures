@@ -84,8 +84,15 @@ export function migrate(raw: unknown): GameState | null {
   if (!valid(x)) return null;
   const base = createGame({ seed: x.run.seed ?? 1, deviceId: x.deviceId });
   const g = fill(base, x) as GameState;
-  // 가진 것의 목록(쳇바퀴·지갑)은 저장값 그대로: 새 판의 시작 쳇바퀴(U-29)가 압류·판매로 잃은 자리에 되살아나면 안 된다.
-  if (isObj(x.run.coinWheels)) g.run.coinWheels = x.run.coinWheels;
+  // 예전 생산 설비는 되살리지 않는다. 지갑에 이미 있는 코인은 그대로 판다.
+  g.run.coinWheels = {};
+  g.run.riding = null;
+  const retiredTiers = new Set(['wheel2', 'helper', 'row']);
+  g.run.equipment = (g.run.equipment ?? []).filter(u => !retiredTiers.has(u.tier)).map(({ staffed, ...unit }) => unit);
+  g.run.upgrades.coinWheel = {};
+  g.run.upgrades.tier = Object.fromEntries(Object.entries(g.run.upgrades.tier).filter(([tier]) => !retiredTiers.has(tier)));
+  delete g.run.stats.minedCur;
+  delete g.run.stats.creditedSec;
   if (isObj(x.run.wallet)) g.run.wallet = x.run.wallet;
   g.estate = x.estate ?? null;
   g.pendingEnding = x.pendingEnding ?? null;

@@ -8,7 +8,6 @@ import {
 } from '../../src/engine/skilltree';
 import { closeBack, entryFee, levCapNow, liqPrice, marginFromPct, waiverAvailable } from '../../src/engine/futures';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
-import { seizeFor } from '../../src/engine/seizure';
 import { migrate, serialize } from '../../src/engine/save';
 import { orderPreview } from '../../src/ui/vm/trade';
 import type { GameState } from '../../src/engine/types';
@@ -426,33 +425,6 @@ describe('C2 비상금 주머니', () => {
     tickN(g, 1, { DTC: 67000 });
     expect(g.run.cash).toBe(cash);
     expect(g.run.eventLog.some((e) => e.kind === 'liq:refund')).toBe(false);
-  });
-});
-
-describe('C4 장부 정리', () => {
-  const setup = (levels: Record<string, number>) => {
-    const g = fresh(); // 엄마의 쳇바퀴 한 대, 오소리 30만
-    on(g, levels);
-    return g;
-  };
-  it('엄마의 쳇바퀴는 실려 가지 않는다(가져갈 것이 없으면 null)', () => {
-    const g = setup({ C4: 1 });
-    expect(seizeFor(g, 'shark1')).toBeNull();
-    expect(g.run.coinWheels.DTC).toBeDefined();
-  });
-  it('없으면 실려 간다. 다른 규칙은 그대로', () => {
-    const g = setup({});
-    const r = seizeFor(g, 'shark1');
-    expect(r?.what).toBe('wheel');
-    expect(g.run.coinWheels.DTC).toBeUndefined();
-    // C4 가 있어도 보조 쳇바퀴는 가져간다
-    const h = setup({ C4: 1 });
-    h.run.cash = 50000;
-    h.run.futures.open = true;
-    expect(A(h, { type: 'buyEquip', tier: 'wheel2', coin: 'DTC' }).ok).toBe(true);
-    expect(seizeFor(h, 'shark1')?.what).toBe('equipment');
-    expect(h.run.equipment.length).toBe(0);
-    expect(h.run.coinWheels.DTC).toBeDefined();
   });
 });
 

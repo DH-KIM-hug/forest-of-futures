@@ -15,12 +15,10 @@ afterEach(() => act1(false));
 /** 첫 생의 길 그대로(엔진 행동): 추심원 → 사무소 10만 → 첫 정산 → 알바 → 쳇바퀴 → 알바 → 전재산 10배 롱 → 짜 둔 시세로 청산 → 10만 더(2%, U-47 전 6%) */
 function firstLifeAfterTutorial(): GameState {
   const g = fresh();
+  g.run.intro = true;
   A(g, { type: 'borrow', lender: 'shark1' });
   A(g, { type: 'openAccount', sponsor: true });
   settleOnce(g);
-  A(g, { type: 'hire', coin: 'DTC' });
-  A(g, { type: 'buyEquip', tier: 'wheel2', coin: 'DTC' });
-  A(g, { type: 'hire', uid: g.run.equipment[0].uid });
   const margin = marginFromPct(g.run.cash, 10, 100, feeRate(g, 10, { allIn: true }));
   expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin, sl: null, tp: null }).ok).toBe(true);
   const real = g.run.prices.DTC;
@@ -38,12 +36,12 @@ const view = (g: GameState) => ({
 });
 
 describe('새 생 = 튜토리얼이 끝난 자리 (U-46)', () => {
-  it('엔진 길로 만든 첫 생의 튜토리얼 끝과 같다: 손에 100,000 · 빚 50만(엄마 30만 + 1.3% 10만 + 2% 10만) · 이자 4,800(U-47) · 폰 · 쳇바퀴 둘에 알바 둘', () => {
+  it('엔진 길로 만든 첫 생의 튜토리얼 끝과 같다: 손에 100,000 · 빚 50만(엄마 30만 + 1.3% 10만 + 2% 10만) · 이자 4,800(U-47) · 폰', () => {
     act1(true);
     const a = firstLifeAfterTutorial();
     const b = fresh(); applyPostTutorial(b);
     expect(view(b)).toEqual(view(a));
-    expect(view(b)).toMatchObject({ cash: 100_000, debt: 500_000, interest: 4_800, phone: true, mom: true, extras: ['wheel2:staffed'] });
+    expect(view(b)).toMatchObject({ cash: 100_000, debt: 500_000, interest: 4_800, phone: true, mom: false, extras: [], wheels: [] });
   });
   it('다른 것은 둘: 정산 시계와 오픈 기념(정산 60번, U-47)이 새로 시작한다. 튜토리얼의 청산은 기록에 없다', () => {
     act1(true);
@@ -67,6 +65,6 @@ describe('새 생 = 튜토리얼이 끝난 자리 (U-46)', () => {
     const br = g.estate!.kind === 'retire' ? 'gift' : (BRANCHES_AFTER_BANKRUPT[0] as string);
     expect(A(g, { type: 'inherit', branch: br as never }).ok).toBe(true);
     expect(startNextGeneration(g).ok).toBe(true);
-    expect(view(g)).toMatchObject({ cash: 100_000, debt: 500_000, phone: true, mom: true, extras: ['wheel2:staffed'] });
+    expect(view(g)).toMatchObject({ cash: 100_000, debt: 500_000, phone: true, mom: false, extras: [], wheels: [] });
   });
 });

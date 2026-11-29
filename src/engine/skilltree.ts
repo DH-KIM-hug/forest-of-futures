@@ -222,9 +222,6 @@ export const defaultSl = (g: GameState): number | null => (hasRun(g.run, 'C1') ?
 export const liqRefund = (run: RunState, margin0: number, added = 0): number =>
   Math.floor(margin0 * effectRun(run, 'C2') + 1e-9) + Math.floor(Math.max(0, Math.min(added, margin0)) * tailRun(run, 'B3b') * (1 - effectRun(run, 'C2')) + 1e-9);
 
-/** C4 장부 정리: 압류가 건드리지 않는 쳇바퀴(엄마의 쳇바퀴). 없으면 null. */
-export const exemptWheel = (run: RunState): string | null => (hasRun(run, 'C4') ? (skillMeta.momWheel as string) : null);
-
 /** C3b 하루 한도에 닿았는가. */
 export const dayLimitHit = (run: RunState): boolean =>
   hasRun(run, 'C3b') && run.dayLossLimit !== null && run.dayLossLimit !== undefined && (run.stats.dayLoss ?? 0) >= run.dayLossLimit;

@@ -43,7 +43,7 @@ describe('이자 한 번 치를 버는 목표로 쓰지 않는다 (U-67)', () =>
     expect(burstTier(12, 1000)).toBeNull();
     expect(burstTier(600, 1000)!.word).not.toMatch(/이자/);
     expect(journeyOf({ tradeNet: 31_000, claim: 15_500, settles: 14, paid: 85_400, claimWins: 1 }).text).not.toMatch(BAD);
-    const ctx = { wheelNet: 0, cashAfter: 50_000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {} };
+    const ctx = { cashAfter: 50_000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {} };
     const end = { margin: 9000, lev: 50, liq: false, heldSec: 30, fundedBy: null, allIn: false };
     const said = [20_000, -20_000, 60_000].flatMap((pnl) => [1, 2, 3, 4].map((k) => tradeReaction({ ...end, pnl }, { ...ctx, bigWins: k, seen: k > 1 ? { winClaim1: true, bigWin: true } : {} })?.lines.join(' ') ?? ''));
     expect(said.filter((l) => BAD.test(l) || /이자랑 생활비/.test(l))).toEqual([]);

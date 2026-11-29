@@ -18,7 +18,7 @@ const q = new URLSearchParams(typeof window !== 'undefined' ? window.location.se
 const mName = (id: string) => marketById[id]?.name ?? id;
 
 // ── 화면 확인용 가짜 줄(&pdev=rank). 서버에 보내는 길과 닿지 않는다 ─────────
-const FAKE_NAMES = ['도토리부자', '숏의달인', '쳇바퀴장인', '엄마미안해', '200배인생', '밤더리움러', '잣스닥야근', '청산은없다', '멍도토킹', '오소리단골', '알바왕', '숲속개미'];
+const FAKE_NAMES = ['도토리부자', '숏의달인', '도토리장인', '엄마미안해', '200배인생', '밤더리움러', '잣스닥야근', '청산은없다', '멍도토킹', '오소리단골', '숲속단골', '숲속개미'];
 function fakeRows(board: Board): TopRow[] {
   const now = Date.now();
   return Array.from({ length: 50 }, (_, i) => {
@@ -88,7 +88,7 @@ function RankLocked() {
         <ul className="rk-tease" aria-label="열리면 붙는 판">
           {BOARDS.map((b) => <li key={b}>{BOARD_LABEL[b].tab}</li>)}
         </ul>
-        <button className="buy on wide" data-rank-close onClick={closeBoard}><span>접는다</span></button>
+        <button className="buy on wide" data-rank-close onClick={closeBoard}><span>닫기</span></button>
       </div>
     </div>
   );
@@ -207,7 +207,7 @@ export function RankBoard() {
         {off === 'sim' && <p className="rk-fine warn" data-rank-off="sim">지금은 시세가 끊겨 기록이 올라가지 않는다.</p>}
         {off === 'dev' && <p className="rk-fine warn" data-rank-off="dev">개발 판이라 기록을 올리지 않는다.</p>}
         {rejected > 0 && <p className="rk-fine" data-rank-rejected={rejected}>올라가지 못한 기록 {rejected}개</p>}
-        <button className="buy on wide" data-rank-close onClick={closeBoard}><span>접는다</span></button>
+        <button className="buy on wide" data-rank-close onClick={closeBoard}><span>닫기</span></button>
       </div>
     </div>
   );

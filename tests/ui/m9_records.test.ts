@@ -123,7 +123,7 @@ describe('AC-v2-148 어디서 꺼도 그 화면에서 이어진다', () => {
   });
   it('프롤로그는 4장', () => {
     expect(PROLOGUE).toHaveLength(4);
-    expect(PROLOGUE[2]).toContain('쳇바퀴 하나, 현금 0, 빚 30만');
+    expect(PROLOGUE[2]).toContain('빈 오두막, 현금 0, 빚 30만');
     expect(PROLOGUE[3]).toContain('석 달');
   });
 });

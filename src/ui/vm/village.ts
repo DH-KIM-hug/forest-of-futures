@@ -1,19 +1,16 @@
 // 마을·일터 화면의 읽기 전용 모델(저장하지 않는 파생값). 화면은 이것만 읽는다. 시험은 tests/ui.
 import {
-  balance, COINS, friendDefs, houseDefs, lenderById, offerById, tierDefs, trackById, upgradeTracks, wheelByCoin,
-} from '../../engine/data';
+  balance, COINS, friendDefs, houseDefs, lenderById, offerById, trackById, upgradeTracks, marketById, } from '../../engine/data';
 import { forecast } from '../../engine/settlement';
 import { garnishRate } from '../../engine/seizure';
 import {
-  friendDebtTotal, houseValue, interestDue, lenderLimit, livingDue, netWorth, ownedCoins, price, refPrice, stage, totalDebt, walletValue, walletValueOf,
+  friendDebtTotal, houseValue, interestDue, lenderLimit, livingDue, netWorth, price, refPrice, stage, totalDebt, walletValue, walletValueOf,
 } from '../../engine/selectors';
-import { equipNetNow, isActive, isReverseMargin, mineConcentration, nextTierCost, tierBlockReason, unitsOfTier } from '../../engine/equipment';
-import { upgradeCost, upgradeLevel, upgradeTargetOk, affordableUpgrades } from '../../engine/upgrades';
-import { wheelStatus } from '../../engine/progression';
+import { upgradeCost, upgradeLevel } from '../../engine/upgrades';
 import { closedNow } from '../../engine/loans';
 import { moveBlockReason, moveCost } from '../../engine/housing';
 import { abbrev, comma, isNight, timeOfDay } from '../../engine/util';
-import type { CoinId, DebtId, GameState, LenderId } from '../../engine/types';
+import type { DebtId, GameState, LenderId } from '../../engine/types';
 import type { HeroPose } from '../assets';
 
 export const TIME_LABEL = ['아침', '낮', '저녁', '밤'] as const;
@@ -50,7 +47,6 @@ export function hudModel(g: GameState): HudModel {
   const pct = wc > 0 ? (wv / wc - 1) * 100 : 0;
   const tagged = new Set<string>();
   for (const u of run.equipment) if (u.tagBy) tagged.add(u.tagBy);
-  for (const c of ownedCoins(run)) if (run.coinWheels[c].tagBy) tagged.add(run.coinWheels[c].tagBy!);
   if (run.walletTagBy) tagged.add(run.walletTagBy);
   const garn = tagged.size ? { pct: Math.min(100, Math.round(garnishRate(g) * 100 * tagged.size)), by: [...tagged] } : null;
   const inherited = (['bank', 'capital', 'shark1', 'shark2', 'tax'] as DebtId[]).some((d) => run.debts[d].inherited > 0) || run.debts.tax.principal > 0;
@@ -62,7 +58,7 @@ export function hudModel(g: GameState): HudModel {
     debt: { total: totalDebt(run), inherited, garnish: garn, overdue },
     settle: {
       left: run.settleIn, total: balance.settlement.intervalSec, warn: run.settleIn <= 10,
-      mined: f.mined, power: f.power, out, net: f.net, lack: run.cash < out, surplus: f.net >= 0 && (run.equipment.length > 0 || ownedCoins(run).length > 0),
+      mined: f.mined, power: f.power, out, net: f.net, lack: run.cash < out, surplus: f.net >= 0 && run.equipment.length > 0,
     },
     han: g.family.han,
     gen: g.family.generation,
@@ -84,80 +80,6 @@ export function heroPose(i: PoseInput): HeroPose {
 }
 
 // ── 일터 무대 ───────────────────────────────────────────────────────────
-export interface WheelView {
-  coin: CoinId;
-  name: string;
-  short: string;
-  color: string;
-  sign: string;
-  on: boolean;
-  riding: boolean;
-  autoSell: boolean;
-  reverse: boolean; // 역마진 딱지
-  tagBy: string | null;
-  units: number;
-  netNow: number;
-  pct: number; // 세대 시작가 대비
-}
-export interface StageModel {
-  stage: 0 | 1 | 2;
-  wheels: WheelView[];
-  /** 0단계(쳇바퀴를 잃었을 때) 다시 살 수 있는 쳇바퀴. */
-  offer: { coin: CoinId; cost: number; canBuy: boolean; reason: string | null } | null;
-  signUp: boolean;
-  props: string[]; // 설비 최고 단계 소품
-}
-const PROP: Record<string, string> = { helper: '호루라기', generator: '안전모', shed: '작업복', powerroom: '조끼', farm: '넥타이' };
-
-export function stageModel(g: GameState): StageModel {
-  const run = g.run;
-  const st = stage(run);
-  const wheels: WheelView[] = ownedCoins(run).map((c) => {
-    const w = wheelByCoin[c];
-    const units = run.equipment.filter((u) => u.coin === c);
-    const reverse = units.some((u) => isActive(run, u) && isReverseMargin(g, u));
-    return {
-      coin: c, name: w.name, short: w.name.replace(' 쳇바퀴', ''), color: w.color, sign: w.sign,
-      on: run.coinWheels[c].on, riding: run.riding === c, autoSell: run.coinWheels[c].autoSell, reverse,
-      tagBy: run.coinWheels[c].tagBy, units: units.length, netNow: units.reduce((a, u) => a + equipNetNow(g, u), 0),
-      pct: (price(run, c) / refPrice(run, c) - 1) * 100,
-    };
-  });
-  const ws = wheelStatus(g, 'DTC');
-  const signUp = st === 0 && ws.unlocked;
-  const props: string[] = [];
-  let top = -1;
-  for (const u of run.equipment) top = Math.max(top, tierDefs.findIndex((t) => t.id === u.tier));
-  if (top >= 0) {
-    const id = tierDefs[top].id;
-    if (PROP[id]) props.push(PROP[id]);
-  }
-  return {
-    stage: st, wheels, offer: signUp ? { coin: 'DTC', cost: wheelByCoin.DTC.cost, canBuy: ws.canBuy, reason: ws.reason } : null,
-    signUp, props,
-  };
-}
-
-// ── 일터 패널 ───────────────────────────────────────────────────────────
-export interface WalletRow { coin: CoinId; name: string; qty: number; value: number; pct: number; autoSell: boolean }
-export interface TierRow {
-  id: string; name: string; units: number; max: number; nextCost: number | null; seenAs: string;
-  targets: { coin: CoinId; short: string; reason: string | null; net: number }[];
-}
-export interface WheelSlotRow { coin: CoinId; name: string; owned: boolean; cost: number; canBuy: boolean; reason: string | null; progress: { current: number; need: number } | null }
-export interface UpgradeRow {
-  key: string; track: string; target?: string; name: string; scope: string; level: number; max: number;
-  cost: number | null; effect: string; can: boolean; afford: boolean; targetLabel: string | null;
-}
-export interface WorkModel {
-  wallet: { rows: WalletRow[]; concentration: { pct: number; coin: CoinId | null; text: string } };
-  slots: WheelSlotRow[];
-  tiers: TierRow[];
-  equipment: { uid: string; tier: string; name: string; coin: CoinId; coinShort: string; on: boolean; net: number; reverse: boolean; tagBy: string | null }[];
-  upgrades: UpgradeRow[];
-  affordableDot: boolean;
-}
-
 function effectText(trackId: string, level: number): string {
   const t = trackById[trackId];
   const e = t.effect;
@@ -172,50 +94,19 @@ function effectText(trackId: string, level: number): string {
 }
 const bandName = (names: any, lv: number, max: number): string => (Array.isArray(names) ? names[Math.min(names.length - 1, Math.floor(lv / (max / names.length)))] : String(names));
 
-export function workModel(g: GameState): WorkModel {
+export function workModel(g: GameState) {
   const run = g.run;
-  const rows: WalletRow[] = ownedCoins(run).map((c) => ({
-    coin: c, name: wheelByCoin[c].name.replace(' 쳇바퀴', ''), qty: run.wallet[c]?.qty ?? 0, value: walletValueOf(run, c),
-    pct: (price(run, c) / refPrice(run, c) - 1) * 100, autoSell: run.coinWheels[c].autoSell,
+  const rows = COINS.filter(c => run.wallet[c]?.qty > 0).map(coin => ({
+    coin, name: marketById[coin].name, qty: run.wallet[coin].qty, value: walletValueOf(run, coin),
+    pct: (price(run, coin) / refPrice(run, coin) - 1) * 100,
   }));
-  const conc = mineConcentration(g);
-  const concText = conc.coin
-    ? `캐는 값 비중: ${wheelByCoin[conc.coin].name.replace(' 쳇바퀴', '')} ${conc.pct}%`
-    : '캐는 값 비중: 설비가 없습니다';
-  const slots: WheelSlotRow[] = COINS.map((c) => {
-    const s = wheelStatus(g, c);
-    return { coin: c, name: wheelByCoin[c].name, owned: s.owned, cost: wheelByCoin[c].cost, canBuy: s.canBuy, reason: s.reason, progress: s.progress };
+  const upgrades = upgradeTracks.filter(t => t.scope === 'run').map(t => {
+    const level = upgradeLevel(run, t.id);
+    const cost = upgradeCost(run, t.id);
+    return { track: t.id, name: bandName(t.names, level, t.maxLevel), level, max: t.maxLevel, cost,
+      effect: effectText(t.id, level), can: cost !== null, afford: cost !== null && run.cash >= cost };
   });
-  const coins = ownedCoins(run);
-  const tiers: TierRow[] = tierDefs.map((t) => {
-    const n = unitsOfTier(run, t.id);
-    const max = balance.assets.maxUnits as number;
-    return {
-      id: t.id, name: t.name, units: n, max, nextCost: n >= max ? null : nextTierCost(run, t.id), seenAs: t.seenAs,
-      targets: coins.map((c) => ({ coin: c, short: wheelByCoin[c].name.replace(' 쳇바퀴', ''), reason: tierBlockReason(g, t.id, c), net: 0 })),
-    };
-  });
-  const equipment = run.equipment.map((u) => ({
-    uid: u.uid, tier: u.tier, name: tierDefs.find((t) => t.id === u.tier)!.name, coin: u.coin, coinShort: wheelByCoin[u.coin].name.replace(' 쳇바퀴', ''),
-    on: u.on, net: equipNetNow(g, u), reverse: isReverseMargin(g, u), tagBy: u.tagBy,
-  }));
-  const ups: UpgradeRow[] = [];
-  for (const t of upgradeTracks) {
-    const targets: (string | undefined)[] =
-      t.scope === 'coinWheel' ? coins : t.scope === 'tier' ? Object.keys(t.names as object).filter((id) => upgradeTargetOk(run, 'tier', id)) : [undefined];
-    for (const target of targets) {
-      if (!upgradeTargetOk(run, t.id, target)) continue;
-      const lv = upgradeLevel(run, t.id, target);
-      const cost = upgradeCost(run, t.id, target);
-      const nm = t.scope === 'tier' ? (t.names as Record<string, string>)[target!] : bandName(t.names, lv, t.maxLevel);
-      ups.push({
-        key: t.id + (target ? ':' + target : ''), track: t.id, target, name: nm, scope: t.scope, level: lv, max: t.maxLevel, cost,
-        effect: effectText(t.id, lv), can: cost !== null, afford: cost !== null && run.cash >= cost,
-        targetLabel: t.scope === 'coinWheel' ? wheelByCoin[target!].name.replace(' 쳇바퀴', '') : t.scope === 'tier' ? tierDefs.find((x) => x.id === target)!.name : null,
-      });
-    }
-  }
-  return { wallet: { rows, concentration: { pct: conc.pct, coin: conc.coin, text: concText } }, slots, tiers, equipment, upgrades: ups, affordableDot: affordableUpgrades(run).length > 0 };
+  return { wallet: { rows }, upgrades, affordableDot: upgrades.some(u => u.afford) };
 }
 
 // ── 창구 ────────────────────────────────────────────────────────────────
@@ -253,7 +144,7 @@ export function lenderModel(g: GameState, id: LenderId): LenderModel {
   const rel = g.family.lenderRelations[id];
   const od = d.overdue;
   const closed = closedNow(g, id);
-  const tagged = run.equipment.some((u) => u.tagBy === id) || ownedCoins(run).some((c) => run.coinWheels[c].tagBy === id) || run.walletTagBy === id;
+  const tagged = run.equipment.some((u) => u.tagBy === id) || run.walletTagBy === id;
   const line = closed ? (l.lines.closed ?? l.lines.greet) : od > 0 ? l.lines.dun : l.lines.greet;
   const taxD = run.debts.tax;
   return {

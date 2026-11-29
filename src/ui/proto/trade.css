@@ -280,7 +280,7 @@
 .pt-tutb { margin: 6px 10px 0; padding: 6px 10px; border-radius: 10px; background: #FFF3C4; border: 2px solid #4A4640; font-size: 13px; font-weight: 800; line-height: 1.35; }
 .pt-tutb b { font-family: var(--dsp, inherit); font-weight: 400; font-size: 15px; white-space: nowrap; }
 
-/* U-38 결과 카드: 왜 그 숫자인지(시세 · 수수료) + 쳇바퀴로 치면 얼마 */
+/* U-38 결과 카드: 왜 그 숫자인지(시세 · 수수료) */
 .pt-pl.res .worth { margin-top: 3px; display: inline-block; padding: 1px 8px; border-radius: 8px; background: rgba(74, 70, 64, .1); font-size: 12px; font-weight: 800; color: var(--o); white-space: nowrap; }
 .pt-pl.res .sub b { font-size: 15px; }
 
@@ -426,8 +426,8 @@
 @media (max-height: 720px) { .pt-risk.add.bad { display: none; } }
 .pt-stops > .pt-step { min-width: 0; } .pt-step .v b { white-space: nowrap; }
 
-/* ── U-42(회차 5): 정산 빼고 전부 · 장에 맞춘 출구 단추 · 들고 있는 동안 쳇바퀴 굴리기 ── */
-.pt-mg.k5 { grid-template-columns: 1fr 1fr 1fr 1.25fr 1fr; gap: 5px; }
+/* ── U-42(회차 5): 정산 빼고 전부 · 장에 맞춘 출구 단추 ── */
+.pt-mg.k6 { grid-template-columns: repeat(4, 1fr) 1.25fr 1fr; gap: 4px; }
 .pt-chip.keep b { font-size: 14.5px; letter-spacing: -.3px; white-space: nowrap; }
 .pr .pt .pt-chip.keep { border-style: dashed; border-color: #C98A2B; background: #FFF8DC; }
 .pr .pt .pt-chip.keep.on { border-style: solid; border-color: var(--o); background: var(--mint); }
@@ -436,21 +436,6 @@
 .pr .pt .pt-ac { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 2px 9px; max-width: 72%; }
 .pt-ac small { max-width: 100%; }
 .pt-ac small i { font-style: normal; font-weight: 700; opacity: .85; }
-/* 포지션 카드의 주인공 = 쳇바퀴 굴리기 단추 */
-.pr .pt .pt-roll { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding: 0 2px; margin: -2px 0 -2px -3px; background: none; border: 0; border-radius: 12px; min-width: 56px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.pt-roll .me { display: block; }
-.pt-roll .wh { position: absolute; left: -3px; bottom: 13px; width: 26px; height: 28px; pointer-events: none; }
-.pt-roll .wh img { width: 100%; height: 100%; object-fit: contain; }
-.pt-roll .wh.spin { animation: ptRollWh .32s ease-out; }
-.pt-roll small { font-size: 10.5px; font-weight: 800; line-height: 1.1; color: #8A5A16; background: #FFF3C4; border: 1.5px dashed #C98A2B; border-radius: 7px; padding: 1px 5px; white-space: nowrap; margin-top: -2px; }
-.pt-roll.on small { border-style: solid; color: var(--o); background: var(--mint); border-color: var(--o); }
-.pt-roll:active .me { transform: scale(.94, .9); }
-.pt-roll .gain { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); font-family: var(--font-display); font-size: 14px; color: #8A5A16; white-space: nowrap; pointer-events: none; animation: ptRollGain .7s ease-out forwards; text-shadow: 0 1px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
-@keyframes ptRollWh { 0% { transform: rotate(0) scale(1); } 40% { transform: rotate(-24deg) scale(1.18); } 100% { transform: rotate(0) scale(1); } }
-@keyframes ptRollGain { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -20px); } }
-@media (prefers-reduced-motion: reduce) { .pt-roll .wh.spin, .pt-roll .gain { animation: none; } .pt-roll .gain { display: none; } }
-.pt-pl .tags .rolled { background: #FFF3C4; border-color: #C98A2B; color: #7A4E12; }
-@media (max-height: 700px) { .pt-roll .wh { width: 22px; height: 24px; bottom: 12px; } .pr .pt .pt-roll { min-width: 48px; } .pr .pt .pt-ac { min-height: 32px; padding: 1px 8px; } .pt-ac b { font-size: 13px; } .pt-ac small { font-size: 10.5px; } }
 @media (max-width: 372px) { .pt-risk { font-size: 12px; letter-spacing: -.3px; } .pt-risk b { white-space: nowrap; } }
 
 /* ── 차트가 주인공(주인 요청: "선물 차트가 너무 작다") ─────────────────────────
@@ -529,7 +514,6 @@
 
 /* 증거금 칩 */
 .pt-order { gap: 3px; }
-.pt-mg.k5 { gap: 4px; }
 .pr .pt .pt-mg .pt-chip { min-height: 30px; border-radius: 10px; }
 .pt-mg .pt-chip b { font-size: 14.5px; line-height: 1.05; }
 .pt-mg .pt-chip small { font-size: 10px; line-height: 1.1; letter-spacing: -.2px; }

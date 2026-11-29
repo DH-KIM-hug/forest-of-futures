@@ -100,7 +100,7 @@ describe('M0 엔딩 데이터 (AC-v2-125, 132)', () => {
     }
   });
 
-  it('END-054 의 대사에 {laborTaps} 자리표시자가 있다', () => {
-    expect(endings.find((e) => e.id === 'END-054')!.line).toContain('{laborTaps}');
+  it('END-054 대사는 가압류된 금액을 보여 준다', () => {
+    expect(endings.find((e) => e.id === 'END-054')!.line).toContain('{garnished}');
   });
 });

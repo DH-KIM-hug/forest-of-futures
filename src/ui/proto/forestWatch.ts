@@ -1,12 +1,11 @@
-// 숲 단타방, 트로피 장, 등급 수수료(U-56)를 게임 시계에 붙이는 곳. watch.ts 가 부른다.
+// 숲 단타방, 등급 수수료(U-56)를 게임 시계에 붙이는 곳. watch.ts 가 부른다.
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
 import { marketById } from '../../engine/data';
 import { liveHistoryOf } from '../priceHistory';
 import { sessionOpen, SESSIONS } from './market';
 import { closedRealOf, rankOfRun, tierAlertOk, whyOf, whyText } from './frxRank';
-import { newRivals, opposite, rivalById, standings, stepRivals, type RivalEvent } from './rivals';
-import { earnTrophy, trophyById } from './trophies';
+import { newRivals, rivalById, stepRivals, type RivalEvent } from './rivals';
 import { play, later } from './audio';
 import { comma } from '../../engine/util';
 import type { GameState } from '../../engine/types';
@@ -19,24 +18,12 @@ const gen = (g: GameState): number => g.family.generation ?? 1;
 let tierQueued = false;
 /** 직전 틱까지 닫은 실제 판 수. 승급 알림은 이 수가 늘어난 틱에만(판을 든 채 닫아도). null = 아직 모른다(생이 바뀐 뒤, 켠 직후는 현재 값으로 맞춘다) */
 let closedSeen: number | null = null;
-const st = { liqSaidAt: -9999, oppSaidAt: -9999, top: false };
+const st = { liqSaidAt: -9999, oppSaidAt: -9999 };
 const dirWord = (d: 1 | -1) => (d === 1 ? '롱' : '숏');
 const mName = (id: string) => marketById[id]?.short ?? marketById[id]?.name ?? id;
 
 /** 생이 바뀌면 단타방의 기억을 지운다(watch 가 부른다) */
-export function forestNewLife(): void { st.top = false; closedSeen = null; }
-
-/** 트로피를 처음 얻으면 한 줄 */
-function trophy(id: string, g: GameState, say: Say): void {
-  if (earnTrophy(id, gen(g))) later(1800, () => { play('paw_stamp'); say(`[트로피 장] 「${trophyById[id].name}」 집 벽에 걸었다.`, 4500); });
-}
-
-/** 판이 닫혔다(튜토리얼 거래 빼고): 반대편 라이벌을 이겼는지 본다(단타방의 트로피) */
-export function forestClose(g: GameState, c: { market: string; dir: 1 | -1; pnl: number }, say: Say): void {
-  const P = useProto.getState();
-  // 반대편 라이벌(같은 종목에서 반대쪽에 든 채)이 있는데 내가 이겼다
-  if (P.rivals && c.pnl > 0 && opposite(P.rivals, c.market, c.dir)) trophy('rival_opp', g, say);
-}
+export function forestNewLife(): void { closedSeen = null; }
 
 /** 틱마다: 등급 수수료 맞추기, 단타방 시작, 라이벌의 판 */
 export function forestTick(g: GameState, say: Say): void {
@@ -75,12 +62,6 @@ export function forestTick(g: GameState, say: Say): void {
   const log = out.events.length ? [...out.events, ...P.rivalLog].slice(0, 12) : P.rivalLog;
   useProto.getState().patch({ rivals: rv, rivalLog: log });
   for (const e of out.events) rivalSay(e, g, say);
-  // 단타방 1위(거래 다섯 판 넘게)
-  const closes = useProto.getState().closes;
-  const rows = standings(rv, useProto.getState().tradeLife, run.prices);
-  const top = rows[0]?.me && closes >= 5 && rows[0].pnl > 0;
-  if (top && !st.top) { st.top = true; trophy('rival_top', g, say); if (P.tab === 'phone') say(`[숲 단타방] 손익 1위! ${rows[1] ? `${rows[1].name}: 「운이야, 운.」` : ''}`, 4500); }
-  if (!top) st.top = false;
 }
 
 function rivalSay(e: RivalEvent, g: GameState, say: Say): void {
@@ -88,7 +69,6 @@ function rivalSay(e: RivalEvent, g: GameState, say: Say): void {
   const d = rivalById[e.id];
   const run = g.run;
   if (e.kind === 'bust') {
-    if (e.id === 'raccoon') trophy('rival_bust', g, say);
     if (P.scenes.length === 0) say(`[숲 단타방] ${d.name} 파산. 「${e.line}」`, 5000);
     return;
   }

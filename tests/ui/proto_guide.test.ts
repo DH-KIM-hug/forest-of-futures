@@ -23,11 +23,11 @@ function playFront(): string[] {
 beforeEach(() => { resetGuide(); setGuideOff(false); P().resetLife(2, true); });
 
 describe('튜토리얼 대사 (U-32): 모든 줄이 풀린다', () => {
-  it('엔진 값이 그대로 끼워진다(쳇바퀴 한 번 2, 첫 청구 1,830, 일당 530, 쳇바퀴 50,000, 대출 10만 1.3%, 빚 30만)', () => {
-    expect(ARGS).toEqual({ tap: 2, claim: 1830, living: 330, wage: 530, wheel: 50000, lend: 100000, rate: 1.3, debt: 300000, lev: 10 });
+  it('엔진 값이 그대로 끼워진다(첫 청구 1,830, 대출 10만 1.3%, 빚 30만)', () => {
+    expect(ARGS).toEqual({ claim: 1830, living: 330, lend: 100000, rate: 1.3, debt: 300000, lev: 10 });
   });
   it('줄마다: 아는 사람이 말하고, 글이 비어 있지 않고, 숫자가 빠지지 않고, 폰 화면 두 줄(34자) 안에 든다', () => {
-    expect(TIP_IDS.length).toBeGreaterThanOrEqual(20); // 개정 대본(2026-11-28): 설명 줄을 장면 대사로 덜어 냈다
+    expect(TIP_IDS.length).toBe(14); // 개정 대본(2026-11-28): 설명 줄을 장면 대사로 덜어 냈다
     for (const id of TIP_IDS) {
       const l = T(id, ARGS);
       expect(l.tip, id).toBe(id);
@@ -56,12 +56,12 @@ describe('튜토리얼 대사 (U-32): 모든 줄이 풀린다', () => {
     expect(p.some((t) => t.who === 'collector') && p.some((t) => t.who === 'hero')).toBe(true);
     expect(p.every((t) => !/요오|·/.test(t.text))).toBe(true);
   });
-  it('약속한 설명이 다 있다: 세계·쳇바퀴·정산·연체·빚·지도·알바·선물·배율·증거금·청산·손절·목표·파산', () => {
+  it('약속한 설명이 다 있다: 세계·정산·연체·빚·지도·선물·배율·증거금·청산·손절·목표·파산', () => {
     const a = tipArgs(fresh());
-    const story = [STORY.collectorCome({ interest: 4500, living: 1000, cash: 160, lend: 100000, again: false, reborn: false }, a), STORY.tutIntro(41000, 10, a), STORY.tutLost(41000, 100000, 6, a), STORY.hamsterHint(1600, a)].flat().map((l) => l.text);
+    const story = [STORY.collectorCome({ interest: 4500, living: 1000, cash: 160, lend: 100000, again: false, reborn: false }, a), STORY.tutIntro(41000, 10, a), STORY.tutLost(41000, 100000, 6, a)].flat().map((l) => l.text);
     const all = [...prologueTalk({ debt: 300000, interest: 4500 }).map((t) => t.text), ...story, ...TIP_IDS.map((id) => T(id, ARGS).text)].join(' ');
     // 개정 대본(2026-11-28): 설명은 장면 대사와 숫자 곁의 도움말로 옮겨 갔다. 약속한 말은 그대로 있다
-    for (const w of ['30만', '내 이름 써요', '코인을 캐요', '팔리게', '정산', '생활비', '연체', '빚', '이자', '빌리', '갚', '햄스터', '초당', '롱', '숏', '배율', '청산', '반대로 약 10% 움직이면 거신 돈을 모두 잃어요', '손절과 익절', '정산 빼고', '첫 주문용 시세', '장부']) {
+    for (const w of ['30만', '내 이름 써요', '정산', '생활비', '연체', '빚', '이자', '빌리', '갚', '롱', '숏', '배율', '청산', '반대로 약 10% 움직이면 거신 돈을 모두 잃어요', '손절과 익절', '정산 빼고', '첫 주문용 시세', '장부']) {
       expect(all, w).toContain(w);
     }
     expect(all).not.toMatch(/바이낸스|Binance|Bybit|업비트/i);
@@ -72,7 +72,7 @@ describe('튜토리얼 대사 (U-32): 모든 줄이 풀린다', () => {
     const scenes = [
       STORY.collectorCome({ interest: 4500, cash: 3900, lend: 100000, again: false, reborn: false }, a),
       STORY.office({ lend: 100000, ratePct: 4, oldInterest: 4500, newInterest: 8500, debt: 400000 }, a),
-      STORY.firstSettle(8500, a), STORY.hamsterHint(1800, a), STORY.tutIntro(30000, 10, a), STORY.tutLost(30000, 100000, 8, a),
+      STORY.firstSettle(8500, a), STORY.tutIntro(30000, 10, a), STORY.tutLost(30000, 100000, 8, a),
       ...(Object.keys(MOMENT) as Moment[]).map((m) => tips(m, a)),
     ];
     const shown = new Set<string>();
@@ -107,28 +107,28 @@ describe('튜토리얼 대사 (U-32): 한 줄은 평생 한 번', () => {
     expect(TIP_IDS.every((id) => tipSeen(id))).toBe(true);
   });
   it('이야기 장면: 처음엔 설명이 끼어 나오고, 다음에는 이야기 줄만 남는다(시계도 멈추지 않는다)', () => {
-    const lines = () => STORY.hamsterHint(1600, ARGS);
+    const lines = () => STORY.tutIntro(30000, 10, ARGS);
     P().pushScene({ id: 's1', lines: lines() });
-    expect(P().scenes[0].lines.length).toBe(5);
+    expect(P().scenes[0].lines.length).toBe(5 + tipsOf('exchange').length);
     expect(P().scenes[0].hold).toBe(true);
-    expect(playFront()).toEqual(['-', 'ham.what', '-', 'ham.quit', 'ham.wheel']);
+    expect(playFront()).toEqual(['-', '-', '-', '-', '-', ...tipsOf('exchange')]);
     P().pushScene({ id: 's2', lines: lines(), auto: 4000 });
-    expect(P().scenes[0].lines.map((l) => l.tip ?? '-')).toEqual(['-', '-']);
+    expect(P().scenes[0].lines.map((l) => l.tip ?? '-')).toEqual(['-', '-', '-', '-', '-']);
     expect(P().scenes[0].hold).toBe(false);
     expect(P().scenes[0].auto).toBe(4000);
   });
   it('띄운 줄만 본 것으로 적힌다. 처음부터 다시(&prologue=1)는 전부 되살리고, 끄기(&guide=0)는 전부 뺀다', () => {
-    markTip('home.tap');
-    expect(tipSeen('home.tap')).toBe(true);
-    expect(tipSeen('home.mine')).toBe(false);
-    P().pushScene({ id: 'guide_home', again: true, lines: tips('home', ARGS) });
-    expect(P().scenes[0].lines.map((l) => l.tip)).toEqual(tipsOf('home').slice(1));
+    markTip('map.office');
+    expect(tipSeen('map.office')).toBe(true);
+    expect(tipSeen('map.borrow')).toBe(false);
+    P().pushScene({ id: 'guide_map', again: true, lines: tips('map', ARGS) });
+    expect(P().scenes[0].lines.map((l) => l.tip)).toEqual(tipsOf('map').slice(1));
     P().patch({ scenes: [] });
     resetGuide();
     expect(TIP_IDS.some((id) => tipSeen(id))).toBe(false);
     setGuideOff(true);
-    expect(tipsLeft('home')).toBe(false);
-    P().pushScene({ id: 'guide_home', again: true, lines: tips('home', ARGS) });
+    expect(tipsLeft('map')).toBe(false);
+    P().pushScene({ id: 'guide_map', again: true, lines: tips('map', ARGS) });
     expect(P().scenes.length).toBe(0);
     P().pushScene({ id: 'office', lines: STORY.office({ lend: 100000, ratePct: 1.3, oldInterest: 1500, newInterest: 2800, debt: 400000 }, ARGS) });
     expect(P().scenes[0].lines.every((l) => !l.tip)).toBe(true);

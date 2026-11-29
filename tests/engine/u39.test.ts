@@ -123,10 +123,10 @@ describe('켜고 끄는 노드의 숫자 꼬리 (U-39 ⑨)', () => {
     expect(g.run.lastClose!.liq).toBe(true);
     expect(g.run.cash).toBe(cash + Math.floor(4000 * tail('B3b', 4)));
   });
-  it('C4 = 압류될 때 쳇바퀴를 더 쳐 준다(구매가의 50% + 꼬리)', () => {
+  it('C4 = 압류될 때 담보 설비를 더 쳐 준다(구매가의 50% + 꼬리)', () => {
     const g = trader({ C4: 3 });
     expect(seizeRate(g.run)).toBeCloseTo(0.5 + tail('C4', 3), 12);
-    giveEquip(g, 'wheel2', 'DTC', 50000);
+    giveEquip(g, 'generator', 'DTC', 50000);
     const d0 = g.run.debts.shark1.principal;
     const r = seizeFor(g, 'shark1')!;
     expect(r.value).toBe(Math.floor(50000 * seizeRate(g.run)));
@@ -270,7 +270,7 @@ describe('1막 엔딩 글 (U-39 ③)', () => {
     expect(act1Text(endingById['END-151']).line).toMatch(/차트가 겨우 한 칸/); // 개정 대본 4부
     expect(act1Text(endingById['END-018']).title).toBe('자동이체 세 번');
     expect(act1Text(endingById['END-018']).line).toContain('숲속 캐피탈');
-    expect(act1Text(endingById['END-087']).line).toMatch(/바퀴/);
+    expect(act1Text(endingById['END-087']).line).toMatch(/경매 영수증/);
     expect(act1Text(endingById['END-041']).line).not.toMatch(/냄비|맷돌/);
   });
   it('원인마다 기본 엔딩이 1막에서 말이 된다: 사채 · 압류 · (캐피탈에서 빌린 생의) 제도권 · 청산', () => {

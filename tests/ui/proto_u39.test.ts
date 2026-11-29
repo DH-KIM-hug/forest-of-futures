@@ -7,7 +7,6 @@ import { STORY, WHO_NAME, PLACE } from '../../src/ui/proto/text';
 import { FIRST_VISIT_SEC, firstVisitSec, fixedInterestNow, interestAfterHike, interestNow, claim } from '../../src/ui/proto/model';
 import { squeezeOf } from '../../src/ui/proto/tension';
 import { balance, lenderById } from '../../src/engine/data';
-import { tapValue } from '../../src/engine/equipment';
 
 afterEach(() => { delete (balance as { act1?: unknown }).act1; });
 
@@ -52,13 +51,6 @@ describe('첫 생의 첫 추심원은 60초 뒤 (U-39 ⑤)', () => {
     expect(FIRST_VISIT_SEC).toBe(60);
     expect(firstVisitSec(180)).toBe(60);
     expect(firstVisitSec(20)).toBe(20);
-  });
-  it('그 60초 동안 아무리 눌러도 첫 청구액에 못 미친다(초당 12번)', () => {
-    const g = fresh();
-    const max = balance.progression.maxTapsPerSec * FIRST_VISIT_SEC * tapValue(g, 'DTC');
-    expect(max).toBe(1440);
-    expect(max).toBeLessThan(claim(g).total);
-    expect(claim(g).total).toBe(1830);
   });
 });
 
@@ -114,7 +106,7 @@ describe('새 대사 (U-39)', () => {
   it('숲속 캐피탈: 너구리가 자동이체와 압류 순서를 말한다. 지도와 데이터의 이름이 같다', () => {
     const t = STORY.capitalIntro({ amount: 50000, ratePct: 2 }).map((l) => l.text).join(' ');
     expect(t).toContain('자동이체');
-    expect(t).toContain('값나가는 바퀴부터');
+    expect(t).toContain('담보를 압류');
     expect(PLACE.capital.name).toBe(lenderById.capital.name);
     expect(PLACE.capital.npc).toBe(lenderById.capital.npc);
     expect(PLACE.shark1.npc).toBe(lenderById.shark1.npc);

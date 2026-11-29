@@ -27,10 +27,10 @@ describe('라이트의 시작', () => {
     expect(r.settleIn).toBe(LITE.firstVisitSec);
     expect(r.intro).toBe(false);
   });
-  it('공용 시작은 그대로다(엄마의 쳇바퀴 한 대, 생활비 330)', () => {
+  it('공용 시작은 그대로다(생산 설비 없음, 생활비 330)', () => {
     const g = createGame({ seed: 3 });
     expect(g.run.lite).toBeUndefined();
-    expect(Object.keys(g.run.coinWheels)).toEqual(['DTC']);
+    expect(Object.keys(g.run.coinWheels)).toEqual([]);
     expect(livingDue(g)).toBe(330);
   });
   it('쳇바퀴가 없어도 시세는 열린다: 폰(FRX 계좌)이 없으면 읽기, 열면 주문', () => {

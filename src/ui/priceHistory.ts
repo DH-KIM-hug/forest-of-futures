@@ -62,6 +62,8 @@ export function startHistory(): void {
   useGame.subscribe((s, prev) => {
     if (s.g.run.tick !== prev.g.run.tick) {
       pushPrices(s.g.run.prices, s.g.run.tick);
+      // 실시간 판의 분봉은 게임 상태 대신 받은 틱에서 직접 쌓는다.
+      if (s.net.source === 'server' || s.net.source === 'hl') return;
       const now = Date.now();
       for (const [k, v] of Object.entries(s.g.run.prices)) if (!scripted.has(k)) pushDayPrice(k, v, now);
     }

@@ -68,10 +68,10 @@ interface P {
   /** 지금 알림이 꼭 읽혀야 하는 것(승급 등): 거래소 말 자리에서도 제 시간만큼 둔다 */
   toastKeep: boolean;
   collector: Collector | null;
-  tapping: boolean;
   wallet: boolean;
   gen: number;
   profit: CardData | null;
+  profitQueue: CardData[];
   wins: number;
   closes: number;
   /** 잇따라 딴·잃은·본전치기한 거래 수, 이번 생에 낸 수수료, 잇따른 적자 정산 수(react.ts 가 읽는다) */
@@ -90,12 +90,9 @@ interface P {
   tutorial: 'none' | 'await' | 'run' | 'lost' | 'notice' | 'done';
   /** 지도에서 강조할 장소 */
   mapFocus: string | null;
-  /** 집 아래 판(쳇바퀴 자리 칸)을 펴 두었는가(U-34). 마지막 상태를 기억한다(home.ts PANEL_KEY) */
+  /** 집 아래 정산 내역을 펴 두었는가(U-34). 마지막 상태를 기억한다(home.ts PANEL_KEY) */
   panelOpen: boolean;
-  /** 더 놓은 쳇바퀴가 앉은 바닥 자리(uid → 자리 1~5). 칸을 눌러 놓은 자리를 기억한다. 적히지 않은 쳇바퀴는 빈 자리 번호순 */
-  slotOf: Record<string, number>;
   /** 방금 누른 칸의 자리(세상에서 잠깐 밝힌다) */
-  slotHi: number | null;
   /** 포지션을 들고 있는 동안 주인공이 속으로 하는 말(잠깐 떴다 사라진다, tension.ts holdBeat) */
   think: { text: string; k: number; /** 여러 종목을 들 때 어느 종목 얘기인지(말풍선 앞에 작은 로고, U-48) */ m?: string } | null;
   /** 판이 닫힌 순간의 숨(U-48): 이 시각(ms)까지는 장면(컷인)과 인증서 물음을 띄우지 않는다 — 결과 카드, 도장, 축하가 먼저 보이게 */
@@ -114,8 +111,8 @@ interface P {
   coinTut: 'off' | 'run' | 'done' | 'skip';
   /** FRX 회원 등급(U-65): 이번 생에 오른 가장 높은 등급(예탁금과 거래액으로, frxRank.ts) · 이번 생 가장 크게 딴 돈 · 방금 오른 등급(머리 칩이 튄다, why = 「거래액 1천만 돌파」) */
   frxBest: number; bestWin: number; rankUp: { k: number; r: number; name: string; why?: string } | null;
-  /** 이번 생 가장 크게 딴 판의 기록(U-53: 집 벽의 액자) · 승급 축하를 보여 준 rankUp.k(폰을 열 때 한 번) */
-  bestTrade: { pnl: number; market: string; lev: number; dir: 1 | -1; roe: number } | null; rankSeen: number;
+  /** 승급 축하를 보여 준 rankUp.k(폰을 열 때 한 번) */
+  rankSeen: number;
   /** 엄마 이야기의 단서를 마지막으로 보여 준 정산 번호(한 번 들를 때 하나만) */
   clueAt: number;
   /** 자리를 비운 사이 보고서(돌아왔을 때 한 장, away.ts) */
@@ -125,24 +122,22 @@ interface P {
   /** 이번 생에 거래가 벌어 온 돈(수수료 포함, 튜토리얼 거래는 빼고), 넣은 돈만큼 넘게 딴 판(ROE +100% 이상)의 수, 정산 때 낸 돈의 합(U-41: 집 판과 장부의 한 줄).
    *  claimWins 는 저장 칸 이름이라 그대로 둔다(11-28 결정: 세는 문턱만 ROE 로 바꿨다) */
   tradeLife: number; claimWins: number; paidLife: number;
-  /** 방금 크게 땄다: 집이 잠깐 들썩인다(알바가 뛰고 쳇바퀴에 불이 켜진다). at = 그때(ms), amount = 딴 돈, roe = 그 판의 ROE(%, 11-28 결정) */
+  /** 방금 크게 땄다: 집이 잠깐 들썩인다. at = 그때(ms), amount = 딴 돈, roe = 그 판의 ROE(%, 11-28 결정) */
   cheer: { at: number; amount: number; roe: number } | null;
-  /** 포지션을 든 채 쳇바퀴를 굴려 번 돈(U-42): rolledKey = 그 판의 열쇠(가장 먼저 연 포지션의 틱), rolled = 번 돈, rolledTaps = 굴린 횟수 */
-  rolled: number; rolledKey: number | null; rolledTaps: number;
   /** 크게 연달아 딴 판(ROE +100% 이상), 잃은 판(−50% 이하) 수(본전치기 ±5% 는 끊지 않는다)와 그 합(U-42: 연달아 이긴, 진 판의 장면).
    *  저장 칸 이름(claim…)은 옛 저장과 맞추려고 그대로 둔다(11-28 결정: 문턱만 ROE 로 바꿨다) */
   claimWinRun: number; claimLossRun: number; claimRunSum: number;
-  /** 아래 탭 하나를 잠깐 가리킨다(U-43: 알바가 쳇바퀴를 다 돌리면 주인공은 폰을 본다) */
+  /** 아래 탭 하나를 잠깐 가리킨다 */
   pointTab: Tab | null;
   /** 중고폰이 울렸다(U-43): 튜토리얼 거래를 걸 때까지 거래소 탭(폰의 앱)만 열 수 있다(지도 · 집의 할 일은 잠기고 정산 시계가 멈춘다) */
   forceTrade: boolean;
   /** 청산 임박 게이트(tension.ts nearGate)가 켜져 있다: 열린 판이 청산가 쪽으로 70% 넘게 갔다. 켜져 있는 동안 덜 급한 말 · 장면 · 만화 컷은 기다린다(watch.ts) */
   nearLiq: boolean;
-  /** 숲 단타방(U-56): 라이벌 넷의 장부와 판 · 방금 일어난 일(저장하지 않는다) */
+  /** 숲 단타방(U-56): 라이벌의 장부와 판 · 방금 일어난 일(저장하지 않는다) */
   rivals: RivalState | null;
   rivalLog: RivalEvent[];
-  /** 숲 게시판(단타방 · 트로피 장 · 등급)이 열려 있다 */
-  forest: null | 'rival' | 'trophy' | 'rank';
+  /** 숲 게시판(단타방과 등급)이 열려 있다 */
+  forest: null | 'rival' | 'rank';
   setPanel: (open: boolean) => void;
   setTab: (t: Tab) => void;
   patch: (p: Partial<P>) => void;
@@ -152,14 +147,13 @@ interface P {
 
 const fresh = () => ({
   tab: 'lot' as Tab, goalIdx: 0, everOpened: false, scenes: [] as Scene[], cutCount: 0, negSettles: 0,
-  toast: null, toastK: 0, toastKeep: false, collector: null, tapping: false, wallet: false, profit: null, wins: 0, closes: 0, mapFocus: null,
+  toast: null, toastK: 0, toastKeep: false, collector: null, wallet: false, profit: null, profitQueue: [] as CardData[], wins: 0, closes: 0, mapFocus: null,
   winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, negRun: 0, odSeen: 0,
   waiting: false, loanTaken: false, sentAwayAt: -1, tutorial: 'none' as P['tutorial'],
-  slotOf: {} as Record<string, number>, slotHi: null as number | null,
   think: null as P['think'], away: null as P['away'], clueAt: -1,
   dayNote: false, tradeLife: 0, claimWins: 0, paidLife: 0, cheer: null as P['cheer'],
-  beatUntil: 0, burst: null as Burst | null, pops: [] as Pop[], treePing: null as TreePing | null, wind: null as Wind | null, firstTry: 3, flyTut: 'off' as P['flyTut'], coinTut: 'off' as P['coinTut'], frxBest: 0, bestWin: 0, rankUp: null as P['rankUp'], bestTrade: null as P['bestTrade'], rankSeen: 0,
-  rolled: 0, rolledKey: null as number | null, rolledTaps: 0, claimWinRun: 0, claimLossRun: 0, claimRunSum: 0, pointTab: null as Tab | null, forceTrade: false, nearLiq: false,
+  beatUntil: 0, burst: null as Burst | null, pops: [] as Pop[], treePing: null as TreePing | null, wind: null as Wind | null, firstTry: 3, flyTut: 'off' as P['flyTut'], coinTut: 'off' as P['coinTut'], frxBest: 0, bestWin: 0, rankUp: null as P['rankUp'], rankSeen: 0,
+  claimWinRun: 0, claimLossRun: 0, claimRunSum: 0, pointTab: null as Tab | null, forceTrade: false, nearLiq: false,
   rivals: null as RivalState | null, rivalLog: [] as RivalEvent[], forest: null as P['forest'],
 });
 

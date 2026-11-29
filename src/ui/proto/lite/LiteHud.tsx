@@ -1,4 +1,4 @@
-// 라이트 모드의 머리: 빚, 손의 돈, 열린 판의 손익, 다음 정산까지의 시계와 낼 돈. 초당 수입은 없다(쳇바퀴가 없다).
+// 라이트 모드의 머리: 빚, 손의 돈, 열린 판의 손익, 다음 정산까지의 시계와 낼 돈.
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
 import { useOpenPositions } from '../Lot';
@@ -9,7 +9,7 @@ import { SoundBtn } from '../AudioUi';
 import { LiveBadge } from '../../../net/hlDirect/LiveBadge';
 import { clockText, useClock } from '../fx';
 import { comma } from '../../../engine/util';
-import { forecast } from '../../../engine/settlement';
+import { claim } from '../model';
 import { settleSec } from '../../../engine/pace';
 import { DEBT_IDS } from '../../../engine/data';
 import { FlyTutorial } from './FlyTutorial';
@@ -47,7 +47,7 @@ function HudIcons({ onBook }: { onBook: () => void }) {
           <GIcon name="book" size={24} />
         </button>
       )}
-      {rivals && <button aria-label="숲 게시판" onClick={() => forestOpen('rival')}><GIcon name="board" size={24} /></button>}
+      {rivals && <button aria-label="숲 단타방" onClick={() => forestOpen('rival')}><GIcon name="board" size={24} /></button>}
       {news && (
         <button data-hud-news onClick={() => { play('ui_tap'); dayNoteOpen(true); }} aria-label="도토리일보">
           <GIcon name="news" size={24} />
@@ -65,8 +65,7 @@ export function LiteHud() {
   const guiding = useProto((s) => s.flyTut === 'run');
   const now = useClock();
   const run = g.run;
-  const f = forecast(g);
-  const due = Math.round(f.interest + f.living);
+  const { interest, living, total: due } = claim(g);
   const debt = DEBT_IDS.filter((id) => id !== 'tax').reduce((a, id) => a + run.debts[id].principal, 0);
   const od = DEBT_IDS.reduce((a, id) => a + run.debts[id].overdue, 0);
   const openPs = useOpenPositions();
@@ -93,7 +92,7 @@ export function LiteHud() {
         <span>정산 <b>{mmss(left)}</b></span>
         {/* 추심원 얼굴은 띠 안의 자리(첫 줄 오른쪽): 금액 줄을 가리지 않는다(collectors.css .lite-settle .cl-lurk) */}
         <Lurkers />
-        <span>이자 {comma(Math.round(f.interest))} + 생활비 {comma(Math.round(f.living))} = <b>−{comma(due)}</b>{short ? <em> 모자람</em> : null}</span>
+        <span>이자 {comma(interest)} + 생활비 {comma(living)} = <b>−{comma(due)}</b>{short ? <em> 모자람</em> : null}</span>
       </div>}
       <LiteUnlockStamp />
       {/* 프롤로그 뒤 날다람쥐코인 길잡이: 앱 뿌리(.pr)에 띄운다(머리 안에 있지 않다) */}

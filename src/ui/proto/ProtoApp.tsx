@@ -3,12 +3,12 @@ import '@fontsource/jua/latin-400.css';
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto, type Tab } from './protoStore';
-import { homeSummary, currentGoal, goalAt, perSettle, debtLine, GOAL_COUNT, isNearLiq, perSec, rateTxt, lifeNo, hamsterMath } from './model';
+import { currentGoal, goalAt, debtLine, GOAL_COUNT, isNearLiq, lifeNo } from './model';
 import { tensionOf, dangerOf } from './tension';
 import { awayMoney } from './away';
 import { liveHistoryOf } from '../priceHistory';
 import { startWatch, SAVINGS_STEPS, savingsStep, say } from './watch';
-import { FORCE_NUDGE } from './roll';
+import { FORCE_NUDGE } from './text';
 import { startHistory } from '../priceHistory';
 import { Lot, useOpenPositions } from './Lot';
 import { MapTab, PhoneTab } from './Tabs';
@@ -48,8 +48,6 @@ import { LiteSeqHost } from './lite/LiteManga';
 import { mangaSeen } from './lite/liteDev';
 import { clockText, useClock, useCountUp, useFx, reduced } from './fx';
 import { guideStep, allowedEl, type Guide } from './guided';
-import { nextTierCost } from '../../engine/equipment';
-import { EXTRA_WHEEL } from './model';
 import { HomeBurst, HomePops, SecondWind, usePosPops } from './Juice';
 import './proto.css';
 import { useStockUnlock } from './stockUnlock';
@@ -84,7 +82,6 @@ function Hud() {
   const flags = { everOpened, waiting, loanTaken };
   const now = useClock();
   const run = g.run;
-  const ps = perSettle(g);
   const gi = currentGoal(g, goalIdx, flags);
   const fc0 = forecast(g);
   // 빚이 0 이면 남은 튜토리얼 목표(첫 포지션 · 첫 상환)는 뜻이 없다: 장부가 깨끗하다고만 적는다(U-39 ⑧)
@@ -106,29 +103,9 @@ function Hud() {
   // 열린 포지션 전부의 손익(U-47): 지금 정리하면 늘거나 줄 돈의 합. 거래소 밖에서도 머리에 보인다
   const openPs = useOpenPositions();
   const openSum = openPs.reduce((a, p) => a + p.net, 0);
-  const [brk, setBrk] = useState(() => pdev === 'wallet' && /pbrk=1/.test(window.location.search));
   const fc = forecast(g);
   const rd = (n: number) => comma(Math.round(n));
-  const sec = (n: number) => rateTxt(perSec(n, run));
-  const hasWheel = ownedCoins(run).length > 0;
   const rate = run.effects.find((e) => e.type === 'rateMultiplier') ?? null;
-  // 알바를 들인 순간(U-43 사용자: "알바 고용하고 하면 초당 얼마 버는지 시각화 제대로 좀"): 초당 칩 옆에 "초당 +0 → +n"(알바 한 마리가 1초에 남기는 돈 = 캐서 판 돈 − 일당, 판의 칸과 같은 엔진 값)
-  const staffedN = (run.coinWheels.DTC?.staffed ? 1 : 0) + run.equipment.filter((u) => u.staffed).length;
-  const prevStaffed = useRef(staffedN);
-  const prevGen = useRef(g.family.generation);
-  const [hire, setHire] = useState<{ k: number; t: string } | null>(null);
-  useEffect(() => {
-    const was = prevStaffed.current;
-    prevStaffed.current = staffedN;
-    // 새 생이 알바 둘을 데리고 시작할 때(U-46)는 "알바를 들였다"가 아니다
-    const newLife = prevGen.current !== g.family.generation; prevGen.current = g.family.generation;
-    if (newLife || staffedN <= was) return;
-    // 초당 칩은 들어오는 돈만 센다(U-46): 알바 한 마리만큼 오른다
-    const one = perSec(hamsterMath(g).sold, g.run);
-    setHire((h) => ({ k: (h?.k ?? 0) + 1, t: `초당 +${rateTxt(one * was)} → +${rateTxt(one * staffedN)}` }));
-    const t = window.setTimeout(() => setHire(null), 2400);
-    return () => window.clearTimeout(t);
-  }, [staffedN, g.family.generation]);
   return (
     <header className={'pr-hud' + (lot ? ' over' : '') + (tab === 'phone' ? ' tight' : '')}>
       <div className="r1">
@@ -138,16 +115,11 @@ function Hud() {
         </div>
         <DevBar />
         <div className="acorn">
-          <div className="n" data-hl="acorn"><Money value={run.cash} perSec={perSec(fc.mined, run)} /><i id="pr-acorn-ic"><Acorn size={26} /></i></div>
-          {/* 초당 칩(U-46 사용자: "초당 −275란 말 이상하네… 정산은 20초마다니까"): 1초마다 실제로 들어오는 돈만. 나가는 돈은 정산 때 한 번에 — 정산 막대 옆 「정산 때 −Y」. 한 정산에 버는 돈이 낼 돈에 못 미치면 붉게 */}
-          <button className={'ps' + (ps < 0 ? ' neg' : '') + (brk ? ' open' : '')} aria-expanded={brk} data-ps data-hl="ps" onClick={() => setBrk((b) => !b)}>초당 +{rateTxt(perSec(homeSummary(g).mined, run))} <i>{brk ? '▴\uFE0E' : '▾\uFE0E'}</i>{hire && <b key={hire.k} className="hireburst" data-hireburst>{hire.t}</b>}</button>
+          <div className="n" data-hl="acorn"><Money value={run.cash} perSec={0} /><i id="pr-acorn-ic"><Acorn size={26} /></i></div>
  {openPs.length > 0 && tab !== 'phone' && <button className={'hpos ' + (openSum >= 0 ? 'up' : 'down')} data-hudpos={Math.round(openSum)} onClick={() => useProto.getState().setTab('phone')} aria-label={`열린 포지션 ${openPs.length}개 손익 합계, 거래소로`}>포지션 {openPs.length > 1 ? `${openPs.length}개 ` : ''}{openSum >= 0 ? '+' : '−'}{comma(Math.abs(Math.round(openSum)))}</button>}
-          {hasWheel && <button className="walbtn" data-hl="wallet" onClick={() => useProto.getState().patch({ wallet: true })} aria-label="콜드월렛 열기"><Acorn size={15} />지갑 {comma(Math.round(walletValue(run)))}</button>}
+          {Object.keys(run.wallet).length > 0 && <button className="walbtn" data-hl="wallet" onClick={() => useProto.getState().patch({ wallet: true })} aria-label="콜드월렛 열기"><Acorn size={15} />지갑 {comma(Math.round(walletValue(run)))}</button>}
         </div>
       </div>
-      {brk && (
-        <div className="brk" role="status"><i>초당</i> 알바 채굴 <b className="up">+{sec(fc.mined)}</b><br /><i>정산 때</i> 이자 {rd(fc.interest)} + 생활비 {rd(fc.living)}{fc.wages > 0 ? <> + 일당 {staffedN}마리 {rd(fc.wages)}</> : null} = <b className="dn">−{rd(fc.interest + fc.living + fc.wages)}</b></div>
-      )}
       {lot && (
         <>
           <div key={'g' + gi + (lg ? ':' + Math.floor(lg.cur / lg.need) : '')} className="goal" data-hl="goal" role="progressbar" aria-valuenow={goal?.cur ?? 1} aria-valuemax={goal?.need ?? 1} aria-label="목표">
@@ -283,14 +255,13 @@ function AwayNote() {
     <div className="pr-notice pr-away" role="dialog" aria-label="자리를 비운 사이" data-away onClick={(e) => { if (e.target === e.currentTarget && backdropOk()) close(); }}>
       <div className="box">
         <h3>{a.title}</h3>
-        {a.note && <p className="col"><b>추심원의 쪽지</b>「{a.note}」</p>}
         {a.left.length > 0 && <p className="sub">나갈 때 열어 둔 포지션: {a.left.join(', ')}{a.stillOpen > 0 ? `. 아직 ${a.stillOpen}개 열려 있다` : ''}</p>}
         {a.rows.length > 0 && (
           <div className="rows">
             {a.rows.map((r) => <div key={r.key} className={'rw ' + r.tone}><span>{r.text}{r.after && <small>{r.after}</small>}</span>{r.amount !== null && <b>{awayMoney(r.amount)}</b>}</div>)}
           </div>
         )}
-        {a.rows.length === 0 && !a.note && <p className="sub">시세만 움직였다.</p>}
+        {a.rows.length === 0 && <p className="sub">시세만 움직였다.</p>}
         <div className="sum"><span>가진 돈 <b className={a.cashDelta >= 0 ? 'up' : 'dn'}>{awayMoney(a.cashDelta)}</b></span><span>빚 <b className={a.debtDelta > 0 ? 'dn' : 'up'}>{awayMoney(a.debtDelta)}</b></span></div>
         <button className="buy on wide" data-away-ok onClick={close}><span>확인</span></button>
       </div>
@@ -326,10 +297,9 @@ function useGuide(): Guide | null {
   const g = useGame((s) => s.g);
   const P = { prologue: useProto((s) => s.prologue), tutorial: useProto((s) => s.tutorial), tab: useProto((s) => s.tab), waiting: useProto((s) => s.waiting), loanTaken: useProto((s) => s.loanTaken), forceTrade: useProto((s) => s.forceTrade), panelOpen: useProto((s) => s.panelOpen) };
   const r = g.run;
-  const extras = r.equipment.filter((u) => u.tier === EXTRA_WHEEL);
   // 라이트: 이끄는 길은 첫 대출 한 걸음뿐(추심원 → 사무소 → 빌리기). 그 뒤 첫 판은 날다람쥐 길잡이가 맞춰 준다(FRX 첫 실전 카드는 U-68 에 뺐다)
   if (isLite) return P.loanTaken || P.prologue || !P.waiting ? null : { step: 'borrow', allow: ['[data-borrow="shark1"]', '[data-choice="go"]', '[data-tab="map"]', '[data-loan]'] };
-  return guideStep({ life: lifeNo(g), ...P, momStaffed: !!r.coinWheels.DTC?.staffed, extras: extras.length, extrasStaffed: extras.filter((u) => u.staffed).length, canPlace: r.cash >= nextTierCost(r, EXTRA_WHEEL) });
+  return guideStep({ life: lifeNo(g), ...P });
 }
 
 export function ProtoApp() {
@@ -397,7 +367,7 @@ export function ProtoApp() {
         fut: r.futures, pos: Object.values(r.positions).map((p) => ({ m: p.market, dir: p.dir, lev: p.lev, margin: p.margin0 })), debts: Object.fromEntries(Object.entries(r.debts).map(([k, v]) => [k, v.principal])), friend: r.friends.squirrel.debt,
         gen: g.family.generation, han: g.family.han, estate: g.estate?.step ?? null, lastClose: r.lastClose, tab: P.tab, unlocked: P.everUnlocked, scene: P.scenes[0]?.id ?? null, prologue: P.prologue, prices: r.prices, stamps: r.stats.stamps ?? 0, walletOn: P.wallet,
         repaid: r.stats['repaid.shark1'] ?? 0, gold: g.family.gold ?? 0, skill: g.family.skill ?? {}, runSkill: r.skill ?? {}, seen: Object.keys(P.seen), marginCall: r.marginCall ?? null, liqs: r.stats.liqCount ?? 0, cause: r.bankruptcy?.cause ?? null, ending: g.pendingEnding?.title ?? null, endingId: g.pendingEnding?.id ?? null, tradeUi: useUI.getState().trade,
-        think: P.think?.text ?? null, forceTrade: P.forceTrade, pointTab: P.pointTab, toast: P.toast, rolled: P.rolled, rolledTaps: P.rolledTaps, claimWinRun: P.claimWinRun, claimLossRun: P.claimLossRun, cheer: P.cheer, tradeLife: P.tradeLife, claimWins: P.claimWins, paidLife: P.paidLife, dayNote: P.dayNote, day: Object.fromEntries(Object.keys(r.prices).map((k) => { const b = dayBars(k); return [k, [b.length, b[0]?.t ?? 0, b[b.length - 1]?.t ?? 0]]; })), posStops: Object.values(r.positions).map((p) => ({ m: p.market, sl: p.slRoe, tp: p.tpRoe, notional: p.notional, fees: p.feesPaid })), away: P.away, capOverdue: r.debts.capital.overdue, effects: r.effects.map((e) => e.type + ':' + e.multiplier + ':' + e.remaining), ledger: Object.keys(g.family.ledger), tick: r.tick, burst: P.burst ? { k: P.burst.k, word: P.burst.tier.word, lv: P.burst.tier.lv, how: P.burst.how ?? null, pnl: Math.round(P.burst.pnl) } : null };
+        think: P.think?.text ?? null, forceTrade: P.forceTrade, pointTab: P.pointTab, toast: P.toast, claimWinRun: P.claimWinRun, claimLossRun: P.claimLossRun, cheer: P.cheer, tradeLife: P.tradeLife, claimWins: P.claimWins, paidLife: P.paidLife, dayNote: P.dayNote, day: Object.fromEntries(Object.keys(r.prices).map((k) => { const b = dayBars(k); return [k, [b.length, b[0]?.t ?? 0, b[b.length - 1]?.t ?? 0]]; })), posStops: Object.values(r.positions).map((p) => ({ m: p.market, sl: p.slRoe, tp: p.tpRoe, notional: p.notional, fees: p.feesPaid })), away: P.away, capOverdue: r.debts.capital.overdue, effects: r.effects.map((e) => e.type + ':' + e.multiplier + ':' + e.remaining), ledger: Object.keys(g.family.ledger), tick: r.tick, burst: P.burst ? { k: P.burst.k, word: P.burst.tier.word, lv: P.burst.tier.lv, how: P.burst.how ?? null, pnl: Math.round(P.burst.pnl) } : null };
     };
   }, []);
   // 흔들림: 감싸개만, 감쇠하는 사인 합(무작위 떨림 아님)

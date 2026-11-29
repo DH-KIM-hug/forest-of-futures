@@ -1,4 +1,6 @@
 // 선물의 숲 엔진 타입 (GDD_v2 5.1). 이 폴더는 React/DOM/네트워크/시계를 쓰지 않는다.
+import type { TradeFinish, TradeTrace } from './tradeReplay';
+
 export type LenderId = 'bank' | 'capital' | 'shark1' | 'shark2';
 export type DebtId = LenderId | 'tax';
 export type PayId = DebtId | 'upkeep';
@@ -72,6 +74,7 @@ export interface UpgradeState {
 }
 
 export interface Position {
+  trace?: TradeTrace;
   market: string;
   kind: 'perp'; // 2단계(옵션)에서 'option' 이 붙는다
   /** 튜토리얼 판이면 true(RunState.tutTrade 가 켜진 동안 연 판). 거래 기록의 tut 표시와 맞는다 */
@@ -337,6 +340,7 @@ export interface RunState {
   friends: Record<string, FriendState>;
   house: number;
   positions: Record<string, Position>;
+  recentFinishes?: Record<string, TradeFinish>;
   effects: ActiveEffect[];
   pendingEvents: PendingEvent[];
   offers: OfferState[];

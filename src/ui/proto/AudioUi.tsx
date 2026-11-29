@@ -11,7 +11,7 @@ import { pdev } from './config';
 export type BgmSlot = 'day' | 'night' | 'trade';
 const SLOT_ID: Record<BgmSlot, string> = { day: 'bgm_lot_day', night: 'bgm_lot_night', trade: 'bgm_trade' };
 const SLOT_NAME: Record<BgmSlot, string> = { day: '마을 낮', night: '마을 밤', trade: '거래 화면' };
-const BGM_DEFAULT: Record<BgmSlot, string> = { day: 'b', night: 'a', trade: 'b' };
+const BGM_DEFAULT: Record<BgmSlot, string> = { day: 'c', night: 'b', trade: 'b' };
 const PICK_KEY = 'fof.proto.bgmPick';
 const pickListeners = new Set<() => void>();
 const candidates = (slot: BgmSlot) => Object.keys(manifest).filter((i) => i.startsWith(SLOT_ID[slot] + '_') && /^_[a-z]$/.test(i.slice(SLOT_ID[slot].length)));

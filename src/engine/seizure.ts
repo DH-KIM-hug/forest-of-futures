@@ -1,12 +1,12 @@
-// 딱지·가압류·압류 순서(GDD_v2 3.6). 지갑 -> 설비 -> 설비 없는 종목 쳇바퀴.
-import { balance, lenderById, tierDefs, tierById, wheelByCoin } from './data';
+// 딱지·가압류·압류 순서(GDD_v2 3.6). 지갑 -> 설비.
+import { balance, lenderById, tierDefs, tierById } from './data';
 import { floorS } from './rng';
 import { treeLevel } from './legacy';
-import { equipGross, equipNetNow, removeEquip, removeWheel } from './equipment';
-import { ownedCoins, price, walletValue } from './selectors';
+import { equipGross, equipNetNow, removeEquip } from './equipment';
+import { price, walletValue } from './selectors';
 import { addToSet, bump } from './stats';
 import { josa, logEvent, notify } from './util';
-import { exemptWheel, seizeRate } from './skilltree';
+import { seizeRate } from './skilltree';
 import type { CoinId, DebtId, EquipmentUnit, GameState, LenderId, RunState } from './types';
 
 type Tagger = LenderId | 'tax';
@@ -20,7 +20,6 @@ export function garnishRate(g: GameState): number {
 export function taggingLenders(run: RunState): Tagger[] {
   const s = new Set<string>();
   for (const u of run.equipment) if (u.tagBy) s.add(u.tagBy);
-  for (const c of ownedCoins(run)) if (run.coinWheels[c].tagBy) s.add(run.coinWheels[c].tagBy!);
   if (run.walletTagBy) s.add(run.walletTagBy);
   return PAY.filter((id) => s.has(id) && run.debts[id as DebtId]?.principal > 0) as Tagger[];
 }
@@ -65,12 +64,11 @@ export function orderedEquip(g: GameState, list: EquipmentUnit[], order: 'cheapF
 }
 
 export function hasTag(run: RunState, id: string): boolean {
-  return run.equipment.some((u) => u.tagBy === id) || ownedCoins(run).some((c) => run.coinWheels[c].tagBy === id) || run.walletTagBy === id;
+  return run.equipment.some((u) => u.tagBy === id) || run.walletTagBy === id;
 }
 
 export function removeTags(run: RunState, id: string): void {
   for (const u of run.equipment) if (u.tagBy === id) u.tagBy = null;
-  for (const c of ownedCoins(run)) if (run.coinWheels[c].tagBy === id) run.coinWheels[c].tagBy = null;
   if (run.walletTagBy === id) run.walletTagBy = null;
   run.stats.tagBy = (run.stats.tagBy as string[]).filter((x) => x !== id);
 }
@@ -87,14 +85,8 @@ export function ensureTag(g: GameState, id: Tagger): void {
     pick.tagBy = id;
     where = tierById[pick.tier].name;
   } else if (order !== 'bankCollateralOnly') {
-    const wheel = ownedCoins(run).filter((c) => !run.coinWheels[c].tagBy).sort((a, b) => wheelByCoin[a].cost - wheelByCoin[b].cost)[0];
-    if (wheel) {
-      run.coinWheels[wheel].tagBy = id;
-      where = wheelByCoin[wheel].name;
-    } else {
-      run.walletTagBy = id;
-      where = '지갑';
-    }
+    run.walletTagBy = id;
+    where = '지갑';
   }
   if (where) {
     addToSet(run, 'tagBy', id);
@@ -104,23 +96,8 @@ export function ensureTag(g: GameState, id: Tagger): void {
 }
 
 // ── 압류 ────────────────────────────────────────────────────────────────
-/** 마지막 종목 쳇바퀴(와 거기 붙은 가장 낮은 설비)를 지키는 가문 특성 `lastwheel`. */
-function protectedItems(g: GameState): { wheel: CoinId | null; equip: string | null } {
-  const run = g.run;
-  const lv = treeLevel(g.family, 'lastwheel');
-  const coins = ownedCoins(run);
-  if (lv < 1 || coins.length !== 1) return { wheel: null, equip: null };
-  const coin = coins[0];
-  let equip: string | null = null;
-  if (lv >= 2) {
-    const low = run.equipment.filter((u) => u.coin === coin).sort((a, b) => tierRank(a.tier) - tierRank(b.tier))[0];
-    equip = low?.uid ?? null;
-  }
-  return { wheel: coin, equip };
-}
-
 export interface SeizeResult {
-  what: 'wallet' | 'equipment' | 'wheel';
+  what: 'wallet' | 'equipment';
   id: string;
   value: number;
 }
@@ -134,15 +111,14 @@ export function seizeFor(g: GameState, lender: DebtId): SeizeResult | null {
   const wv = walletValue(run);
   if (wv >= balance.mining.walletSeizeMin) {
     const off = cut(wv * balance.mining.walletSeizeRate);
-    for (const c of ownedCoins(run)) if (run.wallet[c]) run.wallet[c].qty = 0;
+    for (const entry of Object.values(run.wallet)) entry.qty = 0;
     d.principal -= off;
     run.walletTagBy = run.walletTagBy === lender ? null : run.walletTagBy;
     logEvent(run, 'seize:wallet', '지갑 전부가 압류됐다', off);
     return finish('wallet', 'wallet', off);
   }
   // 2. 설비
-  const prot = protectedItems(g);
-  const own = run.equipment.filter((u) => u.uid !== prot.equip);
+  const own = run.equipment;
   if (own.length) {
     const mine = own.filter((u) => u.tagBy === lender);
     const order = lender === 'tax' ? 'expensiveFirst' : lenderById[lender].tagOrder;
@@ -156,19 +132,6 @@ export function seizeFor(g: GameState, lender: DebtId): SeizeResult | null {
     if (pick.boughtWithLoan && run.tick - pick.boughtTick <= balance.trading.fundedByWindowSec) run.stats.seizedBoughtWithLoan = true;
     logEvent(run, `seize:${pick.tier}`, `${josa(tierById[pick.tier].name, '이', '가')} 압류됐다`, off);
     return finish('equipment', pick.uid, off);
-  }
-  // 3. 설비가 다 떠난 종목 쳇바퀴(싼 것부터)
-  // 장부 정리(C4): 엄마의 쳇바퀴는 실려 가지 않는다
-  const wheels = ownedCoins(run).filter((c) => c !== prot.wheel && c !== exemptWheel(run)).sort((a, b) => wheelByCoin[a].cost - wheelByCoin[b].cost);
-  if (wheels.length) {
-    const coin = wheels[0];
-    const off = cut(wheelByCoin[coin].cost * seizeRate(run));
-    removeWheel(run, coin);
-    d.principal -= off;
-    bump(run, 'assetsSeized', 1);
-    addToSet(run, 'seized', wheelByCoin[coin].id);
-    logEvent(run, `seize:wheel:${coin}`, `${josa(wheelByCoin[coin].name, '이', '가')} 압류됐다`, off);
-    return finish('wheel', coin, off);
   }
   return null;
 

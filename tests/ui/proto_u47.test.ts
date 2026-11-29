@@ -1,21 +1,18 @@
 // U-47 화면 쪽: 집의 정산 막대, 여러 종목을 함께 든 거래소 꼬리표, 정산당 금리 표기, 처음부터 200배(발도장 한 칸).
 import { describe, expect, it } from 'vitest';
 import { A, fresh, tickN } from '../engine/helpers';
-import { officeOffer, ratePct, settleBar, staffedCount } from '../../src/ui/proto/model';
+import { officeOffer, ratePct, settleBar } from '../../src/ui/proto/model';
 import { levRuler, marketTabs, orderPreview } from '../../src/ui/vm/trade';
 import { STORY } from '../../src/ui/proto/text';
 import { MAX_POSITIONS } from '../../src/engine/futures';
 import { marketDefs } from '../../src/engine/data';
 import type { GameState } from '../../src/engine/types';
 
-/** 첫 대출 + 폰 + 알바 둘(엄마의 쳇바퀴 + 보조 쳇바퀴) */
+/** 첫 대출과 폰 */
 const working = (): GameState => {
   const g = fresh();
   A(g, { type: 'borrow', lender: 'shark1' });
   A(g, { type: 'openAccount', sponsor: true });
-  A(g, { type: 'hire', coin: 'DTC' });
-  A(g, { type: 'buyEquip', tier: 'wheel2', coin: 'DTC' });
-  A(g, { type: 'hire', uid: g.run.equipment[0].uid });
   return g;
 };
 
@@ -25,23 +22,20 @@ describe('정산 막대 (U-47)', () => {
     const b = settleBar(g);
     expect(b.interest).toBe(2800);
     expect(b.living).toBe(330);
-    expect(b.wages).toBe(1060);
-    expect(b.hamsters).toBe(staffedCount(g));
-    expect(b.due).toBe(2800 + 330 + 1060);
-    expect(b.left).toBeCloseTo(g.run.cash + b.proj - b.due, 6);
+    expect(b.due).toBe(2800 + 330);
+    expect(b.left).toBeCloseTo(g.run.cash - b.due, 6);
     expect(b.ok).toBe(b.left >= 0);
     expect(b.text).toMatch(/^이대로면 [\d,]+ (남아요|모자라요)$/);
   });
-  it('1초마다 번 돈이 차오르고 더 들어올 돈은 준다(합은 그대로), 막대 자리는 0~100%', () => {
+  it('시간이 지나도 자동 수입은 없다, 막대 자리는 0~100%', () => {
     const g = working();
     g.run.cash = 0;
     const b0 = settleBar(g);
-    expect(b0.earned).toBe(0);
+    expect(b0.cash).toBe(0);
     tickN(g, 10);
     const b1 = settleBar(g);
-    expect(b1.earned).toBeGreaterThan(0);
-    expect(b1.proj).toBeLessThan(b0.proj);
-    expect(Math.abs(b1.earned + b1.proj - b0.proj)).toBeLessThan(5); // 판 때의 끝자리만 다르다
+    expect(b1.cash).toBe(0);
+    expect(b1.left).toBe(b0.left);
     expect(b1.pct(b1.due)).toBeGreaterThan(0);
     expect(b1.pct(b1.due)).toBeLessThanOrEqual(100);
     expect(b1.pct(1e12)).toBe(100);
@@ -49,10 +43,7 @@ describe('정산 막대 (U-47)', () => {
   it('모자라면 붉은 결론(정산은 있는 만큼 내고 나머지는 연체가 된다)', () => {
     const g = working();
     g.run.cash = 0;
-    g.run.equipment[0].staffed = false;
-    g.run.coinWheels.DTC.staffed = false;
     const b = settleBar(g);
-    expect(b.proj).toBe(0);
     expect(b.ok).toBe(false);
     expect(b.text).toBe(`이대로면 ${b.due.toLocaleString('ko-KR')} 모자라요`);
   });

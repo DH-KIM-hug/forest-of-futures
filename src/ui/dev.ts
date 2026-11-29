@@ -7,36 +7,27 @@ import { declareBankruptcy } from '../engine/bankruptcy';
 import { tierDefs, COINS, endings } from '../engine/data';
 import type { GameState } from '../engine/types';
 
-function wheels(g: GameState, coins: string[]) {
-  for (const c of coins) g.run.coinWheels[c] = { on: true, autoSell: false, tagBy: null };
-  g.run.riding = coins[0] as any;
+function seedWallet(g: GameState, coins: string[]) {
   for (const c of coins) g.run.wallet[c] = { qty: 0.08 + Math.random() * 0.1, locked: 0 };
 }
-function equip(g: GameState, tier: string, coin: string) {
-  g.run.uidSeq += 1;
-  g.run.equipment.push({ uid: 'e' + g.run.uidSeq, tier, coin: coin as any, on: true, cost: tierDefs.find((t) => t.id === tier)!.cost, tagBy: null, boughtWithLoan: false, inheritedSign: false, boughtTick: 0 });
-}
-
 export function buildScenario(name: string, base: GameState): GameState {
   const g = clone(base);
   const run = g.run;
   g.settings.prologueSeen = true;
   const stage1 = () => {
-    wheels(g, ['DTC', 'BTH', 'MDT']);
+    seedWallet(g, ['DTC', 'BTH', 'MDT']);
     run.cash = 184_500;
     run.minedValue = 31_200;
     run.house = 1;
-    equip(g, 'wheel2', 'DTC');
-    equip(g, 'helper', 'BTH');
     run.prices.DTC *= 1.01;
     run.prices.BTH *= 0.93;
   };
   switch (name) {
-    case 'stage0': break; // 시작: 엄마의 쳇바퀴 한 대, 현금 0
-    case 'sign': run.coinWheels = {}; run.riding = null; run.cash = 52_000; break; // 쳇바퀴를 잃은 뒤(다시 살 수 있다)
+    case 'stage0': break;
+    case 'sign': run.cash = 52_000; break;
     case 'stage1': stage1(); break;
-    case 'rev': stage1(); run.prices.BTH *= 0.5; run.debts.shark1.principal = 200_000; run.debts.shark1.overdue = 1; run.equipment[1].tagBy = 'shark1'; run.coinWheels.BTH.tagBy = 'shark1'; break;
-    case 'four': stage1(); wheels(g, ['DTC', 'BTH', 'MDT', 'SMS']); run.house = 2; break;
+    case 'rev': stage1(); run.prices.BTH *= 0.5; run.debts.shark1.principal = 200_000; run.debts.shark1.overdue = 1; run.walletTagBy = 'shark1'; break;
+    case 'four': stage1(); seedWallet(g, ['DTC', 'BTH', 'MDT', 'SMS']); run.house = 2; break;
     case 'debt': stage1(); run.debts.bank.principal = 300_000; run.debts.shark1.principal = 100_000; run.debts.shark1.overdue = 1; run.debts.shark2.principal = 200_000; run.shark2Open = true; run.debts.tax.principal = 120_000; run.taxDueIn = 6; break;
     case 'visit': stage1(); run.offers = [{ id: 'promo', from: run.settleNo, by: 'capital' }]; break;
     case 'trade0': break;
@@ -106,7 +97,7 @@ export function applyDev(): void {
             { tick: base + 8000, kind: 'tp', text: '도토코인 숏 100배 익절', amount: 18600, market: 'DTC' },
             { tick: base + 17000, kind: 'settle', text: '정산 1회' },
           ],
-          bankrupt: false, settlementSummary: { mined: 11400, power: 7980, interest: 18000 },
+          bankrupt: false, settlementSummary: { mined: 0, power: 0, interest: 18000 },
         },
       },
     }));

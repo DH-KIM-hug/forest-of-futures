@@ -16,7 +16,7 @@ import { HlDirectFeed } from '../net/hlDirect/feed';
 import { attachHlFeed, type HlSession } from '../net/hlDirect/attach';
 import { openSocket, postJson } from '../net/hlDirect/io';
 import { prependHistory } from '../ui/priceHistory';
-import { setDayHistory } from '../ui/dayHistory';
+import { pushDayTick, setDayHistory } from '../ui/dayHistory';
 import { simCatchUp, SIM_AWAY_CAP, type FeedMark } from '../ui/proto/protoSave';
 import { awayClock, wireAwayClock } from '../net/awayClock';
 
@@ -147,7 +147,14 @@ export async function startLoop(): Promise<void> {
     });
     // 서버의 hello 에 실린 최근 1분 봉(U-55): 지금 출렁이는 곳이 접속하자마자 뜬다
     const onHello = feed.helloHandler;
-    feed.helloHandler = (h) => { onHello?.(h); const d = min1Of(h); if (d) setDayHistory(d); };
+    let epochSec = 0;
+    feed.helloHandler = (h) => {
+      epochSec = h.ts - h.n;
+      onHello?.(h);
+      const day = min1Of(h);
+      if (day) setDayHistory(day);
+    };
+    feed.subscribe((tick) => pushDayTick(tick, epochSec));
     const sync = (s: FeedStatus) =>
       useGame.setState((st) => ({ net: { ...st.net, conn: !s.everConnected && s.conn !== 'idle' && session?.localTicksRan() ? 'local' : s.conn, market: s.market, stale: s.stale, everConnected: s.everConnected, url } }));
     feed.onStatus(sync);
@@ -180,6 +187,7 @@ function startHl(frozen: (n: number) => boolean): void {
   const resume = r ? { n: r.feed.kind === 'hl' && r.feed.n > 1e9 ? r.feed.n : Math.floor(Date.now() / 1000), prices: { ...g0.run.prices }, mids: r.feed.kind === 'hl' ? r.feed.mids : {} } : undefined;
   const feed = new HlDirectFeed({ socketFactory: openSocket, post: postJson, resume });
   hlFeed = feed;
+  feed.subscribe((tick) => { if (!feed.resuming) pushDayTick(tick, 0); });
   hlSession = attachHlFeed(
     feed,
     {

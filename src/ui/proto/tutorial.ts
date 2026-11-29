@@ -69,7 +69,7 @@ function finish(real: number, steps: number, margin: number): void {
   endScript(TUT.market);
   const g2 = clone(useGame.getState().g);
   g2.run.prices[TUT.market] = real;
-  // 전부 걸었다: 손에 남은 것은 1 도토리도 안 되는 끝자리뿐이다(쳇바퀴가 1초씩 넣은 돈의 소수점). 0 으로 적는다
+  // 전부 걸었다: 손에 남은 것은 1 도토리도 안 되는 끝자리뿐이다. 0 으로 적는다
   if (g2.run.cash < 1) g2.run.cash = 0;
   st.setGame(g2);
   const lend = officeOffer(g2).lend;

@@ -1,7 +1,7 @@
 // U-38: 세상이 반응한다(react.ts) · 오소리 장부(ledger.ts) · 친구 규칙 끄기 · 조사.
 import { afterEach, describe, expect, it } from 'vitest';
 import { A, fresh, settleOnce } from '../engine/helpers';
-import { tradeReaction, settleRemark, wheelWorth, worthCertificate, isTiny, type TradeCtx, type TradeEnd } from '../../src/ui/proto/react';
+import { tradeReaction, settleRemark, worthCertificate, isTiny, type TradeCtx, type TradeEnd } from '../../src/ui/proto/react';
 import { ledgerRows, ledgerGoal, ledgerBeat, goldStamps, interestCut, repaidOffice, STAMP_STEP } from '../../src/ui/proto/ledger';
 import { STORY, WHO_NAME } from '../../src/ui/proto/text';
 import { VOICES, voiceOf } from '../../src/ui/proto/babble';
@@ -13,7 +13,7 @@ import { friendsOn } from '../../src/engine/friends';
 import { josa } from '../../src/engine/util';
 
 const T = (o: Partial<TradeEnd> = {}): TradeEnd => ({ pnl: 0, margin: 20000, lev: 10, liq: false, heldSec: 30, fundedBy: null, allIn: false, ...o });
-const C = (o: Partial<TradeCtx> = {}): TradeCtx => ({ wheelNet: 4667, cashAfter: 50000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {}, ...o });
+const C = (o: Partial<TradeCtx> = {}): TradeCtx => ({ cashAfter: 50000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {}, ...o });
 
 describe('거래에 대한 반응 (tradeReaction)', () => {
   it('잔돈 손익에는 아무도 말하지 않는다(58도토리 잃었다고 추심원이 오지 않는다)', () => {
@@ -33,8 +33,6 @@ describe('거래에 대한 반응 (tradeReaction)', () => {
     expect(w.who).toBe('collector'); // 개정 대본 장면 20: 추심원이 청구액만큼 따로 두라고 한다
     expect(w.lines[0]).toBe('거신 돈만큼 버셨네요. 종 칠 때 들를게요.'); // 돈의 크기가 아니라 넣은 돈의 몇 배(11-28 결정: 문턱이 ROE 다)
     expect(w.lines.join(' ')).not.toMatch(/이자/);
-    // U-44: 쳇바퀴로 치면 얼마는 결과 카드의 꼬리표와 주인공의 속마음이 말한다(대부가 되풀이하지 않는다)
-    expect(wheelWorth(20000, 4667)).toBe('쳇바퀴 한 대 4.3정산치');
     // U-41: 이번 생 처음은 장면(한 번), 그 뒤로는 오소리 대부 · 추심원 · 족제비가 번갈아 한 줄(되풀이)
     expect(w).toMatchObject({ key: 'winClaim1', scene: true, once: true });
     const seen = { winClaim1: true };
@@ -70,11 +68,6 @@ describe('거래에 대한 반응 (tradeReaction)', () => {
   it('세 번 잇따라 따거나 잃으면 주인공 속마음', () => {
     expect(tradeReaction(T({ pnl: 1000 }), C({ winStreak: 3, seen: { firstWin: true } }))!.who).toBe('hero');
     expect(tradeReaction(T({ pnl: -1000 }), C({ lossStreak: 3, seen: { firstLoss: true } }))!.who).toBe('hero');
-  });
-  it('쳇바퀴로 치면: 0.2정산치 아래는 말하지 않는다', () => {
-    expect(wheelWorth(500, 4667)).toBeNull();
-    expect(wheelWorth(-30120, 4667)).toBe('쳇바퀴 한 대 6.5정산치');
-    expect(wheelWorth(228514, 4667)).toBe('쳇바퀴 한 대 49정산치');
   });
   it('수익 인증서는 볼 만한 이익(넣은 돈의 절반 넘게)에만 묻는다', () => {
     expect(worthCertificate(88, 11000)).toBe(false);
@@ -166,7 +159,7 @@ describe('새 인물과 규칙', () => {
   });
   it('새 장면의 줄은 전부 아는 사람이 말하고, 숫자가 들어간다', () => {
     const all = [
-      ...STORY.overdue({ interest: 14500, nth: 1, tagged: true, seized: false, nothingLeft: false }), ...STORY.hamstersQuit(2), ...STORY.seize({ what: 'mom', off: 4000 }), ...STORY.seize({ what: 'wheel', off: 25000 }),
+      ...STORY.overdue({ interest: 14500, nth: 1, tagged: true, seized: false, nothingLeft: false }), ...STORY.seize({ what: 'wallet', off: 4000 }), ...STORY.seize({ what: 'equipment', off: 25000 }),
       ...STORY.waiver(), ...STORY.rateHike({ text: '금리 인상', from: 14500, to: 29000, times: 2 }), ...STORY.capitalSms({ unit: 50000, perUnit: 1000 }), ...STORY.capitalIntro({ amount: 50000, ratePct: 2 }),
       ...STORY.viperSms(), ...STORY.viperOffer({ unit: 200000, got: 120000, ratePct: 8 }), ...STORY.owlRefuse(), ...STORY.marginCall({ name: '도토코인', dir: 1, lev: 50, broke: false }),
     ];

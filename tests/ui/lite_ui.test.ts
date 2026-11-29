@@ -58,7 +58,7 @@ describe('라이트 도입 만화(패러디 여섯 쪽)', () => {
 
 describe('라이트 대사와 컷', () => {
   it('쳇바퀴 · 알바 · 엄마 장면은 줄이 없다(장면이 뜨지 않는다)', () => {
-    expect(LITE_STORY.hamsterHint!(1000, {} as never)).toEqual([]);
+    expect(LITE_STORY).not.toHaveProperty('hamsterHint');
     expect(LITE_STORY.momClue!('frame')).toEqual([]);
     expect(LITE_STORY.reborn!()).toEqual([]);
   });

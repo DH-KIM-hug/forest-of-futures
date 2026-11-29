@@ -15,7 +15,6 @@ export interface TradeEnd {
 }
 /** 그 거래가 끝난 때의 살림. 반응의 크기는 넣은 돈에 견준 %(ROE)로 잰다(11-28 결정): 정산 청구액(이자 + 생활비)은 쓰지 않는다 */
 export interface TradeCtx {
-  /** 알바가 도는 쳇바퀴 한 대가 정산마다 남기는 돈 */ wheelNet: number;
   cashAfter: number;
   /** 이번 생의 청산 수(이 거래 포함) */ liqs: number;
   /** 잇따라 딴 수 · 잃은 수 · 본전치기 수(이 거래 포함) */ winStreak: number; lossStreak: number; tinyStreak: number;
@@ -40,13 +39,6 @@ export const isTiny = (roe: number): boolean => Math.abs(roe) < REACT_ROE.tiny;
 export const isBigWin = (roe: number): boolean => roe >= REACT_ROE.big;
 /** 크게 잃은 판: 넣은 돈의 반 넘게(청산이면 −100) */
 export const isBigLoss = (roe: number): boolean => roe <= REACT_ROE.bigLoss;
-/** 돈을 "쳇바퀴 한 대가 정산 몇 번 돈 값"으로. 너무 작으면 null("쳇바퀴 백 날 굴리는 것보다 빨라요"를 숫자로 보여 준다) */
-export function wheelWorth(amount: number, wheelNet: number): string | null {
-  if (wheelNet <= 0) return null;
-  const k = Math.abs(amount) / wheelNet;
-  if (k < 0.2) return null;
-  return `쳇바퀴 한 대 ${k < 10 ? k.toFixed(1) : n(k)}정산치`;
-}
 const held = (sec: number) => (sec < 60 ? `${Math.max(1, Math.round(sec))}초` : `${Math.round(sec / 60)}분`);
 const KO_TIMES = ['', '', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'];
 /** 딴 돈이 넣은 돈의 몇 배인가(ROE +100% 이상에서 부른다): 「거신 돈만큼」 「거신 돈의 세 배를」 「거신 돈의 12배를」 */
@@ -78,11 +70,11 @@ export function tradeReaction(t: TradeEnd, c: TradeCtx): Reaction | null {
     const pick = k % 3;
     return pick === 2 && owes ? R('winClaim', 'boss', ['오늘 갚으실 거면 제가 아직 사무소에 있어요.'], false, false)
       : pick === 0 ? R('winClaimC', 'collector', ['오늘은 웃으시네요. 종은 예정대로 쳐요.'], false, false)
-      : R('winClaimH', 'hero', [c.wheelNet > 0 ? '바퀴는 아직 한 바퀴도 안 돌았는데.' : '손가락 한 번에 이만큼.'], false, false);
+      : R('winClaimH', 'hero', ['손가락 한 번에 이만큼.'], false, false);
   }
   if (isBigLoss(roe)) return R('lossClaim', 'collector', ['아까운 돈이네요. 종은 예정대로 쳐요.'], false, false);
   if (c.tinyStreak >= 3 && c.feesLife >= 1) { const r = R('feeBleed', 'collector', [`지금까지 수수료만 ${josa(n(c.feesLife), '이', '가')} 나갔어요.`]); if (r) return r; }
-  if (t.pnl > 0 && roe >= REACT_ROE.first) { const r = R('firstWin', 'boss', [c.wheelNet > 0 ? '바퀴로 벌 때보다 손맛이 있죠?' : '숫자가 한 번에 바뀌죠? 그게 손맛이에요.']); if (r) return r; }
+  if (t.pnl > 0 && roe >= REACT_ROE.first) { const r = R('firstWin', 'boss', ['숫자가 한 번에 바뀌죠? 그게 손맛이에요.']); if (r) return r; }
   if (t.pnl < 0 && -roe >= REACT_ROE.first) { const r = R('firstLoss', 'collector', ['오늘은 종 칠 때 들를게요.']); if (r) return r; }
   if (c.tinyStreak >= 3 && c.feesLife < 1) { const r = R('flatFree', 'boss', ['세 번이나 사고파셨는데 본전이네요. 지금 수수료 안 받을 때라 다행이죠.']); if (r) return r; }
   if (c.winStreak === 3) return R('win3', 'hero', ['세 번이면 우연은 아니겠지?']);

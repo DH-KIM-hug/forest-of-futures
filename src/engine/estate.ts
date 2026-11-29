@@ -2,20 +2,18 @@
 import { balance, housePrice, housingRules, tierDefs } from './data';
 import { floorS } from './rng';
 import { closeBack } from './futures';
-import { ownedCoins, totalDebt, walletValue } from './selectors';
-import { wheelByCoin } from './data';
-import type { CoinId, RunState } from './types';
+import { totalDebt, walletValue } from './selectors';
+import type { RunState } from './types';
 
 /** 열린 포지션을 시가로 정리하면 돌려받는 돈(수수료 포함). */
 export const positionsCash = (run: RunState): number =>
   Object.values(run.positions).reduce((a, p) => a + closeBack(p, run.prices[p.market] ?? p.entry), 0);
 
-/** 경매로 현금이 되는 값: 현금 + 포지션 + 지갑 90% + 설비·쳇바퀴 50% + 집 70%. 지킬 것(keep)은 뺀다. */
-export function auctionPot(run: RunState, keep: { uids?: string[]; wheels?: CoinId[]; house?: boolean } = {}): number {
+/** 경매로 현금이 되는 값: 현금 + 포지션 + 지갑 90% + 설비 50% + 집 70%. 지킬 것(keep)은 뺀다. */
+export function auctionPot(run: RunState, keep: { uids?: string[]; house?: boolean } = {}): number {
   let v = run.cash + positionsCash(run);
   v += floorS(walletValue(run) * balance.mining.walletSeizeRate);
   for (const u of run.equipment) if (!keep.uids?.includes(u.uid)) v += floorS(u.cost * balance.assets.auctionRate);
-  for (const c of ownedCoins(run)) if (!keep.wheels?.includes(c)) v += floorS(wheelByCoin[c].cost * balance.assets.auctionRate);
   if (!keep.house) v += floorS(housePrice[run.house] * housingRules.auctionRate);
   return v;
 }

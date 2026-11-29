@@ -212,10 +212,10 @@ describe('L. 엔딩', () => {
     expect(pe.nearMisses.find((m) => m.id === 'END-191')!.missing).toContain('viaJump');
   });
 
-  it('AC-v2-129 END-054 의 대사 {laborTaps} 는 그 세대의 탭 수로 채워진다', () => {
+  it('AC-v2-129 END-054 의 대사는 그 세대의 가압류액으로 채워진다', () => {
     const e = endingById['END-054'];
-    expect(fillLine(e.line, { laborTaps: 1234 })).toContain('1234번');
-    expect(fillLine(e.line, { laborTaps: 1234 })).not.toContain('{');
+    expect(fillLine(e.line, { garnished: 1234 })).toContain('1234도토리');
+    expect(fillLine(e.line, { garnished: 1234 })).not.toContain('{');
     const g = bare();
     g.run.stats.laborTaps = 321;
     g.run.stats.garnished = 60000;
@@ -226,7 +226,7 @@ describe('L. 엔딩', () => {
     g.run.stats.garnishBySettle = [0, 0, 0];
     settleOnce(g);
     expect(g.pendingEnding!.line).not.toContain('{');
-    if (g.pendingEnding!.id === 'END-054') expect(g.pendingEnding!.line).toContain('321번');
+    if (g.pendingEnding!.id === 'END-054') expect(g.pendingEnding!.line).toContain('60000도토리');
     expect(g.pendingEnding!.snapshot.laborTaps).toBe(321);
   });
 

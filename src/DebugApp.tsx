@@ -1,12 +1,9 @@
 // 임시 디버그 화면(M1). 상태를 보여 주고 채굴/구매/팔기/대출/도장을 눌러 볼 수 있다. 화면 설계는 M7 에서.
 import { useGame } from './store/gameStore';
-import { COINS, coinWheelDefs, tierDefs, lenderDefs, friendDefs, houseDefs, wheelByCoin } from './engine/data';
+import { COINS, lenderDefs, friendDefs, houseDefs } from './engine/data';
 import { netWorth, stage, totalDebt, walletValueOf } from './engine/selectors';
 import { forecast } from './engine/settlement';
-import { wheelStatus } from './engine/progression';
 import { comma, abbrev, timeOfDay } from './engine/util';
-import { affordableUpgrades } from './engine/upgrades';
-import { upgradeTracks } from './engine/data';
 import { previewEnding } from './engine/endings';
 import { futuresGate } from './engine/progression';
 import { levCapNow, roePct, liqPrice } from './engine/futures';
@@ -31,60 +28,19 @@ export default function DebugApp() {
         {run.over && <b style={{ color: 'crimson' }}> · 파산 {run.bankruptcy?.cause}</b>}
       </p>
       <p>
-        다음 정산: 캔 값 +{comma(f.mined)} / 전기세 −{comma(f.power)} / 이자 −{comma(f.interest)} / 생활비 −{comma(f.living)} = {f.net >= 0 ? '+' : ''}{comma(f.net)}
+        다음 정산: 이자 −{comma(f.interest)} / 생활비 −{comma(f.living)} = {f.net >= 0 ? '+' : ''}{comma(f.net)}
       </p>
       <div>
-        <button style={btn} onClick={() => act({ type: 'tap' })}>{stage(run) === 0 ? '쳇바퀴 없음' : `채굴 탭 (${run.riding})`}</button>
         <button style={btn} onClick={() => advance(10)}>10초</button>
         <button style={btn} onClick={() => advance(180)}>정산(3분)</button>
         <button style={btn} onClick={() => setSpeed(speed === 1 ? 20 : 1)}>배속 x{speed}</button>
         <button style={btn} onClick={reset}>새로 시작</button>
-        <span> 누적 채굴 {comma(run.minedValue)}어치</span>
       </div>
-      <h3>쳇바퀴·지갑</h3>
-      {coinWheelDefs.map((w) => {
-        const s = wheelStatus(g, w.coin as any);
-        const c = w.coin as any;
-        return (
-          <div key={w.id}>
-            {w.name} {s.owned ? (
-              <>
-                지갑 {(run.wallet[c]?.qty ?? 0).toFixed(6)}개 = {comma(walletValueOf(run, c))}
-                <button style={btn} onClick={() => act({ type: 'ride', coin: c })}>{run.riding === c ? '타는 중' : '올라타기'}</button>
-                <button style={btn} onClick={() => act({ type: 'sell', coin: c, part: 'all' })}>전부 팔기</button>
-                <button style={btn} onClick={() => act({ type: 'autoSell', coin: c, on: !run.coinWheels[c].autoSell })}>즉시 팔기 {run.coinWheels[c].autoSell ? 'ON' : 'OFF'}</button>
-                <button style={btn} onClick={() => act({ type: 'toggleWheel', coin: c })}>{run.coinWheels[c].on ? '끄기' : '켜기'}</button>
-              </>
-            ) : s.visible ? (
-              <button style={btn} disabled={!s.canBuy} onClick={() => act({ type: 'buyWheel', coin: c })}>{comma(w.cost)} 구매 {s.reason ? `(${s.reason})` : ''}</button>
-            ) : <i>아직 안 보임</i>}
-            {' '}현재가 {run.prices[c].toFixed(2)} (시작가 대비 {((run.prices[c] / run.refPrice[c] - 1) * 100).toFixed(1)}%)
-          </div>
-        );
-      })}
-      <h3>설비 ({run.equipment.length})</h3>
-      {tierDefs.map((t) => (
-        <div key={t.id}>
-          {t.name} {comma(t.cost)}~{' '}
-          {COINS.filter((c) => run.coinWheels[c]).map((c) => (
-            <button key={c} style={btn} onClick={() => act({ type: 'buyEquip', tier: t.id, coin: c })}>{wheelByCoin[c].name.replace(' 쳇바퀴', '')}에 붙이기</button>
-          ))}
-        </div>
-      ))}
-      {run.equipment.map((u) => (
-        <div key={u.uid}>
-          {u.tier}@{u.coin} {u.on ? 'ON' : 'OFF'} {u.tagBy ? `[딱지:${u.tagBy}]` : ''}
-          <button style={btn} onClick={() => act({ type: 'toggleEquip', uid: u.uid })}>끄기/켜기</button>
-          <button style={btn} onClick={() => act({ type: 'sellEquip', uid: u.uid })}>팔기</button>
-        </div>
-      ))}
-      <h3>업그레이드 (살 수 있는 것 {affordableUpgrades(run).length}개)</h3>
-      {upgradeTracks.filter((t) => t.scope === 'body' || t.scope === 'run').map((t) => (
-        <button key={t.id} style={btn} onClick={() => act({ type: 'upgrade', track: t.id })}>{t.id} Lv{(run.upgrades.body[t.id] ?? run.upgrades.run[t.id] ?? 0)}</button>
-      ))}
-      {COINS.filter((c) => run.coinWheels[c]).map((c) => ['oil', 'spokes', 'power'].map((t) => (
-        <button key={c + t} style={btn} onClick={() => act({ type: 'upgrade', track: t, target: c })}>{c}:{t} Lv{run.upgrades.coinWheel[c]?.[t] ?? 0}</button>
-      )))}
+      <h3>지갑</h3>
+      {COINS.filter(c => run.wallet[c]?.qty > 0).map(c => <div key={c}>
+        {c} {comma(walletValueOf(run, c))}
+        <button style={btn} onClick={() => act({ type: 'sell', coin: c, part: 'all' })}>전부 팔기</button>
+      </div>)}
       <h3>빚</h3>
       {lenderDefs.map((l) => (
         <div key={l.id}>
@@ -189,7 +145,7 @@ function Inheritance() {
         const st = statement(g);
         return (
           <div>
-            <p>부모가 남긴 것: 현금 {comma(st.parent.cash)} · 지갑 {comma(st.parent.wallet)} · 쳇바퀴 {st.parent.coins.length} · 설비 {st.parent.equipment} · 집 {st.parent.house} · 빚 {Object.entries(st.parent.debts).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${comma(v)}`).join(', ') || '없음'}</p>
+            <p>부모가 남긴 것: 현금 {comma(st.parent.cash)} · 지갑 {comma(st.parent.wallet)} · 설비 {st.parent.equipment} · 집 {st.parent.house} · 빚 {Object.entries(st.parent.debts).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${comma(v)}`).join(', ') || '없음'}</p>
             {st.cards[0] && <p>쌓인 성과 {st.cards[0].calc.score} × 장부 {st.cards[0].calc.ledgerMul.toFixed(2)} × 반복 {st.cards[0].calc.repeatMul.toFixed(2)} × 족보 {st.cards[0].calc.crestMul.toFixed(2)}</p>}
             {st.cards.map((c) => (
               <div key={c.branch}>

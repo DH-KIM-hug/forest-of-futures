@@ -1,66 +1,10 @@
 // 진행 단계·해금 조건(GDD_v2 2.4). 선물 계좌·배율 상한은 M2.
-import { balance, coinWheelDefs, wheelByCoin } from './data';
-import { floorS } from './rng';
+import { balance } from './data';
 import { treeLevel } from './legacy';
 import { treeById } from './data';
-import { ownedCoins, stage } from './selectors';
-import { buyWheel } from './equipment';
-import type { CoinId, GameState, Res } from './types';
+import { ownedCoins } from './selectors';
+import type { GameState, Res } from './types';
 
-/** 선행 학습(`prep`): 누적 채굴 조건을 단계당 20% 줄이고 최고 단계에서는 0. */
-export function unlockFactor(g: GameState): number {
-  const lv = treeLevel(g.family, 'prep');
-  const t = treeById.prep;
-  if (lv >= t.maxLevel) return 0;
-  return 1 + (t.effect.addPct / 100) * lv;
-}
-export const minedValueNeeded = (g: GameState, base: number): number => Math.ceil(base * unlockFactor(g) - 1e-6);
-export const futuresMinedValueNeeded = (g: GameState): number => minedValueNeeded(g, balance.progression.futures.minedValueRequired);
-
-export interface WheelStatus {
-  coin: CoinId;
-  owned: boolean;
-  visible: boolean; // 팻말이 섰거나 이미 1단계 이상
-  unlocked: boolean;
-  canBuy: boolean;
-  reason: string | null; // 잠긴 이유 / 못 사는 이유
-  progress: { current: number; need: number } | null; // 조건과 현재 값
-}
-
-export function wheelStatus(g: GameState, coin: CoinId): WheelStatus {
-  const run = g.run;
-  const def = wheelByCoin[coin];
-  const owned = !!run.coinWheels[coin];
-  const u = def.unlock;
-  let unlocked = true;
-  let reason: string | null = null;
-  let progress: WheelStatus['progress'] = null;
-  // 조건이 없는 쳇바퀴(도토코인: 시작할 때 가진 것)는 잃어도 값만 내면 다시 산다(U-29).
-  if (u.minedValue !== undefined) {
-    const need = minedValueNeeded(g, u.minedValue);
-    progress = { current: floorS(run.minedValue), need };
-    unlocked = run.minedValue >= need;
-    if (!unlocked) reason = `누적 채굴 ${need.toLocaleString('ko-KR')}어치가 필요합니다`;
-  } else if (u.house !== undefined) {
-    progress = { current: run.house, need: u.house };
-    unlocked = run.house >= u.house;
-    if (!unlocked) reason = '내 집이 필요합니다(통나무집 이상)';
-  }
-  const visible = owned || stage(run) >= 1 || (u.minedValue === undefined && u.house === undefined);
-  let canBuy = !owned && unlocked;
-  if (canBuy && run.cash < def.cost) {
-    canBuy = false;
-    reason = '현금 부족';
-  }
-  if (owned) reason = null;
-  return { coin, owned, visible, unlocked, canBuy, reason, progress };
-}
-
-export function purchaseWheel(g: GameState, coin: CoinId): Res {
-  return buyWheel(g, coin, wheelStatus(g, coin));
-}
-
-export const wheelOffers = (g: GameState): WheelStatus[] => coinWheelDefs.map((w) => wheelStatus(g, w.coin as CoinId)).filter((s) => s.visible);
 export { ownedCoins };
 
 // ── 선물 계좌 개설과 배율 상한 (GDD_v2 2.4) ─────────────────────────────
@@ -73,31 +17,28 @@ import { walletValue as walletValueOf } from './selectors';
 export const eduNeeded = (g: GameState): number => (treeLevel(g.family, 'prep') >= treeById.prep.maxLevel ? 0 : balance.progression.futures.eduPages);
 export const mockNeeded = (g: GameState): number => (treeLevel(g.family, 'prep') >= treeById.prep.maxLevel ? 0 : balance.progression.futures.mockTrades);
 
-export interface GateCondition { id: 'mined' | 'deposit' | 'edu'; met: boolean; current: number; need: number }
+export interface GateCondition { id: 'deposit' | 'edu'; met: boolean; current: number; need: number }
 export interface FuturesGate {
   conditions: GateCondition[];
-  buttonVisible: boolean; // 캐피탈 창구의 [선물 계좌 개설] 버튼(누적 채굴 조건을 넘어야 보인다)
+  buttonVisible: boolean; // 캐피탈 창구의 [선물 계좌 개설] 버튼
   canOpen: boolean;
 }
 export function futuresGate(g: GameState): FuturesGate {
   const run = g.run;
   const f = run.futures;
-  const needMined = futuresMinedValueNeeded(g);
   const dep = balance.progression.futures.depositCheck;
   const eduDone = f.edu >= eduNeeded(g) && (f.mock || mockNeeded(g) === 0);
   const conditions: GateCondition[] = [
-    { id: 'mined', met: run.minedValue >= needMined, current: Math.floor(run.minedValue), need: needMined },
     { id: 'deposit', met: run.cash + walletValueOf(run) >= dep, current: Math.floor(run.cash + walletValueOf(run)), need: dep },
     { id: 'edu', met: eduDone, current: f.edu + (f.mock ? 1 : 0), need: eduNeeded(g) + mockNeeded(g) },
   ];
-  const visible = conditions[0].met && !f.open && stage(run) >= 1;
+  const visible = !f.open;
   return { conditions, buttonVisible: visible, canOpen: visible && conditions.every((c) => c.met) };
 }
 
 /** 거래 탭의 잠금 상태: 단계 0 은 자물쇠, 단계 1 은 읽기 전용 차트 + 조건 줄, 단계 2 는 주문. */
 export function tradeGate(g: GameState): { mode: 'locked' | 'readonly' | 'orders'; text: string | null; conditions: GateCondition[] } {
   const run = g.run;
-  if (stage(run) === 0) return { mode: 'locked', text: '쳇바퀴가 있어야 시세가 보입니다', conditions: [] };
   if (!run.futures.open) return { mode: 'readonly', text: null, conditions: futuresGate(g).conditions };
   return { mode: 'orders', text: null, conditions: [] };
 }
@@ -116,7 +57,7 @@ export function mockTrade(g: GameState): Res {
 }
 
 /** 선물 계좌 개설. sponsor = 오소리 대부가 돈을 빌려주며 쥐여 준 중고폰으로 여는 길(U-29):
- *  오소리 대부에 빚이 있으면 채굴 실적·교육·모의·예탁금 조건 없이 바로 열린다. 그 밖에는 캐피탈 창구의 조건을 다 채워야 한다. */
+ *  오소리 대부에 빚이 있으면 교육·모의·예탁금 조건 없이 바로 열린다. 그 밖에는 캐피탈 창구의 조건을 다 채워야 한다. */
 export function openAccount(g: GameState, sponsor = false): Res {
   const run = g.run;
   const f = run.futures;
@@ -126,8 +67,8 @@ export function openAccount(g: GameState, sponsor = false): Res {
   } else {
     const gate = futuresGate(g);
     if (!gate.buttonVisible) return refuse('locked', '개설 조건이 아직 아닙니다.');
-    if (!gate.conditions[1].met) return refuse('deposit', '예탁금이 확인되지 않습니다.');
-    if (!gate.conditions[2].met) return refuse('edu', '사전교육과 모의거래를 마쳐야 합니다.');
+    if (!gate.conditions[0].met) return refuse('deposit', '예탁금이 확인되지 않습니다.');
+    if (!gate.conditions[1].met) return refuse('edu', '사전교육과 모의거래를 마쳐야 합니다.');
   }
   f.open = true;
   f.openedAtSettle = run.settleNo;
