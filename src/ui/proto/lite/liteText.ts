@@ -87,7 +87,7 @@ export const LITE_STORY: Partial<typeof STORY> = {
   clear: () => [
     L('note', '추심원이 장부를 덮는다.'),
     L('collector', '완납입니다.', 'flat'),
-    L('hero', '…한 판만 더 할까.'),
+    L('hero', '…한 거래만 더 할까.'),
   ],
   act2Hook: () => [
     L('sms', '[FRX 숲거래소] 빚 없는 고객님께만 드리는 혜택. 200배 무료 체험 쿠폰 ♥'),
@@ -128,7 +128,7 @@ export const LITE_STORY: Partial<typeof STORY> = {
     ...(o.momLeft > 0 ? [L('hero', '지금 갚으면 다음번엔 덜 내겠지.'), L('hero', `오소리 빚 ${n(o.momLeft)} 남았다.`)] : []),
   ],
   lossRun: (o) => [
-    L('collector', `두 판 손실이 ${won(o.sum, '이네요', '네요')}.`, 'flat'),
+    L('collector', `두 거래 손실이 ${won(o.sum, '이네요', '네요')}.`, 'flat'),
     L('hero', o.cash >= o.due ? `${n(o.cash)} 남았다. 이번 정산은 낼 수 있어.` : `${n(o.cash)} 남았다. 이번 정산에 ${n(o.due)} 필요한데.`),
   ],
 };

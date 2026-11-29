@@ -195,7 +195,7 @@ export function Lot() {
       <section className={'pr-panel' + (open ? ' open' : '')} data-panel={open ? 'open' : 'closed'} aria-label="집의 쳇바퀴">
         <div ref={headRef} className="hd">
           {pinned.map((p) => has(g, 'A2')
-            ? <div key={p.market} className="pr-pinwrap"><PinRow p={p} /><button className="buy on pinclose" data-pinclose onClick={() => { const r = act({ type: 'close', market: p.market }); play(r.ok ? 'ui_tap' : 'insufficient'); }}><span>정리</span></button></div>
+            ? <div key={p.market} className="pr-pinwrap"><PinRow p={p} /><button className="buy on pinclose" data-pinclose onClick={() => { const r = act({ type: 'close', market: p.market }); play(r.ok ? 'ui_tap' : 'insufficient'); }}><span>포지션 청산</span></button></div>
             : <PinRow key={p.market} p={p} />)}
           {pos.length > pinned.length && (
             <button className="pr-pinmore" data-pinmore={pos.length - pinned.length} onClick={() => useProto.getState().setTab('phone')}>

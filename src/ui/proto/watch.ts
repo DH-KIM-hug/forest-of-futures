@@ -775,7 +775,7 @@ export function startWatch(): void {
         // 첫 실전 한 판(U-50, 첫 생): 이긴 판이 터지면 끝, 진 판이면 한 번 덜 남는다
         if (!tut && useProto.getState().firstTry > 0) {
           const P1 = useProto.getState();
-          if (tierB && pnl > 0) { P1.patch({ firstTry: 0 }); later(3000, () => sayCalm('[FRX 숲거래소] 첫 실전 익절 축하드려요 ♥ 다음 판도 기다릴게요.', 5000)); }
+          if (tierB && pnl > 0) { P1.patch({ firstTry: 0 }); later(3000, () => sayCalm('[FRX 숲거래소] 첫 실전 익절 축하드려요 ♥ 다음 거래도 기다릴게요.', 5000)); }
           else if (pnl < 0) P1.patch({ firstTry: P1.firstTry - 1 });
         }
         if (autoOut && !tierB) { play(pnl > 0 ? 'close_profit' : 'close_loss'); say(`[FRX 숲거래소] ${marketById[lc.market]?.name ?? lc.market} ${p.dir === 1 ? '롱' : '숏'} ${p.lev}배 ${endKind === 'tp' ? '익절' : '손절'} ${pnl >= 0 ? '+' : '−'}${comma(Math.abs(Math.round(pnl)))}`, 5000); }
@@ -861,7 +861,7 @@ export function startWatch(): void {
         play('paw_stamp'); later(220, () => play('saved_phew'));
         later(900, () => pushPop('오소리가 잡았다!', 'saved', lh.market, undefined, `한 번 버티기 +${comma(lh.amount)}`));
         treePing('B1', `한 번 버티기 +${comma(lh.amount)}`);
-        later(2300, () => say(`오소리 대부: 한 번은 잡아 드렸어요. ${marketById[lh.market]?.name ?? lh.market} 증거금 +${comma(lh.amount)}, 정리할 때 돌려주세요.`, 5500));
+        later(2300, () => say(`오소리 대부: 한 번은 잡아 드렸어요. ${marketById[lh.market]?.name ?? lh.market} 증거금 +${comma(lh.amount)}, 포지션 청산할 때 돌려주세요.`, 5500));
       }
       // 따라가는 손절(나무 C1, U-50): 손절이 본전 위로 처음 올라온 순간, 그 뒤로는 20%p 를 더 올라올 때마다 팝
       const lt = run.stats.lastTrail as { market: string; tick: number; sl: number; first: boolean } | undefined, plt = prev.run.stats.lastTrail as typeof lt;
@@ -905,7 +905,7 @@ export function startWatch(): void {
       // 증권 탭(사용자 2026-11-29): 원금을 다 갚고 순자산이 100만 원을 넘으면 열린다. 한 번 열리면 계속 있다(stockUnlock.ts)
       stockCheck(lenderDebtTotal(run), netWorth(run));
       if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) scene({ id: 'clear', lines: STORY.clear(), hold: true, choices: [
-        { id: 'continue', label: isLite ? '한 판 더 산다' : '계속 산다', sub: '빚 없이 이어 하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
+        { id: 'continue', label: isLite ? '한 생 더 산다' : '계속 산다', sub: '빚 없이 이어 하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
       ] });
     }
     // 오픈 기념 문자: 진짜 시세로 거래소를 처음 보는 때(생마다 한 번 — 새 생은 새 계좌다)

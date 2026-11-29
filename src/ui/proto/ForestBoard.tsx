@@ -81,7 +81,7 @@ export function ForestBoard() {
               <span className="ms"><span>예탁금 <b data-fb-dep>{comma(rk.dep)}</b></span><span>거래액 <b data-fb-vol>{comma(rk.vol)}</b></span></span>
               <small data-fb-goal>{goalText(rk)}</small>
             </div>
-            {!quests && <p className="sub">첫 판을 끝내면 의뢰가 붙는다.</p>}
+            {!quests && <p className="sub">첫 거래를 끝내면 의뢰가 붙는다.</p>}
             {quests?.gust && !quests.gust.done && (
               <div className="fb-q gust" data-fbq="gust">
                 <Face who="news" />
@@ -98,12 +98,12 @@ export function ForestBoard() {
                 <em className="rw">{progText(s, q)}<small className="tip" data-tip>{tipW(q)}</small></em>
               </div>
             ); })}
-            {quests && <p className="fb-foot" data-fb-stake>증거금 {comma(stakeMin(cl))} 이상으로 건 판만 의뢰에 쳐 줘요.</p>}
+            {quests && <p className="fb-foot" data-fb-stake>증거금 {comma(stakeMin(cl))} 이상으로 건 거래만 의뢰에 쳐 줘요.</p>}
           </div>
         )}
         {tab === 'rival' && (
           <div className="fb-body" data-fb="rival">
-            {!rivals ? <p className="sub">첫 판을 끝내면 단타방에 들어간다.</p> : (() => {
+            {!rivals ? <p className="sub">첫 거래를 끝내면 단타방에 들어간다.</p> : (() => {
               const rows = standings(rivals, tradeLife, g.run.prices);
               return (
                 <>

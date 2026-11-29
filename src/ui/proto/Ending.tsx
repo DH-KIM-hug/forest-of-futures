@@ -63,13 +63,13 @@ export function EndingFlow() {
             {m.scenes.length === 0 && <p className="sub">기록이 없습니다.</p>}
             {m.scenes.map((s, i) => <div key={i} className="sc"><span>{placeName(s.text)}</span>{s.amount !== null && <b className={s.amount >= 0 ? 'up' : 'dn'}>{s.amount >= 0 ? '+' : '−'}{comma(Math.abs(s.amount))}</b>}</div>)}
           </div>
-          {/* 판에 걸려 있던 돈(U-56): 파산하면 폰째로 넘어가고 열린 판은 그대로 사라진다. 걸어 둔 돈과 그때의 값 */}
+          {/* 포지션에 걸려 있던 돈(U-56): 파산하면 폰째로 넘어가고 열린 판은 그대로 사라진다. 걸어 둔 돈과 그때의 값 */}
           {!retired && Object.keys(g.run.positions).length > 0 && (
-            <div className="blk lockd" data-end-locked={Object.keys(g.run.positions).length}><h4>판에 걸려 있던 돈</h4>
+            <div className="blk lockd" data-end-locked={Object.keys(g.run.positions).length}><h4>포지션에 걸려 있던 돈</h4>
               {Object.values(g.run.positions).map((p) => { const back = Math.max(0, Math.round(closeBack(p, g.run.prices[p.market] ?? p.entry))); return (
                 <div key={p.market} className="sc"><span>{marketById[p.market]?.name ?? p.market} {p.dir === 1 ? '롱' : '숏'} {p.lev}배, 걸어 둔 {comma(p.margin0)}</span><b className="dn">그때 값 {comma(back)}</b></div>
               ); })}
-              <p className="sub">압류 목록에는 없었다. 폰이 파산 서류에 올라가면서 판도 같이 사라졌다.</p>
+              <p className="sub">압류 목록에는 없었다. 폰이 파산 서류에 올라가면서 포지션도 같이 사라졌다.</p>
             </div>
           )}
           <p className="sub">{m.status}, 장부 {m.ledger}</p>
@@ -207,7 +207,7 @@ function SkillTree() {
           <b>{cur.name}{cur.level > 0 && (cur.kind === 'scaled' || cur.tail) ? ` Lv${cur.level}` : ''}</b>
           <p>{cur.desc}</p>
           {effectText(cur) && (cur.kind === 'scaled' || cur.tail) && <small key={up?.id === cur.id ? 'e' + up.k : 'e'} className={up?.id === cur.id ? 'just' : ''} data-effect>{effectText(cur)}</small>}
-          {up?.id === cur.id && <small className="lvnote" data-lvup={up.to} role="status">{up.from === 0 ? '다음 생부터 판에서 켜진다.' : `Lv${up.to}. 다음 생의 판이 이만큼 달라진다.`}</small>}
+          {up?.id === cur.id && <small className="lvnote" data-lvup={up.to} role="status">{up.from === 0 ? '다음 생부터 거래에서 켜진다.' : `Lv${up.to}. 다음 생의 거래가 이만큼 달라진다.`}</small>}
           {/* 이 노드가 예시 한 판(5만 200배, 익절 · 손절 ±15,500)을 얼마나 바꾸는가(U-42 ④): 수수료가 기울인 승률을 지금 → 다음 레벨로. 시세는 그대로다 */}
           {od && cur.cost !== null && <small className={'odds' + ((od.next.p ?? 0) < (od.now.p ?? 0) ? ' worse' : '')} data-odds={cur.id}>{od.text}</small>}
           {cur.level > 0 && !cur.picked && <small>짝 가지가 켜져 있다. 한 생에 하나만.</small>}

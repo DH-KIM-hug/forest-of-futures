@@ -35,7 +35,7 @@ export function nodeOdds(active: Record<string, number>, id: string, ownLevel: n
   if (def.pair) { delete up[def.pair]; }
   const now = betOdds(cur), next = betOdds(up);
   if (now.p === null || next.p === null || (Math.abs(now.p - next.p) < 0.0005 && now.ev === next.ev)) return null;
-  return { now, next, text: `무료 기간이 끝나면, 5만 200배, 익절과 손절을 ±${REF_BET.claim.toLocaleString('ko-KR')}에 걸면\n익절 확률 ${pc(now.p)} → ${pc(next.p)}\n한 판 평균 ${ev(now.ev)} → ${ev(next.ev)}` };
+  return { now, next, text: `무료 기간이 끝나면, 5만 200배, 익절과 손절을 ±${REF_BET.claim.toLocaleString('ko-KR')}에 걸면\n익절 확률 ${pc(now.p)} → ${pc(next.p)}\n한 거래 평균 ${ev(now.ev)} → ${ev(next.ev)}` };
 }
 /** 나무 머리의 한 줄: 지금 나무로 기준 판을 걸면 */
 export function treeOddsLine(active: Record<string, number>): string {

@@ -50,7 +50,7 @@ const TAG_CLUE: Record<string, string> = {
   'life:short': '5분 안에', 'life:mid': '적당히 버티다', 'life:long': '20분 넘게 버티다',
   'lev:high': '100배 넘게 걸고', 'lev:low': '20배 이하로 조심조심', 'lev:mid': '어중간한 배율로',
   'dir:long': '롱만 치다', 'dir:short': '숏을 치다', 'peak:high': '한때 높이 올랐다가', maxed: '빌릴 곳이 다 막힌 채',
-  'mode:liq': '몰빵 청산으로', 'mode:locked': '판을 쥔 채 이자를 못 내', 'mode:overdue': '이자가 밀려',
+  'mode:liq': '몰빵 청산으로', 'mode:locked': '포지션을 쥔 채 이자를 못 내', 'mode:overdue': '이자가 밀려',
 };
 /** 못 본 엔딩의 단서: 그 엔딩의 가장 무거운 꼬리표 하나 */
 export function liteClue(w: Record<string, number>, coinName: (id: string) => string): string {

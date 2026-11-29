@@ -264,7 +264,7 @@ function FlyTutorialOn() {
   // 대부는 빨대 컵을 든 반신, 다로미는 만화 얼굴(이긴 판 뒤에는 웃는 얼굴)
   const face = step.who === 'boss' ? sprite('boss') : { src: step.phase === 'post' && (closed?.pnl ?? 0) > 0 ? faceHappy : faceThink };
   const tailX = tgt ? Math.max(40, Math.min(W - 40, tgt.x + tgt.w / 2)) - 10 : null;
-  const hint = isAct && !actMissing ? (step.kind === 'wait' ? '기다리거나, 정리하기' : '반짝이는 곳을 눌러요') : '눌러서 계속';
+  const hint = isAct && !actMissing ? (step.kind === 'wait' ? '기다리거나, 포지션 청산' : '반짝이는 곳을 눌러요') : '눌러서 계속';
 
   return createPortal(
     <div className="ft" data-ft={step.id} data-ft-kind={step.kind} aria-live="polite">

@@ -80,7 +80,7 @@ export function CapitalFutures() {
           {mockStep === 0 ? (
             <button className="act" onClick={() => setMockStep(1)}>가짜 돈 10,000으로 모의 진입</button>
           ) : (
-            <button className="act" onClick={() => go({ type: 'mockTrade' })}>모의 정리</button>
+            <button className="act" onClick={() => go({ type: 'mockTrade' })}>모의 포지션 청산</button>
           )}
         </div>
       )}

@@ -25,7 +25,7 @@ export interface CardData {
 /** 자랑 한 줄(U-49): 판의 크기 · 배율 · 버틴 시간에서 고른다. 같은 판이면 늘 같은 줄 */
 export function brag(d: Pick<CardData, 'roe' | 'lev' | 'heldSec' | 'pnl' | 'coin'>): string {
   const pick = (...v: string[]) => v[Math.abs(Math.round(d.pnl)) % v.length];
-  if (d.roe >= 1000) return pick('이 판 하나로 몇 달은 산다. 다음 판은 생각 안 함.', '전설은 한 번이면 된다. 두 번은 청산이다.');
+  if (d.roe >= 1000) return pick('이 거래 하나로 몇 달은 산다. 다음 거래는 생각 안 함.', '전설은 한 번이면 된다. 두 번은 청산이다.');
   if (d.roe >= 300) return pick('손이 떨려서 닫았는데 그게 고점이었다.', '오늘 저녁은 도토리 말고 밤이다.');
   if (d.lev >= 200 && d.heldSec < 60) return pick(`${d.coin} 200배, ${Math.max(1, Math.round(d.heldSec))}초. 숨도 안 쉬었다.`, '200배는 용기가 아니라 손가락 운동이다.');
   if (d.lev >= 100) return pick('청산가가 코앞이었는데 안 닿았다. 실력이다.', '배율은 높게, 기대는 더 높게.');
@@ -142,7 +142,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   box(c, 70, 764, 940, 244, 34, '#FFF8E4');
   const rows: [string, string][] = [
     ...(d.margin ? [['넣은 돈 → 받은 돈', `${comma(d.margin)} → ${comma(d.margin + d.pnl)}`] as [string, string]] : []),
-    ['진입가 → 정리가', `${px(d.entry)} → ${px(d.exit)}`],
+    ['진입가 → 청산 시세', `${px(d.entry)} → ${px(d.exit)}`],
     ['버틴 시간', heldText(d.heldSec)],
     ['승률', `${d.closes ? Math.round((d.wins / d.closes) * 100) : 0}%  (${d.wins}승 / ${d.closes}번)`],
   ].slice(0, 4) as [string, string][];

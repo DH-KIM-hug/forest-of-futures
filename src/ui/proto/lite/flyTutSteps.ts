@@ -70,16 +70,16 @@ export const FT_STEPS: FtStep[] = [
   { id: 'mg', kind: 'act', phase: 'pre', who: 'boss', target: 'mg25', line: () => `넣을 돈은 ${FT_PCT}%만. 전부 거는 손님은 제가 제일 좋아하고요.` },
   // ── 6. 익절과 손절 ──
   { id: 'stopsOpen', kind: 'act', phase: 'pre', who: 'boss', target: 'cond', line: () => '언제 내릴지 미리 정해 둬요. 여기를 눌러요.' },
-  { id: 'stopsTp', kind: 'act', phase: 'pre', who: 'boss', target: 'tpChip', line: () => `익절은 +${Math.round(FT_TP_K * 100)}%. 이만큼 벌면 알아서 정리돼요.` },
+  { id: 'stopsTp', kind: 'act', phase: 'pre', who: 'boss', target: 'tpChip', line: () => `익절은 +${Math.round(FT_TP_K * 100)}%. 이만큼 벌면 포지션이 알아서 청산돼요.` },
   { id: 'stops', kind: 'act', phase: 'pre', who: 'boss', target: 'slChip', line: () => `손절은 −${Math.round(FT_SL_K * 100)}%. 딱 이만큼만 잃어요.` },
   // ── 7. 주문하고 지켜보기 ──
   { id: 'order', kind: 'act', phase: 'pre', who: 'boss', target: 'orderBtns', line: () => '이제 롱이나 숏. 감 가는 쪽으로.' },
   { id: 'pnl', kind: 'text', phase: 'hold', who: 'boss', target: 'posNet', line: (c) => (c.net === null ? '이 숫자가 지금 손익이에요.' : c.net >= 0 ? `이 숫자가 지금 손익. 벌써 +${n(c.net)}이네요.` : `이 숫자가 지금 손익. −${n(c.net)}. 그런 날도 있죠.`) },
   { id: 'posLiq', kind: 'text', phase: 'hold', who: 'boss', target: 'posLiq', line: () => '이게 0이 되면 끝이에요.' },
   // ── 8. 닫기(한 번 누르기, 아니면 익절 손절이 알아서) ──
-  { id: 'wait', kind: 'wait', phase: 'hold', who: 'boss', target: 'close', line: () => '익절이나 손절 값에 닿으면 알아서 정리돼요. 급하면 직접 정리해요.' },
+  { id: 'wait', kind: 'wait', phase: 'hold', who: 'boss', target: 'close', line: () => '익절이나 손절 값에 닿으면 포지션이 알아서 청산돼요. 급하면 포지션을 직접 청산해요.' },
   { id: 'result', kind: 'text', phase: 'post', who: 'boss', line: resultLine },
-  { id: 'resultHero', kind: 'text', phase: 'post', who: 'hero', line: (c) => (c.closed && c.closed.pnl > 0 ? '이거… 되는데?' : '…다음 판은 다르다.') },
+  { id: 'resultHero', kind: 'text', phase: 'post', who: 'hero', line: (c) => (c.closed && c.closed.pnl > 0 ? '이거… 되는데?' : '…다음 거래는 다르다.') },
   // ── 9. 정산과 빚 ──
   { id: 'settle', kind: 'text', phase: 'post', who: 'boss', target: 'settle', line: (c) => (c.settled ? `방금 한 번 걷어 갔죠. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.` : `이 막대가 차면 정산이에요. 1분마다 이자 ${n(c.interest)}, 생활비 ${n(c.living)}.`) },
   { id: 'loan', kind: 'text', phase: 'post', who: 'boss', target: 'loan', line: () => '빚 갚는 것도, 더 빌리는 것도 여기 대출에서 해요.' },
@@ -92,7 +92,7 @@ function resultLine(c: FtCtx): string {
   if (r.kind === 'liq') return '청산. 건 돈은… 잘 받았어요.';
   if (r.kind === 'tp') return `익절. +${n(r.pnl)}. 이게 손맛이에요.`;
   if (r.kind === 'sl') return `손절. −${n(r.pnl)}. 그런 날도 있죠. 딱 정한 만큼만.`;
-  return r.pnl >= 0 ? `정리. +${n(r.pnl)}. 챙길 땐 챙기는 거죠.` : `정리. −${n(r.pnl)}. 그런 날도 있죠.`;
+  return r.pnl >= 0 ? `청산. +${n(r.pnl)}. 챙길 땐 챙기는 거죠.` : `청산. −${n(r.pnl)}. 그런 날도 있죠.`;
 }
 
 export const FT_IDS = FT_STEPS.map((s) => s.id);

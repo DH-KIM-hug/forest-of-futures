@@ -20,10 +20,10 @@ export const COIN_STEPS: CoinStep[] = [
   { id: 'hi', kind: 'text', who: 'boss', target: 'coins', line: '코인이 세 개 더 열렸어요. 도토코인, 밤더리움, 멍도토.' },
   { id: 'apart', kind: 'text', who: 'boss', target: 'coins', line: '날다람쥐만 있는 게 아니에요. 코인마다 값이 따로 움직여요.' },
   { id: 'pick', kind: 'act', who: 'boss', target: 'coinDtc', line: '이 줄에서 골라요. 도토코인을 눌러 봐요.' },
-  { id: 'one', kind: 'text', who: 'boss', target: 'coins', line: '코인마다 한 판씩이에요. 같은 코인은 한 판만 들고, 더 걸 땐 추가 진입으로.' },
-  { id: 'many', kind: 'text', who: 'boss', target: 'coins', line: '여러 코인에 한꺼번에 걸 수도 있어요. 판마다 따로 열리고 따로 닫혀요.' },
+  { id: 'one', kind: 'text', who: 'boss', target: 'coins', line: '코인마다 한 거래씩이에요. 같은 코인은 한 거래만 들고, 더 걸 땐 추가 진입으로.' },
+  { id: 'many', kind: 'text', who: 'boss', target: 'coins', line: '여러 코인에 한꺼번에 걸 수도 있어요. 거래마다 따로 열리고 따로 닫혀요.' },
   { id: 'poorQ', kind: 'text', who: 'hero', line: '돈이 모자라면요?' },
-  { id: 'poorA', kind: 'text', who: 'boss', line: '모자란 판은 못 열어요. 손에 있는 만큼만 나눠 걸어요.', sfx: '쪼옥' },
+  { id: 'poorA', kind: 'text', who: 'boss', line: '모자란 거래는 못 열어요. 손에 있는 만큼만 나눠 걸어요.', sfx: '쪼옥' },
   { id: 'bye', kind: 'text', who: 'boss', line: '그럼 골라 봐요.' },
 ];
 

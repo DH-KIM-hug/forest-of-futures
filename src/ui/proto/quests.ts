@@ -38,21 +38,21 @@ export interface QuestDef {
 }
 
 export const QUESTS: QuestDef[] = [
-  { id: 'short', who: 'weasel', name: '족제비 상인', title: '숏으로 한 판에 +50% 넘게', line: '남이 망할 때 버는 돈이 제일 달아.', need: 1, tip: 2, trophy: '족제비의 숏 증서' },
+  { id: 'short', who: 'weasel', name: '족제비 상인', title: '숏으로 한 거래에 +50% 넘게', line: '남이 망할 때 버는 돈이 제일 달아.', need: 1, tip: 2, trophy: '족제비의 숏 증서' },
   { id: 'hold50', who: 'viper', name: '독사 대부', title: '50배 넘게, 30초 넘게 들고 이익 실현하기', line: '버티는 놈이 먹어. 대개는 못 버티지만.', need: 1, tip: 2, trophy: '독사의 모래시계', minCap: 50 },
   { id: 'flytp', who: 'raccoon', name: '창구 너구리', title: '날다람쥐코인으로 익절하기', line: '날다람쥐는 회사 돈으로 하면 더 재밌어요. 손님 돈이면 더더욱.', need: 1, tip: 1, trophy: '너구리의 날다람쥐 깃털' },
-  { id: 'three', who: 'raccoon', name: '창구 너구리', title: '서로 다른 세 종목에서 이익 한 판씩', line: '분산 투자 몰라요? 저는 망할 때도 나눠서 망해요.', need: 3, tip: 2, trophy: '너구리의 분산 바구니' },
-  { id: 'sl', who: 'owl', name: '부엉이 지점장', title: '걸어 둔 손절에 걸린 판 하나', line: '잘 지는 법을 배우면 오래 집니다. 우리 조합의 영업 비밀이죠.', need: 1, tip: 1, trophy: '부엉이의 손절 안경' },
-  { id: 'double', who: 'boss', name: '오소리 대부', title: '넣은 돈을 한 판에 두 배로', line: '두 배로 불려 와. 사례금은 제일 두둑하게 줄게.', need: 1, tip: 3, trophy: '오소리의 두 배 영수증' },
-  { id: 'streak', who: 'weasel', name: '족제비 상인', title: '세 판 연달아 이익(지면 처음부터)', line: '세 번 연달아 이기면 다들 천재라고 불러. 네 번째에 다 잃지.', need: 3, tip: 2, trophy: '족제비의 3연승 리본' },
+  { id: 'three', who: 'raccoon', name: '창구 너구리', title: '서로 다른 세 종목에서 이익 거래 한 번씩', line: '분산 투자 몰라요? 저는 망할 때도 나눠서 망해요.', need: 3, tip: 2, trophy: '너구리의 분산 바구니' },
+  { id: 'sl', who: 'owl', name: '부엉이 지점장', title: '걸어 둔 손절에 걸린 거래 하나', line: '잘 지는 법을 배우면 오래 집니다. 우리 조합의 영업 비밀이죠.', need: 1, tip: 1, trophy: '부엉이의 손절 안경' },
+  { id: 'double', who: 'boss', name: '오소리 대부', title: '넣은 돈을 한 거래에 두 배로', line: '두 배로 불려 와. 사례금은 제일 두둑하게 줄게.', need: 1, tip: 3, trophy: '오소리의 두 배 영수증' },
+  { id: 'streak', who: 'weasel', name: '족제비 상인', title: '세 거래 연달아 이익(지면 처음부터)', line: '세 번 연달아 이기면 다들 천재라고 불러. 네 번째에 다 잃지.', need: 3, tip: 2, trophy: '족제비의 3연승 리본' },
   { id: 'quick', who: 'viper', name: '독사 대부', title: '20초 안에 +20% 넘게 이익 실현하기', line: '빠른 돈이 깨끗한 돈이야. 아무도 못 봤으니까.', need: 1, tip: 2, trophy: '독사의 번개 영수증' },
-  { id: 'long2', who: 'owl', name: '부엉이 지점장', title: '롱으로 한 판에 +200% 넘게', line: '길게 보고 롱. 조합 전단지에는 늘 오른다고 적혀 있죠.', need: 1, tip: 3, trophy: '부엉이의 롱 지팡이' },
+  { id: 'long2', who: 'owl', name: '부엉이 지점장', title: '롱으로 한 거래에 +200% 넘게', line: '길게 보고 롱. 조합 전단지에는 늘 오른다고 적혀 있죠.', need: 1, tip: 3, trophy: '부엉이의 롱 지팡이' },
   { id: 'lev100', who: 'viper', name: '독사 대부', title: '100배 넘게 걸고 이익 실현하기', line: '100배 아래는 거래가 아니라 저금이야.', need: 1, tip: 2, trophy: '독사의 100배 송곳니', minCap: 100 },
-  { id: 'five', who: 'weasel', name: '족제비 상인', title: '판 다섯 번 청산하기(이기든 지든)', line: '수수료는 내가 먹는 게 아니야. 그래도 많이 내 줘.', need: 5, tip: 1, trophy: '족제비의 수수료 장부' },
-  { id: 'comeback', who: 'boss', name: '오소리 대부', title: '한 번 날리고 다음 판에서 이익 내기', line: '청산 맞고 바로 다시 들어오는 놈이 내 단골이지.', need: 1, tip: 2, trophy: '오소리의 단골 카드' },
+  { id: 'five', who: 'weasel', name: '족제비 상인', title: '거래 다섯 번 청산하기(이기든 지든)', line: '수수료는 내가 먹는 게 아니야. 그래도 많이 내 줘.', need: 5, tip: 1, trophy: '족제비의 수수료 장부' },
+  { id: 'comeback', who: 'boss', name: '오소리 대부', title: '한 번 날리고 다음 거래에서 이익 내기', line: '청산 맞고 바로 다시 들어오는 놈이 내 단골이지.', need: 1, tip: 2, trophy: '오소리의 단골 카드' },
 ];
 /** 돌풍 특보(돌풍이 부는 10분 동안만) */
-export const GUST_QUEST: QuestDef = { id: 'gust', who: 'news', name: '도토리일보', title: '돌풍 부는 동안 날다람쥐코인으로 한 판 이기기', line: '돌풍 특보. 오늘 숲에서 날아가는 건 날다람쥐만이 아니다.', need: 1, tip: 3, trophy: '도토리일보 돌풍 호외' };
+export const GUST_QUEST: QuestDef = { id: 'gust', who: 'news', name: '도토리일보', title: '돌풍 부는 동안 날다람쥐코인으로 한 거래 이기기', line: '돌풍 특보. 오늘 숲에서 날아가는 건 날다람쥐만이 아니다.', need: 1, tip: 3, trophy: '도토리일보 돌풍 호외' };
 export const questById: Record<string, QuestDef> = Object.fromEntries([...QUESTS, GUST_QUEST].map((q) => [q.id, q]));
 /** 돌풍의 바람 세기(flyWind.ts gustWord 와 같은 문턱) */
 export const GUST_MUL = 1.9;

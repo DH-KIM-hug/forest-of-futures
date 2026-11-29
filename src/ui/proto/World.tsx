@@ -479,10 +479,10 @@ export function World({ near, mood = 'idle', cover, open, onRoll, hold = null }:
             const m0 = bestTrade.market;
             const amt = '+' + comma(bestTrade.pnl);
             return (
-              <g key={'tro' + bestTrade.pnl} className="pr-trophy" data-trophy={bestTrade.pnl} data-trophy-at={onWall ? 'wall' : 'box'} role="button" tabIndex={0} aria-label={`이번 생 최고의 판 ${amt}`}
-                onClick={() => { say(`[벽의 액자] 이번 생 최고의 판: ${marketById[m0]?.name ?? m0} ${bestTrade.dir === 1 ? '롱' : '숏'} ${bestTrade.lev}배, ${amt} (넣은 돈의 ${bestTrade.roe >= 0 ? '+' : ''}${Math.round(bestTrade.roe)}%).`, 5000); forestOpen('trophy'); }}>
+              <g key={'tro' + bestTrade.pnl} className="pr-trophy" data-trophy={bestTrade.pnl} data-trophy-at={onWall ? 'wall' : 'box'} role="button" tabIndex={0} aria-label={`이번 생 최고의 거래 ${amt}`}
+                onClick={() => { say(`[벽의 액자] 이번 생 최고의 거래: ${marketById[m0]?.name ?? m0} ${bestTrade.dir === 1 ? '롱' : '숏'} ${bestTrade.lev}배, ${amt} (넣은 돈의 ${bestTrade.roe >= 0 ? '+' : ''}${Math.round(bestTrade.roe)}%).`, 5000); forestOpen('trophy'); }}>
                 <image href={tro.src} x={fx0} y={fy0} width={fw} height={fh} />
-                <text x={px0 + pw / 2} y={py0 + ph * 0.3} textAnchor="middle" fontSize={6.6} fontWeight={800} fill="#8A5A16">최고의 판</text>
+                <text x={px0 + pw / 2} y={py0 + ph * 0.3} textAnchor="middle" fontSize={6.6} fontWeight={800} fill="#8A5A16">최고의 거래</text>
                 <text x={px0 + pw / 2} y={py0 + ph * 0.66} textAnchor="middle" fontSize={amt.length >= 10 ? 6.8 : amt.length >= 8 ? 8 : 9.4} fontWeight={900} fill="#B8432C">{amt}</text>
                 <text x={px0 + 2} y={py0 + ph * 0.96} fontSize={6.2} fontWeight={800} fill="#6E665A">{bestTrade.lev}배</text>
               </g>

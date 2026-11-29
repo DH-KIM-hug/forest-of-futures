@@ -43,7 +43,7 @@ describe('수수료가 기울인 승률 (U-42 ④)', () => {
     act1(true);
     const own = { R: 1 };
     const a1 = nodeOdds(own, 'A1', 0)!;
-    expect(a1.text).toMatch(/익절 확률 43\.5% → 44\.0%\n한 판 평균 −2,000 → −1,850/); // U-46: 끝난 뒤 수수료 0.01%
+    expect(a1.text).toMatch(/익절 확률 43\.5% → 44\.0%\n한 거래 평균 −2,000 → −1,850/); // U-46: 끝난 뒤 수수료 0.01%
     // U-47: B1(한 번 버티기)은 수수료를 건드리지 않는다 — 이 판의 승률도 그대로라 적지 않는다
     for (const id of ['R', 'A3a', 'B1', 'B2', 'B3a', 'B4', 'C3a', 'C4']) expect(nodeOdds(own, id, id === 'R' ? 1 : 0)).toBeNull();
     // 비상금 주머니는 보험료(+0.01%p)만큼 이 판을 더 기울인다 — 그것도 적는다

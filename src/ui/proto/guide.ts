@@ -53,7 +53,7 @@ export const MOMENT: Record<Moment, string> = {
   hamster: '폰을 받은 뒤 첫 정산 직후(족제비 상인)',
   exchange: '거래소 탭을 처음 열었을 때',
   goal: '첫 주문 전표(뒷면)를 닫은 직후(통화가 끝난 뒤)',
-  position: '첫 실전 판이 닫힌 뒤 다음 포지션을 열었을 때',
+  position: '첫 실전 거래가 닫힌 뒤 다음 포지션을 열었을 때',
 };
 
 const n = (x: number) => Math.round(x).toLocaleString('ko-KR');
@@ -94,7 +94,7 @@ export const TIPS = {
   'fx.stops': t('goal', 'note', () => '손절과 익절: 손실을 끊을 가격과 이익을 챙길 가격을 미리 정할 수 있어요.', 'cond'),
   // ── 첫 진짜 포지션 ──
   // U-55: 첫 실전 판은 설명 없이 지켜본다. 이 두 줄은 그 판이 닫힌 뒤 다음 포지션에서(네 줄 → 두 줄)
-  'pos.net': t('position', 'note', () => '큰 숫자는 지금 [정리하기]를 누르면 남는 손익. 수수료까지 뺐다.', 'posNet'),
+  'pos.net': t('position', 'note', () => '큰 숫자는 지금 [포지션 청산]을 누르면 남는 손익. 수수료까지 뺐다.', 'posNet'),
   'pos.liq': t('position', 'note', () => '청산까지 남은 거리. 점이 차오를수록 가깝고, 0이면 건 돈이 다 사라진다.', 'posLiq'),
 } satisfies Record<string, TipDef>;
 export type TipId = keyof typeof TIPS;

@@ -36,13 +36,13 @@ describe('여는 차례', () => {
     expect(newlyOpened(5, 6)).toEqual([]);
   });
   it('잠긴 칩의 한 줄과 열림 도장은 짧고 가운데점이 없다', () => {
-    expect(lockedHint('DTC', 0)).toBe('한 판만 더 끝내면 열려요.');
-    expect(lockedHint('SMS', 1)).toBe('4판 더 끝내면 열려요.');
+    expect(lockedHint('DTC', 0)).toBe('한 거래만 더 끝내면 열려요.');
+    expect(lockedHint('SMS', 1)).toBe('거래 4번 더 끝내면 열려요.');
     const nm = (id: string) => ({ DTC: '도토코인', BTH: '밤더리움', MDT: '멍도토', SMS: '삼솔전자', JQQ: '잣스닥' } as Record<string, string>)[id] ?? id;
     expect(unlockStamp(LITE_LADDER[0], nm).big).toBe('도토코인, 밤더리움, 멍도토 열림!');
     for (const s of LITE_LADDER) { const t = unlockStamp(s, nm); expect(t.big.length).toBeLessThanOrEqual(24); expect(t.big + t.small).not.toContain('·'); expect(t.small.length).toBeGreaterThan(10); }
     // 설명: 코인은 여러 개 동시에, 주식은 장이 열린 때만, 의뢰는 현금 사례금
-    expect(unlockStamp(LITE_LADDER[0], nm).small).toContain('코인마다 한 판씩');
+    expect(unlockStamp(LITE_LADDER[0], nm).small).toContain('코인마다 한 거래씩');
     expect(unlockStamp(LITE_LADDER[3], nm).small).toContain('장이 열려 있을 때');
     expect(unlockStamp(LITE_LADDER[2], nm).small).toContain('사례금을 현금으로');
   });

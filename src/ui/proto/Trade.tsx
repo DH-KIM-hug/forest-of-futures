@@ -642,8 +642,8 @@ export function ProtoTrade() {
     if (Date.now() - posAt.current < CLOSE_GUARD_MS) return;
     manual.current = true;
     const r = act({ type: 'close', market });
-    if (!r.ok) { manual.current = false; say(r.msg ?? '정리할 수 없습니다'); }
-    else if (r.code === 'reserved') { manual.current = false; say('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 정리해요.', false); }
+    if (!r.ok) { manual.current = false; say(r.msg ?? '청산할 수 없습니다'); }
+    else if (r.code === 'reserved') { manual.current = false; say('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 청산해요.', false); }
   };
   /** 반 익절(나무 A1, U-51): 이익 중인 포지션의 절반을 지금 닫는다. 돈은 바로 손에, 나머지 절반은 같은 진입가 · 같은 청산가로 계속 간다 */
   const halfRef = useRef<HTMLButtonElement>(null);
@@ -734,8 +734,8 @@ export function ProtoTrade() {
     setTrayArm(null);
     if (id === market) manual.current = true;
     const r = act({ type: 'close', market: id });
-    if (!r.ok) { if (id === market) manual.current = false; toast(r.msg ?? '정리할 수 없습니다'); return; }
-    if (r.code === 'reserved') { if (id === market) manual.current = false; toast('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 정리해요.'); return; }
+    if (!r.ok) { if (id === market) manual.current = false; toast(r.msg ?? '청산할 수 없습니다'); return; }
+    if (r.code === 'reserved') { if (id === market) manual.current = false; toast('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 청산해요.'); return; }
     // 다른 종목의 판: 결과 카드는 그 종목 화면의 것이라 여기서는 소리만(이긴 판의 상자와 청산 소리는 watch.ts 가 어느 종목이든 낸다)
     if (id !== market && nv <= 0) play('close_loss');
   };
@@ -759,13 +759,13 @@ export function ProtoTrade() {
             </button>
           ) : <em>선물</em>}
           {/* 열린 포지션 전부의 손익(U-47): 지금 정리하면 늘거나 줄 돈의 합(수수료 포함) */}
-          {openN > 0 && <button className={'pt-sum ' + (openNet >= 0 ? 'up' : 'down') + (tray ? ' open' : '')} data-possum={Math.round(openNet)} aria-expanded={tray} aria-label={`포지션 ${openN}개 합계 ${money(openNet)}, 한곳에서 정리하기`} onClick={() => { play('ui_tap'); trayAt.current = Date.now(); setTray((v) => !v); setTrayArm(null); }}><small>{openN}개</small>{money(openNet)}<Chev size={9} /></button>}
+          {openN > 0 && <button className={'pt-sum ' + (openNet >= 0 ? 'up' : 'down') + (tray ? ' open' : '')} data-possum={Math.round(openNet)} aria-expanded={tray} aria-label={`포지션 ${openN}개 합계 ${money(openNet)}, 한곳에서 포지션 청산하기`} onClick={() => { play('ui_tap'); trayAt.current = Date.now(); setTray((v) => !v); setTrayArm(null); }}><small>{openN}개</small>{money(openNet)}<Chev size={9} /></button>}
           {/* 오픈 기념 수수료 무료(U-40): 거래소 머리에 늘 걸려 있다. 끝난 뒤에는 지금 수수료율 */}
           {feeChipH && <span className={'pt-fee' + (feeChipH.on ? ' on' : '') + (feeChipH.on && feeChipH.left <= 3 ? ' last' : '')} data-fee-event={feeChipH.left} role="status" aria-label={feeChipH.text}>{feeChipH.on ? '오픈 기념 무료' : feeChipH.text.replace('거래 ', '')}</span>}
           {Object.keys(activeLevels(g)).length > 0 && <button key={ping ? 'pk' + ping.k : 'pk'} className={'pt-perk' + (pingOn ? ' ping' : '')} data-perks data-ping={pingOn ? ping!.id : undefined} onClick={() => setPerks((v) => !v)} aria-expanded={perks} aria-label="이번 생에 열린 가지"><Leaf />나무 {Object.keys(activeLevels(g)).length}{pingOn && <span className="pk-say" aria-hidden="true">{ping!.text}</span>}</button>}
         </header>
         {tray && openN > 0 && (
-          <div className="pt-tray" data-tray role="group" aria-label="열린 포지션 한곳에서 정리">
+          <div className="pt-tray" data-tray role="group" aria-label="열린 포지션 한곳에서 청산">
             {openTabs.map((t) => {
               const pz = run.positions[t.id];
               const nv = Math.round(t.posNet ?? 0);
@@ -774,14 +774,14 @@ export function ProtoTrade() {
                 <div key={t.id} className={'tr-row ' + (nv >= 0 ? 'up' : 'down')} data-tray-row={t.id}>
                   <button className="tr-go" onClick={() => { play('ui_tap'); setTrade({ market: t.id }); setTray(false); }}><Coin id={t.id} size={18} /><span>{marketById[t.id].short ?? marketById[t.id].name}</span><small className={t.posDir === 1 ? 'up' : 'down'}>{t.posDir === 1 ? '롱' : '숏'} {pz?.lev}배</small></button>
                   <b className="tr-net">{money(nv)}</b>
-                  <button className={'tr-close' + (armed ? ' arm' : '') + (nv >= 0 ? ' gain' : '')} data-tray-close={t.id} onClick={() => trayClose(t.id, nv)}>{armed ? '한 번 더' : '정리'}</button>
+                  <button className={'tr-close' + (armed ? ' arm' : '') + (nv >= 0 ? ' gain' : '')} data-tray-close={t.id} onClick={() => trayClose(t.id, nv)}>{armed ? '한 번 더' : '포지션 청산'}</button>
                 </div>
               );
             })}
             {(() => {
               const wins = openTabs.filter((t) => (t.posNet ?? 0) > 0);
               const sumW = wins.reduce((a, t) => a + (t.posNet ?? 0), 0);
-              return wins.length > 0 && openN > 1 ? <button className="tr-all" data-tray-wins={wins.length} onClick={() => { for (const t of wins) trayClose(t.id, 1); }}>이익 난 판{wins.length > 1 ? ` ${wins.length}개 모두` : ''} 정리 <b>{money(sumW)}</b></button> : null;
+              return wins.length > 0 && openN > 1 ? <button className="tr-all" data-tray-wins={wins.length} onClick={() => { for (const t of wins) trayClose(t.id, 1); }}>이익 난 거래{wins.length > 1 ? ` ${wins.length}개 모두` : ''} 포지션 청산 <b>{money(sumW)}</b></button> : null;
             })()}
           </div>
         )}
@@ -1085,7 +1085,7 @@ export function ProtoTrade() {
             return <button ref={halfRef} className={'pt-btn half' + (can ? ' on' : '')} data-half={can ? 'on' : 'off'} disabled={!can} onClick={doHalf} aria-label={can ? `반 익절, 지금 +${comma(Math.round(netNow / 2))}` : '반 익절, 이익일 때'}><span>반 익절</span><small>{can ? `+${comma(Math.round(netNow / 2))}` : '이익일 때'}</small></button>;
           })()}
           <button className={'pt-btn close' + (arm ? ' arm' : '') + (netNow >= 0 ? ' gain' : '')} data-hl="closeBtn" onClick={doClose}>
-            <span>{arm ? '한 번 더 누르면 정리' : '정리하기'}</span>
+            <span>{arm ? '한 번 더 누르면 포지션 청산' : '포지션 청산'}</span>
             <small>{rawPos ? comma(Math.round(rawPos.margin0)) : ''} <b className={arm ? '' : netNow >= 0 ? 'up' : 'down'}>{money(netNow)}</b>{arm ? ' 확정' : ''}</small>
           </button>
         </>
@@ -1141,7 +1141,7 @@ export function ProtoTrade() {
               )}
             </div>
             <div className="rs-end">
-              <div className="stamp">{result.kind === 'liq' ? (sk.legend ? '전설의 청산' : '강제 청산') : result.kind === 'tp' ? '익절' : result.kind === 'sl' ? '손절' : '정리 완료'}</div>
+              <div className="stamp">{result.kind === 'liq' ? (sk.legend ? '전설의 청산' : '강제 청산') : result.kind === 'tp' ? '익절' : result.kind === 'sl' ? '손절' : '포지션 청산 완료'}</div>
             </div>
           </div>
         ) : pos ? (
@@ -1192,7 +1192,7 @@ export function ProtoTrade() {
             {/* 둘 넘게 들었으면 포지션 카드에서도 한곳 정리로(회차 13): 머리의 합계 칩은 엄지에 작다 */}
             {openN > 1 && (
               <button className={'pl-all ' + (openNet >= 0 ? 'up' : 'down')} data-plall={openN} aria-expanded={tray} onClick={() => { play('ui_tap'); trayAt.current = Date.now(); setTray(true); setTrayArm(null); plRef.current?.closest('.pt')?.scrollTo?.({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); }}>
-                <span>판 {openN}개 합계 <b>{money(openNet)}</b></span><em>한곳 정리<Chev size={10} /></em>
+                <span>포지션 {openN}개 합계 <b>{money(openNet)}</b></span><em>한곳 포지션 청산<Chev size={10} /></em>
               </button>
             )}
             {/* 느린 판(U-51): 들고 있는 판이 평소대로면 +15%까지 오래 걸리면 한 줄, 더 빠른 종목으로 가는 단추 */}
@@ -1248,7 +1248,7 @@ export function ProtoTrade() {
       <i className="dstamp" aria-hidden="true">{winT.lv >= 4 ? '대박!' : winT.word + '!'}</i>
       <div className="wn">
         <b className="reel" aria-label={money(result.pnl)}>{money(result.pnl).split('').map((c, i) => <span key={i} style={{ animationDelay: `${i * 70}ms` }}>{c}</span>)}</b>
-        <small>{result.dirText} {result.lev}배 {result.kind === 'tp' ? '익절' : '정리'}, 넣은 돈 {comma(Math.round(result.margin))} → <em>{comma(Math.round(result.margin + result.pnl))}</em> {((result.margin + result.pnl) / Math.max(1, result.margin)).toFixed(1)}배</small>
+        <small>{result.dirText} {result.lev}배 {result.kind === 'tp' ? '익절' : '포지션 청산'}, 넣은 돈 {comma(Math.round(result.margin))} → <em>{comma(Math.round(result.margin + result.pnl))}</em> {((result.margin + result.pnl) / Math.max(1, result.margin)).toFixed(1)}배</small>
       </div>
     </div>
   ) : null;
@@ -1264,7 +1264,7 @@ function LockedPositions({ ps }: { ps: { market: string; dir: 1 | -1; lev: numbe
       <small>열린 판은 그대로 움직인다</small>
       {ps.map((p) => { const v = views.find((x) => x.market === p.market); const net = v ? Math.round(v.net) : 0; return (
         <button key={p.market} className={'lp ' + (net >= 0 ? 'up' : 'dn')} data-lockclose={p.market} onClick={() => { const r = act({ type: 'close', market: p.market }); play(r.ok ? (net >= 0 ? 'close_profit' : 'close_loss') : 'insufficient'); }}>
-          <span>{marketById[p.market]?.name ?? p.market} {p.dir === 1 ? '롱' : '숏'} {p.lev}배</span><b>{net >= 0 ? '+' : '−'}{comma(Math.abs(net))}</b><em>정리</em>
+          <span>{marketById[p.market]?.name ?? p.market} {p.dir === 1 ? '롱' : '숏'} {p.lev}배</span><b>{net >= 0 ? '+' : '−'}{comma(Math.abs(net))}</b><em>포지션 청산</em>
         </button>
       ); })}
     </div>

@@ -295,7 +295,7 @@ function finish(g: GameState, p: Position, price: number, kind: EndKind, opts: {
   if (kind === 'liq') logEvent(run, 'liq', `${name} ${side} 강제 청산`, -p.margin0);
   else if (kind === 'tp') logEvent(run, 'tp', `${name} ${side} 익절`, pnl);
   else if (kind === 'sl') logEvent(run, 'sl', `${name} ${side} 손절`, pnl);
-  else logEvent(run, 'close', `${name} ${side} 정리`, pnl);
+  else logEvent(run, 'close', `${name} ${side} 포지션 청산`, pnl);
   if (refund > 0) logEvent(run, 'liq:refund', `증거금 일부가 돌아왔다(비상금 주머니 · 물타기)`, refund);
   if (bonus > 0) logEvent(run, 'bonus', `오소리 대부의 고배율 축하금`, bonus);
   if (kind === 'liq') {
@@ -328,9 +328,9 @@ export function halfClose(g: GameState, market: string): Res {
   if (!p) return refuse('none', '열린 포지션이 없습니다.');
   if (!hasRun(run, 'A1')) return refuse('tree', '반 익절은 나무의 단골 수수료에서 열린다.');
   if (run.marketStatus !== 'open') return refuse('status', '시세가 멈춘 동안에는 나눠 닫을 수 없습니다.');
-  if ((p.buf ?? 0) > 0) return refuse('held', '오소리가 대신 넣은 돈이 있는 판은 나눠 닫을 수 없습니다.');
+  if ((p.buf ?? 0) > 0) return refuse('held', '오소리가 대신 넣은 돈이 있는 포지션은 나눠 청산할 수 없습니다.');
   const half: Position = { ...p, margin: p.margin / 2, margin0: p.margin0 / 2, notional: p.notional / 2, buf: 0 };
-  if (half.margin0 < T.minMargin) return refuse('min', '반으로 나누기엔 판이 작습니다.');
+  if (half.margin0 < T.minMargin) return refuse('min', '반으로 나누기엔 포지션이 작습니다.');
   const price = run.prices[market];
   const back = closeBack(half, price, exitFeeMul(run));
   const feesIn = p.feesPaid / 2;

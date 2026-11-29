@@ -70,9 +70,9 @@ export function bustHeadline(r: BustRow): string {
   switch (r.cause) {
     case 'liq': {
       const xs = [
-        `[속보] ${r.name}, ${bet || '200배짜리 판'}으로 전 재산 증발`,
+        `[속보] ${r.name}, ${bet || '200배짜리 거래'}으로 전 재산 증발`,
         `${r.name}, ${bet || '고배율'} 한 방에 ${r.loss > 0 ? `${man(r.loss)} 도토리` : '전 재산'} 청산`,
-        big ? `어제의 큰손 ${r.name}, ${bet || '200배짜리 판'}으로 하루아침에 빈손` : `${r.name}, 「이번엔 진짜」라며 ${bet || '200배'}. 이번에도 진짜 청산`,
+        big ? `어제의 큰손 ${r.name}, ${bet || '200배짜리 거래'}으로 하루아침에 빈손` : `${r.name}, 「이번엔 진짜」라며 ${bet || '200배'}. 이번에도 진짜 청산`,
       ];
       return xs[k % xs.length] + (r.ending ? `. 이후 「${r.ending}」` : '');
     }

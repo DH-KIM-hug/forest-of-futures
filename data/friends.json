@@ -12,7 +12,7 @@
       "stampUnit": 5000,
       "onBreak": "forgive",
       "breakLine": "빚은 안 갚아도 돼. 대신 다시는 연락하지 마.",
-      "tipRole": "ROE -50% 아래면 그만 정리하라고 말한다"
+      "tipRole": "ROE -50% 아래면 그만 포지션 청산하라고 말한다"
     },
     {
       "id": "raccoon",

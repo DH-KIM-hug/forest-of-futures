@@ -429,7 +429,7 @@
     "type": "number"
    },
    "flips": {
-    "label": "정리 뒤 한 정산 안에 반대로 진입한 횟수",
+    "label": "포지션 청산 뒤 한 정산 안에 반대로 진입한 횟수",
     "scope": "run",
     "type": "number"
    },

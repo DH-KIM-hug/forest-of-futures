@@ -173,7 +173,7 @@ describe('장면의 글에 이자 단위가 없다', () => {
       ...LITE_STORY.lossRun!({ sum: 40_000, spins: null, cash: 9_000, due: 3_100 }),
     ].map((l) => l.text);
     expect(lines.filter((t) => BAD.test(t) || /·/.test(t))).toEqual([]);
-    expect(STORY.winRun({ sum: 55_000, stampPct: null }).map((l) => l.text)).toContain('첫 판 끝났을 땐 갚으려고 했는데.');
+    expect(STORY.winRun({ sum: 55_000, stampPct: null }).map((l) => l.text)).toContain('첫 거래 끝났을 땐 갚으려고 했는데.');
   });
 });
 

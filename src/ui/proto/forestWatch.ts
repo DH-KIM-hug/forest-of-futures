@@ -101,7 +101,7 @@ export function forestTick(g: GameState, say: Say): void {
       if (st.gustSaid !== gw.endsAt && P.scenes.length === 0) {
         st.gustSaid = gw.endsAt;
         play('news_alarm', { vol: 0.7 });
-        say(`[도토리일보 돌풍 특보] ${Math.max(1, Math.ceil((gw.endsAt - fs) / 60))}분 동안 날다람쥐코인에 돌풍! 이익 한 판이면 사례금!`, 7000, true);
+        say(`[도토리일보 돌풍 특보] ${Math.max(1, Math.ceil((gw.endsAt - fs) / 60))}분 동안 날다람쥐코인에 돌풍! 이익 거래 한 번이면 사례금!`, 7000, true);
       }
     } else {
       if (board.gust && fs >= board.gust.endsAt) board = setGust(board, null);

@@ -74,7 +74,7 @@ export function TradeScreen() {
   };
   const doClose = () => {
     const r = act({ type: 'close', market });
-    if (!r.ok) say(r.msg ?? '정리할 수 없습니다.');
+    if (!r.ok) say(r.msg ?? '포지션 청산할 수 없습니다.');
   };
   const step = (opts: (number | null)[], cur: number | null, d: 1 | -1) => {
     const i = opts.indexOf(cur);
@@ -196,7 +196,7 @@ export function TradeScreen() {
             {pos ? (
               <>
                 <button className={'add'} disabled={!!prev.reason} onClick={doAdd}>추가 진입 {pos.dir === 1 ? '▲' : '▼'}</button>
-                <button className="close" onClick={doClose}>정리하기 {pos.back > 0 ? `+${comma(pos.back)}` : ''}</button>
+                <button className="close" onClick={doClose}>포지션 청산 {pos.back > 0 ? `+${comma(pos.back)}` : ''}</button>
               </>
             ) : (
               <>

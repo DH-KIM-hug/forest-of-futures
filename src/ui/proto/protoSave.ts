@@ -16,7 +16,7 @@ export const PROTO_SAVE_VERSION = 1;
 export const PROTO_SAVE_BASE = 'fof.proto.save';
 export const PROTO_BROKEN_KEY = 'fof.proto.save.broken';
 export const SAVE_BROKEN_NOTICE = '지난 기록을 읽지 못해 새 생으로 시작한다.';
-export const SAVE_OLD_NOTICE = '지난 기록이 이번 판과 맞지 않아 새 생으로 시작한다.';
+export const SAVE_OLD_NOTICE = '지난 기록이 이번 생과 달라 새 생으로 시작한다.';
 /** 연습 시세로 떠난 시간을 메울 때 이보다 길면 끝의 이만큼만 돌린다(초) */
 export const SIM_AWAY_CAP = 6 * 3600;
 /** 이보다 짧게 비웠으면 보고서 없이 틱을 그대로 돌린다(초) */
