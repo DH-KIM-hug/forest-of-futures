@@ -1192,7 +1192,7 @@ export function ProtoTrade() {
             {/* 둘 넘게 들었으면 포지션 카드에서도 한곳 정리로(회차 13): 머리의 합계 칩은 엄지에 작다 */}
             {openN > 1 && (
               <button className={'pl-all ' + (openNet >= 0 ? 'up' : 'down')} data-plall={openN} aria-expanded={tray} onClick={() => { play('ui_tap'); trayAt.current = Date.now(); setTray(true); setTrayArm(null); plRef.current?.closest('.pt')?.scrollTo?.({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); }}>
-                <span>포지션 {openN}개 합계 <b>{money(openNet)}</b></span><em>한곳 포지션 청산<Chev size={10} /></em>
+                <span>포지션 {openN}개 합계 <b>{money(openNet)}</b></span><em>한곳에서 청산<Chev size={10} /></em>
               </button>
             )}
             {/* 느린 판(U-51): 들고 있는 판이 평소대로면 +15%까지 오래 걸리면 한 줄, 더 빠른 종목으로 가는 단추 */}
