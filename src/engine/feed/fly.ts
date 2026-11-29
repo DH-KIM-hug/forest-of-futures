@@ -6,7 +6,7 @@
 //   - 닻: 하루, 4시간 마디마다 씨앗으로 정한 높이(닫힌 식). 4시간 마디마다 처음과 끝이 닻에 닿는다 → 0 이나 무한대로 흘러가지 않는다.
 //   - 모양의 뼈대: 4시간 마디마다 씨앗으로 모양 몇 개(3~22분)를 차례로 깐다. 쌍바닥과 쌍봉, 머리어깨와 역머리어깨, 깃발, 페넌트,
 //     상승 하락 대칭 삼각형, 상승 하락 쐐기, 추세 채널과 이탈, 박스권(지지 저항)과 돌파, 급등락과 소진.
-//     모양마다 꼭짓점(교과서의 자리) 몇 개를 잇는다. 열에 일곱쯤은 교과서대로 끝나고, 열에 셋쯤은 속임수(가짜 돌파, 실패한 모양)다.
+//     모양마다 꼭짓점(교과서의 자리) 몇 개를 잇는다. 3판(FLY_V3_FROM)부터는 절반쯤이 속임수(가짜 돌파, 실패한 모양)다. 그 앞은 열에 셋(옛 몫)이다.
 //     차트를 읽으면 유리하지만 확실하지는 않다.
 //   - 잔떨림: 꼭짓점 사이마다 처음과 끝이 0 인 브라운 다리(1초 흔들림, 10분 마디마다 바람 세기 배수). 꼭짓점에서 이어진다.
 //   - 맞춤: 그 마디의 모양들이 닻까지 못 간 나머지를 마디에 고르게 나눈다(보통 아주 작다).
@@ -20,8 +20,13 @@ export const FLY_BASE = 100;
 export const FLY_SIGMA = 0.0028 / Math.sqrt(60);
 /** 2판으로 바꾼 시각(유닉스 초, 2026-11-28 00:00 UTC). 이 앞에 연 거래는 1판으로 다시 센다(전광판) */
 export const FLY_V2_FROM = 1_795_824_000;
-/** 모양이 교과서와 반대로 끝나는(속임수) 몫 */
+/** 모양이 교과서와 반대로 끝나는(속임수) 몫(2판 · 옛 몫). 이 값은 FLY_V3_FROM 앞의 마디에만 쓰인다 */
 export const FLY_FAKE_RATE = 0.3;
+/** 3판: 속임수 몫을 절반으로(사용자 결정 2026-11-29). 교과서 방향으로 잡은 판이 63%에서 52% 쯤으로 내려간다. 마디 시작이 이 시각 이후면 새 몫 */
+export const FLY_V3_FROM = 1_795_924_800;
+export const FLY_FAKE_RATE_V3 = 0.5;
+/** 마디(4시간)가 시작한 시각으로 정하는 속임수 몫. 기록이 바뀌지 않게 마디 단위로만 바뀐다 */
+export const fakeRateAt = (chunkStartSec: number): number => (chunkStartSec >= FLY_V3_FROM ? FLY_FAKE_RATE_V3 : FLY_FAKE_RATE);
 
 const HOUR = 3600;
 /** 모양을 까는 마디(4시간). 마디마다 처음과 끝이 닻에 닿는다 */
@@ -182,7 +187,7 @@ export function planChunk(c: number): Plan {
     const r = (i: number) => uni(K_EP, c, k * 32 + 8 + i);
     let len = Math.round(d.len[0] + uni(K_EP, c, k * 32 + 1) * (d.len[1] - d.len[0]));
     if (len > rem || rem - len < 300) len = rem;
-    const ok = uni(K_EP, c, k * 32 + 2) >= FLY_FAKE_RATE;
+    const ok = uni(K_EP, c, k * 32 + 2) >= fakeRateAt(t0);
     const ta = t0 + s;
     const gust = volMul(Math.floor(ta / HOUR), Math.floor((ta % HOUR) / 600));
     const ramp = 10 + Math.floor(uni(K_EP, c, k * 32 + 3) * 51);
