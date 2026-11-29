@@ -4,7 +4,6 @@ import { A, bare, openFutures, settleOnce, tickN } from './helpers';
 import { balance } from '../../src/engine/data';
 import { applyBirth, baseFeeRate, feeEventLeft, feeRate, openingEvent } from '../../src/engine/skilltree';
 import { exitFee, liqPrice } from '../../src/engine/futures';
-import { retireAct1 } from '../../src/engine/act1Retire';
 import { specialEndings } from '../../src/engine/act1';
 import type { GameState } from '../../src/engine/types';
 
@@ -119,19 +118,3 @@ describe('오픈 기념 수수료 무료 (U-40)', () => {
   });
 });
 
-describe('빚 없는 생을 이어 간 끝 (U-40)', () => {
-  it('도토리 100만을 쥐고 닫으면 「백만 도토리의 아침」', () => {
-    act1(true);
-    expect(specialEndings.map((e) => e.id)).toContain('END-R04');
-    const g = bare();
-    for (const id of Object.keys(g.run.debts)) g.run.debts[id as keyof typeof g.run.debts].principal = 0;
-    g.run.stats['repaid.shark1'] = 300_000;
-    g.run.cash = 999_999;
-    const h = JSON.parse(JSON.stringify(g)) as GameState;
-    expect(retireAct1(g).ok).toBe(true);
-    expect(g.pendingEnding!.id).toBe('END-R01');
-    h.run.cash = 1_000_000;
-    expect(retireAct1(h).ok).toBe(true);
-    expect(h.pendingEnding!.id).toBe('END-R04');
-  });
-});

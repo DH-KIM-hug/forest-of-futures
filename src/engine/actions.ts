@@ -12,7 +12,6 @@ import { eduPage, mockTrade, openAccount, signWaiver } from './progression';
 import { endIntro } from './pace';
 import { addMargin, addToPosition, closePosition, halfClose, marginCallDone, openPosition, setStops } from './futures';
 import { buyNode, callLoanCut, pickNode, setDayLimit } from './skilltree';
-import { retireAct1 } from './act1Retire';
 import { buyTree, chooseBranch, estateNext, pawn, retire, startNextGeneration, type ChoiceBranch } from './generation';
 import { onBackground, onForeground, visit } from './offline';
 import { questTip } from './questTip';
@@ -54,8 +53,6 @@ export type Action =
   | { type: 'acceptOffer'; id: string }
   | { type: 'declineOffer'; id: string }
   | { type: 'retire' }
-  /** 1막: 빚을 다 갚은 생을 마친다(엔딩 카드 → 환생) */
-  | { type: 'retireAct1' }
   | { type: 'estateNext' }
   | { type: 'inherit'; branch: ChoiceBranch }
   | { type: 'buyTree'; id: string }
@@ -110,7 +107,6 @@ export function act(g: GameState, a: Action): Res {
     case 'acceptOffer': return acceptOffer(g, a.id);
     case 'declineOffer': return declineOffer(g, a.id);
     case 'retire': return retire(g);
-    case 'retireAct1': return retireAct1(g);
     case 'estateNext': return estateNext(g);
     case 'inherit': return chooseBranch(g, a.branch);
     case 'buyTree': return buyTree(g, a.id);

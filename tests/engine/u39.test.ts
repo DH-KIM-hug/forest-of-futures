@@ -8,7 +8,6 @@ import { seizeFor } from '../../src/engine/seizure';
 import { fixedInterest, interestDue } from '../../src/engine/selectors';
 import { act1Coherent } from '../../src/engine/endings';
 import { act1Text, ENDING_TOTAL, specialEndings, storyNames } from '../../src/engine/act1';
-import { canRetireAct1, retireAct1 } from '../../src/engine/act1Retire';
 import type { GameState } from '../../src/engine/types';
 
 const T = balance.trading;
@@ -298,71 +297,3 @@ describe('1막 엔딩 글 (U-39 ③)', () => {
   });
 });
 
-describe('빚을 다 갚은 생을 마친다 (U-39 ⑧)', () => {
-  const cleared = (): GameState => {
-    act1(true);
-    const g = fresh();
-    g.run.cash = 400000;
-    A(g, { type: 'stamp', lender: 'shark1', mult: 'all' });
-    return g;
-  };
-  it('빚이 남아 있거나 1막이 아니면 닫을 수 없다', () => {
-    act1(true);
-    const g = fresh();
-    expect(canRetireAct1(g)).toBe(false);
-    expect(A(g, { type: 'retireAct1' }).ok).toBe(false);
-    const c = cleared();
-    act1(false);
-    expect(canRetireAct1(c)).toBe(false);
-  });
-  it('엔딩 카드가 뜨고 도감에 남는다. 황금 도토코인은 평소대로(갚은 30만 = 6개 + 완납 2개)', () => {
-    const g = cleared();
-    expect(canRetireAct1(g)).toBe(true);
-    expect(treeAward(g.run)).toBe(8);
-    expect(A(g, { type: 'retireAct1' }).ok).toBe(true);
-    expect(g.run.over).toBe(true);
-    expect(g.run.bankruptcy).toBeNull();
-    expect(g.pendingEnding).toMatchObject({ id: 'END-R01', cause: 'RETIRE', isNew: true, title: '빈 문간' });
-    expect(g.family.ledger['END-R01'].count).toBe(1);
-    expect(g.estate).toMatchObject({ kind: 'bankrupt', step: 'card', gold: 8 });
-    expect(g.family.gold).toBe(8);
-    expect(g.family.stats.bankruptcies ?? 0).toBe(0); // 파산이 아니다
-    expect(ENDING_TOTAL).toBe(200 + specialEndings.length);
-  });
-  it('그 뒤는 파산과 같은 길: 카드 → 환생 화면(나무) → 다음 생', () => {
-    const g = cleared();
-    A(g, { type: 'retireAct1' });
-    expect(A(g, { type: 'estateNext' }).ok).toBe(true);
-    expect(A(g, { type: 'inherit', branch: 'renounce' }).ok).toBe(true);
-    expect(g.estate!.step).toBe('tree');
-    expect(A(g, { type: 'treeBuy', id: 'R' }).ok).toBe(true);
-    expect(A(g, { type: 'nextGeneration' }).ok).toBe(true);
-    expect(g.run.over).toBe(false);
-    expect(g.family.generation).toBe(3);
-    expect(g.family.ledger['END-R01']).toBeDefined();
-  });
-  it('200배를 해 본 생 · 쳇바퀴 여섯 대를 다 놓은 생은 다른 은퇴 엔딩(못 본 것부터)', () => {
-    const g = cleared();
-    g.run.stats.lev200Trades = 3;
-    A(g, { type: 'retireAct1' });
-    expect(g.pendingEnding!.id).toBe('END-R02');
-    const h = cleared();
-    for (let i = 0; i < 5; i++) giveEquip(h, 'wheel2', 'DTC', 50000);
-    A(h, { type: 'retireAct1' });
-    expect(h.pendingEnding!.id).toBe('END-R03');
-    // 이미 본 것은 뒤로: R02 를 본 가문이 200배 생을 또 닫으면 아직 못 본 기본 엔딩이 먼저
-    const k = cleared();
-    k.run.stats.lev200Trades = 1;
-    k.family.ledger['END-R02'] = { count: 1, holders: [], firstAt: 2, scenes: [] };
-    A(k, { type: 'retireAct1' });
-    expect(k.pendingEnding!.id).toBe('END-R01');
-  });
-  it('은퇴 엔딩 글은 블랙코미디 한 줄씩, 1막에 있는 것만 말한다', () => {
-    for (const e of specialEndings) {
-      expect(e.causes).toEqual(['RETIRE']);
-      expect(e.line.length).toBeGreaterThan(30);
-      expect(e.title + e.line).not.toMatch(/친구|조합|세무서|가문|세대|통나무/);
-    }
-    expect(skillMeta.award.clearBonus).toBe(2);
-  });
-});

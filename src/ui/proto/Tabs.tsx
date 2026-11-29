@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
-import { onFirstOfficeLoan, retireNow, say, shortAtSettle } from './watch';
+import { onFirstOfficeLoan, say, shortAtSettle } from './watch';
 import { clone } from '../../engine/game';
 import { act as engineAct } from '../../engine/actions';
-import { canRetireAct1 } from '../../engine/act1Retire';
 import { treeAward } from '../../engine/skilltree';
 import { balance } from '../../engine/data';
 import { hamsterMath, ratePct } from './model';
@@ -24,7 +23,6 @@ import { journeyOf } from './stops';
 import { claim } from './model';
 import { RankSign } from './RankingBoard';
 import { isLite } from './config';
-import { retireSubLite } from './lite/fruitText';
 import { borrowAt, borrowRoom, payAt, payAllWarn, payOneShown, upfrontOf } from './loanActs';
 
 /** 가게 안 그림 한 띠(U-40): 그 가게의 방과 거기 서 있는 사람. 지도 카드 맨 위에 붙는다. */

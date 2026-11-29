@@ -18,7 +18,6 @@ import { resetGuide, setGuideOff, tips, MOMENT, type Moment } from './guide';
 import { tipArgs, firstVisitSec } from './model';
 import { applyBirth } from '../../engine/skilltree';
 import { catchUp } from '../../engine/offline';
-import { retireAct1 } from '../../engine/act1Retire';
 import type { Bar } from '../../engine/feed/types';
 import type { GameState } from '../../engine/types';
 import { useUI } from '../uiStore';
@@ -306,16 +305,6 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
       d.principal = 10_000; d.inherited = 10_000; d.tranches = [];
       g.run.stats['repaid.shark1'] = 490_000; g.run.stats.stamps = 49;
       if (q.get('p200')) g.run.stats.lev200Trades = 2;
-      return clone(g);
-    }
-    case 'retired': {
-      P.patch({ everUnlocked: { ...un } });
-      const g = midgame(base, { cash: 61_240 });
-      const d = g.run.debts.shark1;
-      d.principal = 0; d.inherited = 0; d.tranches = [];
-      g.run.stats['repaid.shark1'] = 500_000;
-      (balance as { act1?: unknown }).act1 ??= { friends: false };
-      retireAct1(g);
       return clone(g);
     }
     // ── U-40 화면 확인용 ──

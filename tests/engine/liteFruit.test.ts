@@ -12,7 +12,7 @@ import { liteDevPick, liteEndings, LITE_ENDING_TOTAL } from '../../src/engine/li
 import { CLEAR_ID, COMPLETE_ID, GIFT_PAIRS, MILESTONES, liteSeenCount, litePerks, nextMilestone, recordLiteReward } from '../../src/engine/liteFruit';
 import { buyNode, canBuy, costAt, nextCost, treeAward, treeWallet } from '../../src/engine/skilltree';
 import { totalDebt, interestDue } from '../../src/engine/selectors';
-import { giftText, nextText, rebirthFruit, retireSubLite } from '../../src/ui/proto/lite/fruitText';
+import { giftText, nextText, rebirthFruit } from '../../src/ui/proto/lite/fruitText';
 import { repayBuys } from '../../src/ui/proto/ledger';
 import type { GameState } from '../../src/engine/types';
 
@@ -178,28 +178,6 @@ describe('도감 보상', () => {
   });
 });
 
-describe('완납 = 특별한 결말 「완납 영수증」', () => {
-  it('빚을 다 갚고 은퇴하면 도감에 LX01, 처음이면 열매 1개, 황금 0, 카드는 라이트 카드(도장 완납)', () => {
-    act1(true);
-    const g = createLiteGame();
-    A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
-    g.run.cash += 600_000;
-    expect(A(g, { type: 'stamp', lender: 'shark1', mult: 'all' }).ok).toBe(true);
-    expect(retireSubLite(g)).toBe('이번 생 마치기, 도감에 「완납 영수증」, 열매 +1');
-    expect(A(g, { type: 'retireAct1' }).ok).toBe(true);
-    const p = g.pendingEnding!;
-    expect(p.id).toBe(CLEAR_ID);
-    expect(p.lite?.stamp).toBe('완납');
-    expect(p.lite?.reward?.fruit).toBe(1);
-    expect(g.family.fruit).toBe(1);
-    expect(g.family.gold).toBe(0);
-    expect(g.estate?.gold ?? 0).toBe(0);
-    expect(Object.keys(g.family.ledger)).toEqual([]);
-    expect(retireSubLite(g)).toBe('이번 생 마치기, 완납 영수증 한 장 더');
-  });
-});
-
 describe('옛 라이트 저장 옮기기', () => {
   it('남은 황금은 열매로(올림), 본 엔딩마다 열매와 공짜 가지와 보상을 소급, 두 번 옮기지 않는다', () => {
     const g = createLiteGame();
@@ -244,7 +222,7 @@ describe('라이트 화면에 황금 도토코인이 없다', () => {
     g.run.cash = 300_000;
     const t = repayBuys(g, 0)!.text;
     expect(t).not.toMatch(/황금/);
-    const texts = [t, retireSubLite(g), rebirthFruit(null).main, ...rebirthFruit(null).sub, ...MILESTONES.flatMap((m) => [m.name, m.text])];
+    const texts = [t, rebirthFruit(null).main, ...rebirthFruit(null).sub, ...MILESTONES.flatMap((m) => [m.name, m.text])];
     for (const e of liteEndings) { const gift = (e as { gift?: { line: string } }).gift; if (gift) texts.push(gift.line); }
     for (const x of texts) { expect(x).not.toMatch(/황금|·/); }
   });

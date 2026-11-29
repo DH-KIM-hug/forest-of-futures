@@ -8,7 +8,6 @@ import { forecast } from '../../src/engine/settlement';
 import { interestDue, livingDue, stage, totalDebt } from '../../src/engine/selectors';
 import { tradeGate } from '../../src/engine/progression';
 import { processPrice } from '../../src/engine/futures';
-import { canRetireAct1 } from '../../src/engine/act1Retire';
 
 const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
 afterEach(() => act1(false));
@@ -147,7 +146,6 @@ describe('라이트의 정산 · 연체 · 파산', () => {
     g.run.cash += 600_000; // 거래로 딴 셈
     expect(A(g, { type: 'stamp', lender: 'shark1', mult: 'all' }).ok).toBe(true);
     expect(totalDebt(g.run)).toBe(0);
-    expect(canRetireAct1(g)).toBe(true);
     tickN(g, 2);
     expect(g.run.over).toBe(false);
   });

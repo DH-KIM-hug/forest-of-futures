@@ -181,14 +181,6 @@ export function liteScene(name: string, base: GameState): GameState {
       g.family.fruit = new URLSearchParams(window.location.search).get('pfruit') ? +new URLSearchParams(window.location.search).get('pfruit')! : 4; // 라이트 나무의 열매(U-62)
       return g;
     }
-    case 'lite_retire': {
-      // 완납(U-62): 빚을 다 갚고 은퇴 → 특별한 결말 「완납 영수증」 카드
-      const g = ready(base);
-      g.run.cash += 1_000_000;
-      for (let k = 0; k < 5; k++) for (const id of ['shark1', 'shark2', 'capital', 'bank'] as const) if (g.run.debts[id].principal > 0) A(g, { type: 'stamp', lender: id, mult: 'all' });
-      A(g, { type: 'retireAct1' });
-      return g;
-    }
     case 'lite_end': case 'lite_book': {
       // 라이트 엔딩 카드(LiteEnding.tsx): 연체 파산을 엔진으로 일으키고, &pend=LE04 면 그 엔딩으로 바꿔 보인다. lite_book = 도감에 14개를 채운 채
       const g = ready(base);

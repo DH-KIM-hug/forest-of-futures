@@ -36,10 +36,6 @@ export function rebirthFruit(p: PendingEnding | null): { main: string; sub: stri
   return { main: `이번 생에 새 엔딩 ${r.newCount}개 → 열매 +${r.fruit}`, sub, fruit: r.fruit };
 }
 
-/** 빚을 다 갚은 장면의 「은퇴한다」 밑 글 */
-export function retireSubLite(g: GameState): string {
-  return g.family.liteBook?.[CLEAR_ID] ? '이번 생 마치기, 완납 영수증 한 장 더' : `이번 생 마치기, 도감에 「완납 영수증」, 열매 +${FRUIT_PER_NEW}`;
-}
 
 /** 지금 도감 수 */
 export const seenOf = (g: GameState): number => liteSeenCount(g.family.liteBook);

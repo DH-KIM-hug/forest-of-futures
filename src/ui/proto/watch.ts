@@ -37,7 +37,6 @@ import { settle } from '../../engine/settlement';
 import { clone } from '../../engine/game';
 import { fx } from './fx';
 import { isLite, pdev } from './config';
-import { retireSubLite } from './lite/fruitText';
 import { coinTutStarts } from './lite/coinTutSteps';
 import { pushPop, treePing } from './popBus';
 import { stockCheck } from './stockUnlock';
@@ -263,12 +262,6 @@ export function closedMath(run: GameState['run'], p: Position): { kind: 'liq' | 
   const pnl = liq ? refund - p.margin0 - p.feesPaid : closeBack(p, exit, mul) - p.margin0 - p.feesPaid;
   const fees = Math.round(p.feesPaid + xfee);
   return { kind, exit, pnl, fees, move: pnl + fees - refund, refund };
-}
-
-/** 빚을 다 갚은 생을 마친다(은퇴): 엔진이 엔딩 카드를 띄운다. */
-export function retireNow(): void {
-  const r = useGame.getState().act({ type: 'retireAct1' });
-  if (!r.ok) say(r.msg ?? '아직 청산할 수 없다');
 }
 
 // ── 포지션을 들고 있는 동안(U-39 ①): 주인공의 속마음 ─────────────────────
