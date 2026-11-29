@@ -850,19 +850,6 @@ export function ProtoTrade() {
         : <div className={'mood m-' + (moodQ === '잔잔함' || moodQ === '잔바람' ? 'calm' : moodQ === '격동' || moodQ === '돌풍' || moodQ === '센바람' ? 'wild' : 'mid')} data-sess={sess ? 'open' : undefined} data-daynote-mood={lk.news ? '' : undefined} role={lk.news ? 'button' : undefined} tabIndex={lk.news ? 0 : undefined} aria-label={lk.news ? '도토리일보 시세면 열기' : undefined} onClick={() => { if (tutSt === 'done' && lk.news) dayNoteOpen(true); }}><span data-feed={feedTag ? tutSt : undefined}>{feedTag ?? (sess ? `본장 ${sess.hours}` : '24시간')}</span>{moodQ}{tutSt === 'done' && lk.news && <i className="nw" aria-hidden="true">›</i>}</div>}
     </div>
   );
-  // 바람 줄(U-52, U-57): 날다람쥐코인을 볼 때만. 지금 10분의 바람 세기, 방금 끝난 차트 모양(끝난 뒤에만), 지난 하루 모양 성적
-  const windLine = wind && marketById[market].synthetic ? (() => {
-    const d = wind.done, gw = wind.gust;
-    const cls = 'pt-wind' + (d ? ' came' + (d.e.ok ? '' : ' fake') : '') + (gw.mul >= 1.35 ? ' gusty' : gw.mul < 0.75 ? ' calm' : '');
-    return (
-      <button className={cls} data-wind={d ? (d.e.ok ? 'ok' : 'fake') : 'none'} data-gust={gw.word} onClick={() => { play('ui_tap'); toast('바람이 셀수록 크게 오르내린다.', 4000); }}
-        aria-label={`바람 ${gw.word}${d ? ', 방금 ' + d.e.label : ''}`}>
-        <span className={'gw g' + Math.min(3, Math.floor(gw.mul / 0.65))}><i className="bars" aria-hidden="true"><u /><u /><u /></i>{gw.word}<small>{Math.ceil(gw.leftSec / 60)}분</small></span>
-        {d ? <span className="tl" data-pat-done={d.e.label}><b>방금</b> {d.e.label}<em className={d.e.ok ? (d.e.dir === 1 ? 'up' : 'down') : (d.e.dir === 1 ? 'down' : 'up')}>{(d.e.ok ? d.e.dir : -d.e.dir) === 1 ? '▲' : '▼'}</em></span>
-          : <span className="tl dim">{gw.mul >= 1.35 ? '다들 몰려드는 중!' : gw.mul < 0.75 ? '오늘은 조용하네요' : '숲이 수군거려요'}</span>}
-      </button>
-    );
-  })() : null;
   // 지금 출렁이는 곳(U-53): 실제 시세 종목을 1분 봉 폭(지난 3분 평균, 초 단위 실시간 값으로 센 것)으로 줄 세운다. 날다람쥐 · 본장 마감 종목은 뺀다
   // 회차 13: 실시간 값이 3분 모이기 전에는 접속할 때 거래소에서 받아 온 진짜 1분 봉(dayHistory)으로 잰다 — 들어오자마자 뜬다
   const rankRow = tutSt === 'done' && !pos && !result && !marketById[market].synthetic ? (() => {
@@ -1252,7 +1239,7 @@ export function ProtoTrade() {
       </div>
     </div>
   ) : null;
-  return frame(<>{coins}{quote}{windLine}{tutSt === 'done' && !bigOn && lk.quests && <ForestLine />}{rankRow}{winPanel ?? chart}{unbig}{lower}{rankCardEl}{info && <CoinInfoCard id={info} now={now} r1={info === market && flyChart ? recentRange(chartHist) : rangeOf(info)} typ={typicalRange(info === market && flyChart ? chartHist : liveHistoryOf(info))} onClose={() => setInfo(null)} />}{burst && <WinBurst key={burst.k} {...burst} onDone={() => { if (useProto.getState().burst?.k === burst.k) useProto.getState().patch({ burst: null }); }} />}</>, (sheet ? ' sheet-open' : '') + (call ? ' near' : '') + (bigOn ? ' big' : '') + (pos && danger >= 0.7 ? ' edge' : '') + (nearA ? ' mga-near' : '') + (winPanel ? ' mga-won' : ''));
+  return frame(<>{coins}{quote}{tutSt === 'done' && !bigOn && lk.quests && <ForestLine />}{rankRow}{winPanel ?? chart}{unbig}{lower}{rankCardEl}{info && <CoinInfoCard id={info} now={now} r1={info === market && flyChart ? recentRange(chartHist) : rangeOf(info)} typ={typicalRange(info === market && flyChart ? chartHist : liveHistoryOf(info))} onClose={() => setInfo(null)} />}{burst && <WinBurst key={burst.k} {...burst} onDone={() => { if (useProto.getState().burst?.k === burst.k) useProto.getState().patch({ burst: null }); }} />}</>, (sheet ? ' sheet-open' : '') + (call ? ' near' : '') + (bigOn ? ' big' : '') + (pos && danger >= 0.7 ? ' edge' : '') + (nearA ? ' mga-near' : '') + (winPanel ? ' mga-won' : ''));
 }
 
 /** 거래 화면이 잠겼는데 열린 판(회차 14): 종목, 손익, [정리] — 정리는 한곳 정리 판과 같은 행동(close) */
