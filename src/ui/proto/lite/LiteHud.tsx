@@ -13,6 +13,7 @@ import { forecast } from '../../../engine/settlement';
 import { settleSec } from '../../../engine/pace';
 import { DEBT_IDS } from '../../../engine/data';
 import { FlyTutorial } from './FlyTutorial';
+import { CoinTutorial } from './CoinTutorial';
 import { useState } from 'react';
 import { openLoan } from './LiteLoan';
 import { LiteBook } from './LiteEnding';
@@ -93,6 +94,8 @@ export function LiteHud() {
       </div>
       {/* 프롤로그 뒤 날다람쥐코인 길잡이: 앱 뿌리(.pr)에 띄운다(머리 안에 있지 않다) */}
       <FlyTutorial />
+      {/* 도토코인 셋이 처음 열린 뒤 한 번: 코인 줄 길잡이(coinTutSteps.ts) */}
+      <CoinTutorial />
       {/* 빚진 돈줄마다 추심원 하나(U-65): 정산 띠 안의 얼굴, 정산 문 앞의 띠 */}
       <DoorLine />
       {book && <LiteBook onClose={() => setBook(false)} />}

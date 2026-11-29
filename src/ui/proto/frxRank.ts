@@ -125,3 +125,21 @@ export function rankFeePct(r: number): number {
   return tierFee(ev ? ev.afterFeeRate : (balance.trading.feeRate as number), r) * 100;
 }
 export const rankFeeText = (r: number): string => `수수료 ${+rankFeePct(r).toFixed(4)}%`;
+
+/** 등급 표(숲 게시판의 등급 탭, 새싹을 누르면 열린다): 등급마다 조건(거래액 또는 예탁금)과 수수료, 새싹보다 얼마나 싸진 몫 */
+export interface TierRow { r: number; name: string; cond: string; fee: string; save: string | null }
+export function tierTable(upTo: number): TierRow[] {
+  const base = rankFeePct(0);
+  const rows: TierRow[] = [];
+  for (let r = 0; r <= Math.max(RANK_NAMES.length - 1, upTo); r++) {
+    const b = barOf(r);
+    const f = rankFeePct(r);
+    rows.push({
+      r, name: rankName(r),
+      cond: r === 0 ? '처음부터' : `거래액 ${bigWord(b.vol)} 또는 예탁금 ${bigWord(b.dep)}`,
+      fee: `${+f.toFixed(4)}%`,
+      save: r === 0 ? null : `새싹보다 ${+(base - f).toFixed(4)}%p 싸요`,
+    });
+  }
+  return rows;
+}

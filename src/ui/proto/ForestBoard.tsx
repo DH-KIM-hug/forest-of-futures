@@ -5,7 +5,7 @@ import { useProto, type Who } from './protoStore';
 import { questById, QUESTS, GUST_QUEST, progText, tipOf, stakeMin } from './quests';
 import { RIVALS, rivalById, roeOf, standings } from './rivals';
 import { TROPHIES, loadTrophies, onTrophies } from './trophies';
-import { rankOfRun, goalText, rankFeeText } from './frxRank';
+import { rankOfRun, goalText, rankFeeText, tierTable } from './frxRank';
 import { claim } from './model';
 import { tipRoom } from '../../engine/questTip';
 import { flySecOf } from './flyWind';
@@ -28,7 +28,7 @@ export function Face({ who, off = false, size = 34 }: { who: Who; off?: boolean;
 }
 const sgn = (x: number) => (x >= 0 ? '+' : '−') + comma(Math.abs(Math.round(x)));
 const mName = (id: string) => marketById[id]?.short ?? marketById[id]?.name ?? id;
-export const forestOpen = (tab: 'quest' | 'rival' | 'trophy') => { play('ui_tap'); useProto.getState().patch({ forest: tab }); };
+export const forestOpen = (tab: 'quest' | 'rival' | 'trophy' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: tab }); };
 
 export function ForestBoard() {
   const tab = useProto((s) => s.forest);
@@ -42,7 +42,7 @@ export function ForestBoard() {
   useEffect(() => onTrophies(() => bump((k) => k + 1)), []);
   if (!tab) return null;
   const close = () => useProto.getState().patch({ forest: null });
-  const set = (t: 'quest' | 'rival' | 'trophy') => { play('ui_tap'); useProto.getState().patch({ forest: t }); };
+  const set = (t: 'quest' | 'rival' | 'trophy' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: t }); };
   const rk = rankOfRun(g.run, best);
   const cl = claim(g).total;
   const room = tipRoom(g);
@@ -54,10 +54,26 @@ export function ForestBoard() {
     <div className="pr-notice pr-forest" role="dialog" aria-label="숲 게시판" data-forest={tab} onClick={close}>
       <div className="box" onClick={(e) => e.stopPropagation()}>
         <div className="fb-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'rank'} className={tab === 'rank' ? 'on' : ''} data-fb-tab="rank" onClick={() => set('rank')}>등급</button>
           <button role="tab" aria-selected={tab === 'quest'} className={tab === 'quest' ? 'on' : ''} data-fb-tab="quest" onClick={() => set('quest')}>의뢰판</button>
           <button role="tab" aria-selected={tab === 'rival'} className={tab === 'rival' ? 'on' : ''} data-fb-tab="rival" onClick={() => set('rival')}>단타방</button>
           <button role="tab" aria-selected={tab === 'trophy'} className={tab === 'trophy' ? 'on' : ''} data-fb-tab="trophy" onClick={() => set('trophy')}>트로피 {have}</button>
         </div>
+        {tab === 'rank' && (
+          <div className="fb-body" data-fb="rank">
+            <p className="sub">거래액이나 예탁금, 둘 중 하나만 넘어도 올라요. 한 번 오른 등급은 이번 생 동안 지켜요.</p>
+            <div className="fb-tier-list" role="table" aria-label="FRX 회원 등급">
+              {tierTable(rk.r).map((t) => (
+                <div key={t.r} className={'fb-tier-row' + (t.r === rk.r ? ' now' : '')} role="row" data-fb-tier-row={t.r}>
+                  <b>{t.name}{t.r === rk.r && <small>지금</small>}</b>
+                  <span className="cond">{t.cond}</span>
+                  <span className="fee">수수료 {t.fee}{t.save && <small>{t.save}</small>}</span>
+                </div>
+              ))}
+            </div>
+            <p className="fb-foot">전설 다음부터는 문턱이 두 배씩 올라가요.</p>
+          </div>
+        )}
         {tab === 'quest' && (
           <div className="fb-body" data-fb="quest">
             <div className="fb-tier" data-fb-tier={rk.r}>

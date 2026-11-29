@@ -38,6 +38,7 @@ import { clone } from '../../engine/game';
 import { fx } from './fx';
 import { isLite, pdev } from './config';
 import { retireSubLite } from './lite/fruitText';
+import { coinTutStarts } from './lite/coinTutSteps';
 import { pushPop, treePing } from './popBus';
 import { stockCheck } from './stockUnlock';
 import { forestClose, forestTick, forestNewLife } from './forestWatch';
@@ -59,7 +60,7 @@ export function noteClose(c: { market: string; dir: 1 | -1; lev: number; roe: nu
   // 라이트(LITE_CONTI 컷 C5): 인증서 물음은 대박 이상과 이번 생 신기록에만
   const card = win && (isLite ? (burstTier(c.pnl, c.margin)?.lv ?? 0) >= 4 || !!c.record : worthCertificate(c.pnl, c.margin));
   // 라이트 첫 경험(U-68): 이 기기에서 닫은 판을 센다(길잡이 판은 빼고). 판 수에 따라 종목, 도토리일보, 의뢰가 열린다
-  if (isLite) liteTradeClosed({ tutorial: P.flyTut === 'run' });
+  if (isLite) { const fresh = liteTradeClosed({ tutorial: P.flyTut === 'run' }); if (coinTutStarts(fresh, P.flyTut)) P.patch({ coinTut: 'run' }); }
   P.patch({ wins, closes, profit: card ? { coin: marketById[c.market]?.name ?? c.market, dir: c.dir, lev: c.lev, roe: c.roe, pnl: c.pnl, entry: c.entry, exit: c.exit, heldSec: c.heldSec, wins, closes, gen: c.gen, date: new Date(), gold: c.gold, market: c.market, margin: c.margin, tier: burstTier(c.pnl, c.margin)?.word } : null }); // 뒤에 닫힌 판이 있으면 앞 판의 인증서 물음은 지나간 일이다(U-46: 청산 · 연체 장면 사이에 옛 +117,651 이 다시 뜨던 것)
 }
 

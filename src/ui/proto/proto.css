@@ -1122,8 +1122,17 @@
 .fb-face.me img { width: 140%; }
 .pr-forest .box { width: min(360px, 100%); max-height: calc(100% - 20px); display: flex; flex-direction: column; padding: 12px 12px 12px; }
 .fb-tabs { flex: none; display: flex; gap: 4px; margin-bottom: 8px; }
-.fb-tabs button { flex: 1; min-height: 36px; border-radius: 10px; border: 2px solid var(--o); background: #F4EFE6; font-family: var(--font-display); font-size: 15px; color: var(--sub); }
+.fb-tabs button { flex: 1; min-width: 0; min-height: 36px; padding: 0 2px; white-space: nowrap; border-radius: 10px; border: 2px solid var(--o); background: #F4EFE6; font-family: var(--font-display); font-size: 14px; color: var(--sub); }
 .fb-tabs button.on { background: var(--orange); color: var(--o); }
+/* 등급 탭(새싹을 누르면): 등급마다 조건과 수수료. 지금 등급은 주황 테두리 */
+.pr-forest .fb-tier-list { display: flex; flex-direction: column; gap: 6px; }
+.pr-forest .fb-tier-row { display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; align-items: center; padding: 7px 9px; border-radius: 10px; background: #fff; border: 2px solid rgba(74, 70, 64, .25); }
+.pr-forest .fb-tier-row.now { border-color: var(--o); background: #FFF6DF; }
+.pr-forest .fb-tier-row > b { grid-row: span 2; font-family: var(--font-display); font-weight: 400; font-size: 15px; color: #2B2622; }
+.pr-forest .fb-tier-row > b small { display: block; font-family: var(--font-body); font-size: 11px; font-weight: 800; color: var(--o); }
+.pr-forest .fb-tier-row .cond, .pr-forest .fb-tier-row .fee { font-size: 12px; font-weight: 800; color: #4A4640; }
+.pr-forest .fb-tier-row .fee small { margin-left: 6px; font-size: 11px; color: #2E7D4F; }
+.pr-forest .fb-tier-row .fee { color: #2B2622; }
 .fb-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
 .fb-q { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 12px; border: 2px solid rgba(74, 70, 64, .3); background: #FFFDF6; }
 .fb-q.gust { border-color: #C98A2B; background: #FFF1C2; }

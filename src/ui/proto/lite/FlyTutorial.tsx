@@ -25,6 +25,7 @@ import type { Position } from '../../../engine/types';
 import faceThink from '../img/manga/face_think.webp';
 import faceHappy from '../img/manga/face_happy.webp';
 import { useLiteSignOn } from '../NameSign';
+import { useSpeech, Typed } from '../speech';
 import './flyTutorial.css';
 
 const MR = balance.trading.maintenanceRate as number;
@@ -55,18 +56,18 @@ const find = (t: FtTarget | undefined): Element | null => {
   return typeof s === 'string' ? document.querySelector(s) : s();
 };
 
-interface Box { x: number; y: number; w: number; h: number }
-interface Layout { W: number; H: number; target: Box | null; coins: Box | null; close: Box | null; plot: Box | null; dotY: number | null; /** 차트(.pt-chart) 전체 */ chart: Box | null }
-const boxOf = (el: Element | null, o: DOMRect): Box | null => {
+export interface Box { x: number; y: number; w: number; h: number }
+export interface Layout { W: number; H: number; target: Box | null; coins: Box | null; close: Box | null; plot: Box | null; dotY: number | null; /** 차트(.pt-chart) 전체 */ chart: Box | null }
+export const boxOf = (el: Element | null, o: DOMRect): Box | null => {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   if (!r.width || !r.height) return null;
   return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
 };
 const hit = (a: Box, b: Box | null, pad = 0) => !!b && a.x < b.x + b.w + pad && a.x + a.w > b.x - pad && a.y < b.y + b.h + pad && a.y + a.h > b.y - pad;
-const PAD = 6;
+export const PAD = 6;
 /** 구멍 뚫린 덮개(evenodd): 겉 사각형 + 구멍들 */
-const holePath = (W: number, H: number, holes: Box[]) => `path(evenodd, 'M0 0H${W}V${H}H0Z${holes.map((b) => `M${b.x - PAD} ${b.y - PAD}h${b.w + PAD * 2}v${b.h + PAD * 2}h${-(b.w + PAD * 2)}Z`).join('')}')`;
+export const holePath = (W: number, H: number, holes: Box[]) => `path(evenodd, 'M0 0H${W}V${H}H0Z${holes.map((b) => `M${b.x - PAD} ${b.y - PAD}h${b.w + PAD * 2}v${b.h + PAD * 2}h${-(b.w + PAD * 2)}Z`).join('')}')`;
 
 /** 말풍선 자리: 비춘 곳, 종목 줄, [정리하기]를 덮지 않고 비춘 곳에 가장 가까운 높이 */
 export function placeBubble(L: Pick<Layout, 'W' | 'H' | 'target' | 'coins' | 'close'> & { chart?: Box | null }, bh: number): { top: number; below: boolean } {
@@ -205,6 +206,12 @@ function FlyTutorialOn() {
     };
   }, [g, closed]);
 
+  // 목소리(U-36 웅얼거림): 대사가 한 글자씩 나오며 소리가 난다. 걸음의 첫 글을 말한다. 같은 걸음 안에서 숫자가 바뀌어도 다시 말하지 않고, 글만 최신으로 보인다
+  const lineAtStep = useMemo(() => (step ? step.line(ctx) : ''), [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sp = useSpeech(lineAtStep, step?.who ?? 'boss', { id: i, active: !!root && !!step && !hidden, delay: 0.2 });
+  const liveLine = step ? step.line(ctx) : '';
+  const shownLine = liveLine === lineAtStep ? <Typed text={liveLine} shown={sp.shown} /> : liveLine;
+
   const finish = (how: 'done' | 'skip') => {
     const P = useProto.getState();
     const seen = { ...P.seen };
@@ -248,6 +255,7 @@ function FlyTutorialOn() {
   const pass = spots.pass;
   const onCatch = () => {
     if (performance.now() - at.current < 380) return; // 연타가 대사를 건너뛰지 않게
+    if (sp.typing) { sp.finish(); return; } // 글이 나오는 중이면 다 보이고, 다시 누르면 넘어간다
     if (isAct && !actMissing) { play('insufficient'); setPulse((x) => x + 1); return; }
     play('ui_tap');
     go(ftNext(i, !!closed));
@@ -269,7 +277,7 @@ function FlyTutorialOn() {
         {face && <span className="ft-face"><span className="ft-ph"><img src={face.src} alt="" draggable={false} /></span>{step.sfx && <b className="ft-sfx" aria-hidden="true">{step.sfx}</b>}</span>}
         <div className="ft-say">
           <small className="ft-who">{step.who === 'boss' ? '오소리 대부' : '다로미'}</small>
-          <p>{step.line(ctx)}</p>
+          <p>{shownLine}</p>
           <span className="ft-hint">{hint}</span>
         </div>
         {tgt && tailX !== null && <i className="ft-tail" aria-hidden="true" />}

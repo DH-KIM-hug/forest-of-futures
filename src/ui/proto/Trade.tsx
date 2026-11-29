@@ -753,7 +753,7 @@ export function ProtoTrade() {
           {/* FRX 회원 등급(U-51 → U-65): 튜토리얼 뒤에는 「선물」 자리에. 누르면 의뢰판(맨 위에 예탁금, 거래액, 다음 등급) */}
           {tutSt === 'done' ? (
             <button key={rankUp ? 'rk' + rankUp.k : 'rk'} className={'pt-rank r' + Math.min(rk.r, 5) + (rk.r > 5 ? ' rX' : '') + (rankUpOn ? ' up' : '')} data-rank={rk.r} aria-label={`FRX ${rk.name} 회원, ${rankFeeText(rk.r)}, ${goalText(rk)}`}
-              onClick={() => { if (lk.quests) forestOpen('quest'); else { play('ui_tap'); toast(`FRX ${rk.name} 회원, ${rankFeeText(rk.r)}.`, 3500); } }}>
+              onClick={() => forestOpen('rank')}>
               <span className="rn">{rk.name}<small data-rank-next>{goalShort(rk)}</small>{!(feeChipH && feeChipH.on) && <small className="fee" data-rank-fee>{rankFeeText(rk.r).replace('수수료 ', '')}</small>}</span><i aria-hidden="true"><u style={{ width: `${Math.round(rk.frac * 100)}%` }} /></i>
               {rankUpOn && <span className="ru" aria-hidden="true">{rk.name} 승급!</span>}
             </button>
@@ -817,7 +817,7 @@ export function ProtoTrade() {
           </button>
         );
         return (
-        <button key={t.id} role="tab" aria-selected={t.id === market} className={'pt-ct sw-' + sw + (t.id === market ? ' on' : '') + (ss?.badge ? ' shut' : '')} data-swing={sw} data-session={ss?.state} onClick={() => {
+        <button key={t.id} role="tab" aria-selected={t.id === market} className={'pt-ct sw-' + sw + (t.id === market ? ' on' : '') + (ss?.badge ? ' shut' : '')} data-mkt={t.id} data-swing={sw} data-session={ss?.state} onClick={() => {
           if (t.id === market && tutSt === 'done') { play('ui_tap'); setInfo((v) => (v ? null : t.id)); return; }
           setTrade({ market: t.id });
           // 날다람쥐코인(FLY)을 처음 열었다: 숲 신문 한 줄(생마다 한 번)

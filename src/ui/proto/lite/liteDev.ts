@@ -52,6 +52,8 @@ export function liteScene(name: string, base: GameState): GameState {
   const P = useProto.getState();
   switch (name) {
     case 'lite_trade': { const g = ready(base); useUI.getState().setTrade({ market: 'FLY' }); return g; }
+    // 도토코인 셋이 막 열린 뒤의 길잡이(coinTutSteps.ts): 날다람쥐 판에서 시작해 도토코인 칩을 누르게 한다
+    case 'lite_coins': { const g = ready(base); useUI.getState().setTrade({ market: 'FLY' }); P.patch({ flyTut: 'done', coinTut: 'run', tab: 'phone' }); return g; }
     // U-61 대출: lite_loan = 거래소 안의 「대출」을 연 자리(캐피탈 문자도 받았다). lite_quick = 손의 돈이 적어 증거금이 모자라다(빌리기 말풍선), lite_quick_settle = 정산 8초 전인데 모자라다
     case 'lite_loan': { const g = ready(base); P.patch({ seen: { ...useProto.getState().seen, capitalSms: true } }); window.setTimeout(() => openLoan(), 600); return g; }
     // U-63 대출 탭: lite_loan_od = 오소리 사무소에 연체 1회, 대출 탭을 보는 자리

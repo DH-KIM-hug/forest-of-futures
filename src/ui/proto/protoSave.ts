@@ -34,7 +34,7 @@ export function protoSaveKey(search: string): string | null {
 export const PROTO_KEEP = [
   'tab', 'visited', 'everUnlocked', 'goalIdx', 'everOpened', 'seen', 'cutCount', 'negSettles', 'wins', 'closes',
   'winStreak', 'lossStreak', 'tinyStreak', 'feesLife', 'negRun', 'odSeen', 'loanTaken', 'sentAwayAt', 'tutorial', 'slotOf', 'gen',
-  'firstTry', 'flyTut', 'frxBest', 'bestWin', 'bestTrade', 'rankSeen', 'clueAt', 'tradeLife', 'claimWins', 'paidLife',
+  'firstTry', 'flyTut', 'coinTut', 'frxBest', 'bestWin', 'bestTrade', 'rankSeen', 'clueAt', 'tradeLife', 'claimWins', 'paidLife',
   'rolled', 'rolledKey', 'rolledTaps', 'claimWinRun', 'claimLossRun', 'claimRunSum',
   'quests', 'rivals',
 ] as const;
