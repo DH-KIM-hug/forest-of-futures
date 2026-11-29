@@ -34,7 +34,7 @@ export function brag(d: Pick<CardData, 'roe' | 'lev' | 'heldSec' | 'pnl' | 'coin
   return pick('오늘은 숲이 내 편이었다.', '오늘 낼 돈, 시장이 대신 내 줬다.', '추심원보다 먼저 웃었다.');
 }
 
-const O = '#4A4640';
+const O = '#30382F';
 const FONT = "'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 const comma = (n: number) => Math.round(n).toLocaleString('ko-KR');
 const px = (v: number) => (v >= 100 ? comma(v) : v >= 1 ? v.toFixed(2) : v.toPrecision(3));
@@ -62,26 +62,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   cv.width = CARD_W; cv.height = CARD_H;
   const c = cv.getContext('2d')!;
   // 바탕: 크림 종이 + 옅은 점
-  c.fillStyle = '#FBF3DC'; c.fillRect(0, 0, CARD_W, CARD_H);
-  c.fillStyle = 'rgba(74,70,64,.07)';
-  for (let y = 30; y < CARD_H; y += 44) for (let x = ((y / 44) % 2) * 22 + 20; x < CARD_W; x += 44) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
-  // 두 배를 넘긴 판(U-49): 수익률 뒤로 금빛 살이 뻗는다
-  if (d.roe >= 100) {
-    c.save(); c.translate(CARD_W / 2, 440);
-    const g = c.createRadialGradient(0, 0, 40, 0, 0, 640); g.addColorStop(0, 'rgba(255,214,90,.55)'); g.addColorStop(1, 'rgba(255,214,90,0)');
-    c.fillStyle = g;
-    for (let i = 0; i < 18; i++) { c.rotate((Math.PI * 2) / 18); c.beginPath(); c.moveTo(0, 0); c.lineTo(700, -70); c.lineTo(700, 70); c.closePath(); c.fill(); }
-    c.restore();
-  }
-  // 도토리 비(U-49): 가장자리에 흩어진 도토리 열두 알(판마다 같은 자리)
-  try {
-    const ac = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(acornVecSvg(24).replace('<svg ', `<svg xmlns="${SVG_NS}" `)));
-    const spots: [number, number, number, number][] = [[1008, 330, 42, 25], [985, 575, 54, 15], [760, 600, 38, -20], [1012, 450, 30, 40], [880, 645, 30, 8], [470, 336, 26, -30], [960, 250, 34, -12], [640, 588, 28, 28], [740, 338, 24, 18], [1010, 700, 30, -25], [560, 650, 24, 10], [960, 1000, 30, 22]];
-    const n = Math.min(spots.length, 4 + Math.floor(Math.max(0, d.roe) / 40));
-    c.globalAlpha = 0.85;
-    for (const [x, y, sz, rot] of spots.slice(0, n)) { c.save(); c.translate(x, y); c.rotate((rot * Math.PI) / 180); c.drawImage(ac, -sz / 2, -sz / 2, sz, sz); c.restore(); }
-    c.globalAlpha = 1;
-  } catch { /* 그림이 없어도 카드는 나온다 */ }
+  c.fillStyle = '#FAF9F2'; c.fillRect(0, 0, CARD_W, CARD_H);
   box(c, 28, 28, CARD_W - 56, CARD_H - 56, 44, 'rgba(0,0,0,0)', 10);
   // 금테(B4 전설의 몰빵): 바깥 테 안쪽에 금빛 두 줄과 네 귀퉁이 못. 숫자는 그대로다
   if (d.gold) {
@@ -91,9 +72,9 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   }
 
   // 머리띠
-  box(c, 70, 70, 940, 120, 30, d.gold ? '#F3D774' : '#BCD48E');
-  text(c, d.gold ? '금테 수익 인증서' : '수익 인증서', 110, 148, d.gold ? 54 : 62);
-  if (!d.tier) text(c, 'FRX 숲거래소 선물', 970, 146, 30, '#3d4a2a', 'right');
+  box(c, 70, 70, 940, 120, 30, d.gold ? '#F3D774' : '#3E6049');
+  text(c, d.gold ? '금테 수익 인증서' : '수익 인증서', 110, 148, d.gold ? 54 : 62, d.gold ? O : '#FFFFFF');
+  if (!d.tier) text(c, 'FRX 숲거래소 선물', 970, 146, 30, '#E9EDE4', 'right');
 
   // 종목 줄(U-49: 로고가 있으면 앞에)
   const long = d.dir === 1;
@@ -123,29 +104,27 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   let size = 230; c.font = `${size}px ${FONT}`;
   while (c.measureText(roeS).width > 900 && size > 90) { size -= 8; c.font = `${size}px ${FONT}`; }
   c.lineJoin = 'round'; c.lineWidth = 16; c.strokeStyle = '#fff'; c.textAlign = 'left'; c.strokeText(roeS, 76, 520);
-  text(c, roeS, 76, 520, size, gain ? '#D0584A' : '#4F7FC0');
-  text(c, '수익률 (ROE)', 84, 350, 36, '#625c53');
+  text(c, roeS, 76, 520, size, gain ? '#AA4541' : '#3A628F');
+  text(c, '수익률', 84, 350, 36, '#5E665B');
   text(c, `${gain ? '+' : '−'}${comma(Math.abs(d.pnl))} 도토리`, 84, 648, 76, O);
   text(c, '실현 손익', 84, 578, 32, '#625c53');
 
   // 자랑 한 줄(U-49): 기울어진 띠
-  c.save(); c.translate(CARD_W / 2, 712); c.rotate(-0.025);
+  c.save(); c.translate(CARD_W / 2, 712);
   const line = brag(d);
   let ls = 40; c.font = `${ls}px ${FONT}`;
   while (c.measureText(line).width > 860 && ls > 26) { ls -= 2; c.font = `${ls}px ${FONT}`; }
   const lw = c.measureText(line).width + 60;
-  box(c, -lw / 2, -34, lw, 64, 20, '#FFE89A', 5);
+  box(c, -lw / 2, -34, lw, 64, 20, '#E9EDE4', 5);
   text(c, line, 0, 12, ls, O, 'center');
   c.restore();
 
   // 정보 판
-  box(c, 70, 764, 940, 244, 34, '#FFF8E4');
+  box(c, 70, 764, 940, 190, 34, '#FAF9F2');
   const rows: [string, string][] = [
     ...(d.margin ? [['넣은 돈 → 받은 돈', `${comma(d.margin)} → ${comma(d.margin + d.pnl)}`] as [string, string]] : []),
     ['진입가 → 청산 시세', `${px(d.entry)} → ${px(d.exit)}`],
-    ['버틴 시간', heldText(d.heldSec)],
-    ['승률', `${d.closes ? Math.round((d.wins / d.closes) * 100) : 0}%  (${d.wins}승 / ${d.closes}번)`],
-  ].slice(0, 4) as [string, string][];
+  ].slice(0, 2) as [string, string][];
   rows.forEach(([k, v], i) => {
     const y = 818 + i * 58;
     text(c, k, 108, y, 34, '#625c53');
@@ -160,8 +139,8 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
     let ts = 66; c.font = `${ts}px ${FONT}`;
     while (c.measureText(word).width > 300 && ts > 40) { ts -= 4; c.font = `${ts}px ${FONT}`; }
     const tw2 = c.measureText(word).width + 56;
-    rr(c, -tw2 / 2, -52, tw2, 100, 18); c.fillStyle = 'rgba(255,250,236,.94)'; c.fill(); c.lineWidth = 9; c.strokeStyle = '#C8553D'; c.stroke();
-    text(c, word, 0, 24, ts, '#C8553D', 'center');
+    rr(c, -tw2 / 2, -52, tw2, 100, 18); c.fillStyle = '#FAF9F2'; c.fill(); c.lineWidth = 9; c.strokeStyle = '#AA4541'; c.stroke();
+    text(c, word, 0, 24, ts, '#AA4541', 'center');
     c.restore();
   }
   // 주인공 (오른쪽 아래): 크게 이긴 판은 웃는 얼굴
@@ -183,7 +162,6 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   text(c, '카메라로 비추면 숲으로 갑니다', 370, 1166, 26, '#625c53');
   text(c, `${d.date.getFullYear()}.${String(d.date.getMonth() + 1).padStart(2, '0')}.${String(d.date.getDate()).padStart(2, '0')} ${String(d.date.getHours()).padStart(2, '0')}:${String(d.date.getMinutes()).padStart(2, '0')}`, 370, 1214, 28, '#625c53');
 
-  text(c, '이 수익은 다음 청산 전까지 유효합니다.', CARD_W / 2, 1304, 28, '#8a8478', 'center');
   return cv;
 }
 

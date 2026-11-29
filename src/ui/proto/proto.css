@@ -289,7 +289,7 @@
 .pr-profit .bt { display: flex; gap: 8px; }
 .pr-profit button { font-family: var(--font-display); font-size: 16px; min-height: 44px; padding: 0 16px; border-radius: 14px; border: 2.5px solid var(--o); cursor: pointer; color: var(--o); box-shadow: var(--drop); }
 .pr-profit button:active { transform: scale(.94); }
-.pr-profit .yes { background: var(--mint); }
+.pr-profit .yes { background: #3E6049; color: #FAF9F2; border-color: #3E6049; }
 .pr-profit .no { background: var(--paper); }
 .pr-profit button:disabled { opacity: .6; cursor: default; }
 .pr-profit .th { width: 96px; height: 120px; object-fit: cover; border-radius: 8px; border: 2px solid var(--o); background: #fff; }
