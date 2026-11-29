@@ -35,7 +35,6 @@
 .pr .lt-loan .ll-btns button.pay:not(:disabled) { background: #CFE6DA; }
 .pr .lt-loan .ll-btns button:disabled { background: #E7E0D2; color: #8a7f6a; box-shadow: none; }
 .pr .lt-loan .ll-btns button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-.lt-loan .ll-warn { grid-column: 1 / -1; margin: 0; padding: 3px 8px; border: 2px solid var(--red-ink, #B8432C); background: #FBE3DC; font-size: 12.5px; font-weight: 800; color: var(--red-ink, #B8432C); }
 @media (max-width: 370px) { .lt-loan .ll-row { grid-template-columns: 58px minmax(0, 1fr); } .lt-loan .ll-face { width: 58px; height: 70px; } .lt-loan .ll-btns { grid-column: 1 / -1; } }
 @keyframes llFocus { 50% { box-shadow: 4px 4px 0 var(--ink), 0 0 0 4px #E9B13A; } }
 

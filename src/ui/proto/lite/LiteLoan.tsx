@@ -1,6 +1,6 @@
 // 라이트의 「대출」 탭(U-63, 사용자 결정): 거래소 옆 아래 탭 하나. 겹쳐 뜨는 판이 아니라 한 화면 전체가 만화 지면(시안 A).
 // 맨 위 표제 칸(빚 합계, 다음 정산), 그 아래 돈줄마다 큰 칸 하나. 모르는 곳과 닫힌 곳은 흐리게, 한 줄 귀띔만.
-// 행동과 이야기(차용증, 빚의 유혹, 독사의 조건, 전부 갚기 경고, 처음 다 갚은 축하)는 지도와 같은 길(loanActs.ts)을 쓴다.
+// 행동과 이야기(차용증, 빚의 유혹, 독사의 조건, 처음 다 갚은 축하)는 지도와 같은 길(loanActs.ts)을 쓴다.
 import { useEffect, useState } from 'react';
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
@@ -12,7 +12,7 @@ import { comma } from '../../../engine/util';
 import { PLACE, STORY } from '../text';
 import { sprite, type SpriteId } from '../sprites';
 import { say } from '../watch';
-import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, cheapestOpen, knownLenders, manTxt, payAllWarn, payAt, payOneShown, upfrontOf, type QuickWhy } from '../loanActs';
+import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, cheapestOpen, knownLenders, manTxt, payAt, payOneShown, upfrontOf, type QuickWhy } from '../loanActs';
 import './liteLoan.css';
 
 /** 대출 탭으로 간다. focus 가 있으면 그 돈줄의 칸으로 굴리고 잠깐 빛낸다(사무소로 간다, 갚으러 간다, 정산 추심원) */
@@ -100,7 +100,6 @@ export function LiteLoan() {
           // 전부 갚기로 갚는 돈(손의 돈이 모자라면 있는 만큼). 갚기 칸은 그 돈과 다를 때만(payOneShown)
           const payAll = Math.min(d.principal, Math.floor(run.cash));
           const showPay = payOneShown(g, id);
-          const w = loanTaken ? payAllWarn(g, id) : null;
           const more = borrowExtra(g, id);
           const up = upfrontOf(g, id);
           return (
@@ -119,7 +118,6 @@ export function LiteLoan() {
                 {showPay && <button className="pay" disabled={d.principal <= 0} data-pay={id} onClick={() => payAt(id, 1, setMsg)}><span>갚기</span><small>−{comma(payAmt)}</small></button>}
                 <button className="pay all" disabled={d.principal <= 0 || payAll <= 0} data-payall={id} onClick={() => payAt(id, 'all', setMsg)}><span>{payAllLabel(g, id)}</span><small>−{comma(payAll)}</small></button>
               </div>
-              {w && <p className="ll-warn" data-pay-warn={w.short}>다 내면 정산 때 {comma(w.short)} 모자라요</p>}
             </div>
           );
         })}
