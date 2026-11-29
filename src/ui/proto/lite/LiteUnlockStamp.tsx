@@ -11,7 +11,8 @@ import { GIcon } from '../icons';
 import { liteUnlockBoot, shiftStamp, unlockStamp, useLiteUnlock, type LiteStep } from './liteUnlock';
 import './liteUnlock.css';
 
-const STAMP_MS = 2600;
+// 설명을 읽을 시간(두 줄): 예전 2.6초에서 늘렸다
+const STAMP_MS = 4600;
 
 export function LiteUnlockStamp() {
   const head = useLiteUnlock((s) => s.queue[0] ?? null);
