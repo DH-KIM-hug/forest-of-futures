@@ -208,12 +208,3 @@ export function waitText(sec: number): string {
  *  셈은 게이지와 같다(평소 1분 폭의 k배 ≈ k² 분). 약속이 아니라 눈대중이다 — 시세는 바꾸지 않고, 없는 출렁임을 말하지 않는다.
  *  alt 는 지난 1분 폭이 지금 종목의 두 배 넘을 때만 적는다 */
 export const SLOW_SEC = 300;
-export function slowHint(o: { needPct: number; rangePct: number | null; goal: string; alt: { name: string; r: number } | null; ownR: number | null }): { sec: number; text: string; alt: boolean } | null {
-  const steps = stepsOf(o.needPct, o.rangePct);
-  if (steps === null || !(o.needPct > 0)) return null;
-  const sec = reachSecOf(steps);
-  if (sec < SLOW_SEC) return null;
-  const alt = !!o.alt && o.alt.r >= Math.max(RANGE_FLOOR, o.ownR ?? 0) * 2;
-  const head = `평소대로면 ${o.goal}까지 ${sec >= 86400 ? '하루 넘게 걸린다' : `${waitText(sec)}쯤`}`;
-  return { sec, alt, text: alt ? `${head}. 지금 빠른 곳은 ${o.alt!.name} (1분 ${o.alt!.r < 0.095 ? o.alt!.r.toFixed(2) : o.alt!.r.toFixed(1)}%)` : `${head}.` };
-}

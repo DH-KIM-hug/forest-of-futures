@@ -77,20 +77,8 @@ describe('A1 반 익절 (U-51)', () => {
   });
 });
 
-import { slowHint, waitText } from '../../src/ui/proto/tension';
+import { waitText } from '../../src/ui/proto/tension';
 describe('느린 판 한 줄 (U-51)', () => {
-  it('평소 1분 폭의 k배 = k² 분: 5분 안이면 말하지 않는다, 넘으면 걸릴 시간과 더 빠른 종목', () => {
-    // 0.1% 를 가야 하는데 1분 폭 0.05% → 2배 → 4분: 말하지 않는다
-    expect(slowHint({ needPct: 0.1, rangePct: 0.05, goal: '이자 한 번', alt: null, ownR: 0.05 })).toBeNull();
-    // 0.3% / 0.05% = 6배 → 36분
-    const h = slowHint({ needPct: 0.3, rangePct: 0.05, goal: '이자 한 번', alt: { name: '날다람쥐코인', r: 0.8 }, ownR: 0.05 })!;
-    expect(h.sec).toBeCloseTo(36 * 60, 6);
-    expect(h.text).toBe('평소대로면 이자 한 번까지 36분쯤. 지금 빠른 곳은 날다람쥐코인 (1분 0.8%)');
-    // 다른 종목이 두 배도 안 빠르면 이름을 대지 않는다(없는 출렁임을 말하지 않는다)
-    expect(slowHint({ needPct: 0.3, rangePct: 0.05, goal: '+15%', alt: { name: '도토이더', r: 0.07 }, ownR: 0.05 })!.text).toBe('평소대로면 +15%까지 36분쯤.');
-    expect(slowHint({ needPct: 3, rangePct: 0.05, goal: '+15%', alt: null, ownR: 0.05 })!.text).toBe('평소대로면 +15%까지 하루 넘게 걸린다.');
-    expect(slowHint({ needPct: 0.3, rangePct: null, goal: '+15%', alt: null, ownR: null })).toBeNull();
-  });
   it('시간 글', () => {
     expect(waitText(400)).toBe('7분');
     expect(waitText(5400)).toBe('1.5시간');

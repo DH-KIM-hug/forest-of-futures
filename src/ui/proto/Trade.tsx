@@ -15,7 +15,7 @@ import { flySeconds } from '../../engine/feed/fly';
 import { ForestLine, forestOpen } from './ForestBoard';
 import { rankFeeText, rankFeePct } from './frxRank';
 import { useLiteOpen, lockedHint, LITE_FIRST_MARKET } from './lite/liteUnlock';
-import { tensionOf, orderOdds, squeezeOf, dangerOf, burstTier, slowHint, typicalRange, soonText, waitText, type Odds } from './tension';
+import { tensionOf, orderOdds, squeezeOf, dangerOf, burstTier, soonText, typicalRange, type Odds } from './tension';
 /** 라이트의 「내 쪽으로 얼마 가면 얼마」 한 줄: 셈 설명 없이 익절(없으면 넣은 돈의 반)까지 시세가 내 쪽으로 얼마 가면 얼마인지만 */
 const liteOdds = (o: Odds, goal: number): string => {
   const pc = (x: number) => (x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2));
@@ -975,19 +975,6 @@ export function ProtoTrade() {
   const planTxt = !isLite && !pos && acOrder && (tpK !== null || slK !== null) ? planLine({ tpNet: tpK === null ? null : sctx && acOrder.tp != null ? exitAmount(acOrder.tp, sctx, 'tp') : tpK * baseM, slNet: slK === null ? null : sctx && acOrder.sl != null ? exitAmount(acOrder.sl, sctx, 'sl') : slK * baseM, st: acOrder, hist }) : null;
   const oddsSwing = odds && !isLite ? swingCountText(hist, odds.needPct) : null;
   const carry = pos && rawPos ? carryOf({ cash: run.cash, income, due: dueAll, settleIn: run.settleIn, notional: rawPos.notional, fundingRate: fundingRateNow()}) : null;
-  // 느린 판(U-51): 평소대로면 목표까지 5분 넘게 걸리는 판이면 그렇다고, 지금 더 빨리 움직이는 종목이 있으면 그 이름을 — 손 놓고 기다리지 않게. 눌러서 그 종목으로 간다
-  const altM = wild && wild.id !== market ? { id: wild.id, name: marketById[wild.id].name, r: wild.r } : null;
-  const heldSec = rawPos ? run.tick - rawPos.openTick : 0;
-  const slow = tutSt !== 'done' || result ? null
-    : pos && rawPos ? (heldSec >= 30 && netRoe < 15 ? slowHint({ needPct: (15 - netRoe) / pos.lev, rangePct: typicalRange(liveHist), goal: '+15%', alt: altM, ownR: rangeOf(market) }) : null)
-    : odds && !odds.liqFirst && !prev.reason ? slowHint({ needPct: odds.needPct, rangePct: typicalRange(liveHist), goal: '익절', alt: altM, ownR: rangeOf(market) }) : null;
-  // 라이트의 들어가기 전(U-67): 몇 분 걸린다는 셈 없이, 더 빠른 곳이 있을 때만 한 줄
-  const slowShown = slow && isLite && !pos ? (slow.alt ? slow : null) : slow;
-  const slowLine = slowShown ? (
-    <button className={'pt-slow' + (slowShown.alt ? ' go' : '')} data-slow={Math.round(slowShown.sec)} disabled={!slowShown.alt} onClick={() => { if (!altM) return; play('ui_tap'); setTrade({ market: altM.id }); }}>
-      <span>{isLite && !pos && altM ? `지금은 ${josa(altM.name, '이', '가')} 더 빨라요.` : isLite ? `이대로면 ${slowShown.sec >= 86400 ? '하루 넘게' : waitText(slowShown.sec) + '쯤'} 걸려요.${slowShown.alt && altM ? ` ${josa(altM.name, '이', '가')} 더 빨라요.` : ''}` : slowShown.text}</span>{slowShown.alt && <b>보러 가기 ›</b>}
-    </button>
-  ) : null;
   const noteLine = note && <div key={note.k} className={'pt-note' + (note.bad ? ' bad' : '')} role="status">{note.text}</div>;
 
   // 주문 조건은 늘 펼쳐져 있다: 배율 눈금자(포지션이 없을 때) + 증거금 칩 + 위험 한 줄. 롱·숏을 누르면 바로 들어간다.
@@ -1034,7 +1021,6 @@ export function ProtoTrade() {
         )}
       </div>}
       {!pos && !prev.reason && tutSt === 'done' && sqOrder && <div className="pt-squeeze" data-squeeze="order">{sqOrder.text}</div>}
-      {!pos && slowLine}
     </div>
   );
 
@@ -1165,8 +1151,6 @@ export function ProtoTrade() {
                 <span>포지션 {openN}개 합계 <b>{money(openNet)}</b></span><em>한곳에서 청산<Chev size={10} /></em>
               </button>
             )}
-            {/* 느린 판(U-51): 들고 있는 판이 평소대로면 +15%까지 오래 걸리면 한 줄, 더 빠른 종목으로 가는 단추 */}
-            {slowLine && <div className="pl-row3">{slowLine}</div>}
           </div>
         ) : null}
         {order}
