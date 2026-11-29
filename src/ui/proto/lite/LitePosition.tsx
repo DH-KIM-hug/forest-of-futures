@@ -19,6 +19,7 @@ function Daromi() {
 
 interface Props {
   amount: number;
+  roe: number | null;
   label: string;
   held: boolean;
   result: boolean;
@@ -30,7 +31,7 @@ interface Props {
   panelRef: RefObject<HTMLDivElement>;
 }
 
-export function LitePosition({ amount, label, held, result, forced, danger, liquidation, direction, executionKey, panelRef }: Props) {
+export function LitePosition({ amount, roe, label, held, result, forced, danger, liquidation, direction, executionKey, panelRef }: Props) {
   const stage = danger >= 0.7 ? 'near' : danger >= 0.3 ? 'watch' : 'safe';
   const signed = held || result;
   const digits = comma(Math.abs(Math.round(amount)));
@@ -40,11 +41,16 @@ export function LitePosition({ amount, label, held, result, forced, danger, liqu
       <Daromi />
       <div className="lt-account">
         <span className="lt-caption" role={result ? 'status' : undefined}>{label}</span>
-        <strong key={executionKey} data-hl={held ? 'posNet' : undefined}
-          style={{ '--amount-width': text.length * 0.65 + 3.4 } as CSSProperties} data-net={held ? '' : undefined}
-          className={[(signed ? amount >= 0 ? 'up' : 'down' : ''), executionKey && 'filled', forced && 'settled'].filter(Boolean).join(' ')}>
-          {text} 도토리
-        </strong>
+        <span className="lt-amount">
+          <strong key={executionKey} data-hl={held ? 'posNet' : undefined}
+            style={{ '--amount-width': text.length * 0.65 + 3.4 } as CSSProperties} data-net={held ? '' : undefined}
+            className={[(signed ? amount >= 0 ? 'up' : 'down' : ''), executionKey && 'filled', forced && 'settled'].filter(Boolean).join(' ')}>
+            {text} 도토리
+          </strong>
+        </span>
+        {roe !== null && <data value={roe} title="증거금 대비 수익률" className={'lt-roe ' + (roe >= 0 ? 'up' : 'down')}>
+          {roe >= 0 ? '+' : '−'}{Math.abs(roe).toFixed(1)}%
+        </data>}
         <span className="lt-liquidation" data-hl={held ? 'posLiq' : undefined} data-liqdir={direction === 1 ? 'down' : 'up'}>
           {stage === 'near' && <b>청산 임박 </b>}{held ? '청산가' : '예상 청산가'} {liquidation}
         </span>

@@ -1000,7 +1000,8 @@ export function ProtoTrade() {
         <button key={nt.lev} role="radio" aria-checked={nt.lev === levShown} aria-label={`${nt.lev}배${nt.locked ? ' 잠김' : ''}`}
           className={'nt' + (nt.lev === levShown ? ' on' : '') + (nt.hot ? ' hot' : '') + (nt.locked && !nt.seal ? ' locked' : '') + (nt.seal ? ' seal' : '')} data-lev={nt.lev}
           onClick={() => chooseLeverage(nt)}>
-          <i>{nt.locked && !nt.seal && <Lock size={12} />}</i><b>{nt.lev}{nt.lev === levShown ? '배' : ''}</b>
+          {(!isLite || (nt.locked && !nt.seal)) && <i>{nt.locked && !nt.seal && <Lock size={12} />}</i>}
+          <b>{nt.lev}{!isLite && nt.lev === levShown ? '배' : ''}</b>
         </button>
       ))}
     </div>
@@ -1018,7 +1019,7 @@ export function ProtoTrade() {
         : roe === null ? '없음' : sctx ? stopLabel(roe, sctx, kind) + ' 도토리' : pctOf(roe);
       const adjust = (d: 1 | -1) => {
         const next = stepOf(choices, current, d);
-        return <button aria-label={label + (d === 1 ? ' 높이기' : ' 낮추기')} data-ak={kind + (next ?? 0)} disabled={next !== null && !sctx}
+        return <button aria-label={label + (d === 1 ? ' 높이기' : ' 낮추기')} data-stop={kind} data-ak={kind + (next ?? 0)} disabled={next !== null && !sctx}
           onClick={() => { if (next === null) setRoe(kind, null); else setAcorn(kind, next); }}><Chev dir={d === 1 ? 'r' : 'l'} /></button>;
       };
       return <div className="lt-setting" data-stop={kind} role="group" aria-label={label}><span>{label}</span>{adjust(-1)}<b>{caption}</b>{adjust(1)}</div>;
@@ -1035,13 +1036,14 @@ export function ProtoTrade() {
       <section className="lt-market">
         {quote}{chart}
         <LitePosition amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
+          roe={pos ? netRoe : closed?.roe ?? null}
           label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}
           held={!!pos} result={!!closed} forced={closed?.kind === 'liq'} danger={danger} direction={side}
           liquidation={fmtPrice(market, pos?.liq ?? prev.liq)} panelRef={plRef}
           executionKey={closed ? 'close-' + closed.tick : pos && entered ? 'open-' + entered : ''} />
       </section>
       <section className="pt-order lt-settings" aria-label="주문 설정">
-        <div className="lt-scale-row">
+        <div className="lt-scale-row lt-leverage">
           {waiver !== null && !pos ? <div className="lt-consent"><span>{waiver}배 위험 고지<br />시세가 반대로 움직이면 증거금을 모두 잃을 수 있습니다.</span>
             <button onClick={() => setWaiver(null)}>취소</button><button onClick={signWaiver}>발도장 찍기</button></div> : <>
             <div className="lt-setting-label"><span>레버리지</span><b>{levShown}배</b></div>
@@ -1056,7 +1058,10 @@ export function ProtoTrade() {
           {pos && !flyGuide && <button className="lt-add" data-add={addOpen ? 'open' : 'shut'} disabled={addOpen && !!prev.reason}
             onClick={() => { if (addOpen) doAdd(); setAddOpen(!addOpen); }}>{addOpen ? '추가로 넣기' : '추가 진입'}</button>}
         </div>
-        <div className="pt-sheet lt-stops" data-hl="cond" aria-label="출구">{stopRow('tp')}{stopRow('sl')}</div>
+        <details className="pt-sheet lt-stops" data-hl="cond" aria-label="출구">
+          <summary><span>익절 <b>{tpTxt}</b></span> <span>손절 <b>{slTxt}</b></span><Chev /></summary>
+          {stopRow('tp')}{stopRow('sl')}
+        </details>
         {(sk.split || sk.dayLimit || (pos && (sk.water || sk.flip || sk.half))) && <div className="lt-tools">
           {!pos && sk.split && <button data-split aria-pressed={split} onClick={() => setSplit(!split)}>쪼개 넣기</button>}
           {pos && sk.water && <button data-water disabled={waterAmt < 1} onClick={doWater}>물타기</button>}
@@ -1078,7 +1083,7 @@ export function ProtoTrade() {
             onClick={() => pos ? doClose() : doOpen(direction)}>{pos ? '포지션 청산' : '거래하기'}</button>
         </div>
       </div>
-    </>);
+    </>, pos ? ' lt-held' : '');
   }
 
   // 들어가기 전의 셈(U-39 ①, U-67): 이 증거금 · 이 배율로 익절(없으면 넣은 돈의 반)까지 시세가 얼마나 가야 하는가, 넣고 나면 정산 때 낼 돈이 남는가

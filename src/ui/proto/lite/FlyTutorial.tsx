@@ -130,6 +130,21 @@ function FlyTutorialOn() {
   const settle0 = useRef(run.settleNo);
   const step = FT_STEPS[i];
   const hidden = scenes > 0 || prologue || signing || tab !== 'phone';
+  const guidingStops = !hidden && (step?.target === 'tpArrows' || step?.target === 'slArrows');
+
+  useLayoutEffect(() => {
+    if (!guidingStops) return;
+    const fold = root?.querySelector<HTMLDetailsElement>('details.lt-stops');
+    if (!fold) return;
+    const wasOpen = fold.open;
+    const keepOpen = () => { if (!fold.open) fold.open = true; };
+    keepOpen();
+    fold.addEventListener('toggle', keepOpen);
+    return () => {
+      fold.removeEventListener('toggle', keepOpen);
+      fold.open = wasOpen;
+    };
+  }, [root, guidingStops]);
 
   useEffect(() => { setRoot(document.querySelector('.pr') as HTMLElement | null); }, []);
   // 오픈 기념 문자가 길잡이와 같은 때 떴으면 내려 두었다가 끝난 뒤에 다시 뜨게 한다(seen.ftHeldSms)
