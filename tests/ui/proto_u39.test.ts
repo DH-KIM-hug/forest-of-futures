@@ -7,8 +7,22 @@ import { STORY, WHO_NAME, PLACE } from '../../src/ui/proto/text';
 import { FIRST_VISIT_SEC, firstVisitSec, fixedInterestNow, interestAfterHike, interestNow, claim } from '../../src/ui/proto/model';
 import { squeezeOf } from '../../src/ui/proto/tension';
 import { balance, lenderById } from '../../src/engine/data';
+import { villageEventNotice } from '../../src/ui/proto/watch';
 
 afterEach(() => { delete (balance as { act1?: unknown }).act1; });
+
+describe('마을 사건 속보와 장면', () => {
+  it.each([0, 1])('남은 빚이 %i이면 금리 인상 표시를 현재 빚으로 결정한다', debt => {
+    const g = fresh();
+    g.run.debts.shark1.principal = 0;
+    g.run.debts.shark1.inherited = 0;
+    g.run.friends.raccoon.debt = debt;
+    const hike = villageEventNotice(g, { id: 'event:rate_hike', text: '금리 인상' });
+    if (debt) expect(hike).toMatchObject({ requiresDebt: true, lines: expect.arrayContaining([{ who: 'news', text: '금리 인상' }]) });
+    else expect(hike).toBeNull();
+    expect(villageEventNotice(g, { id: 'event:subsidy', text: '지원금' })).toBe('[도토리일보 속보] 지원금');
+  });
+});
 
 describe('오소리 장부: 엄마 빚은 고정금리 (U-39 ⑥)', () => {
   const borrowed = () => { const g = fresh(); A(g, { type: 'borrow', lender: 'shark1' }); A(g, { type: 'borrow', lender: 'shark1' }); return g; };

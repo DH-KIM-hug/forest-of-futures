@@ -8,10 +8,11 @@ export function transitionFor(from: PnlPose, to: PnlPose) {
   const a = pnlPoses.indexOf(from), b = pnlPoses.indexOf(to);
   const first = Math.min(a, b), last = Math.max(a, b);
   const phoneBoundary = pnlPoses.indexOf('loss_tail_sweat');
+  const phone = first <= phoneBoundary && phoneBoundary < last ? (a > b ? 'lower' : 'lift') : undefined;
   const rise = gainRiseFor(from, to);
-  if (rise) return { ms: rise.overlapMs, prep: rise.prep, leadMs: rise.leadMs, phone: undefined } as const;
+  if (rise) return { ms: rise.overlapMs, prep: rise.prep, leadMs: rise.leadMs, phone } as const;
   return {
     ms: a === b ? 0 : last - first === 1 ? boundaries[first].overlapMs : MAX_OVERLAP_MS,
-    phone: first <= phoneBoundary && phoneBoundary < last ? (a > b ? 'lower' : 'lift') : undefined,
+    phone,
   } as const;
 }

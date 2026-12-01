@@ -2,7 +2,8 @@
 // 엄마의 죽음은 보여 주지 않는다. 새 그림은 만들지 않고 시제품 부품(art.tsx)으로 그린다. 숫자는 엔진 값.
 import { useEffect, useRef, useState } from 'react';
 import { O, Acorn } from './art';
-import { sprite, spriteOr, blinkOf, STEPS_PER_SEC, STRIDE, type SpriteId } from './sprites';
+import { sprite, blinkOf, STEPS_PER_SEC, STRIDE, type SpriteId } from './sprites';
+import { HeroLoop } from './HeroLoop';
 import { WalkFrames } from './WalkFrames';
 import { HOME_IMG, FLOOR_PATCH, HERO_SPOT, HERO_H, VISITOR_SPOT } from './home';
 import { aliveStyle, useBlink, talkBob } from './alive';
@@ -122,7 +123,8 @@ export function Prologue({ onDone, canSkip }: { onDone: () => void; canSkip: boo
     : talk === 0 && !ledger ? '문밖에서 수첩 모서리가 먼저 보인다.' : '';
   const hint = step === 'p1' ? '눌러서 걷기' : step === 'p2' && !ribbon ? '리본 살펴보기' : step === 'p3' && !ledger ? '눌러서 계속' : '';
   const [hx, hy, hk] = WALK[Math.min(walk, 2)];
-  const backImg = spriteOr('heroWalkBack', 'heroWalkEmpty')!, outside = sprite('prologue')!;
+  const outside = sprite('prologue')!;
+  const walkScale = 72 / 160;
 
   return (
     <div className={'pr-pro s-' + step} role="dialog" aria-label="프롤로그" data-step={step} data-talk={talk} data-typing={sp.typing ? '1' : ''} onClick={tapStage}>
@@ -138,8 +140,8 @@ export function Prologue({ onDone, canSkip }: { onDone: () => void; canSkip: boo
               {/* 폰은 아직 없다. 집 쪽(화면 안쪽)으로 걸어 들어가니 등이 보인다(U-43 사용자: "처음 집 갈 때 뒤돌며 걷는 것 같음"). 문 앞에 멈춰서도 집을 본다 */}
               <g className={moving ? '' : 'pa-npc al'} style={{ transformOrigin: '0px 0px', ...aliveStyle('hero-pro') }} data-face="back">
                 {moving
-                  ? <WalkFrames id="heroWalkBack" x={-36 * (backImg.w / backImg.h)} y={-72} w={72 * (backImg.w / backImg.h)} h={72} period={2 / STEPS_PER_SEC} />
-                  : <image data-art="heroWalkBack" href={backImg.src} x={-36 * (backImg.w / backImg.h)} y={-72} width={72 * (backImg.w / backImg.h)} height={72} />}
+                  ? <WalkFrames id="heroWalkBack" x={-96 * walkScale} y={-212 * walkScale} w={192 * walkScale} h={232 * walkScale} period={2 / STEPS_PER_SEC} />
+                  : <image data-art="heroWalkBack" href={new URL('./img/v6/hero/gif/walk_back.png', import.meta.url).href} x={-96 * walkScale} y={-212 * walkScale} width={192 * walkScale} height={232 * walkScale} />}
               </g>
             </g>
           </g>
@@ -152,7 +154,7 @@ export function Prologue({ onDone, canSkip }: { onDone: () => void; canSkip: boo
               <Ribbon x={HEROX - 48} y={HEROY - 22} k={0.7} />
               <Finger x={HEROX - 48} y={HEROY - 22} />
             </g>}
-            <g ref={heroRef}><Alive id="heroEmpty" seed="hero" x={HEROX} y={HEROY} h={HEROH} /></g>
+            <g ref={heroRef}><HeroLoop name="empty" art="heroEmpty" x={HEROX - HEROH * 96 / 160} y={HEROY - HEROH * 212 / 160} width={HEROH * 192 / 160} height={HEROH * 232 / 160} /></g>
             {step === 'p3' && (
               <g className="pa-walkin">
                 <g ref={colRef}><Alive id="cCollector" seed="collector" x={COLX} y={COLY} h={74} /></g>

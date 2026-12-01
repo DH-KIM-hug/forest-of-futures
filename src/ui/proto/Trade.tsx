@@ -47,7 +47,8 @@ import {
   type PositionView,
 } from '../vm/trade';
 import { Acorn } from './art';
-import { flyAcorns, reduced, useCountUp } from './fx';
+import { flyAcorns, fx, reduced, useCountUp } from './fx';
+import { ChartGlow, TradeMoments } from './fx/surfaces';
 import { dayBars } from '../dayHistory';
 import { WinBurst } from './Juice';
 import { play, playTap, later } from './audio';
@@ -225,6 +226,7 @@ export function PChart({ market, hist, pos, win = 120, band = null, foot = null,
   return (
     <div className="pt-chart" data-chart={market} data-hl="chart">
       <div className="plot" ref={box} role="img" onClick={onPlotTap} aria-label={`${marketById[market].name} 최근 ${win > 120 ? `${Math.round(win / 60)}분` : win >= 120 ? '2분' : '30초'} 시세`}>
+        {pos && n >= 1 && <ChartGlow x={X(n - 1)} y={Y(last)} />}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {[25, 50, 75].map((y) => <line key={y} className="grid" x1="0" x2="100" y1={y} y2={y} />)}
           {dz && <rect className="dz" x="0" width="100" y={dz.y} height={dz.hgt} />}
@@ -682,7 +684,8 @@ export function ProtoTrade() {
     const got = Math.round(r.amount ?? 0);
     pushPop(`반 익절 +${comma(got)}`, 'half', market, () => { play('win_coins'); later(160, () => play('buy')); }, '나머지 반은 그대로 든다');
     treePing('A1', `반 익절 +${comma(got)}`);
-    flyAcorns(halfRef.current?.getBoundingClientRect() ?? null, Math.min(8, 4 + Math.floor(got / 10000)));
+    fx.emit({ kind: 'profit', roe: netRoe });
+    if (!isLite) flyAcorns(halfRef.current?.getBoundingClientRect() ?? null, Math.min(8, 4 + Math.floor(got / 10000)));
     swing(true);
   };
   /** 반대 단추(A3b): 정리하고 같은 배율·같은 증거금 비율로 반대쪽에 들어간다(수수료는 두 번 낸다) */
@@ -763,10 +766,12 @@ export function ProtoTrade() {
   const feeChipH = openingEvent() && useProto.getState().tutorial === 'done' && run.futures.open ? { ...feeEventChip(feeEventLeft(run), feeRate(g, tr.lev ?? run.futures.defaultLev) * 100), left: feeEventLeft(run) } : null;
   const frame = (body: ReactNode, cls = '') => isLite ? (
     <div className="pt-wrap lite-trade">
+      <TradeMoments />
       <div className={'pt' + cls} data-pc={g.settings.priceColors} data-mode={mode.mode} data-case={look.case}>{body}</div>
     </div>
   ) : (
     <div className="pt-wrap mga">
+      <TradeMoments />
       <div className={'pt' + cls + ' case-' + look.case} data-pc={g.settings.priceColors} data-mode={mode.mode} data-case={look.case} style={{ ['--bow' as string]: look.bow, ...(look.case !== 'teal' ? { borderColor: CASE_COL[look.case] } : {}) }}>
         <Charm r={charm} />
         <header className="pt-bar">
@@ -1058,7 +1063,7 @@ export function ProtoTrade() {
       {coins}
       <section className="lt-market">
         {quote}{chart}
-        <LitePosition key={gen + '/' + market + '/' + posKey} idle={tr.afterTrade} filledAt={afterTradeAt}
+        <LitePosition key={gen + '/' + market} positionKey={posKey} idle={tr.afterTrade} filledAt={afterTradeAt}
           amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
           roe={pos ? netRoe : closed?.roe ?? null}
           label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}

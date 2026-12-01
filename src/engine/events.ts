@@ -1,16 +1,27 @@
 // 게임 안 사건(GDD_v2 3.12). 시세를 움직이는 사건은 없다.
-import { eventDefs, eventsMeta, eventById } from './data';
+import { eventDefs, eventsMeta, eventById, type EventDef } from './data';
 import { nextRandom } from './rng';
-import { netWorth } from './selectors';
+import { netWorth, totalDebt } from './selectors';
 import { feeEventLeft } from './skilltree';
 import { notify } from './util';
-import type { GameState } from './types';
+import type { GameState, RunState } from './types';
+
+export const isRateHike = (event: EventDef | undefined): boolean =>
+  event?.effect.type === 'rateMultiplier' && event.effect.value > 1;
+
+/** 예고 뒤 완납하면 다시 빌리더라도 지난 인상은 시작되지 않는다. */
+export function discardPaidOffHikes(run: RunState): void {
+  if (run.pendingEvents.length && totalDebt(run) === 0) {
+    run.pendingEvents = run.pendingEvents.filter(p => !isRateHike(eventById[p.id]));
+  }
+}
 
 /** 정산 9단계의 앞부분: 남은 회차 -1, 예고된 사건 시작. */
 export function decayEffects(g: GameState): void {
   const run = g.run;
   for (const e of run.effects) e.remaining -= 1;
   run.effects = run.effects.filter((e) => e.remaining > 0);
+  discardPaidOffHikes(run);
   for (const p of run.pendingEvents) p.startsIn -= 1;
   const due = run.pendingEvents.filter((p) => p.startsIn <= 0);
   run.pendingEvents = run.pendingEvents.filter((p) => p.startsIn > 0);
@@ -34,6 +45,7 @@ export function rollEvent(g: GameState): void {
   if (run.settleNo < ((eventsMeta as unknown as { quietSettlements?: number }).quietSettlements ?? 0)) return;
   if (nextRandom(run) >= eventsMeta.rollProbPerSettlement) return;
   const pool = eventDefs.filter((e) => {
+    if (isRateHike(e) && totalDebt(run) === 0) return false;
     if (e.oncePerRun && run.subsidyUsed) return false;
     if (e.cond && e.cond.stat === 'netWorth' && !(netWorth(run) < e.cond.value)) return false;
     // 라이트에는 집과 물려받은 돈이 없다(집 시세, 지원금은 뽑지 않는다). 라이트 전용 사건은 라이트에서만

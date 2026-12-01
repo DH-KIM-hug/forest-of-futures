@@ -4,7 +4,7 @@
 //   streak 세 판 내리 이김: 선글라스 다로미, 후훗…, 3연승(4연승…). 3분에 한 번
 //   read   날다람쥐 판을 이겼는데 들고 있는 사이 교과서 모양이 그 쪽으로 끝났다: 읽었다…!, 모양 이름. 3분에 한 번
 //   lev100 처음으로 100배 넘게 건다(이 기기에서 한 번): 레버를 끝까지, {배율}배…!, 이제 돌이킬 수 없다
-// 모두 화면 위쪽에 뜨고 그림만 눌린다(누르면 닫힘). 그림 바깥은 누름이 그대로 지나가 [정리하기]를 가리지 않는다.
+// 거래 화면의 lev100은 가운데 팝업으로 뜬다. 다른 컷은 위쪽에 뜨고 그림만 눌러 닫는다.
 // 다른 만화 컷(.manga-cut)이 떠 있으면 기다리지 않고 건너뛴다(knock 은 기다린다). 서로 25초 간격. 움직임 줄이기면 흔들지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../../../store/gameStore';
@@ -61,13 +61,14 @@ export function LiteCuts() {
   const kRef = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const g = useGame((s) => s.g);
+  const trading = useProto((s) => s.tab === 'phone');
 
   const close = () => { window.clearTimeout(timer.current); cutRef.current = null; setCut(null); };
   const show = (c: Omit<Cut, 'k'>): boolean => {
     const now = Date.now();
     // 청산 임박 게이트(watch.ts): 거래 단추를 가리는 만화 컷은 기다린다(knock 은 다음 틱에 다시 시도한다)
     if (useProto.getState().nearLiq) return false;
-    if (useProto.getState().tab === 'phone' && ['streak', 'read', 'lev100'].includes(c.kind)) return false;
+    if (useProto.getState().tab === 'phone' && (c.kind === 'streak' || c.kind === 'read')) return false;
     if (cutRef.current || document.querySelector('.manga-cut, .lite-manga')) return false;
     if (now - lastAt.current < LITE_CUT_GAP_MS && c.kind !== 'knock') return false;
     if (now - (kindAt.current[c.kind] ?? -1e12) < LITE_CUT_KIND_GAP_MS[c.kind]) return false;
@@ -101,7 +102,7 @@ export function LiteCuts() {
       // lev100: 처음으로 100배 넘게
       for (const p of Object.values(run.positions)) {
         const was = prev.run.positions[p.market];
-        if ((!was || was.openTick !== p.openTick) && p.lev >= LEV100 && !everLev100() && P.scenes.length === 0) {
+        if ((!was || was.openTick !== p.openTick) && lev100Due(p.lev) && P.scenes.length === 0) {
           soon({ kind: 'lev100', lev: p.lev }, markLev100); // 기록은 실제로 떴을 때만(청산 임박 게이트에 막히면 다음 100배 판에 뜬다)
         }
       }
@@ -176,7 +177,9 @@ export function LiteCuts() {
           <Fx t="이제 돌이킬 수 없다" x={4} y={78} fs={3.8} rot={-2} cls="pop late" />
         </>}
       </div>
-      <small className="mc-hint" aria-hidden="true">눌러서 닫기</small>
+      {trading && cut.kind === 'lev100'
+        ? <button type="button" className="mc-dismiss" onClick={close} aria-label={label + ' 컷 닫기'}>×</button>
+        : <small className="mc-hint" aria-hidden="true">눌러서 닫기</small>}
     </div>
   );
 }

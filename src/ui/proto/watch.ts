@@ -14,6 +14,7 @@ import { tips, tipsLeft, type Moment } from './guide';
 import { STORY, WHO_NAME, lossRunLines } from './text';
 import { comma } from '../../engine/util';
 import { DEBT_IDS, eventById, lenderById, marketById } from '../../engine/data';
+import { isRateHike } from '../../engine/events';
 import { levCapNow, tradeGate } from '../../engine/progression';
 import { forecast } from '../../engine/settlement';
 import { tradeReaction, settleRemark, remarkIsRoutine, ROUTINE_GAP_MS, roeOf, nextBigRun, closeScene, offersRepay, worthCertificate } from './react';
@@ -181,7 +182,7 @@ const gateOn = (): boolean => useProto.getState().nearLiq;
 let gateSaid = false;
 let gateNear: string[] = [];
 const gateToasts: { text: string; ms: number; keep: boolean }[] = [];
-const gateScenes: Scene[] = [];
+let gateScenes: Scene[] = [];
 /** 게이트가 켜졌을 때 말풍선으로 허락하는 경고 줄(holdBeat 의 열쇠). 한 번만 */
 const NEAR_WARN = ['edge', 'tight'];
 function updateGate(g: GameState): void {
@@ -242,7 +243,7 @@ let liqAt = 0;
 export const liqQuietLeft = (): number => Math.max(0, liqAt + LIQ_QUIET_MS - Date.now());
 
 /** 급하지 않은 장면(문자·속보·족제비): 포지션이 열려 있는 동안에는 띄우지 않고 기다린다 — 정리 단추를 가리지 않게. */
-const calm: Scene[] = [];
+let calm: Scene[] = [];
 function sceneCalm(sc: Scene): void {
   if (Object.keys(useGame.getState().g.run.positions).length === 0) scene(sc);
   else if (!calm.some((x) => x.id === sc.id)) calm.push(sc);
@@ -250,6 +251,24 @@ function sceneCalm(sc: Scene): void {
 function flushCalm(): void {
   if (!calm.length || Object.keys(useGame.getState().g.run.positions).length > 0) return;
   for (const sc of calm.splice(0)) scene(sc);
+}
+
+export function villageEventNotice(g: GameState, notice: { id: string; text: string }): Scene | string | null {
+  if (!notice.id.startsWith('event:')) return null;
+  if (notice.id.includes('housing') && g.run.house <= 0) return null;
+  const event = eventById[notice.id.slice('event:'.length)];
+  if (event?.effect.type === 'rateMultiplier') {
+    const hike = isRateHike(event);
+    if (totalDebt(g.run) > 0) {
+      return {
+        id: `rate${g.run.settleNo}`, again: true, requiresDebt: hike,
+        lines: STORY.rateHike({ text: notice.text, from: interestNow(g), to: interestAfterHike(g, event.effect.value),
+          times: event.effect.settlements, fixed: fixedInterestNow(g) }),
+      };
+    }
+    if (hike) return null;
+  }
+  return `[도토리일보 속보] ${notice.text}`;
 }
 
 /** 급한 장면(연체·압류·미납 문자)도, 포지션을 열어 둔 채 거래소를 보고 있는 동안에는 기다린다 — [정리하기]를 가리지 않게(U-39 ②).
@@ -525,6 +544,13 @@ export function startWatch(): void {
   if (pdev) (window as unknown as { __fofDev?: unknown }).__fofDev = { say, sayCalm, scene: (sc: Scene) => scene(sc), useProto, useGame };
   useGame.subscribe((s) => {
     const g = s.g;
+    if (g !== prev && totalDebt(g.run) === 0 && totalDebt(prev.run) > 0) {
+      const keep = (sc: Scene) => !sc.requiresDebt;
+      calm = calm.filter(keep);
+      gateScenes = gateScenes.filter(keep);
+      const p = useProto.getState();
+      if (p.scenes.some(sc => sc.requiresDebt)) p.patch({ scenes: p.scenes.filter(keep) });
+    }
     updateGate(g);
     if (s.net.away !== prevAway) {
       prevAway = s.net.away;
@@ -698,12 +724,10 @@ export function startWatch(): void {
     if (sameLife) {
       const had = new Set(prev.run.notices.map((x) => x.id + '@' + x.tick));
       for (const x of run.notices) {
-        if (!x.id.startsWith('event:') || had.has(x.id + '@' + x.tick)) continue;
-        if (x.id.includes('housing') && run.house <= 0) continue; // 딱지 붙은 빈 오두막에 사는 처지에 집값 소식은 남의 일
-        const def = eventById[x.id.replace(/^event:/, '')] as { effect?: { type: string; value: number; settlements: number } } | undefined;
-        // 금리 인상은 한 장면으로: 이자가 얼마에서 얼마가 되는지, 몇 번인지(모르는 사이에 돈이 새지 않게, U-38)
-        if (def?.effect?.type === 'rateMultiplier') { const from = interestNow(g); sceneCalm({ id: `rate${run.settleNo}`, again: true, lines: STORY.rateHike({ text: x.text, from, to: interestAfterHike(g, def.effect.value), times: def.effect.settlements, fixed: fixedInterestNow(g) }) }); }
-        else later(5200, () => sayCalm(`[도토리일보 속보] ${x.text}`, 6500));
+        if (had.has(x.id + '@' + x.tick)) continue;
+        const notice = villageEventNotice(g, x);
+        if (typeof notice === 'string') later(5200, () => sayCalm(notice, 6500));
+        else if (notice) sceneCalm(notice);
       }
     }
     // 압류: 실려 가는 것의 이름을 부르는 장면(집에서 그 물건이 사라진다)
@@ -726,7 +750,10 @@ export function startWatch(): void {
       const big = closedPs.some((p) => { const cmx = closedMath(run, p); return cmx.kind === 'liq' || cmx.pnl / Math.max(1, p.margin0) >= 0.15; });
       useProto.getState().patch({ beatUntil: Date.now() + (big ? BEAT_MS : 700) });
     }
-    for (const p of liqPs) fx.emit({ kind: 'liq', market: marketById[p.market]?.name ?? p.market, lost: Math.round(-closedMath(run, p).pnl), lev: p.lev });
+    for (const p of liqPs) fx.emit({
+      kind: 'liq', fillId: `${g.family.generation}/${run.futures.closedTrades}/${p.market}`,
+      market: marketById[p.market]?.name ?? p.market, lost: Math.round(-closedMath(run, p).pnl), lev: p.lev,
+    });
     // 포지션이 닫혔다(청산 제외 이익 판정은 noteClose 가 한다)
     let sharedClose = false;
     for (const p of sameLife ? closedPs : []) {
@@ -740,6 +767,7 @@ export function startWatch(): void {
         const tierB = !tut && endKind !== 'liq' ? burstTier(pnl, p.margin0) : null;
         // 이 판의 ROE(%): 반응의 크기는 전부 이것으로 잰다(사용자 결정 11-28: 정산 청구액에 견주지 않는다). 청산이면 −100
         const roe = roeOf({ pnl, margin: p.margin0, liq: endKind === 'liq' });
+        if (pnl > 0 && (endKind === 'tp' || endKind === 'close')) fx.emit({ kind: 'profit', roe });
         // FRX 회원 등급(U-65)은 예탁금과 거래액으로 forestTick 이 본다. 여기서는 이번 생 가장 크게 딴 판만
         const prevBest = useProto.getState().bestWin;
         if (!tut) {

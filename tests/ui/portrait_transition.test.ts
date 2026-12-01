@@ -7,8 +7,11 @@ it.each([
   ['loss_stagger', 'loss_gasp', -50, -49, 450],
   ['loss_gasp', 'loss_tail_sweat', -25, -24, 450],
   ['loss_tail_sweat', 'loss_nod', -5, -4, 500],
-  ['loss_nod', 'gain_tail', -0.5, 0.5, 300],
-  ['gain_tail', 'gain_hum', 24, 25, 300, 'prep_stretch', 300],
+  ['loss_nod', 'gain_smile', -0.5, 0.5, 300],
+  ['gain_smile', 'gain_tail', 4, 5, 300],
+  ['gain_tail', 'gain_hug', 9, 10, 300],
+  ['gain_hug', 'gain_heel', 19, 20, 300],
+  ['gain_heel', 'gain_hum', 29, 30, 300, 'prep_stretch', 300],
   ['gain_hum', 'gain_overhead', 49, 50, 400, 'prep_phone', 300],
   ['gain_overhead', 'gain_star_jump', 99, 100, 450, 'prep_crouch', 350],
   ['gain_star_jump', 'gain_karaoke', 199, 200, 450, 'prep_offer', 350],
@@ -29,7 +32,8 @@ it('여러 경계를 건너도 한 번만 겹치고 폰이 손과 바닥 사이�
   expect(scoredPortraitFor(-85, 'gain_flip_encore')).toBe('loss_curl_cry');
   expect(transitionFor('gain_tail', 'gain_star_jump')).toEqual({ ms: 450, leadMs: 350, prep: 'prep_crouch' });
   expect(transitionFor('gain_turn', 'gain_tail')).toEqual({ ms: 500 });
-  expect(transitionFor('loss_gasp', 'gain_turn')).toEqual({ ms: 500, phone: 'lift' });
+  expect(transitionFor('loss_gasp', 'gain_turn')).toEqual({ ms: 500, phone: 'lift', prep: 'prep_twist', leadMs: 400 });
+  expect(transitionFor('loss_nod', 'gain_hum')).toEqual({ ms: 300, prep: 'prep_stretch', leadMs: 300 });
   expect(transitionFor('gain_karaoke', 'loss_gasp')).toEqual({ ms: 500, phone: 'lower' });
   expect(transitionFor('loss_curl_cry', 'loss_tail_sweat').phone).toBeUndefined();
   expect(transitionFor('gain_flip_encore', 'loss_nod').phone).toBeUndefined();

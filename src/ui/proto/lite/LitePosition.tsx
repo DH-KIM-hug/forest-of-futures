@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { comma } from '../../../engine/util';
 import type { ExitKind } from '../../../engine/tradeReplay';
-import { acornSvg } from '../art';
+import { DaromiFx } from '../fx/surfaces';
 import { afterTradeFrame, type AfterTrade } from './afterTrade';
 import { detailsFor, expressionFor, stageFor, type Portrait } from './positionPortrait';
 import { pnlPoses, type PnlPose } from '../../../tradePortrait';
@@ -21,21 +21,25 @@ interface Props {
   danger: number;
   liquidation: string;
   direction: 1 | -1;
+  positionKey?: string;
   executionKey: string;
   panelRef: RefObject<HTMLDivElement>;
 }
 
-export function LitePosition({ amount, roe, label, leverage, result, finishPortrait, idle, filledAt, settlementShort, danger, liquidation, direction, executionKey, panelRef }: Props) {
+export function LitePosition({ amount, roe, label, leverage, result, finishPortrait, idle, filledAt, settlementShort, danger, liquidation, direction, positionKey, executionKey, panelRef }: Props) {
   const held = leverage !== null;
   const stage = stageFor(danger);
-  const lastHeld = useRef<PnlPose>();
-  const scored = expressionFor(stage, leverage, result, roe, settlementShort, lastHeld.current).portrait;
+  const lastHeld = useRef<{ key?: string; pose?: PnlPose }>({});
+  const previous = lastHeld.current.key === positionKey ? lastHeld.current.pose : undefined;
+  const scored = expressionFor(stage, leverage, result, roe, settlementShort, previous).portrait;
   useLayoutEffect(() => {
-    lastHeld.current = held ? pnlPoses.find(name => name === scored) : undefined;
-  }, [held, scored]);
+    if (held) lastHeld.current = { key: positionKey, pose: pnlPoses.find(name => name === scored) };
+  }, [held, scored, positionKey]);
   const [, refresh] = useState(0);
   const elapsed = filledAt === null ? Infinity : Date.now() - filledAt;
-  const frame = !held && idle ? afterTradeFrame(idle, elapsed) : null;
+  const lastPose = lastHeld.current.pose;
+  const phoneOnFloor = lastPose ? pnlPoses.indexOf(lastPose) <= pnlPoses.indexOf('loss_tail_sweat') : roe !== null && roe <= -5;
+  const frame = !held && idle ? afterTradeFrame(idle, elapsed, phoneOnFloor) : null;
   const deadline = filledAt !== null && frame?.until != null ? filledAt + frame.until : null;
   useEffect(() => {
     if (deadline === null) return;
@@ -45,26 +49,22 @@ export function LitePosition({ amount, roe, label, leverage, result, finishPortr
 
   const portrait = held ? scored : frame?.portrait ?? finishPortrait ?? scored;
   const { layers, settled, reduced } = usePortraitFade(portrait, held);
-  const { expression, loop, still, tier } = detailsFor(portrait);
+  const { expression, loop, still } = detailsFor(portrait);
   const { line } = detailsFor(held && !reduced ? settled : portrait);
   const images = held && !reduced ? layers
-    : [{ src: reduced || frame?.until === null ? still : loop ?? still, opacity: 1 }];
-  const showEffect = !held || reduced || images.some(layer => layer.src === loop && layer.opacity > 0);
-  const effect = showEffect ? tier?.effect : undefined;
+    : [{ src: reduced ? still : loop ?? still, opacity: 1 }];
   const signed = held || result;
   const digits = comma(Math.abs(Math.round(amount)));
   const text = (signed ? (amount < 0 ? '−' : '+') : '') + digits;
   return (
-    <div ref={panelRef} className={'pt-pl lt-position' + (result ? ' res' : '')} data-stage={stage} data-elation={effect} aria-label={held ? '내 포지션' : label} data-hl={held ? undefined : 'risk'}>
-      {held && (['liq_shock', 'sl_flinch'] as const).map(name => (
+    <div ref={panelRef} className={'pt-pl lt-position' + (result ? ' res' : '')} data-stage={stage} aria-label={held ? '내 포지션' : label} data-hl={held ? undefined : 'risk'}>
+      {held && (['liq_shock', 'sl_flinch', 'liq_shock_floor', 'sl_flinch_floor'] as const).map(name => (
         <link key={name} rel="preload" as="image" media="(prefers-reduced-motion: no-preference)" href={detailsFor(name).loop} />
       ))}
       <span className="lt-daromi" data-expression={expression} aria-hidden="true">
+        <DaromiFx roe={roe} />
         {images.map(layer => <img key={layer.src} src={layer.src} alt="" className="visible"
           style={{ opacity: layer.opacity }} />)}
-        {tier && effect === 'encore' && !reduced && <span className="lt-acorn-rain"
-          style={{ '--encore-loop': `${tier.loopMs}ms` } as CSSProperties}
-          dangerouslySetInnerHTML={{ __html: acornSvg(9).repeat(3) }} />}
       </span>
       <div className="lt-account">
         <span className="lt-caption" role={result ? 'status' : undefined}>{label}</span>

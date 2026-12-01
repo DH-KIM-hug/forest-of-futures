@@ -5,7 +5,7 @@
 //   first C4 이번 생 처음 이긴 실전 판, 그 뒤로는 이번 생 신기록: 울다 웃는 다로미, 세로 다짐, 흑 흐끅 하하, 진짜 거래의 WIN 상자와 잔액
 //   win   C5 대박 이상(넣은 돈의 네 배 이상): 별 눈, 번쩍!!, 두둥!!
 //   lev   장면 B 50배 넘게 걸 때, 생마다 처음 한 번: 간다…!
-// pray 와 near 는 누름이 그대로 지나간다([정리하기]를 가리지 않는다). 나머지는 누르면 닫힌다. 1.3~2.6초(first 만 4.5초), 서로 20초 간격, near 는 90초 pray 는 2분에 한 번. 움직임 줄이기면 흔들지 않는다.
+// pray 와 near 는 누름이 그대로 지나간다([정리하기]를 가리지 않는다). 나머지는 누르면 닫힌다. 1.8~2.6초(first 만 4.5초), 서로 20초 간격, near 는 90초 pray 는 2분에 한 번. 움직임 줄이기면 흔들지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import './mangaWin.css';
 import { useGame } from '../../../store/gameStore';
@@ -33,7 +33,7 @@ type Kind = 'pray' | 'near' | 'liq' | 'win' | 'lev' | 'first';
 interface WinData { name: string; dir: 1 | -1; lev: number; entry: number; exit: number; movePct: number; pnl: number; roe: number; cash: number; dec: number; record: boolean }
 interface Cut { k: number; kind: Kind; market: string; pnl?: number; lost?: number; win?: WinData; at?: Date; flash?: boolean }
 
-const MS: Record<Kind, number> = { pray: 2600, near: 1800, liq: 2200, win: 1900, lev: 1300, first: 4500 };
+const MS: Record<Kind, number> = { pray: 2600, near: 1800, liq: 2200, win: 1900, lev: 2000, first: 4500 };
 const GAP_MS = 20_000;
 /** 200배는 거의 판마다 청산 근처를 지난다: 청산 직전 컷은 90초에 한 번, 기도는 2분에 한 번만(드물어야 특별하다) */
 export const NEAR_GAP_MS = 90_000, PRAY_GAP_MS = 120_000;
@@ -99,6 +99,7 @@ const isNight = (d: Date): boolean => d.getHours() < 6 || d.getHours() >= 21;
 export function MangaCut({ trading }: { trading: boolean }) {
   const [cut, setCut] = useState<Cut | null>(null);
   const q = useRef<Cut[]>([]);
+  const liquidations = useRef<Cut[]>([]);
   const cutRef = useRef<Cut | null>(null);
   const lastAt = useRef(0);
   const seen = useRef(new Set<string>());
@@ -126,27 +127,42 @@ export function MangaCut({ trading }: { trading: boolean }) {
   };
   const close = () => {
     window.clearTimeout(timer.current);
-    const nx = q.current.shift() ?? null;
+    const liq = liquidations.current.shift();
+    if (liq) { open(liq); return; }
     cutRef.current = null; setCut(null);
-    if (nx) window.setTimeout(() => open(nx), 120);
+    if (q.current.length) timer.current = window.setTimeout(() => {
+      const next = q.current.shift();
+      if (next) open(next);
+    }, 120);
   };
-  /** force = 청산, 첫 승리처럼 꼭 보여야 하는 것(간격을 무시하고 줄을 선다) */
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  /** 청산 직전과 첫 승리는 간격을 무시하고 줄을 선다. */
   const show = (c: Omit<Cut, 'k'>, force = false): boolean => {
     // 청산 임박 게이트(watch.ts): 청산 직전(near)과 강제 청산(liq)만 뜬다. 나머지 컷은 게이트가 꺼진 뒤에 다시 본다
-    if (useProto.getState().nearLiq && c.kind !== 'near' && c.kind !== 'liq') return false;
+    if (useProto.getState().nearLiq && c.kind !== 'near') return false;
     const now = Date.now();
     if (!force && (now - lastAt.current < GAP_MS || cutRef.current)) return false;
     lastAt.current = now;
     const full = { ...c, k: ++kRef.current };
-    if (cutRef.current) { q.current.push(full); return true; }
+    if (cutRef.current || q.current.length) { q.current.push(full); return true; }
     open(full);
     return true;
   };
 
-  // C3 강제 청산
+  // 체결 순간 결과와 함께 띄운다. 여러 판이 함께 청산되면 C3끼리만 차례를 기다린다.
   useFx((e) => {
-    if (e.kind !== 'liq') return;
-    show({ kind: 'liq', market: e.market, lost: e.lost }, true);
+    if (e.kind !== 'liq' || seen.current.has(e.fillId)) return;
+    seen.current.add(e.fillId);
+    lastAt.current = Date.now();
+    const liq: Cut = { kind: 'liq', k: ++kRef.current, market: e.market, lost: e.lost };
+    const positions = useGame.getState().g.run.positions;
+    q.current = q.current.filter(c => c.kind !== 'near' || positions[c.market]);
+    const active = cutRef.current;
+    if (active?.kind === 'liq') { liquidations.current.push(liq); return; }
+    // 같은 체결 틱에 받은 승리 컷이 아직 그려지지 않았다면 청산 뒤에 보여 준다.
+    if (active && (active.kind === 'first' || active.kind === 'win') && active.k !== cut?.k) q.current.unshift(active);
+    open(liq);
   });
 
   // 판이 열리고 닫히는 것을 본다(엔진 상태를 읽기만 한다)
@@ -279,8 +295,8 @@ export function MangaCut({ trading }: { trading: boolean }) {
           {cut.pnl !== undefined && <b className="mc-pnl">+{comma(Math.round(cut.pnl))}</b>}
         </>}
         {cut.kind === 'lev' && <>
-          <Lt t="간다…!" x={76} y={8} fs={9} v cls="pop" />
-          <Lt t="꿀꺽" x={58} y={70} fs={3.6} rot={10} />
+          <Lt t="간다…!" x={74} y={8} fs={13} v />
+          <Lt t="꿀꺽" x={58} y={70} fs={5} rot={10} />
         </>}
         {cut.kind === 'first' && w && <>
           <b className="mc-vow" aria-hidden="true">이 빚 반드시 갚는다!</b>

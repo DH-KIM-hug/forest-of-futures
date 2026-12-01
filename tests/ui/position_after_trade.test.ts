@@ -49,12 +49,14 @@ it.each([[0.49, 'sl_idle_a'], [0.5, 'sl_idle_b']] as const)('손절 난수 %f를
   expect(random).toHaveBeenCalledTimes(1);
 });
 
-it('청산과 두 손절의 마지막 프레임에서 정확히 멎는다', () => {
+it('충격이 끝나면 청산과 두 손절의 반복 자세로 넘어간다', () => {
   expect(afterTradeFrame('liq_down', 399).portrait).toBe('liq_shock');
   expect(afterTradeFrame('liq_down', 400)).toEqual({ portrait: 'liq_down', until: null });
+  expect(afterTradeFrame('liq_down', 399, true).portrait).toBe('liq_shock_floor');
+  expect(afterTradeFrame('sl_idle_b', 239, true).portrait).toBe('sl_flinch_floor');
   for (const idle of ['sl_idle_a', 'sl_idle_b'] as const) {
     expect(afterTradeFrame(idle, 239).portrait).toBe('sl_flinch');
-    expect(afterTradeFrame(idle, 240)).toEqual({ portrait: idle, until: idle === 'sl_idle_b' ? 840 : null });
+    expect(afterTradeFrame(idle, 240)).toEqual({ portrait: idle, until: null });
     expect(afterTradeFrame(idle, 840)).toEqual({ portrait: idle, until: null });
   }
 });

@@ -1,8 +1,9 @@
 // 라이트의 사건: 집 시세와 물려받은 돈 지원금은 뽑지 않고, 이자 내림은 라이트에서만 뽑힌다. 금리 인상의 글은 라이트 글을 쓴다.
 import { describe, expect, it } from 'vitest';
-import { createGame } from '../../src/engine/game';
+import { createGame, stepMut } from '../../src/engine/game';
 import { createLiteGame } from '../../src/engine/lite';
-import { rollEvent } from '../../src/engine/events';
+import { decayEffects, rollEvent } from '../../src/engine/events';
+import { migrate } from '../../src/engine/save';
 import { eventById } from '../../src/engine/data';
 
 type G = ReturnType<typeof createLiteGame>;
@@ -23,6 +24,34 @@ function rollMany(g: G, n: number): string[] {
 }
 
 describe('라이트의 사건', () => {
+  it('완납하면 인상만 추첨에서 빠지고 금리 인하는 계속 나온다', () => {
+    const g = createLiteGame({ seed: 7 });
+    g.run.cash = g.run.debts.shark1.principal;
+    expect(stepMut(g, { type: 'action', action: { type: 'stamp', lender: 'shark1', mult: 'all' } }).ok).toBe(true);
+    const ids = rollMany(g, 800);
+    expect(ids).not.toContain('rate_hike');
+    expect(ids).toContain('rate_cut');
+  });
+  it('예고 뒤 완납하고 다음 정산 전에 다시 빌려도 지난 인상은 시작하지 않는다', () => {
+    const g = createLiteGame();
+    g.run.pendingEvents.push({ id: 'rate_hike', startsIn: 1 });
+    g.run.cash = g.run.debts.shark1.principal;
+    expect(stepMut(g, { type: 'action', action: { type: 'stamp', lender: 'shark1', mult: 'all' } }).ok).toBe(true);
+    expect(stepMut(g, { type: 'action', action: { type: 'borrow', lender: 'shark1' } }).ok).toBe(true);
+    decayEffects(g);
+    expect(g.run.effects).toEqual([]);
+  });
+  it.each([0, 1])('빚이 %i인 옛 저장을 열면 인상 예고는 빚이 남은 경우에만 이어진다', debt => {
+    const g = createGame();
+    g.run.debts.shark1.principal = debt;
+    g.run.debts.shark1.inherited = debt;
+    g.run.pendingEvents = ['rate_hike', 'housing_slump'].map(id => ({ id, startsIn: 1 }));
+    const loaded = migrate(JSON.parse(JSON.stringify(g)))!;
+    const expected = debt ? ['rate_hike', 'housing_slump'] : ['housing_slump'];
+    expect(loaded.run.pendingEvents.map(e => e.id)).toEqual(expected);
+    decayEffects(loaded);
+    expect(loaded.run.effects.map(e => e.id)).toEqual(expected);
+  });
   it('집 시세와 지원금은 라이트에서 뽑히지 않고, 이자 내림은 뽑힌다', () => {
     const ids = rollMany(createLiteGame({ seed: 7 }), 800);
     expect(ids.length).toBeGreaterThan(20);

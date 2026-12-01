@@ -8,16 +8,19 @@ it('보유 중 위험도와 배율이 달라도 순 ROE로 자세를 고른다',
   expect(expressionFor('near', 200, undefined, 500, true).portrait).toBe('gain_flip_encore');
   expect(expressionFor('watch', 200, undefined, 300, true).portrait).toBe('gain_turn');
   expect(expressionFor('watch', 200, undefined, 99, true).portrait).toBe('gain_overhead');
-  expect(expressionFor('watch', 200, undefined, 0, false).portrait).toBe('gain_tail');
-  expect(expressionFor('watch', 5, undefined, 0, false).portrait).toBe('gain_tail');
+  expect(expressionFor('watch', 200, undefined, 0, false).portrait).toBe('gain_smile');
+  expect(expressionFor('watch', 5, undefined, 0, false).portrait).toBe('gain_smile');
   expect(expressionFor('safe', null, 'tp', 100, false).portrait).toBe('gain_star_jump');
   expect(expressionFor('safe', null, 'sl', 100, false).portrait).toBe('calm');
 });
 
 describe('반올림 전 순 ROE의 환희 단계', () => {
   it.each([
-    [0, undefined, 'gain_tail'],
-    [25, 'gain_tail', 'gain_hum'],
+    [0, undefined, 'gain_smile'],
+    [5, 'gain_smile', 'gain_tail'],
+    [10, 'gain_tail', 'gain_hug'],
+    [20, 'gain_hug', 'gain_heel'],
+    [30, 'gain_heel', 'gain_hum'],
     [50, 'gain_hum', 'gain_overhead'],
     [100, 'gain_overhead', 'gain_star_jump'],
     [200, 'gain_star_jump', 'gain_karaoke'],
@@ -50,7 +53,7 @@ it.each([
   expect(expressionFor(stageFor(danger), 10, undefined, -30, false).portrait).toBe('loss_gasp');
 });
 
-it.each([[99, 'gain_tail'], [100, 'gain_tail'], [101, 'gain_tail']] as const)('보유 배율 %i의 표정', (lev, portrait) => {
+it.each([[99, 'gain_smile'], [100, 'gain_smile'], [101, 'gain_smile']] as const)('보유 배율 %i의 표정', (lev, portrait) => {
   expect(expressionFor('safe', lev, undefined, 0, false).portrait).toBe(portrait);
 });
 

@@ -22,8 +22,11 @@ it('자세가 없는 옛 카드는 체결 순손익과 종료 종류로 복원�
 });
 
 it.each([
-    [0, 'loss_nod', 'gain_tail'],
-    [25, 'gain_tail', 'gain_hum'],
+    [0, 'loss_nod', 'gain_smile'],
+    [5, 'gain_smile', 'gain_tail'],
+    [10, 'gain_tail', 'gain_hug'],
+    [20, 'gain_hug', 'gain_heel'],
+    [30, 'gain_heel', 'gain_hum'],
     [50, 'gain_hum', 'gain_overhead'],
     [100, 'gain_overhead', 'gain_star_jump'],
     [200, 'gain_star_jump', 'gain_karaoke'],

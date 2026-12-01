@@ -17,9 +17,8 @@ export function afterTradeFor(current: AfterTrade | undefined, market: string, p
   return undefined;
 }
 
-export function afterTradeFrame(idle: AfterTrade, elapsed: number) {
-  if (idle === 'liq_down' && elapsed < 400) return { portrait: 'liq_shock', until: 400 } as const;
-  if (idle !== 'liq_down' && elapsed < 240) return { portrait: 'sl_flinch', until: 240 } as const;
-  if (idle === 'sl_idle_b' && elapsed < 840) return { portrait: idle, until: 840 } as const;
+export function afterTradeFrame(idle: AfterTrade, elapsed: number, phoneOnFloor = false) {
+  if (idle === 'liq_down' && elapsed < 400) return { portrait: phoneOnFloor ? 'liq_shock_floor' : 'liq_shock', until: 400 } as const;
+  if (idle !== 'liq_down' && elapsed < 240) return { portrait: phoneOnFloor ? 'sl_flinch_floor' : 'sl_flinch', until: 240 } as const;
   return { portrait: idle, until: null } as const;
 }

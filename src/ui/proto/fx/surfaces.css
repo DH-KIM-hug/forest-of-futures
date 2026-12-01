@@ -1,0 +1,8 @@
+.trade-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.trade-fx canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.trade-fx.fx-glow { inset: auto; width: 36px; height: 36px; transform: translate(-50%, -50%); }
+/* Draw into the space around the pose. The portrait image stays in front. */
+.lt-daromi > .fx-portrait { inset: -2px -4px 0; z-index: 0; }
+.fx-portrait[data-fx="karaoke"], .fx-portrait[data-fx="rainbow"] {
+  mask-image: radial-gradient(ellipse closest-side, black 54%, transparent 110%);
+}

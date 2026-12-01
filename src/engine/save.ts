@@ -3,6 +3,7 @@
 import { migrateLiteFruit } from './liteFruit';
 import { createGame, SAVE_VERSION } from './game';
 import { endingById } from './data';
+import { discardPaidOffHikes } from './events';
 import type { GameState } from './types';
 
 export const SAVE_KEY = 'fof.save.v2';
@@ -84,6 +85,7 @@ export function migrate(raw: unknown): GameState | null {
   if (!valid(x)) return null;
   const base = createGame({ seed: x.run.seed ?? 1, deviceId: x.deviceId });
   const g = fill(base, x) as GameState;
+  discardPaidOffHikes(g.run);
   // 예전 생산 설비는 되살리지 않는다. 지갑에 이미 있는 코인은 그대로 판다.
   g.run.coinWheels = {};
   g.run.riding = null;

@@ -11,6 +11,7 @@ import { COLLECTOR_NAME } from './text';
 import { HOME_IMG, FLOOR_PATCH, HERO_SPOT, HERO_H, VISITOR_SPOT, WALLET_SPOT, homeCam, type Pt } from './home';
 import { HOME_BY_LEVEL, sprite, spriteOr, blinkOf, type SpriteId } from './sprites';
 import { aliveStyle, useBlink } from './alive';
+import { HeroLoop } from './HeroLoop';
 import { Think } from './Think';
 import { winTier, type HeroMood } from './tension';
 
@@ -69,7 +70,8 @@ export function World({ near, mood = 'idle', cover, net }: { near: boolean; mood
   const heroImg = spriteOr(heroId, 'hero')!;
   const hScale = heroId === 'heroSad' ? 0.9 : heroId === 'heroHappy' ? 1.1 : 1;
   const hw = hh * hScale * (heroImg.w / heroImg.h);
-  const heroCls = near || mood === 'frozen' ? ' stare' : cheering || mood === 'hop' ? ' hopjoy' : mood === 'pace' ? ' pace' : mood === 'phone' ? ' phone' : ' al';
+  const heroPose = ({ heroNear: 'cold_sweat', heroFrozen: 'loss_gasp', heroHappy: 'gain_overhead',
+    heroSad: 'liq_down', heroEmpty: 'empty', heroWalk: 'walk', hero: 'calm' } as const)[heroId];
 
   // ── 정산 때 나가는 돈(U-43): 도토리 숫자에서 추심원에게로 붉은 "−"가 줄지어 간다 ──
   useEffect(() => {
@@ -97,11 +99,8 @@ export function World({ near, mood = 'idle', cover, net }: { near: boolean; mood
   items.push({ y: hy, key: 'hero', node: (
     <g id="pr-hero" data-mood={near ? 'frozen' : mood} data-art={heroId}>
       <ellipse cx={hx + 1} cy={hy - 1} rx={hw * 0.42} ry={4.5} fill="#5A3A1E" opacity={0.2} />
-        <g className={'pa-hero' + heroCls} style={{ transformOrigin: `${hx}px ${hy}px`, ...aliveStyle('hero') }}>
-          {heroId === 'hero' || heroId === 'heroEmpty'
-            ? <BlinkImage id={heroId} x={hx - hw / 2} y={hy - hh * hScale} w={hw} h={hh * hScale} />
-            : <image href={heroImg.src} x={hx - hw / 2} y={hy - hh * hScale} width={hw} height={hh * hScale} />}
-        </g>
+      <HeroLoop name={heroPose} art={heroId} x={hx - hh * 96 / 160} y={hy - hh * 212 / 160}
+        width={hh * 192 / 160} height={hh * 232 / 160} />
       {(near || mood === 'frozen' || mood === 'pace') && <path className="pa-sweat" d={`M${hx - 16} ${hy - hh + 6} q-5 8 0 11 q5 -3 0 -11z`} fill="#BFE3F2" stroke={O} strokeWidth={1.6} />}
     </g>
   ) });

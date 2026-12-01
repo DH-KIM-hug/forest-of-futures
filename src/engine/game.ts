@@ -3,6 +3,7 @@ import { balance, COINS, marketDefs, friendDefs, tipsData } from './data';
 import { createFriends } from './friends';
 import { initialRunStats } from './stats';
 import { settle, forecast } from './settlement';
+import { discardPaidOffHikes } from './events';
 import { netWorth, walletValue } from './selectors';
 import { refreshShark2Open } from './loans';
 import { notify } from './util';
@@ -134,6 +135,7 @@ export function stepMut(g: GameState, input: Input) {
     return { ok: true };
   }
   const r = act(g, input.action);
+  discardPaidOffHikes(g.run);
   refreshShark2Open(g);
   checkSurplus(g);
   return r;

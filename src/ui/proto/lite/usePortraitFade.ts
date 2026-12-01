@@ -53,14 +53,21 @@ export function usePortraitFade(target: Portrait, held: boolean) {
     const useBridge = !prep && (phone || inFlight);
     const firstFrame = inFlight?.phoneFrame ?? (towardTail ? 0 : last);
     const lastFrame = towardTail ? last : 0;
+    const pickupMs = prep && (phone || inFlight) ? 500 * Math.abs(lastFrame - firstFrame) / last : 0;
     const since = performance.now();
     let raf: number;
     const tick = (now: number) => {
-      const elapsed = Math.max(0, now - since);
+      const elapsed = Math.max(0, now - since) - pickupMs;
+      if (elapsed < 0) {
+        const phoneFrame = Math.round(lastFrame + (lastFrame - firstFrame) * elapsed / pickupMs);
+        paint([{ src: phoneFrames[phoneFrame], opacity: 1, phoneFrame }]);
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       if (prep && elapsed < lead) {
         // Start a regular rise on the first prep drawing. Only an interruption
         // needs to carry the already-visible mix into that drawing.
-        if ((start.length === 1 && start[0].src === source.loop) || elapsed >= 70) {
+        if (pickupMs || (start.length === 1 && start[0].src === source.loop) || elapsed >= 70) {
           paint([prep]);
         } else {
           const keep = 1 - fadeCurve(elapsed / 70);
