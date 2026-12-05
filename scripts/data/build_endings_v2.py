@@ -6,8 +6,8 @@
 출력: data/endings.json
 실행: python3 scripts/data/build_endings_v2.py   (저장소 루트에서)
 
-검사(하나라도 어긋나면 실패): 200개 / 번호 중복 없음 / 조건의 키가 meta.stats 에 있음 /
-원인+조건 문자열이 같은 쌍 없음 / 원인마다 조건 0개 엔딩 1개 이상 / 연출 200줄이 모두 짝이 있음.
+검사(하나라도 어긋나면 실패): 196개 / 번호 중복 없음 / 조건의 키가 meta.stats 에 있음 /
+원인+조건 문자열이 같은 쌍 없음 / 원인마다 조건 0개 엔딩 1개 이상 / 연출 196줄이 모두 짝이 있음.
 """
 import csv
 import json
@@ -26,9 +26,13 @@ CAUSES = ["LIQ", "TIP", "SHARK", "BANK", "UPKEEP", "SEIZE", "FRIEND", "LEGACY"]
 # 원인 SHARK 자체가 마지막 연체처를 오소리·독사로 한정하므로 둘이 합쳐 조건 0개와 같다. base 표시만 붙인다.
 SHARK_BASE_PAIR = {"END-041": "shark1", "END-097": "shark2"}
 
-# GDD_v2 4.8 조건 패치: id -> (CSV 조건 문자열, 패치 뒤 조건 문자열)
+# 조건 패치: id -> (CSV 조건 문자열, 패치 뒤 조건 문자열)
 PATCHES = {
+    "END-020": ("laborTaps < 100 & assetsEver = 0", "assetsEver = 0"),
+    "END-072": ("lastLender = shark1 & laborTaps >= 500 & assetsEver = 0", "lastLender = shark1 & assetsEver = 0"),
+    "END-092": ("laborTaps >= 1000 & assetsEver = 0", "assetsEver = 0"),
     "END-131": ("econ in slump|crash", "econ in slump|crash & mineConcentration >= 80"),
+    "END-159": ("laborTaps >= 300 & trades = 0 & assetsEver = 0", "trades = 0 & assetsEver = 0"),
     "END-183": ("walletDrawdown >= 30 & walletShare >= 50", "walletDrawdown >= 30 & walletShare >= 50 & walletTopShare >= 80"),
 }
 
@@ -148,8 +152,8 @@ def parse_conditions(text):
 def main():
     rows = list(csv.DictReader(open(MAP, encoding="utf-8-sig")))
     dirs = {r["id"]: r for r in csv.DictReader(open(DIR, encoding="utf-8-sig"))}
-    if len(rows) != 200:
-        raise SystemExit(f"엔딩 {len(rows)}개 (200개여야 함)")
+    if len(rows) != 196:
+        raise SystemExit(f"엔딩 {len(rows)}개 (196개여야 함)")
     endings = []
     for r in rows:
         eid = r["id"]
@@ -188,7 +192,7 @@ def main():
         })
     # 검사
     ids = [e["id"] for e in endings]
-    if len(set(ids)) != 200:
+    if len(set(ids)) != len(ids):
         raise SystemExit("번호 중복")
     seen = {}
     for e in endings:
@@ -206,7 +210,7 @@ def main():
         if e["conditions"] != [["lastLender", "=", lender]]:
             raise SystemExit(f"{eid} 는 lastLender = {lender} 하나여야 함")
     doc = {
-        "meta": {"version": 2, "count": 200, "causes": CAUSES, "stats": S},
+        "meta": {"version": 2, "count": len(endings), "causes": CAUSES, "stats": S},
         "endings": endings,
     }
     OUT.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

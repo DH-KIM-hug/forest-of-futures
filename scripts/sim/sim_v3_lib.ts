@@ -9,7 +9,7 @@ import { catchUp } from '../../src/engine/offline';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { forecast } from '../../src/engine/settlement';
 import { lenderLimit, netWorth, ownedCoins, totalDebt } from '../../src/engine/selectors';
-import { futuresGate, wheelStatus } from '../../src/engine/progression';
+import { futuresGate } from '../../src/engine/progression';
 import { affordableUpgrades } from '../../src/engine/upgrades';
 import { nextTierCost, tierBlockReason } from '../../src/engine/equipment';
 import { levCapNow } from '../../src/engine/futures';
@@ -204,7 +204,6 @@ export async function simulate(cache: Cache, o: SimOpts): Promise<GenRec[]> {
   }
   function think(a: Archetype) {
     const run = g.run;
-    if (a.engine && ownedCoins(run).length === 0 && wheelStatus(g, 'DTC').canBuy) act({ type: 'buyWheel', coin: 'DTC' });
     if (!a.engine) {
       // 줍기만: 현금이 남으면 빚 도장
       if (a.tps > 0 && run.cash > 40000) payDebt(run.cash - 40000);

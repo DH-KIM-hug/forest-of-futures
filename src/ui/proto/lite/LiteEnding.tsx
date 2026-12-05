@@ -17,7 +17,7 @@ import './liteEnding.css';
 const IMGS = import.meta.glob('../img/endings/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** 그림: 배드 엔딩은 img/endings, 특별한 결말은 은퇴 사진(완납 = 대부의 책상과 액자, 도감 완성 = 해 질 녘 문 앞에서 다시 폰) */
 const SPECIAL_ART: Record<string, 'endRetire2' | 'endRetire4'> = { LX01: 'endRetire2', LX02: 'endRetire4' };
-export const endingImg = (id: string): string | undefined => IMGS[`../img/endings/${id}.webp`] ?? (id === 'LE09' ? sprite('boss')?.src : liteSpecialById[id] ? sprite(SPECIAL_ART[id] ?? 'endRetire2')?.src : undefined);
+export const endingImg = (id: string): string | undefined => IMGS[`../img/endings/${id}.webp`] ?? (liteSpecialById[id] ? sprite(SPECIAL_ART[id] ?? 'endRetire2')?.src : undefined);
 
 /** 도감 보상 다섯 칸: 받은 것은 금색 */
 function Miles({ seen }: { seen: number }) {
