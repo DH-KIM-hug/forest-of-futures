@@ -1,6 +1,6 @@
-// U-40(회차 3) 화면 쪽: 본장 시간과 "장 마감 · 조용함", 종목마다 출렁임, 코인 로고, 오픈 기념 딱지, 돌려 쓰는 줄.
+// U-40(회차 3) 화면 쪽: 본장 시간과 "장 마감 · 조용함", 종목마다 출렁임, 코인 로고, 오픈 기념 딱지(첫 10거래 무료), 돌려 쓰는 줄.
 import { describe, expect, it } from 'vitest';
-import { allQuiet, feeEventChip, feeSaved, liveliest, LIVELY_PCT, QUIET_PCT, sessionHoursKst, sessionOf, sessionOpen, SESSIONS, swingOf, swingText } from '../../src/ui/proto/market';
+import { allQuiet, FEE_EVENT_WARN_LEFT, feeEventChip, feeSaved, liveliest, LIVELY_PCT, QUIET_PCT, sessionHoursKst, sessionOf, sessionOpen, SESSIONS, swingOf, swingText } from '../../src/ui/proto/market';
 import { COIN_LOGO, coinImgHtml, coinLogo } from '../../src/ui/proto/coins';
 import { marketDefs } from '../../src/engine/data';
 import { holdBeat, recentRange, type HoldSnap } from '../../src/ui/proto/tension';
@@ -101,26 +101,31 @@ describe('코인 로고', () => {
   });
 });
 
-describe('오픈 기념 딱지와 대사', () => {
-  it('주문 판의 딱지: 남은 정산 수, 끝나면 지금 수수료율', () => {
-    expect(feeEventChip(20, 0)).toEqual({ on: true, text: '오픈 기념 수수료 무료, 정산 20번 남음' });
-    expect(feeEventChip(1, 0).text).toContain('정산 1번 남음');
+describe('오픈 기념 딱지와 대사 (2026-12-08: 첫 10거래 무료)', () => {
+  it('주문 판의 딱지: 남은 무료 거래 수, 다 쓰면 지금 수수료율', () => {
+    expect(feeEventChip(10, 0)).toEqual({ on: true, text: '수수료 무료 10거래 남음' });
+    expect(feeEventChip(1, 0).text).toBe('수수료 무료 1거래 남음');
     expect(feeEventChip(0, 0.02)).toEqual({ on: false, text: '거래 수수료 0.02%' });
     expect(feeEventChip(0, 0.0072).text).toBe('거래 수수료 0.007%');
+    expect(FEE_EVENT_WARN_LEFT).toBe(3);
   });
-  it('아낀 수수료 = 이벤트 동안 오간 크기 × 끝난 뒤 수수료율 × 2', () => {
+  it('아낀 수수료 = 무료로 오간 크기 × 끝난 뒤 수수료율 × 2', () => {
     expect(feeSaved(2_500_000, 0.0002)).toBe(1000);
     expect(feeSaved(0, 0.0002)).toBe(0);
   });
-  it('끝나는 장면은 실제 숫자를 말한다', () => {
-    const t = STORY.feeEventEnd({ ratePct: 0.02, trades: 7, saved: 12_400, lev: 200 }).map((l) => l.text).join(' ');
-    expect(t).toContain('0.02%');
-    expect(t).toContain('7건');
-    expect(t).toContain('12,400');
-    expect(t).toContain('200배면 들어갈 때마다, 나올 때마다 넣은 돈의 4%씩');
-    expect(STORY.feeEventEnd({ ratePct: 0.02, trades: 0, saved: 0, lev: 50 })[1].text).toContain('이용 0건');
-    expect(STORY.feeEventSms({ left: 20, reborn: false })[0]).toMatchObject({ who: 'sms' });
-    expect(STORY.feeEventSms({ left: 20, reborn: false })[0].text).toContain('정산 20번');
+  it('다 쓴 장면은 실제 숫자를 말한다. 정산이나 기간을 말하지 않는다', () => {
+    const lines = STORY.feeEventEnd({ ratePct: 0.01, trades: 10, saved: 12_400, lev: 200 });
+    const t = lines.map((l) => l.text).join(' ');
+    expect(lines[0]).toMatchObject({ who: 'sms', text: '[FRX 숲거래소] 무료 10거래를 다 쓰셨어요. 다음 주문부터 수수료 0.01%.' });
+    expect(t).toContain('아낀 수수료 12,400');
+    expect(t).toContain('200배면 들어갈 때마다, 나올 때마다 넣은 돈의 2%씩');
+    expect(t).not.toMatch(/정산|기간|오늘부터/);
+  });
+  it('여는 문자는 거래 수로 말한다', () => {
+    const sms = STORY.feeEventSms({ left: 10, reborn: false });
+    expect(sms[0]).toMatchObject({ who: 'sms', text: '[FRX 숲거래소] 새 계좌가 열렸어요 ♥ 앞으로 10거래는 수수료 무료.' });
+    expect(STORY.feeEventSms({ left: 10, reborn: true })[1].text).toBe('이 문자, 또 10번 공짜네.');
+    expect(sms.map((l) => l.text).join(' ')).not.toContain('정산');
   });
 });
 

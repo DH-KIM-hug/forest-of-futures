@@ -2,6 +2,7 @@
 import type { TradeFinish } from '../../engine/tradeReplay';
 import QRCode from 'qrcode';
 import { finishPortraitFor } from '../../tradePortrait';
+import { SAVE_STAMP, saveLine } from './streak';
 import { balance } from '../../engine/data';
 import { dangerOf } from './tension';
 import { stageFor, portraits } from './lite/positionPortrait';
@@ -31,6 +32,11 @@ export const resultName = (kind: CardData['kind']) => ({ tp: '익절', sl: '손�
 export const signedAcorns = (pnl: number) => `${pnl < 0 ? '−' : '+'}${Math.round(Math.abs(pnl)).toLocaleString('ko-KR')} 도토리`;
 export const lossCard = (d: CardData) => d.kind === 'liq' || d.kind === 'sl';
 export const cardTitle = (d: CardData) => lossCard(d) ? '숲거래소 청산 확인서' : d.gold ? '금테 수익 인증서' : '수익 인증서';
+/** 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 따고 나온 판의 붉은 도장. 글자와 사실 한 줄(청산가까지 가장 가까웠던 거리). 아닌 판은 null */
+export function saveStamp(d: Pick<CardData, 'finish'>): { word: string; line: string } | null {
+  const pct = d.finish?.savePct;
+  return pct === undefined ? null : { word: SAVE_STAMP, line: saveLine(pct) };
+}
 
 /** 자랑 한 줄(U-49): 판의 크기 · 배율 · 버틴 시간에서 고른다. 같은 판이면 늘 같은 줄 */
 export function brag(d: Pick<CardData, 'roe' | 'lev' | 'heldSec' | 'pnl' | 'coin'>): string {
@@ -177,6 +183,21 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
     const tw2 = c.measureText(word).width + 56;
     rr(c, -tw2 / 2, -52, tw2, 100, 18); c.fillStyle = '#FAF9F2'; c.fill(); c.lineWidth = 9; c.strokeStyle = stamp; c.stroke();
     text(c, word, 0, 24, ts, stamp, 'center');
+    c.restore();
+  }
+  // 기사회생 도장(재미 확장 4번): 손익 숫자 오른쪽 빈자리에 비스듬히 찍힌다. 인주만 찍는다(바탕을 칠하지 않아 숫자를 가리지 않는다)
+  const save = saveStamp(d);
+  if (save) {
+    const red = '#AA4541';
+    c.save(); c.translate(850, 600); c.rotate(0.09); c.globalAlpha = 0.9;
+    c.font = `64px ${FONT}`; const w1 = c.measureText(save.word).width;
+    c.font = `28px ${FONT}`; const w2 = c.measureText(save.line).width;
+    const w = Math.max(w1, w2) + 52, h = 122;
+    c.strokeStyle = red;
+    rr(c, -w / 2, -h / 2, w, h, 16); c.lineWidth = 8; c.stroke();
+    rr(c, -w / 2 + 10, -h / 2 + 10, w - 20, h - 20, 8); c.lineWidth = 2.5; c.stroke();
+    text(c, save.word, 0, 8, 64, red, 'center');
+    text(c, save.line, 0, 42, 28, red, 'center');
     c.restore();
   }
   // 오른쪽 아래는 거래가 끝난 순간의 다람지 자리다.

@@ -6,7 +6,7 @@ import { isNearLiq } from './model';
 //   - 주문 조건은 주문할 때만 올라오는 시트(§5.2). 진입은 두 번 누르면 끝난다.
 //   - 정리는 한 번 누르기(U-56 ①). 카드가 막 뜬 0.3초 안의 누름만 흘린다.
 import { GIcon } from './icons';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useGame } from '../../store/gameStore';
 import { tutorialOpen, tutorialIntro, tutorialMargin } from './tutorial';
 import { TUT, lifeNo } from './model';
@@ -42,6 +42,7 @@ import { dayNoteOpen } from './daynote';
 import { closedInThisLife, ctxOfPosition, plans, reapplyPlan } from './exitPlan';
 import { STORY } from './text';
 import { swingOf, swingText, sessionOf, liveliest, allQuiet, feeEventChip, SESSIONS, opensInText, sessionHoursKst } from './market';
+import { sparkBoost } from './streak';
 import { feeEventLeft, openingEvent } from '../../engine/skilltree';
 import {
   chartModel, fmtPrice, levRuler, marketMood, marketTabs, MARGIN_PCTS, orderPreview, positionView, SL_OPTIONS, TP_OPTIONS, tradeMode,
@@ -287,7 +288,7 @@ export const CLOSE_GUARD_MS = 300;
 /** 시트는 손절·익절 하나뿐이다. 진입은 시트 없이 한 번에 한다. */
 type Sheet = null | 'stops';
 /** pnl = 이 거래로 늘거나 준 돈(들어갈 때·나올 때 수수료 포함). move = 시세로 번 돈, fees = 낸 수수료, worth = 쳇바퀴로 치면 얼마(react.ts) */
-interface Result { k: number; portrait?: FinishPortrait; kind: 'close' | 'tp' | 'sl' | 'liq'; dir: 1 | -1; pnl: number; margin: number; roe: number; name: string; dirText: string; lev: number; move: number; fees: number; /** 정가로 냈다면 더 냈을 수수료(오픈 기념 · 나무의 할인)와 그 까닭 */ saved: number; savedBy: 'event' | 'tree' | null; /** 고배율 축하금(나무 B3a, U-47) */ bonus: number; /** 닫힌 틱(의뢰 꼬리표를 맞춘다, U-56) */ tick?: number; market?: string }
+interface Result { k: number; portrait?: FinishPortrait; kind: 'close' | 'tp' | 'sl' | 'liq'; dir: 1 | -1; pnl: number; margin: number; roe: number; name: string; dirText: string; lev: number; move: number; fees: number; /** 정가로 냈다면 더 냈을 수수료(오픈 기념 · 나무의 할인)와 그 까닭 */ saved: number; savedBy: 'event' | 'tree' | null; /** 고배율 축하금(나무 B3a, U-47) */ bonus: number; /** 닫힌 틱(의뢰 꼬리표를 맞춘다, U-56) */ tick?: number; market?: string; /** 기사회생(재미 확장 4번): 청산가까지 가장 가까웠던 거리 % */ savePct?: number }
 /** 이 거래에서 아낀 수수료: 정가(오픈 기념이 있는 판은 끝난 뒤의 수수료율, 없는 판은 기본 수수료율)로 들어가고 나왔다면 냈을 돈 − 실제로 낸 돈 */
 export function savedFees(p: { notional: number; feeRate?: number }, paid: number, liq: boolean): { saved: number; by: 'event' | 'tree' | null } {
   const ev = openingEvent();
@@ -559,7 +560,8 @@ export function ProtoTrade() {
       const sv = useProto.getState().tutorial === 'run' ? { saved: 0, by: null } : savedFees(was.p, fees, liq);
       const finish = run.recentFinishes?.[was.p.market];
       const portrait = !was.p.tut && finish?.openTick === was.p.openTick ? finish.portrait : undefined;
-      setResult((r) => ({ portrait, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind, dir: was.p.dir, pnl, margin: was.p.margin0, roe: (pnl / Math.max(1, was.p.margin0)) * 100, name: m.name, dirText: was.p.dir === 1 ? '롱' : '숏', lev: was.p.lev, move, fees, saved: sv.saved, savedBy: sv.by, bonus: (() => { const lb = run.stats.lastBonus as { market: string; tick: number; amount: number } | undefined; return lb && lb.market === was.p.market && lb.tick === run.tick ? lb.amount : 0; })() }));
+      const savePct = !was.p.tut && finish?.openTick === was.p.openTick ? finish.savePct : undefined;
+      setResult((r) => ({ portrait, savePct, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind, dir: was.p.dir, pnl, margin: was.p.margin0, roe: (pnl / Math.max(1, was.p.margin0)) * 100, name: m.name, dirText: was.p.dir === 1 ? '롱' : '숏', lev: was.p.lev, move, fees, saved: sv.saved, savedBy: sv.by, bonus: (() => { const lb = run.stats.lastBonus as { market: string; tick: number; amount: number } | undefined; return lb && lb.market === was.p.market && lb.tick === run.tick ? lb.amount : 0; })() }));
       // 청산 소리와 이긴 판의 등급 소리는 watch.ts 가 낸다(U-49: 어느 탭에서든)
       if (!liq && !burstTier(pnl, was.p.margin0)) play(pnl > 0 ? 'close_profit' : 'close_loss');
       // 닫힌 판의 속마음은 지나간 일이다(U-48: 닫은 뒤에도 "지금 닫으면 …"이 남아 있던 것)
@@ -788,8 +790,8 @@ export function ProtoTrade() {
           ) : <em>선물</em>}
           {/* 열린 포지션 전부의 손익(U-47): 지금 정리하면 늘거나 줄 돈의 합(수수료 포함) */}
           {openN > 0 && <button className={'pt-sum ' + (openNet >= 0 ? 'up' : 'down') + (tray ? ' open' : '')} data-possum={Math.round(openNet)} aria-expanded={tray} aria-label={`포지션 ${openN}개 합계 ${money(openNet)}, 한곳에서 포지션 청산하기`} onClick={() => { play('ui_tap'); trayAt.current = Date.now(); setTray((v) => !v); setTrayArm(null); }}><small>{openN}개</small>{money(openNet)}<Chev size={9} /></button>}
-          {/* 오픈 기념 수수료 무료(U-40): 거래소 머리에 늘 걸려 있다. 끝난 뒤에는 지금 수수료율 */}
-          {feeChipH && <span className={'pt-fee' + (feeChipH.on ? ' on' : '') + (feeChipH.on && feeChipH.left <= 3 ? ' last' : '')} data-fee-event={feeChipH.left} role="status" aria-label={feeChipH.text}>{feeChipH.on ? '오픈 기념 무료' : feeChipH.text.replace('거래 ', '')}</span>}
+          {/* 오픈 기념 수수료 무료(U-40, 2026-12-08: 첫 10거래): 거래소 머리에 남은 무료 거래 수가 걸려 있다. 다 쓴 뒤에는 지금 수수료율 */}
+          {feeChipH && <span className={'pt-fee' + (feeChipH.on ? ' on' : '') + (feeChipH.on && feeChipH.left <= 3 ? ' last' : '')} data-fee-event={feeChipH.left} role="status" aria-label={feeChipH.text}>{feeChipH.on ? `무료 ${feeChipH.left}거래` : feeChipH.text.replace('거래 ', '')}</span>}
           {Object.keys(activeLevels(g)).length > 0 && <button key={ping ? 'pk' + ping.k : 'pk'} className={'pt-perk' + (pingOn ? ' ping' : '')} data-perks data-ping={pingOn ? ping!.id : undefined} onClick={() => setPerks((v) => !v)} aria-expanded={perks} aria-label="이번 생에 열린 가지"><Leaf />나무 {Object.keys(activeLevels(g)).length}{pingOn && <span className="pk-say" aria-hidden="true">{ping!.text}</span>}</button>}
         </header>
         {tray && openN > 0 && (
@@ -1062,13 +1064,14 @@ export function ProtoTrade() {
     };
     return frame(<>
       {coins}
-      <section className="lt-market">
+      <section className="lt-market" data-liqdir={pos ? (side === 1 ? 'down' : 'up') : undefined}
+        style={pos ? { '--danger': danger.toFixed(3) } as CSSProperties : undefined}>
         {quote}{chart}
         <LitePosition key={gen + '/' + market} positionKey={posKey} idle={tr.afterTrade} filledAt={afterTradeAt}
           amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
           roe={pos ? netRoe : closed?.roe ?? null}
           label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}
-          leverage={pos?.lev ?? null} result={closed?.kind} finishPortrait={closed?.portrait} settlementShort={settlementShort(g, fc)}
+          leverage={pos?.lev ?? null} result={closed?.kind} finishPortrait={closed?.portrait} savePct={closed?.savePct} spark={sparkBoost(run.winStreak)} winStreak={run.winStreak} settlementShort={settlementShort(g, fc)}
           danger={danger} direction={side}
           liquidation={fmtPrice(market, pos?.liq ?? prev.liq)} panelRef={plRef}
           executionKey={closed ? 'close-' + closed.tick : pos && entered ? 'open-' + entered : ''} />
@@ -1083,7 +1086,9 @@ export function ProtoTrade() {
         </div>
         <div className="lt-scale-row">
           <div className="lt-setting-label"><span>{addOpen ? '추가 증거금' : '증거금'}</span><b>{comma(Math.round(addOpen || !rawPos ? prev.margin : rawPos.margin0))} 도토리</b>
-            {(!pos || addOpen) && prev.fee > 0 && <span className="lt-fee">수수료 {comma(prev.fee)} 도토리</span>}</div>
+            {(!pos || addOpen) && (prev.fee > 0 ? <span className="lt-fee">수수료 {comma(prev.fee)} 도토리</span>
+              // 첫 10거래 무료(2026-12-08): 수수료 칸이 비는 대신 남은 무료 거래 수를 적는다. 무료 거래가 남아 있는 동안은 추가 진입도 무료다(수는 줄지 않는다). 길잡이 판은 세지 않는다
+              : !flyGuide && evLeft > 0 ? <span key={pos ? 'add' : 'free-' + evLeft} className="lt-fee" data-fee-free={pos ? 'add' : evLeft}>{pos ? '수수료 무료' : feeEventChip(evLeft, 0).text}</span> : null)}</div>
           {(!pos || addOpen) && marginChips}
           {pos && addOpen && <button className="lt-add" onClick={() => setAddOpen(false)}>취소</button>}
           {pos && !flyGuide && <button className="lt-add" data-add={addOpen ? 'open' : 'shut'} disabled={addOpen && !!prev.reason}
@@ -1149,7 +1154,7 @@ export function ProtoTrade() {
         <div className={'pt-risk' + (prev.reason ? ' bad' : '') + (pos ? ' add' : '')} role="status">
           {prev.reason ? <span>{pos && /증거금이 모자/.test(prev.reason) ? `더 넣을 돈이 모자란다 (손에 ${comma(Math.floor(run.cash))})` : prev.reason}</span> : (
             <>
-              <span>{pos ? '추가 ' : ''}증거금 {comma(prev.margin)}, 수수료 {prev.fee > 0 ? comma(prev.fee) : evLeft > 0 ? <b className="free" data-fee-free aria-label={`오픈 기념 수수료 무료, 정산 ${evLeft}번 남음`}>무료 (정산 {evLeft}번 남음)</b> : '0'}</span>
+              <span>{pos ? '추가 ' : ''}증거금 {comma(prev.margin)}, 수수료 {prev.fee > 0 ? comma(prev.fee) : evLeft > 0 ? <b className="free" data-fee-free aria-label={pos ? '수수료 무료' : `수수료 무료 ${evLeft}거래 남음`}>{pos ? '무료' : `무료 (${evLeft}거래 남음)`}</b> : '0'}</span>
               {pos ? <span>배율 {pos.lev}배 그대로</span> : <b>반대로 약 {liqAbs}% 가면 청산</b>}
             </>
           )}
@@ -1246,7 +1251,7 @@ export function ProtoTrade() {
               <div className={'big' + (whyOpen ? ' more' : '')} data-hl="posNet" onClick={() => setWhyOpen((v) => !v)}>
                 <div key={flash ? 'f' + flash.k : 'f'} className={'roe' + (flash ? (flash.up ? ' fl-up' : ' fl-dn') : '')} data-netroe>{Math.abs(roeShow) >= 100 ? `${sign(roeShow)}${Math.abs(roeShow).toFixed(0)}%` : roeTxt(roeShow)}</div>
                 <div className="sub" data-net><b>{money(netRoll)}</b>{' 도토리'}</div>
-                <div className="why" data-poswhy>시세 <b className={pos.pnl >= 0 ? 'up' : 'down'}>{money(pos.pnl)}</b>  수수료 {feesNow > 0 ? <b className="down">−{comma(feesNow)}</b> : <b>0{evLeft > 0 ? ' (오픈 기념)' : ''}</b>}</div>
+                <div className="why" data-poswhy>시세 <b className={pos.pnl >= 0 ? 'up' : 'down'}>{money(pos.pnl)}</b>  수수료 {feesNow > 0 ? <b className="down">−{comma(feesNow)}</b> : <b>0{rawPos?.feeFree ? ' (오픈 기념)' : ''}</b>}</div>
               </div>
               {pops.length > 0 && <div className="pt-pops" aria-live="polite">{pops.map((x) => <span key={x.k} className={'pop ' + x.cls + (x.sub ? ' has-sub' : '')} data-pop={x.cls}>{x.text}{x.sub && <small className="psub" data-pop-sub>{x.sub}</small>}</span>)}</div>}
               <div className={'liq' + (call ? ' hot' : '')} data-hl="posLiq" aria-label={`값이 ${pos.dir === 1 ? '내려' : '올라'} ${pos.liqDistPct.toFixed(1)}% 가면 청산`}><small>청산까지 값</small><b data-liqdir={pos.dir === 1 ? 'down' : 'up'}><i className="ar" aria-hidden="true">{pos.dir === 1 ? '▼' : '▲'}</i>{pos.liqDistPct.toFixed(1)}%</b></div>

@@ -306,11 +306,11 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
     }
     // ── U-40 화면 확인용 ──
     case 'feeend': {
-      // 오픈 기념이 끝나는 정산 직전(스무 번째 정산이 3초 뒤)
+      // 오픈 기념 무료 거래가 하나 남은 살림(2026-12-08: 첫 10거래 무료): 판을 하나 열었다 닫으면 끝났다는 문자가 온다
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, seen: { ...seen, capitalSms: true, feeEventSms: true } });
       const g = midgame(base);
-      g.run.settleNo = 19; g.run.settleIn = 3;
-      g.run.stats.eventNotional = 31_000_000; g.run.stats.trades = 14;
+      g.run.stats.freeTradesUsed = 9;
+      g.run.stats.eventNotional = 31_000_000; g.run.stats.trades = 9;
       return clone(g);
     }
     case 'cont': {
@@ -339,7 +339,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
       // 출구를 도토리로: 200배가 열린 살림에서 주문 판(ac = 오픈 기념 중, post = 이벤트가 끝난 뒤의 생 — 수수료 0.02%)
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: 'phone', seen: { ...seen, capitalSms: true, feeEventSms: true, dayNoteHint: true } });
       const g = midgame(base, { closed: 10, waiver: true, cash: 110_000 });
-      if (name === 'post') g.run.settleNo = 22;
+      if (name === 'post') { g.run.settleNo = 22; g.run.stats.freeTradesUsed = 10; }
       useUI.getState().setTrade({ lev: 200, pct: 50, tpK: q.get('pk') === '0' ? null : 1, slK: q.get('pk') === '0' ? null : 1 });
       if (name === 'acq') {
         // 조용한 장(U-42 화면 확인용): 지난 5분의 가장 큰 폭이 0.1% 쯤인 기록을 채우고 시계를 멈춘다 → 한 번 누르기가 "지난 5분 최대 폭 기준"으로 줄어든다
@@ -354,7 +354,7 @@ function scene(name: string, base: ReturnType<typeof createGame>) {
       P.patch({ everUnlocked: { ...un }, visited: { ...un }, tab: 'phone', seen: { ...seen, capitalSms: true, feeEventSms: true, dayNoteHint: true }, tradeLife: 4_200, closes: 6, wins: 4, paidLife: 24_400 });
       let g = midgame(base, { closed: 10, waiver: true, cash: 120_000 });
       stepMut(g, { type: 'action', action: { type: 'stamp', lender: 'shark1', mult: 1 } }); // 한 번 갚아 본 살림: 목표 막대가 금박 도장(5만)이다
-      P.patch({ goalIdx: 5, everOpened: true, seen: { ...useProto.getState().seen, repay: true, momClue_frame: true, momClue_reason: true } });
+      P.patch({ goalIdx: 5, everOpened: true, seen: { ...useProto.getState().seen, repay: true } });
       stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 200, marginPct: 50, sl: null, tp: null } });
       const p = g.run.positions.DTC;
       // 출구는 넣은 돈에 견준다: 익절 +110%, 손절 −60%(반응의 문턱 +100%, −50% 를 수수료까지 넉넉히 넘는다)

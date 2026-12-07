@@ -110,6 +110,12 @@ export interface Position {
   revenge: { dir: 'same' | 'opposite'; within: number } | null; // 청산 뒤 다시 들어간 포지션
   /** 들어갈 때의 수수료율(스킬트리 할인·보험료 포함). 없으면 기본 수수료율 */
   feeRate?: number;
+  /** 무료 거래(첫 10거래 무료, 2026-12-08)로 연 판: 들어갈 때도 나올 때도 거래소 수수료가 없다(무료 거래를 다 쓴 뒤의 추가 진입 몫은 낸다). 예전 저장에는 없다(그때 무료로 연 판은 feeRate 0 으로 같은 대접을 받는다) */
+  feeFree?: boolean;
+  /** 기사회생 판정(재미 확장 4번): 들고 있는 동안 청산가 쪽으로 가장 멀리 간 정도(0 = 진입가, 1 = 청산가. futuresMath.ts dangerOf) */
+  maxDanger?: number;
+  /** 들고 있는 동안 청산가까지 가장 가까웠던 거리(그때 값의 %) */
+  minLiqDistPct?: number;
   /** 마진콜 전화(B2)를 이미 받았다 */
   called?: boolean;
   /** 진입 뒤에 증거금만 더 넣은 돈(물타기 B3b · 마진콜 전화 B2). 물타기의 꼬리(청산 때 일부 환급)가 읽는다 */
@@ -284,6 +290,8 @@ export interface FamilyState {
   fruit?: number;
   /** 지금까지 받은 열매 합 */
   fruitEarned?: number;
+  /** 기사회생(재미 확장 4번): 청산가에 가장 가까이 갔다가 따고 나온 판. pct = 그 거리(%), roe = 수수료까지 넣은 수익률(%), at = 그 판을 닫은 세대. 생과 저장을 넘어 남는다 */
+  bestSave?: { pct: number; market: string; lev: number; roe: number; at: number };
 }
 
 export interface FuturesState {
@@ -312,6 +320,8 @@ export interface SettlementReport {
   quit: number;
   /** 라이트의 소개(U-65): 이 정산에 못 낸 돈을 다음 돈줄이 빌려 대신 냈다. paid = 대신 낸 돈, signed = 그 돈줄 장부에 적힌 돈(선이자 포함) */
   refer?: { from: 'shark1' | 'capital'; to: 'capital' | 'shark2'; paid: number; signed: number; first: boolean }[];
+  /** 이 정산의 생활비를 오소리 대부가 냈다(연속 청산 세 번째의 라면값, 재미 확장 4번). living 은 0 */
+  livingWaived?: boolean;
 }
 
 export interface RunState {
@@ -394,6 +404,12 @@ export interface RunState {
   /** 라이트 모드의 생(engine/lite.ts): 쳇바퀴가 없어도 시세와 주문 칸이 열린다(selectors stage) */
   lite?: boolean;
   lastLiteGift?: { k: number; receipt: LiteReward | null; savings: number[] };
+  /** 연승(재미 확장 4번): 수수료를 내고도 딴 판이 이어진 수. 길잡이 판은 세지 않는다. 진 판(청산 포함)이 끊는다. stats.winStreak(길잡이 판도 세는 엔딩 조건용)과 다르다 */
+  winStreak?: number;
+  /** 연속 청산(4번): 강제 청산이 이어진 수. 딴 판이 끊고, 그냥 진 판은 끊지 않는다. stats.liqStreak(어떤 정리든 끊는 엔딩 조건용)과 다르다 */
+  liqStreak?: number;
+  /** 연속 청산 세 번째에 오소리 대부가 라면값을 냈다: 다음 정산 한 번은 생활비가 없다(selectors.ts livingDue, settlement.ts 가 끈다) */
+  livingWaiveNext?: boolean;
 }
 
 /** 라이트 엔딩 하나가 준 것(engine/liteFruit.ts) */

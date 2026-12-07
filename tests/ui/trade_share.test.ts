@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { finishPortraitFor } from '../../src/tradePortrait';
+import type { TradeFinish } from '../../src/engine/tradeReplay';
 import { buildShareFiles, resultPortrait, shareTrade, type CardData } from '../../src/ui/proto/shareCard';
 import { HOLD_MS, playMs, recordMovie, replayCanvas } from '../../src/ui/proto/tradeMovie';
 
@@ -99,6 +100,12 @@ it('작은 익절과 손절, 강제청산은 전부 공유하고 수익 인증�
   expect(state().profit?.certificate).toBe(true);
   expect(state().profitQueue).toEqual([]);
   noteClose({ ...close, kind: 'close' });
+  expect(state().profit).toBeNull();
+  // 기사회생(재미 확장 4번)은 손으로 닫은 작은 이익이어도 거래 일지를 낸다. 길잡이 판은 아니다
+  const finish = { savePct: 0.04 } as TradeFinish;
+  noteClose({ ...close, kind: 'close', finish });
+  expect(state().profit).toMatchObject({ kind: 'close', certificate: false, finish: { savePct: 0.04 } });
+  noteClose({ ...close, kind: 'close', finish, tutorial: true });
   expect(state().profit).toBeNull();
   noteClose({ ...close, kind: 'liq', tutorial: true });
   expect(state().profit).toBeNull();

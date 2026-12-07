@@ -128,55 +128,24 @@ describe('새 대사 (U-39)', () => {
   });
 });
 
-describe('엄마 이야기의 단서 셋: 한 번에 하나, 내 진행에 묶인다 (U-39 ⑫)', () => {
-  const none = { reborrowed: false, shownThisVisit: false };
-  const pay = (g: ReturnType<typeof fresh>, amt: number) => { g.run.cash += amt; for (let i = 0; i < amt / 10000; i++) A(g, { type: 'stamp', lender: 'shark1', mult: 1 }); };
-  it('갚은 것이 없으면 아무것도 없다. 첫 금박 도장(5만)에 지워진 사유 칸', async () => {
-    const { momClueDue } = await import('../../src/ui/proto/ledger');
-    const g = fresh();
-    A(g, { type: 'borrow', lender: 'shark1' });
-    expect(momClueDue(g, {}, none)).toBeNull();
-    pay(g, 40000);
-    expect(momClueDue(g, {}, none)).toBeNull();
-    pay(g, 10000);
-    expect(momClueDue(g, {}, none)).toBe('reason');
-    expect(momClueDue(g, { reason: true }, none)).toBeNull(); // 빌린 돈 줄을 갚는 중: 엄마 빚 줄에는 아직 손이 안 닿았다
+describe('엄마 이야기의 단서는 없다 (2026-12-08 사용자: 「엄마 이야기 단서 이런건 없애요 별로임」. U-39 ⑫ 철회)', () => {
+  it('단서 장면도, 단서를 고르는 셈도 없다', async () => {
+    expect(STORY).not.toHaveProperty('momClue');
+    expect(await import('../../src/ui/proto/ledger')).not.toHaveProperty('momClueDue');
   });
-  it('거울: 갚다가 다시 빌리는 바로 그때 "10만까지 갚았다가, 다시 30만"', async () => {
-    const { momClueDue } = await import('../../src/ui/proto/ledger');
-    const g = fresh();
-    A(g, { type: 'borrow', lender: 'shark1' });
-    pay(g, 20000);
-    A(g, { type: 'borrow', lender: 'shark1' });
-    expect(momClueDue(g, {}, { reborrowed: true, shownThisVisit: false })).toBe('mirror');
-    expect(momClueDue(g, { mirror: true }, { reborrowed: true, shownThisVisit: false })).toBeNull();
-    // 갚은 적 없이 더 빌리는 것은 거울이 아니다(튜토리얼의 두 번째 대출)
-    const h = fresh();
-    A(h, { type: 'borrow', lender: 'shark1' });
-    A(h, { type: 'borrow', lender: 'shark1' });
-    expect(momClueDue(h, {}, { reborrowed: true, shownThisVisit: false })).toBeNull();
+  it('첫 대출, 첫 상환, 장부의 고비, 완납 장면에 엄마의 뒷이야기를 암시하는 줄이 없다', () => {
+    const o = { lend: 100000, ratePct: 1.3, oldInterest: 1500, newInterest: 2800, debt: 400000 };
+    const all = [
+      ...STORY.office(o), ...STORY.office({ ...o, hadPhone: true }), ...STORY.repay(),
+      ...['repeatCleared', 'firstCleared', 'mom20', 'mom10', 'momCleared'].flatMap((b) => STORY.ledger(b, { cut: 6000, otherDebt: 50000, momLeft: 100000 })),
+    ].map((l) => l.text).join(' ');
+    expect(all).not.toMatch(/빈 못|액자|서까래|차용증|먹으로|다시 30만|뒤집힌|눈이 참|내가 그린|어머님도/);
   });
-  it('엄마 빚 줄에 처음 손이 닿으면 뒤집힌 액자. 한 번 들를 때 하나만', async () => {
-    const { momClueDue } = await import('../../src/ui/proto/ledger');
-    const g = fresh();
-    A(g, { type: 'borrow', lender: 'shark1' });
-    pay(g, 110000); // 빌린 10만을 다 갚고 엄마 빚 1만
-    expect(momClueDue(g, {}, none)).toBe('reason'); // 먼저 첫 금박 도장의 것
-    expect(momClueDue(g, { reason: true }, { reborrowed: false, shownThisVisit: true })).toBeNull(); // 같은 방문에는 더 없다
-    expect(momClueDue(g, { reason: true }, none)).toBe('frame'); // 다음에 들르면
-    expect(momClueDue(g, { reason: true, frame: true }, none)).toBeNull();
+  it('완납은 붉은 도장 한 줄이다. 다른 데 빚이 남았으면 그 말만 더한다', () => {
+    expect(STORY.ledger('momCleared', { cut: 0, otherDebt: 0 }).map((l) => l.text)).toEqual(['장부 마지막 줄에 붉은 도장. 「완납」.']);
+    expect(STORY.ledger('momCleared', { cut: 0, otherDebt: 50000 }).map((l) => l.text)).toEqual(['장부 마지막 줄에 붉은 도장. 「완납」.', '다른 데 갚을 돈이 50,000이 남았다.']);
   });
-  it('단서는 지문 한 줄씩이고 설명하지 않는다', () => {
-    for (const k of ['reason', 'mirror', 'frame'] as const) {
-      const l = STORY.momClue(k);
-      expect(l.length).toBeLessThanOrEqual(2);
-      expect(l.every((x) => x.who === 'note')).toBe(true);
-      expect(l[0].text).not.toMatch(/때문|그래서|왜냐/);
-    }
-    expect(STORY.momClue('mirror').map((l) => l.text).join(' ')).toContain('남은 돈 10만, 추가로 빌린 돈 20만');
-    // 장부의 고비 장면은 단서를 다시 말하지 않는다
-    const all = ['mom20', 'mom10', 'momCleared'].flatMap((b) => STORY.ledger(b, { cut: 0, otherDebt: 0 })).map((l) => l.text).join(' ');
-    expect(all).not.toMatch(/먹으로|다시 30만|뒤집힌/);
-    expect(STORY.ledger('momCleared', { cut: 0, otherDebt: 0, frame: true }).some((l) => /액자/.test(l.text))).toBe(true);
+  it('엄마 빚 20만, 10만 고비는 남은 돈만 말한다', () => {
+    for (const b of ['mom20', 'mom10']) expect(STORY.ledger(b, { cut: 0, otherDebt: 0, momLeft: 100000 }).map((l) => l.text)).toEqual(['남은 게 100,000이에요. 줄 하나 그어 둘게요.']);
   });
 });

@@ -9,15 +9,19 @@ import { bump } from './stats';
 import { logEvent, notify, josa } from './util';
 import { totalDebt } from './selectors';
 import { settlementShort } from './settlement';
-import { addFeeMul, dayLimitHit, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, popBonusAmt, popBonusAt, trailStop, winBonus } from './skilltree';
+import { addFeeMul, dayLimitHit, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, popBonusAmt, popBonusAt, spendFreeTrade, trailStop, winBonus } from './skilltree';
 import type { Bar } from './feed/types';
 import type { Dir, GameState, LastPos, Position, Res, RunState } from './types';
 
 import { recordQuote, recordLines, type ExitKind } from './tradeReplay';
 
-import { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee } from './futuresMath';
-export { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee };
+import { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee, liqDistPct, dangerOf } from './futuresMath';
+export { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee, liqDistPct, dangerOf };
 const T = balance.trading;
+/** 기사회생의 문턱(재미 확장 4번, data/balance.json trading.comeback) */
+const COMEBACK = (T as unknown as { comeback: { danger: number; minRoe: number } }).comeback;
+/** 오소리 대부가 라면값(다음 정산의 생활비)을 내는 연속 청산 수(trading.streak.ramenLiqs) */
+export const RAMEN_LIQS: number = (T as unknown as { streak: { ramenLiqs: number } }).streak.ramenLiqs;
 /** 거래 기록의 튜토리얼 표시: 튜토리얼 판이면 tut 을 단다(거래액과 승급 셈에서 뺀다, frxRank.ts) */
 const tutMark = (p: Position): { tut?: true } => (p.tut ? { tut: true } : {});
 /** 동시에 들 수 있는 포지션 수(U-47): 종목마다 하나, 거래할 수 있는 종목 수만큼 */
@@ -128,6 +132,8 @@ export function openPosition(g: GameState, o: OpenParams): Res {
   if (o.lev > levCapNow(run)) return refuse('cap', `배율 상한 ${levCapNow(run)}배`);
   const lc0 = run.lastClose;
   const flip = !!o.flip && hasRun(run, 'A3b') && !!lc0 && lc0.market === o.market && lc0.tick === run.tick && lc0.dir !== o.dir;
+  // 첫 10거래 무료(2026-12-08): 무료 거래가 남아 있을 때 연 판은 들어갈 때도 나올 때도 무료다(수수료율 0 이 판에 적힌다)
+  const free = feeEventLeft(run) > 0;
   const rate = feeRateRun(run, o.lev, { allIn: o.margin === undefined && (o.marginPct ?? T.defaultMarginPct) >= 100, flip });
   const margin = o.margin ?? marginFromPct(run.cash, o.lev, o.marginPct ?? T.defaultMarginPct, rate);
   if (margin < T.minMargin) return refuse('min', '증거금이 모자랍니다.');
@@ -149,6 +155,7 @@ export function openPosition(g: GameState, o: OpenParams): Res {
   };
   if (rate !== T.feeRate) p.feeRate = rate;
   if (run.tutTrade) p.tut = true;
+  if (free) p.feeFree = true;
   tagsFor(g, p);
   if (lastC && lastC.market === o.market) {
     if (lastC.liq) p.revenge = { dir: lastC.dir === o.dir ? 'same' : 'opposite', within: run.settleNo - lastC.settleNo };
@@ -159,7 +166,9 @@ export function openPosition(g: GameState, o: OpenParams): Res {
     trackQuote(g, p, price);
   }
   run.positions[o.market] = p;
-  if (feeEventLeft(run) > 0) bump(run, 'eventNotional', notional); // 오픈 기념 동안 수수료 없이 오간 크기(끝날 때 "아낀 수수료"를 셈한다)
+  if (free) bump(run, 'eventNotional', notional); // 무료 거래로 수수료 없이 오간 크기(다 썼을 때 "아낀 수수료"를 셈한다)
+  // 길잡이 판은 무료 거래를 쓰지 않는다(무료이기는 하다)
+  if (!p.tut) spendFreeTrade(run);
   bump(run, 'tradesOpened', 1);
   if (p.tipSource) bump(run, 'tipTrades', 1);
   if (p.tipSource === 'leadroom') bump(run, 'leadroomFollowed', 1);
@@ -175,7 +184,9 @@ export function addToPosition(g: GameState, o: { market: string; margin?: number
   const p = run.positions[o.market];
   if (!p) return refuse('none', '열린 포지션이 없습니다.');
   if (dayLimitHit(run)) return refuse('daylimit', DAY_LIMIT_MSG);
-  // 오픈 기념(U-40)이 있는 판: 무료일 때 연 포지션이라도 이벤트가 끝난 뒤의 추가 진입은 지금 수수료율로 낸다(나올 때 수수료율은 크기로 가중 평균)
+  // 오픈 기념(U-40, 2026-12-08 첫 10거래 무료)이 있는 판: 무료 거래가 남아 있는 동안의 추가 진입은 무료고 무료 거래를 더 쓰지 않는다.
+  // 무료로 연 포지션이라도 무료 거래를 다 쓴 뒤의 추가 진입은 지금 수수료율로 낸다(나올 때 수수료율은 크기로 가중 평균: 무료로 넣은 몫은 나올 때도 무료다).
+  // 그러지 않으면 무료로 연 판 하나를 닫지 않고 넣었다 뺐다 하며 끝없이 무료로 거래할 수 있다
   const held = p.feeRate ?? T.feeRate;
   const now = openingEvent() ? Math.max(held, feeRateRun(run, p.lev)) : held;
   const rate = now * addFeeMul(run); // 쪼개 넣기(C3a)의 꼬리: 추가 진입 수수료 할인
@@ -265,13 +276,32 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: 
   if (loss > 0) bump(run, 'dayLoss', loss);
   // 꾸밈용 추첨은 게임 사건의 난수 상태를 진행시키지 않는다.
   const stopRoll = kind === 'sl' ? nextRandom({ rng: run.rng ^ run.tick ^ run.futures.closedTrades }) : undefined;
-  const portrait = finishPortraitFor(kind, pnl / Math.max(1, p.margin0) * 100, stopRoll);
+  const netRoe = (pnl / Math.max(1, p.margin0)) * 100;
+  const portrait = finishPortraitFor(kind, netRoe, stopRoll);
+  // 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 수수료를 내고도 따고 나왔다. 돈은 주지 않는다(도장과 가문의 기록뿐)
+  const savePct = !p.tut && kind !== 'liq' && pnl > 0 && netRoe >= COMEBACK.minRoe && (p.maxDanger ?? 0) >= COMEBACK.danger ? p.minLiqDistPct ?? 0 : undefined;
+  if (savePct !== undefined) {
+    bump(run, 'comebacks', 1);
+    const best = g.family.bestSave;
+    if (!best || savePct < best.pct) g.family.bestSave = { pct: savePct, market: p.market, lev: p.lev, roe: netRoe, at: g.family.generation };
+  }
   if (!p.tut) {
     const lines = replayLines(p, run.tick);
     if (p.trace) recordLines(p.trace, lines);
     (run.recentFinishes ??= {})[p.market] = { market: p.market, dir: p.dir, lev: p.lev,
       openTick: p.openTick, sec: lines.sec, kind, portrait, exit: price, pnl, back, roe: kind === 'liq' ? -100 : roePct(p, price),
-      margin: p.margin0, settlementShort: settlementShort(g), lines, trace: p.trace };
+      margin: p.margin0, settlementShort: settlementShort(g), lines, trace: p.trace, ...(savePct !== undefined ? { savePct } : {}) };
+    // 연승, 연속 청산(4번): 길잡이 판은 세지 않는다. 딴 판이 연속 청산을 끊고, 그냥 진 판은 연승만 끊는다
+    if (kind === 'liq') {
+      run.liqStreak = (run.liqStreak ?? 0) + 1;
+      run.winStreak = 0;
+      // 세 번째 연속 청산: 오소리 대부가 다음 정산의 생활비를 한 번 낸다. 라이트 생에만 준다(생활비 1,000 < 가장 작은 판 세 개):
+      // 본편은 집에 따라 생활비가 21만 7천까지 커서, 가장 작은 판으로 일부러 세 번 청산당하는 편이 남는다
+      if (run.liqStreak === RAMEN_LIQS && run.lite) run.livingWaiveNext = true;
+    } else if (pnl > 0) {
+      run.winStreak = (run.winStreak ?? 0) + 1;
+      run.liqStreak = 0;
+    } else run.winStreak = 0;
   }
   delete run.positions[p.market];
   if (run.marginCall?.market === p.market) run.marginCall = null;
@@ -430,6 +460,13 @@ function treeRide(g: GameState, p: Position, price: number, roe: number): void {
   }
 }
 
+/** 청산가에 얼마나 다가갔는가를 판에 적는다(기사회생 판정, 4번): 가장 컸던 위험(0~1)과 청산가까지 가장 가까웠던 거리(%). 시세도 청산 공식도 건드리지 않는다 */
+function trackDanger(p: Position, price: number): void {
+  const dist = liqDistPct(p, price);
+  p.maxDanger = Math.max(p.maxDanger ?? 0, dangerOf(dist, p.lev));
+  p.minLiqDistPct = Math.min(p.minLiqDistPct ?? Infinity, dist);
+}
+
 /** 한 틱: 시장이 열려 있을 때 포지션마다 청산 > 손절 > 익절 순으로 본다. 정지 중엔 얼린다. */
 export function processPrice(g: GameState, market: string, price: number): void {
   const run = g.run;
@@ -452,6 +489,7 @@ export function processPrice(g: GameState, market: string, price: number): void 
   }
   const roe = roePct(p, price);
   p.peakRoe = Math.max(p.peakRoe, roe);
+  trackDanger(p, price);
   if (roe <= T.marginCallRoe && !p.marginCalled) {
     p.marginCalled = true;
     bump(run, 'marginCalls', 1);
@@ -510,6 +548,8 @@ export function processBar(g: GameState, bar: Bar): void {
   const fav = p.dir === 1 ? bar.h : bar.l;
   const crossed = (price: number, level: number) => (p.dir === 1 ? price <= level : price >= level);
   const crossedFav = (price: number, level: number) => (p.dir === 1 ? price >= level : price <= level);
+  // 봉 안에서 불리한 쪽 끝까지 갔다 온 것으로 친다(청산 검사와 같은 가정): 그 거리도 판에 적는다
+  trackDanger(p, unfav);
   if (crossed(unfav, liqPrice(p)) && !(holdOnce(g, p) && !crossed(unfav, liqPrice(p)))) return finish(g, p, liqPrice(p), 'liq');
   if (p.slRoe !== null && crossed(unfav, stopPrice(p, p.slRoe))) return finish(g, p, stopPrice(p, p.slRoe), 'sl');
   if (p.tpRoe !== null && crossedFav(fav, stopPrice(p, p.tpRoe))) return finish(g, p, stopPrice(p, p.tpRoe), 'tp');

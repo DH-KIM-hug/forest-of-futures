@@ -14,7 +14,9 @@ export function WalkFrames({ id, x, y, w, h, period }: { id: SpriteId; x: number
   const style = { ['--wp' as string]: `${period.toFixed(3)}s`, ['--wb' as string]: `${(h * 0.025).toFixed(2)}px` };
   const loop = walkLoops[id];
   if (loop) {
-    return <g data-walkcyc={id}><HeroLoop name={loop} art={id} x={x} y={y} width={w} height={h} /></g>;
+    // 걸음 주기(period)가 빨라질수록 다로미 보행 케이던스도 자연스럽게 가속
+    const speed = period > 0 ? Math.min(2.2, Math.max(0.55, 0.96 / period)) : 1;
+    return <g data-walkcyc={id}><HeroLoop name={loop} art={id} x={x} y={y} width={w} height={h} speed={speed} /></g>;
   }
   return (
     <g className="pa-walkcyc" style={style} data-walkcyc={id}>

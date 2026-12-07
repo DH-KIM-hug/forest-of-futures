@@ -141,6 +141,18 @@ export function liteScene(name: string, base: GameState): GameState {
       return g;
     }
     case 'lite_liq': { const g = ready(base); P.patch({ closes: 2, wins: 1 }); fly200(g, 1, 100, 1.02); return g; }
+    // 재미 확장 4번 확인용: lite_save = 청산가 0.04% 앞까지 갔다 와서 +30%쯤 딴 200배 롱. [포지션 청산]을 누르면 결과 줄에 붉은 도장「기사회생」, 거래 일지에도 찍힌다
+    // lite_streak = 4연승 중에 +30%쯤 딴 200배 롱(다로미 둘레의 불꽃 1.3배). 닫으면 5연승 알림. 0.7초 뒤 시계를 멈춘다(판에 적힌 가장 가까웠던 거리는 확인용으로 써 넣는다)
+    case 'lite_save': case 'lite_streak': {
+      const g = ready(base);
+      P.patch({ closes: 6, wins: 5 });
+      fly200(g, 1, 25, 0.9985);
+      const p = g.run.positions.FLY;
+      if (p && name === 'lite_save') { p.maxDanger = 0.9; p.minLiqDistPct = 0.04; }
+      if (name === 'lite_streak') g.run.winStreak = 4;
+      window.setTimeout(() => useGame.getState().setSpeed(0), 700);
+      return g;
+    }
     case 'lite_win': case 'lite_first': {
       // 익절가를 넘어 있다: 다음 틱에 엔진이 익절로 닫는다. lite_first = 이번 생 처음 이긴 실전 판
       const g = ready(base);

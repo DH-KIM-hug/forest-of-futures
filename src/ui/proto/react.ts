@@ -119,13 +119,14 @@ export interface SettleCtx {
   /** 잇따른 적자 정산 수(이번 포함) */ negStreak: number;
   /** 이번 생에 처음으로 남은 정산 */ firstPositive: boolean;
   /** 이번 생의 정산 순번(같은 줄이 되풀이되지 않게 번갈아 쓴다, U-40). 없으면 0 */ nth?: number;
+  /** 이번 정산의 생활비를 오소리 대부가 냈다(세 번째 연속 청산의 라면값, 재미 확장 4번) */ waived?: boolean;
   /** 연체면 모자란 돈(엔진 lastSettlement.unpaid) */ short?: number;
 }
 const rot = (nth: number, ...v: string[]): string => v[((nth % v.length) + v.length) % v.length];
 /** 이야기가 없는 정산 한 줄인가(U-53): 연체, 곧 밀린다는 경고, 처음 남은 정산, 세 번째 적자는 이야기다. 나머지("이자 받았어요")는 되풀이라
  *  연습 속도(정산 20초)에서는 말 자리를 자주 차지한다 — 그런 줄은 ROUTINE_GAP_MS 안에 한 번만 말한다(종소리와 추심원 그림은 그대로) */
 export function remarkIsRoutine(c: SettleCtx): boolean {
-  if (c.overdue || c.firstPositive || c.negStreak === 3) return false;
+  if (c.overdue || c.firstPositive || c.negStreak === 3 || c.waived) return false;
   const runway = c.nextNet < 0 ? Math.floor(c.cashAfter / -c.nextNet) : null;
   return !(runway !== null && runway <= 3);
 }
@@ -134,10 +135,12 @@ export const ROUTINE_GAP_MS = 55_000;
 export function settleRemark(c: SettleCtx): string {
   const sum = `이번 정산 ${c.net >= 0 ? '+' : '−'}${n(c.net)}`;
   const auto = c.other > 0 ? ` 다른 곳 이자 ${n(c.other)} 자동이체.` : '';
-  if (c.interest <= 0) return c.other > 0 ? `[자동이체] ${c.overdue ? '잔액 부족, 연체' : `이자 ${n(c.other)} 출금`}. ${sum}` : `정산 완료. ${sum}`;
+  if (c.interest <= 0) return c.other > 0 ? `[자동이체] ${c.overdue ? '잔액 부족, 연체' : `이자 ${n(c.other)} 출금`}. ${sum}` : `정산 완료. ${c.waived ? '생활비는 오소리 대부 대납. ' : ''}${sum}`;
   const iv = n(c.interest);
   let line: string;
   if (c.overdue) line = `다시 세 봐도 ${n(c.short ?? c.interest)} 모자라요.`;
+  // 라면값(재미 확장 4번): 오소리 대부가 문자로 말한 대로 이번 생활비는 걷지 않는다
+  else if (c.waived) line = `이자 ${iv} 받았어요. 생활비는 대부님이 내셨어요.`;
   else {
     const runway = c.nextNet < 0 ? Math.floor(c.cashAfter / -c.nextNet) : null;
     if (runway !== null && runway <= 0) line = `이자 ${iv} 받았어요. 다음번엔 오늘만큼 못 내시겠는데요.`;

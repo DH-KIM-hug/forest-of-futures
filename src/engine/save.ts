@@ -95,6 +95,8 @@ export function migrate(raw: unknown): GameState | null {
   g.run.upgrades.tier = Object.fromEntries(Object.entries(g.run.upgrades.tier).filter(([tier]) => !retiredTiers.has(tier)));
   delete g.run.stats.minedCur;
   delete g.run.stats.creditedSec;
+  // 무료 거래 셈(첫 10거래 무료, 2026-12-08)이 없던 저장에는 기본값 0 을 채우지 않는다: 쓴 수는 끝난 거래 수로 어림한다(skilltree.ts freeTradesUsed)
+  if (x.run.stats?.freeTradesUsed === undefined) delete g.run.stats.freeTradesUsed;
   if (isObj(x.run.wallet)) g.run.wallet = x.run.wallet;
   g.family.ledger = Object.fromEntries(Object.entries(g.family.ledger).filter(([id]) => endingById[id]));
   g.estate = x.estate ?? null;

@@ -51,8 +51,8 @@ export function ChartGlow({ x, y }: { x: number; y: number }) {
   return <FxSurface scene={glow} style={{ left: x + '%', top: y + '%' }} />;
 }
 
-export const DaromiFx = memo(function DaromiFx({ roe }: { roe: number | null }) {
-  return <FxSurface scene={{ kind: 'portrait', tier: daromiTier(roe) }} />;
+export const DaromiFx = memo(function DaromiFx({ roe, boost = 1 }: { roe: number | null; boost?: number }) {
+  return <FxSurface scene={{ kind: 'portrait', tier: daromiTier(roe, boost) }} />;
 });
 
 type Fill = Extract<Scene, { kind: Moment }>;

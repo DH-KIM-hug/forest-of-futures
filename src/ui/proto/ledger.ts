@@ -81,21 +81,6 @@ export function ledgerBeat(before: GameState, after: GameState): LedgerBeat | nu
   return null;
 }
 
-// ── 엄마 이야기의 단서 셋(U-39 ⑫, 사용자 "재밌으면 넣어") ─────────────────
-// 한 번에 하나만, 설명 없이, 내가 한 일에 묶여 나온다. 엄마도 10만까지 갚았다가 다시 30만이 됐다 — 내가 갚다가 다시 빌리는 바로 그때 보인다.
-export type MomClue = 'reason' | 'mirror' | 'frame';
-/** 지금 보여 줄 단서(없으면 null). seen = 이번 생에 이미 본 것, reborrowed = 방금 "갚은 적이 있는데 다시 빌렸다", shownThisVisit = 이번 방문(같은 정산 사이)에 이미 하나 보여 줬다.
- *  reason(지워진 사유 칸) = 첫 금박 도장 · mirror(10만에서 다시 30만) = 갚다가 다시 빌린 때 · frame(뒤집힌 액자) = 엄마 빚 줄에 처음 손이 닿은 때 */
-export function momClueDue(g: GameState, seen: Partial<Record<MomClue, boolean>>, o: { reborrowed: boolean; shownThisVisit: boolean }): MomClue | null {
-  if (o.shownThisVisit) return null;
-  const momStart = (balance.start.debts as Record<string, number>).shark1 ?? 0;
-  const mom = ledgerRows(g).find((r) => r.key === 'mom');
-  if (!seen.mirror && o.reborrowed && ((g.run.stats['repaidGross.shark1'] as number | undefined) ?? repaidOffice(g)) > 0) return 'mirror';
-  if (!seen.reason && goldStamps(g) >= 1) return 'reason';
-  if (!seen.frame && momStart > 0 && (mom?.left ?? 0) < momStart && repaidOffice(g) > 0) return 'frame';
-  return null;
-}
-
 /** 지금 갚으면 무엇을 사는가(U-42 ⑤: 이긴 장면의 [갚으러 간다] 단추에 적는다). keep = 손에 남길 돈(다음 정산에 낼 돈).
  *  amount = 갚을 수 있는 돈(손에 든 돈 − keep, 남은 빚까지), cut = 정산마다 줄어드는 이자, stamps = 새로 찍히는 금박 도장, from → to = 다음 도장까지의 막대(%) */
 export interface RepayBuys { amount: number; /** 도장 단위의 몇 배(엔진 stamp 의 mult) */ mult: number; cut: number; stamps: number; from: number; to: number; text: string }

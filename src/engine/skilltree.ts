@@ -111,18 +111,30 @@ export function applyBirth(g: GameState): void {
   }
 }
 
-// ── FRX 숲거래소 오픈 기념(U-40) ─────────────────────────────────────────
-// 새로 문을 연 거래소라 생마다 처음 n 번의 정산 동안 거래 수수료를 받지 않는다. 끝나면 기본 수수료율이 afterFeeRate 가 되고, 나무의 할인은 거기서부터 붙는다.
+// ── FRX 숲거래소 오픈 기념(U-40 → 2026-12-08 첫 10거래 무료) ─────────────
+// 새로 문을 연 거래소라 생마다 처음 freeTrades 번의 거래(새로 연 판)는 수수료를 받지 않는다. 그 판은 나올 때도 무료다(Position.feeFree, 수수료율 0 이 판에 적힌다).
+// 무료 거래가 남아 있는 동안의 추가 진입은 무료고 수를 줄이지 않는다. 다 쓴 뒤의 추가 진입은 지금 수수료율로 낸다(futures.ts addToPosition).
+// 다 쓰면 기본 수수료율이 afterFeeRate 가 되고, 등급과 나무의 할인은 거기서부터 붙는다.
 // 1막 시제품(balance.act1)에서만 켜진다. 시세·청산 공식은 그대로다(수수료만 다르다).
-interface OpeningEvent { freeSettlements: number; afterFeeRate: number }
+interface OpeningEvent { freeTrades: number; afterFeeRate: number }
 export const openingEvent = (): OpeningEvent | null =>
   ((balance as { act1?: unknown }).act1 ? ((balance.trading as { openingEvent?: OpeningEvent }).openingEvent ?? null) : null);
-/** 수수료 무료가 몇 번의 정산 동안 더 남았는가(이벤트가 없으면 0). 지금 정산 구간도 센다. */
+/** 이번 생에 쓴 무료 거래 수(새로 연 판. 길잡이 판과 추가 진입은 세지 않는다). 이 셈이 없던 옛 저장은 끝난 거래 수로 어림한다 */
+export function freeTradesUsed(run: RunState): number {
+  const used = run.stats.freeTradesUsed as number | undefined;
+  if (used !== undefined) return used;
+  return Math.min(openingEvent()?.freeTrades ?? 0, run.futures.closedTrades);
+}
+/** 남은 무료 거래 수(이벤트가 없으면 0). 지금 열 판이 무료인가 = 이 값이 0 보다 크다 */
 export function feeEventLeft(run: RunState): number {
   const ev = openingEvent();
-  return ev ? Math.max(0, ev.freeSettlements - run.settleNo) : 0;
+  return ev ? Math.max(0, ev.freeTrades - freeTradesUsed(run)) : 0;
 }
-/** 나무의 할인을 곱하기 전의 기본 수수료율: 이벤트 중 0, 끝난 뒤 afterFeeRate, 이벤트가 없는 판은 trading.feeRate. */
+/** 새 판을 열었다(길잡이 판이 아닐 때 부른다): 무료 거래가 남았으면 하나를 쓴다. 다 쓴 뒤로는 세지 않는다(쓴 수는 freeTrades 에서 멈춘다) */
+export function spendFreeTrade(run: RunState): void {
+  if (feeEventLeft(run) > 0) run.stats.freeTradesUsed = freeTradesUsed(run) + 1;
+}
+/** 나무의 할인을 곱하기 전의 기본 수수료율(지금 새로 여는 판의 것): 무료 거래가 남았으면 0, 다 썼으면 afterFeeRate, 이벤트가 없는 판은 trading.feeRate. */
 export function baseFeeRate(run: RunState): number {
   const ev = openingEvent();
   if (!ev) return tierFee(balance.trading.feeRate as number, run.feeTier ?? 0);

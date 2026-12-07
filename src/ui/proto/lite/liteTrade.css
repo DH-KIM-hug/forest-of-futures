@@ -58,7 +58,24 @@
 }
 .pr.lite .lt-market .pt-quote .px b { font: 600 20px/26px var(--font-body); text-align: right; }
 .pr.lite .lt-market .pt-chart {
-  --lc: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) fit-content(85%); flex: 1 1 auto; min-height: 34px; margin: 11px 12px;
+  --lc: var(--ink); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) fit-content(85%); flex: 1 1 auto; min-height: 34px; margin: 11px 12px;
+}
+/* 청산선 만화 톤스크린 위험 안개: danger > 0.42 부터 청산선 쪽에서 주홍 빗금 해칭이 서서히 차오른다 */
+.pr.lite .lt-market[data-liqdir] .pt-chart::before {
+  --fog: clamp(0, calc((var(--danger, 0) - 0.42) / 0.58), 1);
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; border-radius: 6px;
+  opacity: calc(var(--fog) * 0.72);
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--warn) 34%, transparent) 0 2px,
+      transparent 2px 6px
+    );
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 38%, transparent 78%);
+  transition: opacity 160ms ease-out;
+}
+.pr.lite .lt-market[data-liqdir="up"] .pt-chart::before {
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 38%, transparent 78%);
 }
 .pr.lite .lt-market .plot { flex: 1; border: 0; background: transparent; border-radius: 0; }
 .pr.lite .lt-market .px { stroke-width: 1.7; }
@@ -121,6 +138,52 @@
   animation: lt-fill-line 120ms ease-out;
 }
 .pr.lite .lt-account .settled { animation: lt-result-land 180ms ease-out; }
+/* 기사회생(재미 확장 4번): 끝난 판의 결과 줄에 찍히는 붉은 도장과 사실 한 줄. 캐릭터와 금액 사이 빈자리에 찍힌다(누름을 받지 않는다) */
+.pr.lite .lt-save {
+  position: absolute; left: 74px; top: 5px; padding: 0 7px; pointer-events: none;
+  border: 2px solid currentColor; border-radius: 5px; color: var(--up);
+  font: 400 15px/22px var(--font-display); letter-spacing: .06em; white-space: nowrap;
+  transform: rotate(-8deg); opacity: .92;
+}
+.pr.lite .lt-save-line { color: var(--up); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 체결 결과 목도장 세트 (강제청산 / 대풍년 +100%↑ / 전설의 도토리 +500%↑) */
+.pr.lite .lt-verdict-stamp {
+  position: absolute; left: 74px; top: 5px; padding: 0 7px; pointer-events: none;
+  border: 2px solid currentColor; border-radius: 5px;
+  font: 400 15px/22px var(--font-display); letter-spacing: .06em; white-space: nowrap;
+  transform: rotate(-7deg); opacity: .94;
+}
+.pr.lite .lt-verdict-stamp[data-verdict="liq"] {
+  color: var(--warn); border-style: double; border-width: 3px;
+  background: color-mix(in srgb, var(--warn) 7%, var(--panel));
+  transform: rotate(-6deg);
+}
+.pr.lite .lt-verdict-stamp[data-verdict="harvest"] {
+  color: var(--up); background: color-mix(in srgb, var(--up) 6%, var(--panel));
+}
+.pr.lite .lt-verdict-stamp[data-verdict="legend"] {
+  color: #8f5c0a; border: 2.5px double #b87c14;
+  background: linear-gradient(135deg, #fff8dc 0%, #f6df98 55%, #fff6d2 100%);
+  transform: rotate(-5deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pr.lite .lt-save { animation: lt-save-stamp 170ms cubic-bezier(.3, 1.4, .5, 1) 140ms both; }
+  .pr.lite .lt-verdict-stamp { animation: lt-save-stamp 180ms cubic-bezier(.28, 1.45, .48, 1) 90ms both; }
+  .pr.lite .lt-daromi[data-heartbeat="true"]::after {
+    background: radial-gradient(ellipse closest-side, var(--warn) 38%, transparent 100%);
+    animation: lt-heartbeat-shadow 760ms ease-in-out infinite;
+  }
+}
+@keyframes lt-save-stamp {
+  from { transform: rotate(-8deg) scale(2); opacity: 0; }
+  to { transform: rotate(-8deg) scale(1); opacity: .92; }
+}
+@keyframes lt-heartbeat-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .34; }
+  18% { transform: scaleX(1.22); opacity: .68; }
+  36% { transform: scaleX(1.04); opacity: .40; }
+  54% { transform: scaleX(1.16); opacity: .58; }
+}
 .pr.lite .lt-room { position: absolute; inset: auto 12px 4px; height: 4px; }
 .pr.lite .lt-room:has(i) { background: var(--rule); }
 .pr.lite .lt-room i { position: relative; display: block; height: 100%; background: var(--ink); transition: width 140ms ease-out; }
@@ -134,12 +197,14 @@
   content: ''; position: absolute; inset: auto 4px 0; height: 5px; pointer-events: none;
   background: radial-gradient(ellipse closest-side, var(--ink) 25%, transparent 100%); opacity: .32;
 }
-.pr.lite .lt-daromi > img {
+.pr.lite .lt-daromi > img,
+.pr.lite .lt-daromi > canvas {
   position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
   object-fit: contain; object-position: center bottom;
   opacity: 0;
 }
-.pr.lite .lt-daromi img.visible { opacity: 1; }
+.pr.lite .lt-daromi img.visible,
+.pr.lite .lt-daromi canvas.visible { opacity: 1; }
 
 .pr.lite .pt .lt-settings {
   flex: none; margin: 0; padding: 0; gap: 0;
@@ -245,6 +310,30 @@
   .pr.lite .lt-held:has(.lt-stops[open]) .lt-position { flex-basis: 90px; padding-block: 3px 8px; }
 }
 .pr.lite .lt-scale-row .lt-fee { font: 400 13px/18px var(--font-body); }
+/* 첫 10거래 수수료 무료: 찢어 쓰는 도토리 쿠폰 티켓 */
+.pr.lite .lt-scale-row .lt-fee[data-fee-free] {
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 9px; margin-left: 2px; border-radius: 4px;
+  border: 1px dashed #a86b1c; background: #fcf3d9; color: #6e4107;
+  font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pr.lite .lt-scale-row .lt-fee[data-fee-free]::before,
+.pr.lite .lt-scale-row .lt-fee[data-fee-free]::after {
+  content: ''; position: absolute; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  border-radius: 50%; background: var(--panel); border: 1px solid #a86b1c;
+}
+.pr.lite .lt-scale-row .lt-fee[data-fee-free]::before { left: -4px; clip-path: inset(0 0 0 50%); }
+.pr.lite .lt-scale-row .lt-fee[data-fee-free]::after { right: -4px; clip-path: inset(0 50% 0 0); }
+@media (prefers-reduced-motion: no-preference) {
+  .pr.lite .lt-scale-row .lt-fee[data-fee-free] {
+    animation: lt-coupon-tear 260ms cubic-bezier(.22, 1.35, .42, 1) both;
+  }
+}
+@keyframes lt-coupon-tear {
+  0% { transform: translateY(-2px) rotate(-2.5deg) scale(1.07); }
+  55% { transform: translateY(1px) rotate(1deg) scale(0.98); }
+  100% { transform: none; }
+}
 .pr.lite .lt-tools button[aria-pressed=true] { text-decoration: underline 2px var(--action); text-underline-offset: 3px; }
 
 .pr.lite.tab-phone:not(:has([data-ft="settle"])) .pr-hud > .lite-settle { display: none; }

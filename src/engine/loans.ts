@@ -121,7 +121,7 @@ export function stamp(g: GameState, id: DebtId, mult: Mult = 1): Res {
   run.cash -= amt;
   d.principal -= amt;
   bump(run, `repaid.${id}`, amt); // 이번 생에 갚은 원금(장부의 금박 도장 · 환생 때 황금 도토코인의 기준). 다시 빌리면 그만큼 준다(U-56)
-  bump(run, `repaidGross.${id}`, amt); // 다시 빌려도 줄지 않는 갚은 합(엄마 이야기의 거울 단서)
+  bump(run, `repaidGross.${id}`, amt); // 다시 빌려도 줄지 않는 갚은 합(liteFruit.ts 가 「갚은 적이 있다」를 볼 때 쓴다)
   // 비싼 몫부터 갚는다: 따로 정한 금리 몫(높은 금리 먼저) → 보통 몫 → 물려받은 몫
   if (d.tranches?.length) {
     let left = amt;

@@ -2,6 +2,8 @@
 //   - 청산까지의 거리 = 지난 1분에 움직인 폭의 몇 배인가(멀다 · 보인다 · 한 번 출렁이면 닿는다 · 흔들리는 폭 안)
 //   - 들어가기 전: 이 판으로 이자 한 번 치를 벌려면 시세가 얼마나 가야 하는가, 청산은 얼마나 먼가
 //   - 들고 있는 동안: 주인공의 몸(폰만 본다 · 서성인다 · 들썩인다 · 굳는다)과 속마음 한 줄(포지션마다 한 번씩)
+// 위험도 셈(dangerOf)만은 엔진의 순수 공식(futuresMath.ts)을 그대로 쓴다: 기사회생 판정과 화면의 붉은 가장자리가 같은 숫자여야 한다
+import { dangerOf as engineDanger } from '../../engine/futuresMath';
 const n = (x: number) => Math.round(Math.abs(x)).toLocaleString('ko-KR');
 
 /** 창(초) 동안의 시세 폭(최고 − 최저)을 지금 값에 견준 %. 기록이 짧으면 null. */
@@ -163,11 +165,7 @@ export function squeezeOf(o: { cash: number; income: number; due: number; settle
 
 // ── 손맛(회차 7, U-48): 청산까지 얼마나 왔나, 들고 있는 동안의 고비, 이긴 판의 등급 ─────────────
 /** 들어갈 때의 청산 거리(%) 대비 지금 얼마나 다가왔나: 0 = 진입가, 1 = 청산가. 화면의 붉은 가장자리와 심장 박동의 세기 */
-export function dangerOf(liqDistPct: number, lev: number, maintenanceRate: number): number {
-  const init = (1 / Math.max(1, lev) - maintenanceRate) * 100;
-  if (!(init > 0)) return 0;
-  return Math.max(0, Math.min(1, 1 - Math.max(0, liqDistPct) / init));
-}
+export const dangerOf = (liqDistPct: number, lev: number, maintenanceRate: number): number => engineDanger(liqDistPct, lev, maintenanceRate);
 /** 청산 임박 게이트의 문턱(dangerOf 0.7 = 진입 때 청산 거리의 70%를 지나 청산가 쪽으로 갔다). 「청산이 코앞」 컷(MangaCut near)이 뜨는 때와 같다 */
 export const NEAR_GATE_DANGER = 0.7;
 /** 열린 판 가운데 하나라도 청산 임박 문턱을 넘었나(거래소 말 · 알림 · 장면을 기다리게 할 때 쓴다). ps = 판마다 청산까지 %와 배율 */

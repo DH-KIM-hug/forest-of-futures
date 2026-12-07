@@ -9,6 +9,8 @@ export function initialRunStats(): Record<string, any> {
     friendsBroken: 0, broken: [] as string[], friendOd: 0, friendStamps: 0, friendsBorrowed: 0, friendBorrows: 0, claimsSold: 0,
     contacts: false, offerTaken: [] as string[], event: null, lastLender: null, shortfall: 0,
     garnishBySettle: [] as number[], lastSeizeSettleNo: -99, interestOnlyStreak: 0,
+    // 첫 10거래 무료(2026-12-08): 새 생은 0 에서 센다. 이 칸이 없는 옛 저장은 끝난 거래 수로 어림한다(skilltree.ts freeTradesUsed, save.ts migrate)
+    freeTradesUsed: 0,
   };
 }
 

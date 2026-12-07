@@ -40,9 +40,6 @@ describe('말이 되는 줄 (U-46)', () => {
     expect(t).toContain('100,000은 아직 거래에 걸려 있잖아요');
     expect(t).not.toMatch(/거래소에/);
   });
-  it('엄마의 줄은 오소리 장부의 것: 캐피탈 창구 장면 뒤에 떠도 어느 장부인지 말한다', () => {
-    expect(STORY.momClue('mirror')[0].text.startsWith('대부가 장부를 넘기자')).toBe(true);
-  });
   it('크게 딴 판에 추심원은 이자 단위로 말하지 않는다(U-67)', () => {
     const r = tradeReaction({ pnl: 22000, margin: 9000, lev: 10, liq: false, heldSec: 3, fundedBy: null, allIn: false }, { cashAfter: 50000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {} });
     expect(r?.lines[0]).toBe('거신 돈의 두 배를 버셨네요. 종 칠 때 들를게요.'); // 넣은 돈 9,000 에 +22,000 = +244%

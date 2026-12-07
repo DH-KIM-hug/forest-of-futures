@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
-import { cardFile, cardTitle, lossCard, renderCard, resultName, shareTrade, signedAcorns, type CardData } from './shareCard';
+import { cardFile, cardTitle, lossCard, renderCard, resultName, saveStamp, shareTrade, signedAcorns, type CardData } from './shareCard';
 import { recordMovie, replayCanvas } from './tradeMovie';
 import { play } from './audio';
 import { isLite } from './config';
@@ -95,7 +95,8 @@ function Preview({ p }: { p: CardData }) {
     finally { setBusy(false); }
   };
   const open = () => { dialog.current?.showModal(); setExpanded(true); };
-  const heading = lossCard(p) ? resultName(p.kind) + ' 확인서' : p.certificate || !replay ? title + ' 나왔어요' : resultName(p.kind);
+  // 기사회생(재미 확장 4번): 인증서가 아닌 판(거래 일지)의 머리말은 결과 이름 대신 도장 글자
+  const heading = lossCard(p) ? resultName(p.kind) + ' 확인서' : p.certificate || !replay ? title + ' 나왔어요' : saveStamp(p)?.word ?? resultName(p.kind);
   return <div ref={box} className={'pr-profit trade-share' + (p.gold ? ' gold' : '')} data-gold={p.gold ? '1' : undefined} role="dialog" aria-label={title}>
     {files && <button className="share-thumb" onClick={open} aria-label="카드 펼치기">
       <img className="th" src={files[firstPage].url} alt={title} data-card-thumb />

@@ -86,7 +86,7 @@ export const STORY = {
     L('note', '다로미가 폰을 집어 든다. 화면 한구석에 낯익은 도토코인 그림이 있다.'),
     L('note', '그 옆의 숫자가 한 칸 내려간다.'),
     L('hero', '이 숫자가 한 개 값이에요?'),
-    L('boss', '네, 하나 팔면 그만큼 받아요. 어머님도 그 값부터 물으셨어요.', 'smile'),
+    L('boss', '네, 하나 팔면 그만큼 받아요.', 'smile'),
     L('note', '앱 이름은 「FRX 숲거래소」. 도토코인 값이 그 옆에서 쉬지 않고 바뀐다.'),
     L('boss', '사무소 폰이라 내역은 저한테도 와요. 막히면 이 번호로 전화하세요.', 'smile'),
     L('note', '다로미는 폰 고리에 엄마의 리본을 두 번 묶는다.'),
@@ -148,16 +148,8 @@ export const STORY = {
   /** 장면 30 첫 상환 */
   repay: (): Line[] => [
     L('boss', '받았습니다. 이건 꼭 챙겨 가세요. 원금 갚은 영수증이니까.', 'smile'),
-    L('note', '도장을 꾹 누르자 벽이 울린다. 액자들이 비뚤어진다. 가운데만 빈 못이다.'),
+    L('note', '도장을 꾹 누르자 벽이 울린다.'),
   ],
-  /** 장면 31 엄마 이야기의 단서: 한 번에 하나, 설명 없음. reason = 첫 금박 도장 뒤, mirror = 갚다가 다시 빌린 때, frame = 엄마 빚 줄에 처음 손이 닿은 때 */
-  momClue: (k: 'reason' | 'mirror' | 'frame'): Line[] =>
-    k === 'reason' ? [L('note', '황금 도토코인 도장 옆에 먹이 번져 있다. 「빌린 까닭」 칸에서 ‘서까래’ 세 글자만 읽힌다.')]
-    : k === 'mirror' ? [
-      L('note', '대부가 장부를 넘기자 모서리가 해진 차용증이 미끄러져 나온다. 엄마 이름이다.'),
-      L('note', '「남은 돈 10만, 추가로 빌린 돈 20만」. 날짜를 보니 눈이 많이 오던 그 겨울이다.'),
-    ]
-    : [L('note', '대부가 서랍에서 작은 액자를 꺼내 빈 못에 건다. 그림 쪽이 벽을 향한다. 뒷판에 「완납 때 돌려줄 것」.')],
   /** 장면 34 모든 빚 0: 이 생을 마칠지 고른다. 고르는 단추는 watch.ts 가 붙인다 */
   clear: (): Line[] => [
     L('note', '다로미는 습관처럼 문을 조금 열어 둔다. 이제 정산 시각에 문간에 올 사람이 없다.'),
@@ -226,10 +218,10 @@ export const STORY = {
     // 엄마 빚은 고정금리다
     ...(o.fixed ? [L('collector', '어머님 건 그대로예요. 처음부터 금리를 정해 둔 거라서요.', 'flat')] : []),
   ],
-  // ── FRX 숲거래소 오픈 기념 수수료 무료 ──
+  // ── FRX 숲거래소 오픈 기념 수수료 무료(2026-12-08: 정산 60번 → 첫 10거래) ──
   /** 장면 18 진짜 시세로 거래를 시작할 때 오는 문자(생마다 한 번, 새 생은 새 계좌다) */
   feeEventSms: (o: { left: number; reborn: boolean }): Line[] => [
-    L('sms', `[FRX 숲거래소] 새 계좌가 열렸어요 ♥ 앞으로 정산 ${o.left}번 동안 거래 수수료 무료.`),
+    L('sms', `[FRX 숲거래소] 새 계좌가 열렸어요 ♥ 앞으로 ${o.left}거래는 수수료 무료.`),
     L('hero', o.reborn ? `이 문자, 또 ${o.left}번 공짜네.` : '무료라는 글씨가 금액보다 크네.'),
   ],
   /** 장면 20 한 판에 넣은 돈만큼 넘게 땄다(ROE +100% 이상, 이번 생 처음, 11-28 결정): 추심원 → 다로미. 숫자는 전부 그 거래와 지금 살림의 것 */
@@ -253,10 +245,10 @@ export const STORY = {
   ],
   /** 포지션을 든 채 처음 정산을 넘겼다: 무슨 일이 있었는지 한 줄(1막은 펀딩비가 없다) */
   carried: (o: { paid: number }): string => `현금에서 ${n(o.paid)} 납부. 포지션 유지.`,
-  /** 장면 28 오픈 기념이 끝난 정산: 얼마를 아꼈는지, 이제 얼마를 내는지(숫자는 전부 실제 값) */
+  /** 장면 28 무료 거래를 다 썼다(2026-12-08: 첫 10거래): 얼마를 아꼈는지, 이제 얼마를 내는지(숫자는 전부 실제 값). trades = 쓴 무료 거래 수 */
   feeEventEnd: (o: { ratePct: number; trades: number; saved: number; lev: number }): Line[] => [
-    L('sms', `[FRX 숲거래소] 오늘부터 주문 수수료 ${o.ratePct}%.`),
-    L('sms', o.trades > 0 ? `무료 기간 이용 ${o.trades}건, 아낀 수수료 ${n(o.saved)}. 이용해 주셔서 고마워요 ♥` : `무료 기간 이용 0건. 다음 주문부터 적용돼요 ♥`),
+    L('sms', `[FRX 숲거래소] 무료 ${o.trades}거래를 다 쓰셨어요. 다음 주문부터 수수료 ${o.ratePct}%.`),
+    L('sms', `아낀 수수료 ${n(o.saved)}. 이용해 주셔서 고마워요 ♥`),
     L('hero', `${o.lev}배면 들어갈 때마다, 나올 때마다 넣은 돈의 ${+(o.ratePct * o.lev).toFixed(2)}%씩 나가네.`),
   ],
   // ── 장면 36 빚 없는 생을 이어 간다([계속 산다]): 모은 돈의 고비 ──
@@ -293,8 +285,8 @@ export const STORY = {
     L('viper', '두 번 밀리면 그땐 내가 가. 다 읽었으면 말해.', 'flat'),
   ],
   owlRefuse: (): Line[] => [L('owl', '담보로 잡으려면 본인 명의 집이 있어야 합니다.', 'flat'), L('owl', '지금 계신 오두막으로는 어렵습니다.', 'flat')],
-  // 장면 32 오소리 장부(ledger.ts LedgerBeat): 갚아 나가는 길의 이야기. 완납하면 액자 속 그림과 수리 영수증이 엄마가 다시 빌린 까닭을 말한다
-  ledger: (beat: string, o: { cut: number; otherDebt: number; frame?: boolean; momLeft?: number }): Line[] => {
+  // 장면 32 오소리 장부(ledger.ts LedgerBeat): 갚아 나가는 길에 줄이 지워질 때마다 한마디. 엄마의 뒷이야기(단서, 액자, 수리 영수증)는 없다(2026-12-08 사용자: 「엄마 이야기 단서 이런건 없애요 별로임」)
+  ledger: (beat: string, o: { cut: number; otherDebt: number; momLeft?: number }): Line[] => {
     switch (beat) {
       case 'repeatCleared': return [
         L('boss', `이제 ${Math.round(((lenderById.shark1 as { repeatRate?: number }).repeatRate ?? 0) * 10000) / 100}%짜리는 끝났어요. 비싼 거 하나 털었네요.`, 'smile'),
@@ -302,19 +294,11 @@ export const STORY = {
       case 'firstCleared': return [
         L('boss', '손님 앞으로 빌린 건 이걸로 끝이에요.', 'smile'),
         L('boss', '어머님 건… 잠깐만요. 앞장에 있어요.', 'smile'),
-        L('note', '엄마 이름 옆 작은 도장들이 줄지어 있다. 이자 받은 날마다 하나씩.'),
       ];
-      case 'mom20': return [L('boss', o.momLeft ? `남은 게 ${won(o.momLeft, '이에요', '예요')}. 줄 하나 그어 둘게요.` : '여기까지 갚으셨네요. 줄 하나 그어 둘게요.', 'smile')];
-      case 'mom10': return [L('boss', '어머님도 십만까지 갚은 적 있어요. 그해 눈이 참 많이 왔죠.', 'smile')];
+      case 'mom20': case 'mom10': return [L('boss', o.momLeft ? `남은 게 ${won(o.momLeft, '이에요', '예요')}. 줄 하나 그어 둘게요.` : '여기까지 갚으셨네요. 줄 하나 그어 둘게요.', 'smile')];
       default: return [
         L('note', '장부 마지막 줄에 붉은 도장. 「완납」.'),
-        L('note', o.frame ? '대부가 벽의 못에서 액자를 떼어 내민다.' : '대부가 서랍에서 액자를 꺼내 내민다.'),
-        L('note', '액자 속에는 어릴 적 내가 그린 우리 집이 있다. 지붕만 새빨갛다.'),
-        L('note', '뒷판에서 접어 둔 종이가 떨어진다. 「폭설로 꺾인 서까래 교체. 받은 돈 이십만.」'),
-        L('hero', '그날 냄비를 죄다 방에 꺼내 놨었지. …그래서 다음 날엔 비가 안 샜구나.'),
-        L('boss', '그 그림, 가져가세요.', 'smile'),
-        L('boss', '어머님이 두고 가실 때 모서리 접히지 않게 해 달라셨어요.', 'smile'),
-        ...(o.otherDebt > 0 ? [L('hero', `그림부터 집에 두고 오자. 다른 데 갚을 돈이 ${won(o.otherDebt, '이', '가')} 남았다.`)] : []),
+        ...(o.otherDebt > 0 ? [L('hero', `다른 데 갚을 돈이 ${won(o.otherDebt, '이', '가')} 남았다.`)] : []),
       ];
     }
   },

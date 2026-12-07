@@ -43,12 +43,13 @@ describe('새 생 = 튜토리얼이 끝난 자리 (U-46)', () => {
     expect(view(b)).toEqual(view(a));
     expect(view(b)).toMatchObject({ cash: 100_000, debt: 500_000, interest: 4_800, phone: true, mom: false, extras: [], wheels: [] });
   });
-  it('다른 것은 둘: 정산 시계와 오픈 기념(정산 60번, U-47)이 새로 시작한다. 튜토리얼의 청산은 기록에 없다', () => {
+  it('다른 것은 둘: 정산 시계와 오픈 기념(첫 10거래 무료, 2026-12-08)이 새로 시작한다. 튜토리얼의 청산은 기록에 없다', () => {
     act1(true);
     const a = firstLifeAfterTutorial();
     const b = fresh(); applyPostTutorial(b);
-    expect(feeEventLeft(b.run)).toBe(60);
-    expect(feeEventLeft(a.run)).toBe(59);
+    expect(feeEventLeft(b.run)).toBe(10);
+    // 본편의 튜토리얼 판은 길잡이 표시(run.tutTrade)가 없어 무료 거래 하나를 쓴다(라이트의 길잡이 판은 쓰지 않는다)
+    expect(feeEventLeft(a.run)).toBe(9);
     expect(b.run.settleIn).toBe(balance.settlement.intervalSec);
     expect((b.run.stats.liqCount as number | undefined) ?? 0).toBe(0);
   });

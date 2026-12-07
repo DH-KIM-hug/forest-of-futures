@@ -1,0 +1,244 @@
+/* ============================================================================
+ * 선물의 숲 — 재미 확장 Part 3 전용 종이·찌라시·주권·목판화 디자인 시스템
+ * (Phase 2 환생 카드 / Phase 3 불법 VIP 리딩방 / Phase 4 실물 주권 / Phase 5 군중 줄다리기)
+ * 기존 Lite 톤(var(--panel), var(--ink), var(--up), var(--down), var(--warn))과 조화되며
+ * 각 콘텐츠마다 종이 매체 성격이 한눈에 구분되도록 설계됨.
+ * ============================================================================ */
+
+/* 1. 불법 VIP 리딩방: 싸구려 형광 찌라시 + 다람쥐 톡방 */
+.exp-vip {
+  position: relative; overflow: hidden; border-radius: 12px;
+  border: 2px solid #221c10; background: #fffbe0; color: #1f1910;
+  font: 400 13px/18px var(--font-body);
+  box-shadow: 0 3px 0 #221c10;
+}
+.exp-vip-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 6px 10px;
+  background: repeating-linear-gradient(
+    -55deg,
+    #f8ef3b 0 12px,
+    #e9de1a 12px 24px
+  );
+  border-bottom: 2px solid #221c10;
+  font: 700 12px/16px var(--font-body);
+  letter-spacing: -.01em;
+}
+.exp-vip-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 4px;
+  background: #c72619; color: #fff8dc; font-weight: 800; font-size: 11px;
+}
+.exp-vip-head {
+  display: flex; align-items: center; gap: 8px; padding: 9px 10px 6px;
+}
+.exp-vip-avatar {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  border: 2px solid #221c10; background: #d4f570;
+  display: grid; place-items: center; font-size: 18px;
+}
+.exp-vip-title { font: 400 16px/20px var(--font-display); margin: 0; }
+.exp-vip-sub { font-size: 11px; color: #635327; }
+.exp-vip-signal {
+  margin: 4px 10px 8px; padding: 8px 10px; border-radius: 8px;
+  border: 1.5px dashed #b88a00; background: #f2ffbf;
+  font-weight: 700; color: #19380c;
+}
+.exp-vip-signal[data-locked="true"] {
+  filter: blur(2.6px); user-select: none; opacity: .78;
+}
+.exp-vip-chat {
+  list-style: none; margin: 0 10px 8px; padding: 6px 8px;
+  background: #fff; border: 1px solid #dfd3a4; border-radius: 8px;
+  display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+}
+.exp-vip-chat li { display: flex; gap: 5px; align-items: baseline; }
+.exp-vip-chat b { color: #6b5208; flex: none; }
+.exp-vip-chat small { margin-left: auto; color: #9a8c67; font-size: 11px; flex: none; }
+.exp-vip-actions {
+  display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 0 10px 10px;
+}
+.exp-vip-join {
+  min-height: 38px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  border: 2px solid #221c10; background: #41b829; color: #fff;
+  font: 400 15px/20px var(--font-display); letter-spacing: .02em;
+}
+.exp-vip-block {
+  min-height: 38px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid #7d7055; background: #f7f1de; color: #4b412e;
+  font: 600 12px/18px var(--font-body);
+}
+
+/* 2. 주식 탭: 클래식 실물 주권(Stock Certificate) 증서 + 배당 우표 + 51% 대주주 인장 */
+.exp-cert {
+  position: relative; padding: 14px 14px 12px; border-radius: 10px;
+  background:
+    radial-gradient(circle at 86% 24%, rgba(186, 146, 72, .12) 0, transparent 42%),
+    #faf4e4;
+  border: 2px solid #2d2116; color: #241a11;
+  box-shadow: inset 0 0 0 4px #faf4e4, inset 0 0 0 5px #c9b68c;
+  font: 400 13px/18px var(--font-body);
+}
+.exp-cert[data-majority="true"] {
+  border-color: #8f5c0a;
+  box-shadow: inset 0 0 0 4px #fdf6df, inset 0 0 0 5.5px #d49d2a;
+}
+.exp-cert-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding-bottom: 6px; border-bottom: 1px solid #d4c4a2;
+  font-size: 11px; color: #786348; font-variant-numeric: tabular-nums;
+}
+.exp-cert-kind {
+  padding: 1px 6px; border-radius: 4px; border: 1px solid #b59e73;
+  background: #f3e8ce; color: #543d1d; font-weight: 700;
+}
+.exp-cert-body {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+  padding: 8px 0 6px;
+}
+.exp-cert-name { margin: 0; font: 400 20px/24px var(--font-display); }
+.exp-cert-sub { font-size: 12px; color: #6c5a43; margin-top: 2px; }
+.exp-cert-price { text-align: right; font-variant-numeric: tabular-nums; }
+.exp-cert-price strong { display: block; font-size: 18px; line-height: 22px; }
+.exp-cert-price span[data-dir="up"] { color: var(--up, #1c7c46); font-weight: 700; }
+.exp-cert-price span[data-dir="down"] { color: var(--down, #c43d2b); font-weight: 700; }
+.exp-cert-plaque {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+  padding: 2px 7px; border-radius: 4px;
+  background: #3b2716; color: #f9df8e; border: 1px solid #b88824;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em;
+}
+.exp-cert-stake {
+  margin: 6px 0 8px;
+}
+.exp-cert-stake-head {
+  display: flex; justify-content: space-between; font-size: 11px; color: #5e4b35;
+  margin-bottom: 3px; font-variant-numeric: tabular-nums;
+}
+.exp-cert-bar {
+  position: relative; height: 8px; border-radius: 4px; background: #e8dcc0; overflow: hidden;
+  border: 1px solid #c9b68c;
+}
+.exp-cert-bar i {
+  display: block; height: 100%; background: linear-gradient(90deg, #5c8a47, #b88418);
+  transition: width 240ms ease-out;
+}
+.exp-cert-bar::after {
+  /* 51% 경영권 기준선 */
+  content: ''; position: absolute; left: 51%; top: 0; bottom: 0;
+  width: 2px; background: #9c2b1c;
+}
+.exp-cert-stamps {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding-top: 8px; border-top: 1px dashed #cdb88d;
+}
+.exp-cert-stamp-row { display: flex; gap: 5px; }
+.exp-postage {
+  width: 26px; height: 26px; border-radius: 4px;
+  border: 1.5px dashed #b9a47a; background: #f4ecda;
+  display: grid; place-items: center; font-size: 13px; color: #b9a47a;
+}
+.exp-postage[data-stamped="true"] {
+  border-style: solid; border-color: #9e5d18; background: #fbe8b8; color: #7a3e08;
+  box-shadow: inset 0 0 0 1.5px #d49635;
+}
+.exp-cert-seal {
+  position: absolute; right: 12px; top: 34px; width: 64px; height: 64px;
+  border-radius: 50%; pointer-events: none;
+  border: 3px double #a36a0a;
+  background: radial-gradient(circle, #fff7d6 0%, #f4d275 72%, #d8a32c 100%);
+  color: #6e4102; display: grid; place-items: center; text-align: center;
+  font: 400 12px/13px var(--font-display); letter-spacing: .04em;
+  transform: rotate(-14deg); opacity: .94;
+  box-shadow: 0 2px 4px rgba(80, 48, 8, .22);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exp-cert-seal { animation: lt-save-stamp 220ms cubic-bezier(.28, 1.45, .48, 1) both; }
+}
+
+/* 3. 환생 특성 3택 1: 목판화 가문 유산 카드 3장 */
+.exp-deck {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  align-items: stretch;
+}
+@media (max-width: 480px) {
+  .exp-deck { gap: 7px; }
+}
+.exp-trait-card {
+  position: relative; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 9px 11px;
+  border-radius: 10px; border: 2px solid #2b1e14; background: #f8f1df; color: #241910;
+  box-shadow: inset 0 0 0 3px #f8f1df, inset 0 0 0 4px #cbb894, 0 3px 0 #2b1e14;
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, border-color 160ms ease-out;
+}
+.exp-trait-card:hover { transform: translateY(-4px); }
+.exp-trait-card[aria-pressed="true"] {
+  border-color: #9e5d10; background: #fff9e6;
+  box-shadow: inset 0 0 0 3px #fff9e6, inset 0 0 0 4.5px #d49422, 0 5px 0 #7a4508;
+  transform: translateY(-5px);
+}
+.exp-trait-card[data-face="back"] {
+  background:
+    repeating-linear-gradient(45deg, #3c2a1b 0 4px, #312115 4px 8px);
+  color: #f4dfa8; align-items: center; justify-content: center; text-align: center;
+  min-height: 176px;
+  box-shadow: inset 0 0 0 4px #312115, inset 0 0 0 5.5px #b89146, 0 3px 0 #1f140c;
+}
+.exp-trait-num {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; font-weight: 700; color: #7a6242; letter-spacing: .08em;
+}
+.exp-trait-art {
+  width: 100%; height: 52px; border-radius: 6px;
+  background: #efe3c6; border: 1px solid #cbb894;
+  display: grid; place-items: center;
+}
+.exp-trait-title {
+  margin: 0; font: 400 15px/19px var(--font-display); word-break: keep-all;
+}
+.exp-trait-plus {
+  font-size: 11px; line-height: 15px; color: var(--up, #1b6f3e); font-weight: 700;
+  word-break: keep-all;
+}
+.exp-trait-risk {
+  font-size: 11px; line-height: 15px; color: var(--warn, #b53d1c);
+  word-break: keep-all; margin-top: auto;
+}
+.exp-trait-pick {
+  position: absolute; top: -8px; right: 6px; padding: 1px 6px; border-radius: 4px;
+  background: #9e5d10; color: #fff8de; font-size: 11px; font-weight: 700;
+}
+
+/* 4. 실시간 군중 롱/숏 줄다리기 바 (80%↑ 극단 쏠림 시 족제비 귀 빼꼼!) */
+.exp-tug {
+  position: relative; padding: 4px 10px 6px;
+  font: 600 11px/15px var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.exp-tug-head {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;
+}
+.exp-tug-long { color: var(--up, #1c7c46); }
+.exp-tug-short { color: var(--down, #c43d2b); }
+.exp-tug-warn {
+  padding: 0 5px; border-radius: 4px; background: #fff0c2; color: #8c4b00;
+  border: 1px solid #d49d2a; font-size: 11px;
+}
+.exp-tug-track {
+  position: relative; height: 8px; border-radius: 999px; overflow: visible;
+  background: var(--down, #c43d2b); border: 1px solid var(--ink, #2b2116);
+}
+.exp-tug-fill {
+  height: 100%; border-radius: 999px 0 0 999px;
+  background: var(--up, #1c7c46); transition: width 220ms ease-out;
+}
+.exp-tug-knot {
+  position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%; background: #f8e3a8; border: 2px solid #2b2116;
+  transition: left 220ms ease-out;
+}
+.exp-tug-weasel {
+  position: absolute; top: -15px; width: 22px; height: 16px; pointer-events: none;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+.exp-tug-weasel[data-side="right"] { right: 6px; }
+.exp-tug-weasel[data-side="left"] { left: 6px; }

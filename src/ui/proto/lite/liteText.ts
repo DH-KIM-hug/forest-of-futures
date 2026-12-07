@@ -1,5 +1,5 @@
 // 라이트 모드의 대사(docs/gdd/LITE_MANGA.md). 엄마 이야기는 없다: 다로미는 오소리 사무소 돈 30만으로 날다람쥐코인을 샀다가 반 토막을 맞았다.
-// 족제비, 엄마의 단서는 나오지 않는다. 라이트일 때만 STORY 의 몇 장면을 이 글로 바꿔 끼운다(applyLiteText). 숫자는 엔진 값을 받는다.
+// 족제비는 나오지 않는다. 라이트일 때만 STORY 의 몇 장면을 이 글로 바꿔 끼운다(applyLiteText). 숫자는 엔진 값을 받는다.
 import { STORY, PLACE, WHO_NAME } from '../text';
 import { SPRITES } from '../sprites';
 import { RIVALS, rivalById } from '../rivals';
@@ -60,7 +60,6 @@ export const LITE_STORY: Partial<typeof STORY> = {
     L('collector', '한 번 더 밀리면 폰 가져갑니다. 걸어 둔 돈은 못 건드리지만 폰은 건드려요.', 'flat'),
   ],
   /** 본편 전용 장면은 줄이 없다(pushScene 이 버린다) */
-  momClue: () => [],
   phoneRing: () => [],
   /** 이자를 못 낸 정산: 라이트에는 바퀴가 없다. 다음에 잃는 것은 폰 */
   overdue: (o) => {

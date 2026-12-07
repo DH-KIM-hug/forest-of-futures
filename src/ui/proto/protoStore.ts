@@ -116,8 +116,6 @@ interface P {
   frxBest: number; bestWin: number; rankUp: { k: number; r: number; name: string; why?: string } | null;
   /** 승급 축하를 보여 준 rankUp.k(폰을 열 때 한 번) */
   rankSeen: number;
-  /** 엄마 이야기의 단서를 마지막으로 보여 준 정산 번호(한 번 들를 때 하나만) */
-  clueAt: number;
   /** 자리를 비운 사이 보고서(돌아왔을 때 한 장, away.ts) */
   away: AwayCard | null;
   /** 도토리일보 시세면이 펴져 있다(daynote.ts) */
@@ -153,7 +151,7 @@ const fresh = () => ({
   toast: null, toastK: 0, toastKeep: false, collector: null, wallet: false, profit: null, profitQueue: [] as CardData[], wins: 0, closes: 0, mapFocus: null,
   winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, negRun: 0, odSeen: 0,
   waiting: false, loanTaken: false, sentAwayAt: -1, tutorial: 'none' as P['tutorial'],
-  think: null as P['think'], away: null as P['away'], clueAt: -1,
+  think: null as P['think'], away: null as P['away'],
   dayNote: false, tradeLife: 0, claimWins: 0, paidLife: 0, cheer: null as P['cheer'],
   beatUntil: 0, burst: null as Burst | null, pops: [] as Pop[], treePing: null as TreePing | null, wind: null as Wind | null, firstTry: 3, flyTut: 'off' as P['flyTut'], coinTut: 'off' as P['coinTut'], frxBest: 0, bestWin: 0, rankUp: null as P['rankUp'], rankSeen: 0,
   claimWinRun: 0, claimLossRun: 0, claimRunSum: 0, pointTab: null as Tab | null, forceTrade: false, nearLiq: false,

@@ -18,7 +18,7 @@ import { onTaxPaid } from './generation';
 import { refreshShark2Open } from './loans';
 import { liteRefer } from './liteRefer';
 import { comma, logEvent, notify } from './util';
-import type { DebtId, GameState, PayId } from './types';
+import type { DebtId, GameState, PayId, SettlementReport } from './types';
 
 const PAY = balance.settlement.payOrder as PayId[];
 const LENDERS = ['shark2', 'shark1', 'capital', 'bank'] as const;
@@ -38,7 +38,7 @@ export function settlementShort(g: GameState, { interest, living } = forecast(g)
 export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void {
   const run = g.run;
   const st = run.stats;
-  const rep = { settleNo: run.settleNo + 1, mined: 0, power: 0, interest: 0, living: 0, tax: 0, paid: 0, unpaid: 0, forcedSold: 0, wages: 0, quit: 0 };
+  const rep: SettlementReport = { settleNo: run.settleNo + 1, mined: 0, power: 0, interest: 0, living: 0, tax: 0, paid: 0, unpaid: 0, forcedSold: 0, wages: 0, quit: 0 };
   const garnishedBefore = (st.garnishedMark as number | undefined) ?? 0;
 
   // 3. 펀딩비(열린 포지션마다 명목의 0.001%, 뺀 뒤 청산 검사). 오프라인에서는 봉 처리가 따로 붙인다.
@@ -69,6 +69,8 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   due.tax = taxDue;
   rep.tax = taxDue;
   rep.living = livingDue(g);
+  // 오소리 대부가 낸 라면값(연속 청산 세 번째, futures.ts)은 이번 한 번뿐이다
+  if (run.livingWaiveNext) { delete run.livingWaiveNext; rep.livingWaived = true; }
   due.upkeep = rep.living + run.upkeepArrears;
   const claim = Object.values(due).reduce((a, b) => a + b, 0);
   st.lastClaim = claim;

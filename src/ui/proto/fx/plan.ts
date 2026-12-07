@@ -5,16 +5,18 @@ const gains = [
   [300, 500, 'karaoke'], [500, 1000, 'encore'],
 ] as const;
 export type Band = typeof gains[number][2] | 'sweat' | 'tears' | 'none';
-export interface Tier { band: Band; strength: number }
+/** boost multiplies the particle count of a gain band (a hot streak, streak.ts sparkBoost). Absent = 1. */
+export interface Tier { band: Band; strength: number; boost?: number }
 export const unit = (n: number) => Math.max(0, Math.min(1, n));
 
-export function daromiTier(roe: number | null): Tier {
+export function daromiTier(roe: number | null, boost = 1): Tier {
   if (roe !== null && Number.isFinite(roe)) {
     if (roe <= -50) return { band: 'tears', strength: unit((-roe - 50) / 50) };
     if (roe <= -5 && roe >= -25) return { band: 'sweat', strength: (-roe - 5) / 20 };
     for (let i = gains.length - 1; i >= 0; i--) {
       const [low, high, band] = gains[i];
-      if (roe >= low) return { band, strength: unit((roe - low) / (high - low)) };
+      // Only gains get denser: sweat and tears stay as they are.
+      if (roe >= low) return { band, strength: unit((roe - low) / (high - low)), ...(boost > 1 ? { boost } : {}) };
     }
   }
   return { band: 'none', strength: 0 };
@@ -53,7 +55,7 @@ export function portraitPlan(layers: readonly Layer[], slow: boolean, still: boo
   let left = limit;
   return layers.map(layer => {
     const [lo, hi] = density[layer.band];
-    const count = Math.min(left, Math.ceil((lo + (hi - lo) * layer.strength) * layer.opacity));
+    const count = Math.min(left, Math.ceil((lo + (hi - lo) * layer.strength) * layer.opacity * (layer.boost ?? 1)));
     left -= count;
     return { ...layer, count };
   });

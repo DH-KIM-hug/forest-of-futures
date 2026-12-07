@@ -32,6 +32,8 @@ export interface TradeFinish {
   settlementShort?: boolean;
   lines: ReplayLines;
   trace?: TradeTrace;
+  /** 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 따고 나온 판에만. 들고 있는 동안 청산가까지 가장 가까웠던 거리(%) */
+  savePct?: number;
 }
 
 const LIMIT = 320;

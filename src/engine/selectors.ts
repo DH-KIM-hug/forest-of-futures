@@ -143,7 +143,9 @@ export function nextBorrowRate(g: GameState, id: LenderId): number {
   return l.repeatRate != null && ((g.run.stats[`borrow.${id}`] as number | undefined) ?? 0) >= 1 ? l.repeatRate : l.rate;
 }
 
+/** 이번 정산의 생활비. 오소리 대부가 라면값을 낸 정산(run.livingWaiveNext, 라이트 생의 연속 청산 세 번째)은 0 */
 export function livingDue(g: GameState): number {
+  if (g.run.livingWaiveNext) return 0;
   if (g.run.lite) return ceilS(LITE_LIVING * traitMul(g, 'livingMul'));
   return ceilS(balance.living.byHouse[g.run.house] * traitMul(g, 'livingMul'));
 }

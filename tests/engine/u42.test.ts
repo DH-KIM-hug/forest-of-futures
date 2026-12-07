@@ -1,4 +1,4 @@
-// U-42(회차 5) 엔진 쪽: 금리 인상은 쉬는 기간 60번(U-47, 옛 20번) · 오픈 기념 수수료 무료가 남아 있는 동안에는 오지 않는다. 수수료율을 노드 레벨만으로 셈하는 순수 함수가 엔진의 셈과 같다.
+// U-42(회차 5) 엔진 쪽: 금리 인상은 쉬는 기간 60번(U-47, 옛 20번) · 오픈 기념 무료 거래(2026-12-08: 첫 10거래)가 남아 있는 동안에는 오지 않는다. 수수료율을 노드 레벨만으로 셈하는 순수 함수가 엔진의 셈과 같다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bare } from './helpers';
 import { balance, eventById, eventsMeta } from '../../src/engine/data';
@@ -17,20 +17,22 @@ describe('금리 인상: 쉬는 기간 60번(U-47) · 오픈 기념 중에는 �
     expect(e.effect).toMatchObject({ value: 2, settlements: 6 });
     expect(e.announceBefore).toBe(1);
   });
-  it('오픈 기념이 남아 있는 정산(0~59번째)에는 씨앗 400개를 돌려도 한 번도 안 뽑힌다. 끝난 정산(60번째)부터는 뽑힌다', () => {
+  it('무료 거래가 남아 있는 동안에는 정산이 몇 번 지나도 씨앗 400개를 돌려 한 번도 안 뽑힌다. 다 쓴 뒤의 정산부터는 뽑힌다(2026-12-08: 첫 10거래 무료)', () => {
     act1(true);
-    const fires = (settleNo: number): number => {
+    const at = (settleNo: number, used: number) => { const g = bare(); g.run.settleNo = settleNo; g.run.stats.freeTradesUsed = used; return g; };
+    const fires = (settleNo: number, used: number): number => {
       let k = 0;
       for (let seed = 0; seed < 400; seed++) {
-        const g = bare(); g.run.settleNo = settleNo; g.run.rng = seed * 131 + 7; g.run.notices = [];
+        const g = at(settleNo, used); g.run.rng = seed * 131 + 7; g.run.notices = [];
         rollEvent(g);
         if (g.run.notices.some((n) => n.id === 'event:rate_hike')) k++;
       }
       return k;
     };
-    for (const no of [3, 30, 59]) { const g = bare(); g.run.settleNo = no; expect(feeEventLeft(g.run)).toBeGreaterThan(0); expect(fires(no)).toBe(0); }
-    const g = bare(); g.run.settleNo = 60; expect(feeEventLeft(g.run)).toBe(0);
-    expect(fires(60)).toBeGreaterThan(20);
+    for (const [no, used] of [[9, 0], [30, 5], [200, 9]]) { expect(feeEventLeft(at(no, used).run)).toBeGreaterThan(0); expect(fires(no, used)).toBe(0); }
+    expect(feeEventLeft(at(60, 10).run)).toBe(0);
+    expect(fires(60, 10)).toBeGreaterThan(20);
+    expect(fires(9, 10)).toBeGreaterThan(20); // 본편의 조용한 정산(9번)만 지나면 된다
   });
   it('오픈 기념이 없는 판(1막이 아닌 판)에서는 예전처럼 뽑힌다 — 쉬는 기간만 60번', () => {
     eventsMeta.rollProbPerSettlement = 0.35;

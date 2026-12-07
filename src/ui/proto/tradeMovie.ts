@@ -1,6 +1,6 @@
 // 캔버스 한 장이 영상의 끝 장면과 PNG를 함께 맡는다.
 import type { Quote } from '../../engine/tradeReplay';
-import { CARD_H, CARD_W, dateStamp, priceStage, drawSharePortrait, loadPortrait, resultName, signedAcorns, type CardData } from './shareCard';
+import { CARD_H, CARD_W, dateStamp, priceStage, drawSharePortrait, loadPortrait, resultName, saveStamp, signedAcorns, type CardData } from './shareCard';
 import { expressionFor, portraits } from './lite/positionPortrait';
 import { reduced } from './fx';
 
@@ -94,10 +94,13 @@ export async function replayCanvas(d: CardData, certificate: HTMLCanvasElement) 
     label(ended ? `체결가 ${priceText(d.exit)}` : `시세 ${priceText(head?.[1] ?? d.entry)}`, 85, 351, 38);
     if (ended) {
       const kind = d.kind ?? finish?.kind;
-      const stamp = resultName(kind);
-      c.strokeStyle = kind === 'liq' ? '#80520F' : moss; c.lineWidth = 5;
+      // 기사회생(재미 확장 4번): 종료 도장이 붉은 「기사회생」이 되고, 체결가 줄 오른쪽에 청산가까지 가장 가까웠던 거리를 적는다
+      const save = saveStamp(d);
+      const stamp = save?.word ?? resultName(kind);
+      c.strokeStyle = save ? '#AA4541' : kind === 'liq' ? '#80520F' : moss; c.lineWidth = 5;
       c.beginPath(); c.roundRect(83, 873, 198, 83, 13); c.stroke();
-      c.textAlign = 'center'; label(stamp, 182, 932, 44, c.strokeStyle); c.textAlign = 'left';
+      c.textAlign = 'center'; label(stamp, 182, 932, 44, c.strokeStyle, 180); c.textAlign = 'left';
+      if (save) { c.textAlign = 'right'; label(save.line, 1002, 351, 34, '#AA4541', 480); c.textAlign = 'left'; }
       label(signedAcorns(d.pnl), 313, 941, 76, d.pnl < 0 ? '#3A628F' : '#AA4541', 673);
     } else {
       label('거래 중', 85, 937, 52, moss);

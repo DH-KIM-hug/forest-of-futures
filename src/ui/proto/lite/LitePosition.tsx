@@ -5,7 +5,8 @@ import { DaromiFx } from '../fx/surfaces';
 import { afterTradeFrame, type AfterTrade } from './afterTrade';
 import { detailsFor, expressionFor, stageFor, type Portrait } from './positionPortrait';
 import { pnlPoses, type PnlPose } from '../../../tradePortrait';
-import { usePortraitFade } from './usePortraitFade';
+import { DaromiSprite } from './DaromiSprite';
+import { SAVE_STAMP, saveLine } from '../streak';
 import './elation.css';
 
 interface Props {
@@ -24,10 +25,17 @@ interface Props {
   positionKey?: string;
   executionKey: string;
   panelRef: RefObject<HTMLDivElement>;
+  /** 기사회생(재미 확장 4번): 방금 끝난 판이 청산가에 가장 가까웠던 거리(%). 있으면 결과 줄에 도장과 그 거리 한 줄 */
+  savePct?: number;
+  /** 연승 중 다로미 둘레의 불꽃 배수(streak.ts sparkBoost). 없으면 1 */
+  spark?: number;
+  /** 현재 연승 수(3: 별핀, 5: 미니 왕관, 10: 선글라스 소품 오버레이) */
+  winStreak?: number;
 }
 
-export function LitePosition({ amount, roe, label, leverage, result, finishPortrait, idle, filledAt, settlementShort, danger, liquidation, direction, positionKey, executionKey, panelRef }: Props) {
+export function LitePosition({ amount, roe, label, leverage, result, finishPortrait, idle, filledAt, settlementShort, danger, liquidation, direction, positionKey, executionKey, panelRef, savePct, spark, winStreak }: Props) {
   const held = leverage !== null;
+  const saved = !held && !!result && savePct !== undefined;
   const stage = stageFor(danger);
   const lastHeld = useRef<{ key?: string; pose?: PnlPose }>({});
   const previous = lastHeld.current.key === positionKey ? lastHeld.current.pose : undefined;
@@ -48,23 +56,35 @@ export function LitePosition({ amount, roe, label, leverage, result, finishPortr
   }, [deadline]);
 
   const portrait = held ? scored : frame?.portrait ?? finishPortrait ?? scored;
-  const { layers, settled, reduced } = usePortraitFade(portrait, held);
-  const { expression, loop, still } = detailsFor(portrait);
-  const { line } = detailsFor(held && !reduced ? settled : portrait);
-  const images = held && !reduced ? layers
-    : [{ src: reduced ? still : loop ?? still, opacity: 1 }];
+  const [settled, setSettled] = useState<Portrait>(portrait);
+  const { expression } = detailsFor(portrait);
+  const { line } = detailsFor(held ? settled : portrait);
   const signed = held || result;
   const digits = comma(Math.abs(Math.round(amount)));
   const text = (signed ? (amount < 0 ? '−' : '+') : '') + digits;
+  const verdict = !saved && !held && result
+    ? result === 'liq'
+      ? { kind: 'liq' as const, word: '강제청산' }
+      : (result === 'tp' || result === 'close') && roe !== null && roe >= 500
+        ? { kind: 'legend' as const, word: '전설의 도토리' }
+        : (result === 'tp' || result === 'close') && roe !== null && roe >= 100
+          ? { kind: 'harvest' as const, word: '대풍년' }
+          : null
+    : null;
   return (
-    <div ref={panelRef} className={'pt-pl lt-position' + (result ? ' res' : '')} data-stage={stage} aria-label={held ? '내 포지션' : label} data-hl={held ? undefined : 'risk'}>
-      {held && (['liq_shock', 'sl_flinch', 'liq_shock_floor', 'sl_flinch_floor'] as const).map(name => (
-        <link key={name} rel="preload" as="image" media="(prefers-reduced-motion: no-preference)" href={detailsFor(name).loop} />
-      ))}
-      <span className="lt-daromi" data-expression={expression} aria-hidden="true">
-        <DaromiFx roe={roe} />
-        {images.map(layer => <img key={layer.src} src={layer.src} alt="" className="visible"
-          style={{ opacity: layer.opacity }} />)}
+    <div ref={panelRef} className={'pt-pl lt-position' + (result ? ' res' : '')} data-stage={stage} data-save={saved ? savePct!.toFixed(2) : undefined} aria-label={held ? '내 포지션' : label} data-hl={held ? undefined : 'risk'}>
+      <span className="lt-daromi" data-expression={expression} data-heartbeat={held && danger >= 0.78 ? 'true' : undefined} aria-hidden="true">
+        <DaromiFx roe={roe} boost={spark} />
+        <DaromiSprite
+          portrait={portrait}
+          positionKey={positionKey}
+          roe={roe}
+          held={held}
+          danger={danger}
+          winStreak={winStreak}
+          settlementShort={settlementShort}
+          onSettled={setSettled}
+        />
       </span>
       <div className="lt-account">
         <span className="lt-caption" role={result ? 'status' : undefined}>{label}</span>
@@ -80,9 +100,12 @@ export function LitePosition({ amount, roe, label, leverage, result, finishPortr
         </data>}
         <span className="lt-liquidation" data-hl={held ? 'posLiq' : undefined} data-liqdir={direction === 1 ? 'down' : 'up'}>
           {(held || result || frame) && line && <q>{line}</q>}
-          {held && stage === 'near' && <b>청산 주의 </b>}{held ? '청산가' : '예상 청산가'} {liquidation}
+          {saved ? <b className="lt-save-line">{saveLine(savePct!)}</b>
+            : <>{held && stage === 'near' && <b>청산 주의 </b>}{held ? '청산가' : '예상 청산가'} {liquidation}</>}
         </span>
       </div>
+      {saved && <b key={executionKey} className="lt-save" aria-hidden="true">{SAVE_STAMP}</b>}
+      {verdict && <b key={executionKey} className="lt-verdict-stamp" data-verdict={verdict.kind} aria-hidden="true">{verdict.word}</b>}
       <div className="lt-room" aria-hidden="true">{held && <i style={{ width: `${(1 - danger) * 100}%` }} />}</div>
     </div>
   );

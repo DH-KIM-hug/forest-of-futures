@@ -3,7 +3,7 @@
 //   - 삼솔전자 · 잣스닥은 주식 시세를 따라가는 종목이라 본장 시간 밖에는 조용하다: "장 마감 · 조용함"
 //     본장 시간은 달력으로 알고(삼솔전자 = 서울 09:00~15:30, 잣스닥 = 뉴욕 09:30~16:00, 평일), 정말 조용한지는 시세로 확인한다
 //     (휴일은 달력으로 모른다 — 장중인데 안 움직이면 "휴장인 듯"이라고 말한다. 장 마감인데 움직이면 움직인다고 말한다).
-//   - 오픈 기념 수수료 무료(엔진 skilltree.ts feeEventLeft)의 화면 글
+//   - 오픈 기념 수수료 무료(첫 10거래, 엔진 skilltree.ts feeEventLeft)의 화면 글
 
 /** 지난 1분 폭(%)이 이만큼 아래면 "조용함". 초 단위 중간값 기준(회차 2 실측: 조용한 밤의 가운데 값 0.028%) */
 export const QUIET_PCT = 0.02;
@@ -125,14 +125,16 @@ export function swingRank(xs: { id: string; live: number[]; shut?: boolean; bars
     .map((x) => ({ id: x.id, pct: x.s.pct, bars: x.s.bars })).sort((a, b) => b.pct - a.pct).slice(0, n);
 }
 
-// ── 오픈 기념 수수료 무료 ────────────────────────────────────────────────
-/** 주문 판의 딱지: 남은 정산 수 → 글. 끝났으면 지금 수수료율을 말한다. */
+// ── 오픈 기념 수수료 무료(2026-12-08: 첫 10거래) ─────────────────────────
+/** 주문 판의 딱지: 남은 무료 거래 수 → 글. 다 썼으면 지금 수수료율을 말한다. */
 export function feeEventChip(left: number, ratePct: number): { on: boolean; text: string } {
   return left > 0
-    ? { on: true, text: `오픈 기념 수수료 무료, 정산 ${left}번 남음` }
+    ? { on: true, text: `수수료 무료 ${left}거래 남음` }
     : { on: false, text: `거래 수수료 ${ratePct.toFixed(ratePct < 0.01 ? 3 : 2)}%` };
 }
-/** 이벤트 동안 수수료 없이 오간 크기(명목) → 끝난 뒤의 수수료율로 쳤다면 냈을 돈(들어갈 때 + 나올 때) */
+/** 무료 거래가 세 번 남았다는 한 줄(watch.ts) */
+export const FEE_EVENT_WARN_LEFT = 3;
+/** 무료 거래로 수수료 없이 오간 크기(명목) → 끝난 뒤의 수수료율로 쳤다면 냈을 돈(들어갈 때 + 나올 때) */
 export const feeSaved = (eventNotional: number, afterRate: number): number => Math.round(eventNotional * afterRate * 2);
 
 // ── 본장까지 남은 시간(U-42, 회차 5): 달력으로 아는 것만 말한다(평일 개장 시각). 휴장일은 달력으로 모른다 ─────────
