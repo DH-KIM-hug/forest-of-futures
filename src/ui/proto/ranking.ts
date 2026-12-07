@@ -20,7 +20,7 @@ import {
   type Board, type ClosedTrade, type OpenMeta, type QueueState, type Sender, type TradeDetail,
 } from './rankingCore';
 
-import { RANK_API, localRankingApi, getRank, postEvent, postRank } from '../../net/rankingIo';
+import { RANK_API, localRankingApi, rankBoardsOpen, getRank, postEvent, postRank } from '../../net/rankingIo';
 import { __setUnlockForTest, isRankUnlocked, onRankUnlock, rankGrandfather } from './rankUnlock';
 import { bustFromGame, postBust, type BustEvent, type LastTrade } from './bustNews';
 import { refreshWeekMe } from './weekly';
@@ -114,7 +114,7 @@ async function pump(): Promise<void> {
       sent[out.board] = { value: out.item.value, roundId: out.item.roundId, detail: out.item.detail };
       if (!out.item.rename) {
         const week = out.week?.key === kstWeekKey(Date.now()) ? out.week : undefined;
-        const line = (localRankingApi && dayRankLine(out.day, Date.now())) || rankChangeLine(out.board, out, week);
+        const line = (rankBoardsOpen && dayRankLine(out.day, Date.now())) || rankChangeLine(out.board, out, week);
         if (line) sayCalm(line, 4000);
       }
       if (out.week) void refreshWeekMe(true);
@@ -131,12 +131,12 @@ async function pump(): Promise<void> {
 function submit(board: Board, value: number, detail: unknown, roundId?: string): void {
   if (rankDevOff || !isRankUnlocked()) return;
   const now = Date.now();
-  const floor = board === 'pnl' && localRankingApi ? pnlFloor(queue, now) : undefined;
+  const floor = board === 'pnl' && rankBoardsOpen ? pnlFloor(queue, now) : undefined;
   if (enqueue(queue, board, value, detail as any, now, floor, roundId)) { saveQueue(); kick(); }
 }
 
 function submitTrade(d: TradeDetail, roundId: string): void {
-  const day = localRankingApi && kstBoardForRound(d.entryTs, d.exitTs);
+  const day = rankBoardsOpen && kstBoardForRound(d.entryTs, d.exitTs);
   if (day) submit('pnl', d.pnl, d, roundId);
   if (d.pnl > 0) {
     submit('roe', d.roe, d);

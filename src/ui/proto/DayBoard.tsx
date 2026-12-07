@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DAY_MS, kstBoardDate, kstBoardHours, kstDateKey } from '../../engine/kst';
-import { getLocalRank, localRankingApi } from '../../net/rankingIo';
+import { getLocalRank, rankBoardsOpen } from '../../net/rankingIo';
 import { deviceId, useRank } from './ranking';
 
 interface DayRow { rank: number; name: string; rounds: number; pnl: number }
@@ -15,7 +15,7 @@ export function useDayBoard(open: boolean, selected: boolean) {
   const posts = useRank(s => selected ? s.posts : 0);
 
   useEffect(() => {
-    if (!open || !localRankingApi) {
+    if (!open || !rankBoardsOpen) {
       setAvailable(false);
       setPage(null);
       setYesterday(false);

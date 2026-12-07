@@ -10,7 +10,7 @@ import { __setUnlockForTest } from '../../src/ui/proto/rankUnlock';
 const settings = vi.hoisted(() => ({ local: true }));
 vi.mock('../../src/net/rankingIo', async original => ({
   ...await original<typeof import('../../src/net/rankingIo')>(),
-  get localRankingApi() { return settings.local; },
+  get rankBoardsOpen() { return settings.local; },
   getRank: vi.fn(async () => ({ rows: [], me: null })),
   getLocalRank: vi.fn(),
 }));

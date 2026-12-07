@@ -193,7 +193,7 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
     expect(life!.tainted).toBe(false);
   });
   it('로컬 장부는 같은 틱에 다시 연 손실 판도 따로 남기고 같은 정리는 한 번만 보낸다', () => {
-    const local = vi.spyOn(rankingIo, 'localRankingApi', 'get').mockReturnValue(true);
+    const local = vi.spyOn(rankingIo, 'rankBoardsOpen', 'get').mockReturnValue(true);
     try {
       const { g2: afterWin } = openThenWin(live);
       const opened = clone(afterWin);
@@ -213,7 +213,7 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
     } finally { local.mockRestore(); }
   });
   it('08시를 걸쳐 이긴 판은 전체와 주간 최고 후보로만 보낸다', () => {
-    const local = vi.spyOn(rankingIo, 'localRankingApi', 'get').mockReturnValue(true);
+    const local = vi.spyOn(rankingIo, 'rankBoardsOpen', 'get').mockReturnValue(true);
     try {
       openThenWin(live, live, 'done', Date.parse('2026-12-07T07:59:59+09:00'));
       const { items } = __rankState().queue;
