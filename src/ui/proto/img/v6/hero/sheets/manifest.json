@@ -1,0 +1,312 @@
+{
+  "floor_phone": {
+    "frames": 1,
+    "w": 192,
+    "h": 232
+  },
+  "sweat_drop": {
+    "frames": 1,
+    "w": 14,
+    "h": 26
+  },
+  "calm": {
+    "frames": 5,
+    "w": 192,
+    "h": 232
+  },
+  "calm_watch": {
+    "frames": 5,
+    "w": 192,
+    "h": 232
+  },
+  "cold_sweat": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "wailing": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "wailing_watch": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "a30_wailing": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "loss_nod": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "a30_loss_nod": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "dazed": {
+    "frames": 12,
+    "w": 192,
+    "h": 232
+  },
+  "loss_tail_sweat": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "tail_grip": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "deep_loss": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "a30_loss_tail_sweat": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "loss_gasp": {
+    "frames": 10,
+    "w": 192,
+    "h": 232
+  },
+  "a30_loss_gasp": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "loss_stagger": {
+    "frames": 10,
+    "w": 192,
+    "h": 232
+  },
+  "a30_loss_stagger": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "loss_curl_cry": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "a30_loss_curl_cry": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_smile": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "gain_bounce": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "gain_tail": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_hug": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_heel": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "gain_hum": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_hum": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "gain_overhead": {
+    "frames": 10,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_overhead": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "gain_star_jump": {
+    "frames": 12,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_star_jump": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "elation": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "gain_kick": {
+    "frames": 12,
+    "w": 192,
+    "h": 232
+  },
+  "elation_200": {
+    "frames": 12,
+    "w": 192,
+    "h": 232
+  },
+  "gain_turn": {
+    "frames": 16,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_turn": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "gain_spin_solo": {
+    "frames": 12,
+    "w": 192,
+    "h": 232
+  },
+  "elation_300": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "gain_flip_encore": {
+    "frames": 16,
+    "w": 192,
+    "h": 232
+  },
+  "a30_gain_flip_encore": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "elation_500": {
+    "frames": 14,
+    "w": 192,
+    "h": 232
+  },
+  "liq_down": {
+    "frames": 1,
+    "w": 192,
+    "h": 232
+  },
+  "a30_sl_idle_a": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "sl_idle_b": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "prep_stretch": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "prep_phone": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "prep_crouch": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "prep_offer": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "prep_twist": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "prep_tuck": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "phone_to_tail": {
+    "frames": 6,
+    "w": 192,
+    "h": 232
+  },
+  "liq_shock": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "liq_shock_floor": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "sl_flinch": {
+    "frames": 4,
+    "w": 192,
+    "h": 232
+  },
+  "sl_flinch_floor": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "empty": {
+    "frames": 2,
+    "w": 192,
+    "h": 232
+  },
+  "walk": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "walk_empty": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "walk_front": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "walk_back": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  },
+  "wheel": {
+    "frames": 8,
+    "w": 192,
+    "h": 232
+  }
+}
