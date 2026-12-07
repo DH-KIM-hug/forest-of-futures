@@ -13,16 +13,18 @@ import { closedMath, sayCalm } from './watch';
 import { lifeNo } from './model';
 import { isCheat, pdev } from './config';
 import { lenderDebtTotal, totalDebt, walletValue } from '../../engine/selectors';
-import type { GameState } from '../../engine/types';
+import type { GameState, Position } from '../../engine/types';
 import type { NetInfo } from '../../store/gameStore';
 import {
-  BOARD_LABEL, cleanName, emptyQueue, ledgerNo, withLedgerNo, enqueue, isWinningEntry, eligible, lifeDetail, lifeNetWorth, newDeviceId, pumpOnce, tradeDetail,
+  pnlFloor, dayRankLine, rankChangeLine, cleanName, emptyQueue, ledgerNo, withLedgerNo, enqueue, eligible, lifeDetail, lifeNetWorth, newDeviceId, pumpOnce, tradeDetail,
   type Board, type ClosedTrade, type OpenMeta, type QueueState, type Sender, type TradeDetail,
 } from './rankingCore';
 
-import { RANK_API, getRank, postEvent, postRank } from '../../net/rankingIo';
+import { RANK_API, localRankingApi, getRank, postEvent, postRank } from '../../net/rankingIo';
 import { __setUnlockForTest, isRankUnlocked, onRankUnlock, rankGrandfather } from './rankUnlock';
 import { bustFromGame, postBust, type BustEvent, type LastTrade } from './bustNews';
+import { refreshWeekMe } from './weekly';
+import { kstBoardForRound, kstWeekKey } from '../../engine/kst';
 export { RANK_API };
 /** 개발 판(장면 건너뛰기 · 치트)은 전광판에 올리지 않는다. 빠른 정산(&fast)은 시세가 진짜라 막지 않는다(재산 상한은 정산 수로 잰다) */
 export const rankDevOff = !!pdev || isCheat;
@@ -31,7 +33,7 @@ const noEvents = typeof window !== 'undefined' && /[?&]e2e=1/.test(window.locati
 let eventSender: (b: BustEvent) => Promise<{ status: number }> = postEvent;
 
 // ── 저장(이 기기의 브라우저에만) ─────────────────────────────────────────
-const K = { device: 'fof.rank.device', name: 'fof.rank.name', queue: 'fof.rank.queue', life: 'fof.rank.life' };
+const K = { device: 'fof.rank.device', name: 'fof.rank.name', queue: localRankingApi ? 'fof.rank.queue.' + RANK_API : 'fof.rank.queue', life: 'fof.rank.life' };
 const ls = {
   get(k: string): string | null { try { return window.localStorage.getItem(k); } catch { return null; } },
   set(k: string, v: string): void { try { window.localStorage.setItem(k, v); } catch { /* 저장이 막혀도 게임은 간다 */ } },
@@ -53,9 +55,10 @@ export const fallbackName = (): string => withLedgerNo('다람쥐', deviceId());
 export const sendName = (): string => withLedgerNo(savedName() ?? '다람쥐', deviceId());
 
 // ── 전광판 화면 상태 ─────────────────────────────────────────────────────
-interface RankUi { open: boolean; tab: Board; name: string | null; rejected: number; posts: number; queued: number }
+export type BoardTab = Board | 'week' | 'day';
+interface RankUi { open: boolean; tab: BoardTab; name: string | null; rejected: number; posts: number; queued: number }
 export const useRank = create<RankUi>(() => ({ open: false, tab: 'roe', name: typeof window !== 'undefined' ? savedName() : null, rejected: 0, posts: 0, queued: 0 }));
-export const openBoard = (tab?: Board): void => useRank.setState((s) => ({ open: true, tab: tab ?? s.tab }));
+export const openBoard = (tab?: BoardTab): void => useRank.setState((s) => ({ open: true, tab: tab ?? s.tab }));
 export const closeBoard = (): void => useRank.setState({ open: false });
 
 /** 이름을 적는다(고친다). 이미 올라간 기록에도 새 이름이 붙게, 판마다 마지막 기록을 한 번 다시 보낸다(서버가 이름만 고친다). */
@@ -68,7 +71,7 @@ export function setRankName(raw: string): boolean {
   if (was !== n && !rankDevOff && isRankUnlocked()) {
     for (const b of Object.keys(sent) as Board[]) {
       const x = sent[b]!;
-      if (!queue.items.some((i) => i.board === b)) queue.items.push({ board: b, value: x.value, detail: x.detail as any, tries: 0, nextAt: Date.now(), at: Date.now(), rename: true });
+      if (!queue.items.some((i) => i.board === b)) queue.items.push({ board: b, value: x.value, roundId: x.roundId, detail: x.detail as any, tries: 0, nextAt: Date.now(), at: Date.now(), rename: true });
     }
     saveQueue(); kick();
   }
@@ -88,7 +91,7 @@ export function rankOffReason(n: NetInfo = useGame.getState().net): 'dev' | 'sim
 // ── 줄(보내기) ────────────────────────────────────────────────────────────
 let queue: QueueState = emptyQueue();
 /** 판마다 마지막으로 받아 준 기록(이름을 고칠 때 다시 보낸다) */
-let sent: Partial<Record<Board, { value: number; detail: unknown }>> = {};
+let sent: Partial<Record<Board, { value: number; detail: unknown; roundId?: string }>> = {};
 const saveQueue = () => {
   ls.set(K.queue, JSON.stringify({ ...queue, sent }));
   useRank.setState({ rejected: queue.rejected.length, posts: queue.posts, queued: queue.items.length });
@@ -108,9 +111,13 @@ async function pump(): Promise<void> {
   try {
     const out = await pumpOnce(queue, sender, { deviceId: deviceId(), name: sendName() }, () => Date.now());
     if (out.kind === 'ok') {
-      sent[out.board] = { value: out.item.value, detail: out.item.detail };
-      // 순위가 올랐다: 짧게 한 줄(주인공 목소리)
-      if (!out.item.rename && !out.kept && out.rank !== null && (out.prevRank === null || out.rank < out.prevRank)) sayCalm(`전광판 ${BOARD_LABEL[out.board].toast} 판 ${out.rank}위에 올랐다.`, 4000);
+      sent[out.board] = { value: out.item.value, roundId: out.item.roundId, detail: out.item.detail };
+      if (!out.item.rename) {
+        const week = out.week?.key === kstWeekKey(Date.now()) ? out.week : undefined;
+        const line = (localRankingApi && dayRankLine(out.day, Date.now())) || rankChangeLine(out.board, out, week);
+        if (line) sayCalm(line, 4000);
+      }
+      if (out.week) void refreshWeekMe(true);
     }
     // 겁주지 않는다: 조용히 적어 두고, 전광판을 열면 한 줄로 말한다(이름 고치기용 다시 보내기는 세지 않는다)
     if (out.kind === 'rejected' && !out.item.rename) console.info('[전광판] 받아 주지 않은 기록', out.board, out.why);
@@ -121,9 +128,20 @@ async function pump(): Promise<void> {
     }
   } finally { pumping = false; }
 }
-function submit(board: Board, value: number, detail: unknown): void {
+function submit(board: Board, value: number, detail: unknown, roundId?: string): void {
   if (rankDevOff || !isRankUnlocked()) return;
-  if (enqueue(queue, board, value, detail as any, Date.now())) { saveQueue(); kick(); }
+  const now = Date.now();
+  const floor = board === 'pnl' && localRankingApi ? pnlFloor(queue, now) : undefined;
+  if (enqueue(queue, board, value, detail as any, now, floor, roundId)) { saveQueue(); kick(); }
+}
+
+function submitTrade(d: TradeDetail, roundId: string): void {
+  const day = localRankingApi && kstBoardForRound(d.entryTs, d.exitTs);
+  if (day) submit('pnl', d.pnl, d, roundId);
+  if (d.pnl > 0) {
+    submit('roe', d.roe, d);
+    if (!day) submit('pnl', d.pnl, d);
+  }
 }
 
 // ── 한 생의 기록 ──────────────────────────────────────────────────────────
@@ -153,7 +171,7 @@ const lifeId = (g: GameState): string => `${g.run.seed}:${g.family.generation}`;
 const newLife = (g: GameState): Life => ({ id: lifeId(g), lifeNo: lifeNo(g), settles: g.run.settleNo, trades: [], peak: -Infinity, tainted: false, subSettle: -99, subPeak: -Infinity, open: {}, done: false, lite: !!g.run.lite });
 let life: Life | null = null;
 const saveLife = () => { if (life) ls.set(K.life, JSON.stringify(life)); };
-const posKey = (m: string, openTick: number) => `${m}:${openTick}`;
+const posKey = (p: Position) => `${p.market}:${p.openTick}${p.openNo === undefined ? '' : ':' + p.openNo}`;
 
 /** 전광판 셈의 재산(현금 + 지갑 + 열린 포지션 증거금 − 빚) */
 export const rankNetWorth = (g: GameState): number => lifeNetWorth({
@@ -184,36 +202,40 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
   const run = g.run;
   // 새로 열린 포지션: 진입 시각과 그때의 시세 출처를 적는다
   for (const p of Object.values(run.positions)) {
-    const k = posKey(p.market, p.openTick);
-    if (!L.open[k]) L.open[k] = { entryTs: now, real: live, tutorial: tutNow !== 'done' };
-    else if (!live) L.open[k].real = false; // 들고 있는 사이 연습 시세로 내려갔다
+    const k = posKey(p);
+    if (!L.open[k]) {
+      const prior = prev.run.positions[p.market];
+      if (!prior || posKey(prior) !== k) L.open[k] = { entryTs: now, real: live, tutorial: tutNow !== 'done' };
+    } else if (!live) L.open[k].real = false; // 들고 있는 사이 연습 시세로 내려갔다
   }
   // 반 익절(나무 A1, U-51): 나눠 닫은 몫은 같은 진입 시각의 거래 하나로 넣는다(서버의 재산 상한이 그 몫을 센다)
   for (const p of Object.values(run.positions)) {
     const pp = prev.run.positions[p.market];
-    const was = pp && pp.openTick === p.openTick ? pp.halfs?.length ?? 0 : 0;
+    const was = pp && posKey(pp) === posKey(p) ? pp.halfs?.length ?? 0 : 0;
     const hs = p.halfs ?? [];
     if (hs.length <= was) continue;
-    const meta = L.open[posKey(p.market, p.openTick)] ?? null;
+    const meta = L.open[posKey(p)] ?? null;
     for (const [hi, h] of hs.slice(was).entries()) {
-      if (!firstClose(L, `${posKey(p.market, p.openTick)}:h${was + hi}`)) continue;
+      const key = `${posKey(p)}:h${was + hi}`;
+      if (!firstClose(L, key)) continue;
       const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: h.margin, pnl: h.pnl, open: meta, exitTs: now, realAtExit: live, tutorialAtExit: tutNow === 'run' };
       if (meta?.tutorial || tutNow === 'run') continue;
       if (!eligible(c)) { if (h.pnl > 0) L.tainted = true; continue; }
       const d = tradeDetail(c);
       L.trades.push(d);
-      if (isWinningEntry(c)) { submit('roe', d.roe, d); submit('pnl', d.pnl, d); }
+      submitTrade(d, `${L.id}:${key}`);
     }
   }
   // 닫힌 포지션
   for (const p of Object.values(prev.run.positions)) {
     const cur = run.positions[p.market];
-    if (cur && cur.openTick === p.openTick) continue;
-    const k = posKey(p.market, p.openTick);
+    if (cur && posKey(cur) === posKey(p)) continue;
+    const k = posKey(p);
     const meta = L.open[k] ?? null;
     delete L.open[k];
     if (!firstClose(L, k)) continue;
-    const { pnl } = closedMath(run, p);
+    const finish = run.recentFinishes?.[p.market];
+    const pnl = finish?.openTick === p.openTick ? finish.pnl : closedMath(run, p).pnl;
     L.last = { market: p.market, dir: p.dir, lev: p.lev, pnl: Math.round(pnl), liq: !!run.lastClose?.liq && run.lastClose.market === p.market };
     const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: p.margin0, pnl, open: meta, exitTs: now, realAtExit: live, tutorialAtExit: tutNow === 'run' };
     const tut = meta?.tutorial || tutNow === 'run';
@@ -221,7 +243,7 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
     if (!eligible(c)) { if (pnl > 0) L.tainted = true; continue; }
     const d = tradeDetail(c);
     L.trades.push(d);
-    if (isWinningEntry(c)) { submit('roe', d.roe, d); submit('pnl', d.pnl, d); }
+    submitTrade(d, `${L.id}:${k}`);
   }
   L.settles = run.settleNo;
   // 정산: 연습 시세로 돈 정산이 지나갔으면 이 생은 섞였다. 이번 생 최고 재산이 새로 나오면 몇 번에 한 번 넣는다
@@ -255,9 +277,11 @@ export function startRanking(opts: { sender?: Sender } = {}): void {
   if (started || typeof window === 'undefined') return;
   started = true;
   if (opts.sender) sender = opts.sender;
-  const saved = readJson<QueueState & { sent?: typeof sent }>(K.queue, { ...emptyQueue(), sent: {} });
+  // 주소별 저장을 처음 여는 기기도 예전 대기열부터 이어 보낸다.
+  const queueKey = localRankingApi && ls.get(K.queue) === null ? 'fof.rank.queue' : K.queue;
+  const saved = readJson<QueueState & { sent?: typeof sent }>(queueKey, { ...emptyQueue(), sent: {} });
   sent = saved.sent ?? {};
-  queue = { items: saved.items ?? [], lastSentAt: saved.lastSentAt ?? 0, best: saved.best ?? {}, rank: saved.rank ?? {}, rejected: saved.rejected ?? [], posts: saved.posts ?? 0 };
+  queue = { week: saved.week, items: saved.items ?? [], lastSentAt: saved.lastSentAt ?? 0, best: saved.best ?? {}, rank: saved.rank ?? {}, rejected: saved.rejected ?? [], posts: saved.posts ?? 0 };
   try { const s = ls.get(K.life); life = s ? (JSON.parse(s) as Life) : null; } catch { life = null; }
   useRank.setState((s) => ({ name: savedName() ?? s.name, rejected: queue.rejected.length, posts: queue.posts, queued: queue.items.length }));
   // U-59: 이 기능 전의 저장에 이미 다 갚은 생이 있으면(은퇴한 적이 있다, 빚 없이 이어 가는 생) 축하 없이 풀어 둔다

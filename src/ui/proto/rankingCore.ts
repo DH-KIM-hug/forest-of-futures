@@ -1,6 +1,8 @@
 // 전광판(랭킹, U-45)의 순수 부분: 제출 기록 만들기, 올려도 되는 거래 거르기, 한 생 재산 셈, 보내기 줄(재시도 · 10초 제한).
 // 서버(ranking/src/verify.ts)가 검사하는 모양을 그대로 따른다. 화면 · 게임 상태는 모른다(ranking.ts 가 잇는다).
 
+import { kstBoardDate, kstWeekKey } from '../../engine/kst';
+
 export type Board = 'networth' | 'roe' | 'pnl';
 /** 판 순서(U-59 사용자: "최고 수익률, 최고 수익금, 최고 자산") */
 export const BOARDS: Board[] = ['roe', 'pnl', 'networth'];
@@ -74,9 +76,10 @@ export function lifeDetail(lifeNo: number, settles: number, peak: number, trades
 }
 
 // ── 보내기 줄 ──────────────────────────────────────────────────────────
-export interface QueueItem { board: Board; value: number; detail: TradeDetail | LifeDetail; tries: number; nextAt: number; at: number; /** 이름만 고치려고 다시 보내는 것(거절돼도 세지 않는다) */ rename?: boolean }
+export interface QueueItem { roundId?: string; board: Board; value: number; detail: TradeDetail | LifeDetail; tries: number; nextAt: number; at: number; /** 이름만 고치려고 다시 보내는 것(거절돼도 세지 않는다) */ rename?: boolean }
 export interface Rejected { board: Board; value: number; why: string; at: number }
 export interface QueueState {
+  week?: { key: string; best: number; rank: number | null };
   items: QueueItem[];
   lastSentAt: number;
   /** 보낸 뒤 서버가 받은(또는 이미 더 좋은 것이 있던) 판마다의 값 */
@@ -93,22 +96,52 @@ export const MAX_TRIES = 12;
 /** 실패한 뒤 다시 보내기까지(15초, 30초, 1분 … 10분까지) */
 export const backoffMs = (tries: number): number => Math.min(600_000, 15_000 * 2 ** Math.max(0, tries - 1));
 
-/** 줄에 넣는다: 판마다 하나만 기다린다(서버는 기기당 최고만 남긴다). 이미 보낸 최고 · 기다리는 것보다 못하면 버린다. */
-export function enqueue(q: QueueState, board: Board, value: number, detail: TradeDetail | LifeDetail, now: number): boolean {
+export function pnlFloor(q: QueueState, now: number): number {
+  const weekly = q.week?.key === kstWeekKey(now) ? q.week.best : -Infinity;
+  return Math.min(q.best.pnl ?? -Infinity, weekly);
+}
+
+/** 줄에 넣는다: 수익금은 주마다, 다른 판은 판마다 최고 하나만 기다린다. 이미 보낸 최고 · 기다리는 것보다 못하면 버린다. */
+export function enqueue(q: QueueState, board: Board, value: number, detail: TradeDetail | LifeDetail, now: number, floor?: number, roundId?: string): boolean {
   if (!Number.isFinite(value)) return false;
-  if ((q.best[board] ?? -Infinity) >= value) return false;
-  const i = q.items.findIndex((x) => x.board === board);
-  if (i >= 0 && q.items[i].value >= value) return false;
   const item: QueueItem = { board, value, detail, tries: 0, nextAt: now, at: now };
+  if (roundId && board === 'pnl') {
+    if (q.items.some(x => x.roundId === roundId)) return false;
+    q.items.push({ ...item, roundId });
+    return true;
+  }
+  if ((floor ?? q.best[board] ?? -Infinity) >= value) return false;
+  const week = board === 'pnl' && 'exitTs' in detail ? kstWeekKey(detail.exitTs) : null;
+  const i = q.items.findIndex(x => !x.roundId && x.board === board &&
+    (!week || ('exitTs' in x.detail && kstWeekKey(x.detail.exitTs) === week)));
+  if (i >= 0 && q.items[i].value >= value) return false;
   if (i >= 0) q.items[i] = item; else q.items.push(item);
   return true;
 }
 
 export interface SendResult { status: number; body: any }
-export type Sender = (body: { deviceId: string; name: string; board: Board; value: number; detail: unknown }) => Promise<SendResult>;
+export type Sender = (body: { roundId?: string; deviceId: string; name: string; board: Board; value: number; detail: unknown }) => Promise<SendResult>;
+interface RankChange { rank: number | null; prevRank: number | null; kept: boolean }
+export function rankChangeLine(board: Board, overall: RankChange, week?: RankChange): string {
+  const improved = (r: RankChange) => !r.kept && r.rank !== null && (r.prevRank === null || r.rank < r.prevRank);
+  const lines: string[] = [];
+  if (week && improved(week)) lines.push(week.prevRank === null
+    ? `이번 주 전광판 ${week.rank}위에 이름이 올랐다.`
+    : `이번 주 전광판 ${week.prevRank}위에서 ${week.rank}위.`);
+  if (improved(overall)) lines.push(`전광판 ${BOARD_LABEL[board].toast} 판 ${overall.rank}위에 올랐다.`);
+  return lines.join(' ');
+}
+
+export interface DayChange { date: string; rank: number; prevRank: number | null }
+
+export function dayRankLine(day: DayChange | undefined, now: number) {
+  if (!day || day.date !== kstBoardDate(now) || day.rank === day.prevRank) return '';
+  return `오늘 수익금 ${day.prevRank === null ? '' : day.prevRank + '위 → '}${day.rank}위`;
+}
+
 export type PumpOutcome =
   | { kind: 'idle' } | { kind: 'wait'; ms: number }
-  | { kind: 'ok'; board: Board; item: QueueItem; rank: number | null; prevRank: number | null; kept: boolean }
+  | { kind: 'ok'; board: Board; item: QueueItem; day?: DayChange; rank: number | null; prevRank: number | null; kept: boolean; week?: RankChange & { key: string } }
   | { kind: 'rejected'; board: Board; item: QueueItem; why: string }
   | { kind: 'retry'; board: Board; item: QueueItem; ms: number };
 
@@ -124,7 +157,7 @@ export async function pumpOnce(q: QueueState, send: Sender, who: { deviceId: str
   q.posts += 1;
   let r: SendResult;
   try {
-    r = await send({ deviceId: who.deviceId, name: who.name, board: ready.board, value: ready.value, detail: ready.detail });
+    r = await send({ deviceId: who.deviceId, name: who.name, board: ready.board, value: ready.value, detail: ready.detail, ...(ready.roundId && { roundId: ready.roundId }) });
   } catch {
     r = { status: 0, body: null };
   }
@@ -132,10 +165,14 @@ export async function pumpOnce(q: QueueState, send: Sender, who: { deviceId: str
   if (r.status === 200 && r.body?.ok) {
     drop();
     const prevRank = q.rank[ready.board] ?? null;
-    q.best[ready.board] = Math.max(q.best[ready.board] ?? -Infinity, r.body.kept ? Number(r.body.best ?? ready.value) : ready.value);
+    if (ready.value > 0) q.best[ready.board] = Math.max(q.best[ready.board] ?? -Infinity, r.body.kept ? Number(r.body.best ?? ready.value) : ready.value);
     const rank = typeof r.body.rank === 'number' ? r.body.rank : null;
     if (rank !== null) q.rank[ready.board] = rank;
-    return { kind: 'ok', board: ready.board, item: ready, rank, prevRank, kept: !!r.body.kept };
+    const week = ready.board === 'pnl' ? r.body.week : undefined;
+    if (week && (!q.week || week.key >= q.week.key)) {
+      q.week = { key: week.key, best: week.best, rank: week.rank };
+    }
+    return { ...(r.body.day && { day: r.body.day }), ...(week && { week }), kind: 'ok', board: ready.board, item: ready, rank, prevRank, kept: !!r.body.kept };
   }
   if (r.status === 429) {
     // 다른 판을 막 보냈다(이 기기의 10초): 기다렸다 그대로 다시

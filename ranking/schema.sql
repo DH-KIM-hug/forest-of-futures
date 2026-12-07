@@ -30,3 +30,32 @@ CREATE TABLE IF NOT EXISTS event_submits (
   device TEXT PRIMARY KEY,
   last_at INTEGER NOT NULL
 );
+
+-- 주간 전광판: 기기마다 한 주에 한 판 최고 수익금
+CREATE TABLE IF NOT EXISTS weekly_pnl (
+  week TEXT NOT NULL,
+  device TEXT NOT NULL,
+  name TEXT NOT NULL,
+  value REAL NOT NULL,
+  detail TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (week, device)
+);
+CREATE INDEX IF NOT EXISTS weekly_pnl_rank ON weekly_pnl (week, value DESC, created_at ASC);
+
+-- 08시 개장 이후에 들어가 22시 전에 닫은 본편 거래의 순손익.
+CREATE TABLE IF NOT EXISTS day_session_pnl (
+  date TEXT NOT NULL,
+  device TEXT NOT NULL,
+  name TEXT NOT NULL,
+  pnl REAL NOT NULL,
+  rounds INTEGER NOT NULL,
+  PRIMARY KEY (date, device)
+);
+CREATE INDEX IF NOT EXISTS day_session_rank ON day_session_pnl (date, pnl DESC, device);
+
+CREATE TABLE IF NOT EXISTS day_session_rounds (
+  device TEXT NOT NULL,
+  round_id TEXT NOT NULL,
+  PRIMARY KEY (device, round_id)
+);

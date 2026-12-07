@@ -2,6 +2,9 @@
 // 거래 판(roe·pnl): 진입~정리 사이 실제 1분 봉의 최고·최저로 가능한 최대 유리 폭을 구하고,
 // 주장한 수익률이 배율 × 그 폭(+여유)을 넘으면 거절한다.
 
+import { trading } from '../../data/balance.json';
+import { premium } from '../../data/skilltree.json';
+
 export type Board = 'networth' | 'roe' | 'pnl';
 export const BOARDS: Board[] = ['networth', 'roe', 'pnl'];
 
@@ -32,6 +35,7 @@ export interface LifeDetail {
   lite?: boolean;
 }
 export interface Submit {
+  roundId?: string;
   deviceId: string;
   name: string;
   board: Board;
@@ -63,6 +67,8 @@ export function parseSubmit(body: unknown): { ok: true; s: Submit } | { ok: fals
   if (!b || typeof b !== 'object') return { ok: false, why: 'body' };
   const deviceId = typeof b.deviceId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(b.deviceId) ? b.deviceId : null;
   if (!deviceId) return { ok: false, why: 'deviceId' };
+  const roundId = b.roundId;
+  if (roundId !== undefined && (typeof roundId !== 'string' || !/^[A-Za-z0-9_:-]{1,128}$/.test(roundId))) return { ok: false, why: 'roundId' };
   const name = cleanName(b.name);
   if (!name) return { ok: false, why: 'name' };
   const board = b.board as Board;
@@ -71,19 +77,25 @@ export function parseSubmit(body: unknown): { ok: true; s: Submit } | { ok: fals
   if (!Number.isFinite(value)) return { ok: false, why: 'value' };
   const d = b.detail as Record<string, unknown> | null;
   if (!d || typeof d !== 'object') return { ok: false, why: 'detail' };
-  return { ok: true, s: { deviceId, name, board, value, detail: d as unknown as TradeDetail | LifeDetail } };
+  return { ok: true, s: { roundId, deviceId, name, board, value, detail: d as unknown as TradeDetail | LifeDetail } };
 }
 
 /** 거래 기록의 모양 검사(시세를 보기 전). */
 export function checkTradeShape(d: TradeDetail, board: Board, value: number, now: number): string | null {
   if (!knownMarket(d.market)) return 'market';
   if (d.dir !== 1 && d.dir !== -1) return 'dir';
-  if (!(d.lev >= 1 && d.lev <= LIMITS.maxLev)) return 'lev';
-  if (!(d.margin > 0 && d.margin <= LIMITS.maxMargin)) return 'margin';
-  if (!(d.entryTs > 0 && d.exitTs > d.entryTs && d.exitTs <= now + 60_000)) return 'time';
+  if (!Number.isFinite(d.lev) || !(d.lev >= 1 && d.lev <= LIMITS.maxLev)) return 'lev';
+  if (!Number.isFinite(d.margin) || !(d.margin > 0 && d.margin <= LIMITS.maxMargin)) return 'margin';
+  if (!Number.isSafeInteger(d.entryTs) || !Number.isSafeInteger(d.exitTs) || !(d.entryTs > 0 && d.entryTs <= now && d.exitTs > d.entryTs && d.exitTs <= now + 60_000)) return 'time';
   if (d.exitTs - d.entryTs > LIMITS.maxHoldMs) return 'hold';
   if (!Number.isFinite(d.roe) || !Number.isFinite(d.pnl)) return 'num';
-  if (d.roe <= 0 || d.pnl <= 0) return 'notWin';
+  if (board === 'roe' && (d.roe <= 0 || d.pnl <= 0)) return 'notWin';
+  if (d.pnl < 0) {
+    // 청산 때도 손실은 넣은 증거금과 진입 수수료(추가 진입마다 올림)의 합 이하다.
+    const maxFees = d.margin * d.lev * (trading.feeRate + premium.C2) + Math.ceil(d.margin / trading.minMargin);
+    if (-d.pnl > d.margin + Math.ceil(maxFees) + 1) return 'loss';
+  }
+  if (Math.sign(d.pnl) !== Math.sign(d.roe)) return 'pnlRoe';
   // pnl 과 roe 는 같은 증거금에서 나와야 한다(1% 여유)
   if (Math.abs(d.pnl - (d.margin * d.roe) / 100) > Math.max(2, d.margin * 0.01)) return 'pnlRoe';
   if (board === 'roe' && Math.abs(value - d.roe) > 1e-6) return 'value';

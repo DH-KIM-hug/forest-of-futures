@@ -12,6 +12,7 @@ import { processPrice } from './futures';
 import { resolveTips } from './tips';
 import { bump } from './stats';
 import { act, type Action } from './actions';
+import { checkLitePayoff } from './liteFruit';
 import { settleSec } from './pace';
 import type { FamilyState, GameState, RunState, Settings } from './types';
 import type { Tick } from './feed/types';
@@ -132,12 +133,14 @@ export function stepMut(g: GameState, input: Input) {
   if (input.type === 'tick') {
     tickMut(g, input.tick, !!input.frozen);
     checkSurplus(g);
+    checkLitePayoff(g);
     return { ok: true };
   }
   const r = act(g, input.action);
   discardPaidOffHikes(g.run);
   refreshShark2Open(g);
   checkSurplus(g);
+  checkLitePayoff(g);
   return r;
 }
 

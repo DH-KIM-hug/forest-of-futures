@@ -1,9 +1,11 @@
 // U-45 전광판(랭킹): 제출 기록 만들기(roe · pnl · 시각), "실제 시세 · 튜토리얼 아닌 이긴 거래만" 거르기, 한 생 재산 셈, 보내기 줄(재시도 · 10초 제한 · 거절).
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  backoffMs, cleanName, detailText, eligible, emptyQueue, enqueue, holdText, isWinningEntry, lifeDetail, lifeNetWorth, lifeTrades, MIN_INTERVAL_MS, newDeviceId, pumpOnce, tradeDetail, valueText,
+  dayRankLine, backoffMs, pnlFloor, rankChangeLine, cleanName, detailText, eligible, emptyQueue, enqueue, holdText, isWinningEntry, lifeDetail, lifeNetWorth, lifeTrades, MIN_INTERVAL_MS, newDeviceId, pumpOnce, tradeDetail, valueText,
   type ClosedTrade, type QueueState, type Sender, type TradeDetail,
 } from '../../src/ui/proto/rankingCore';
+import * as rankingIo from '../../src/net/rankingIo';
+import { weekGapLine } from '../../src/ui/proto/weekly';
 import { __rankState, __resetRankingForTest, observe, rankNetWorth } from '../../src/ui/proto/ranking';
 import { checkLifeShape, checkTradeShape } from '../../ranking/src/verify';
 import { createGame, clone, stepMut } from '../../src/engine/game';
@@ -164,17 +166,17 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
   const sent: any[] = [];
   beforeEach(() => { sent.length = 0; __resetRankingForTest(async (b) => { sent.push(b); return { status: 200, body: { ok: true, rank: 1 } }; }); useProto.getState().patch({ tutorial: 'done' }); });
   const base = () => buildScenario('trade', createGame({ seed: 7, prices: { DTC: 100, BTH: 100, SMS: 100, MDT: 100, JQQ: 100 } }));
-  const openThenWin = (net: NetInfo, netClose = net, tut: 'done' | 'run' = 'done') => {
+  const openThenWin = (net: NetInfo, netClose = net, tut: 'done' | 'run' = 'done', enteredAt = T0) => {
     const g0 = base();
     const g1 = clone(g0);
     expect(stepMut(g1, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 25, marginPct: 25, sl: null, tp: null } }).ok).toBe(true);
     if (tut !== 'done') useProto.getState().patch({ tutorial: 'await' });
-    observe(g0, g1, net, T0);
+    observe(g0, g1, net, enteredAt);
     if (tut !== 'done') useProto.getState().patch({ tutorial: tut });
     const g2 = clone(g1);
     g2.run.prices.DTC = g1.run.positions.DTC.entry * 1.01; // +1% × 25배
     expect(stepMut(g2, { type: 'action', action: { type: 'close', market: 'DTC' } }).ok).toBe(true);
-    observe(g1, g2, netClose, T0 + 95_000);
+    observe(g1, g2, netClose, enteredAt + 95_000);
     return { g1, g2 };
   };
 
@@ -189,6 +191,43 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
     expect(d.roe).toBeLessThan(25 * (1 + 0.15)); // 배율 × (실제 폭 1% + 여유) 아래
     expect(life!.trades.length).toBe(1);
     expect(life!.tainted).toBe(false);
+  });
+  it('로컬 장부는 같은 틱에 다시 연 손실 판도 따로 남기고 같은 정리는 한 번만 보낸다', () => {
+    const local = vi.spyOn(rankingIo, 'localRankingApi', 'get').mockReturnValue(true);
+    try {
+      const { g2: afterWin } = openThenWin(live);
+      const opened = clone(afterWin);
+      expect(stepMut(opened, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 25, marginPct: 25 } }).ok).toBe(true);
+      observe(afterWin, opened, live, T0 + 96_000);
+      const closed = clone(opened);
+      closed.run.prices.DTC *= 0.995;
+      expect(stepMut(closed, { type: 'action', action: { type: 'close', market: 'DTC' } }).ok).toBe(true);
+      observe(opened, closed, live, T0 + 100_000);
+      observe(opened, closed, live, T0 + 100_001);
+      const rounds = __rankState().queue.items.filter(item => item.board === 'pnl');
+      expect(rounds).toHaveLength(2);
+      expect(new Set(rounds.map(item => item.roundId)).size).toBe(2);
+      expect(rounds[0].value).toBeGreaterThan(0);
+      expect(rounds[1].value).toBeLessThan(0);
+      expect(rounds[1].value).toBe(Math.round(closed.run.recentFinishes!.DTC.pnl));
+    } finally { local.mockRestore(); }
+  });
+  it('08시를 걸쳐 이긴 판은 전체와 주간 최고 후보로만 보낸다', () => {
+    const local = vi.spyOn(rankingIo, 'localRankingApi', 'get').mockReturnValue(true);
+    try {
+      openThenWin(live, live, 'done', Date.parse('2026-12-07T07:59:59+09:00'));
+      const { items } = __rankState().queue;
+      expect(items.map(i => i.board).sort()).toEqual(['pnl', 'roe']);
+      expect(items.every(i => !i.roundId)).toBe(true);
+    } finally { local.mockRestore(); }
+  });
+  it('진입 기록이 없는 열린 포지션을 불러와도 재개 시각을 진입 시각으로 쓰지 않는다', () => {
+    const { g1, g2 } = openThenWin(live);
+    __resetRankingForTest(async () => ({ status: 200, body: { ok: true } }));
+    observe(g1, clone(g1), live, T0 + 60_000);
+    observe(g1, g2, live, T0 + 95_000);
+    expect(__rankState().queue.items).toEqual([]);
+    expect(__rankState().life!.trades).toEqual([]);
   });
   it('U-55 저장에서 이어 간 뒤 같은 판이 다시 닫혀도(저장이 그 앞이었다) 두 번 넣지 않고, 생을 섞인 것으로 치지도 않는다', () => {
     const { g1, g2 } = openThenWin(live);
@@ -260,5 +299,94 @@ describe('U-45 글', () => {
     expect(cleanName('가'.repeat(13))).toBeNull();
     expect(cleanName('<b>x</b>')).toBe('bx/b');
     expect(newDeviceId()).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  });
+});
+
+describe('이번 주 한 판 수익금', () => {
+  const monday = Date.parse('2026-12-06T15:00:00Z');
+  const d = tradeDetail(win({ exitTs: monday }));
+  const who = { deviceId: 'forest_a', name: '다람쥐' };
+
+  it('지난주 최고 아래여도 이번 주 첫 판을 넣고 다음 판부터 주간 최고를 쓴다', async () => {
+    const q = emptyQueue();
+    q.best.pnl = 90_000;
+    q.week = { key: '2026-11-30', best: 90_000, rank: 1 };
+    expect(enqueue(q, 'pnl', 30_000, d, monday, pnlFloor(q, monday))).toBe(true);
+    const week = { key: '2026-12-07', rank: 3, prevRank: null, best: 50_000, kept: true };
+    const out = await pumpOnce(q, async () => ({ status: 200, body: { ok: true, kept: true, best: 90_000, week } }), who, () => monday);
+    expect(out).toMatchObject({ kind: 'ok', week });
+    expect(q.week).toEqual({ key: week.key, rank: 3, best: 50_000 });
+    expect(enqueue(q, 'pnl', 40_000, d, monday, pnlFloor(q, monday))).toBe(false);
+    expect(pnlFloor(q, monday + 7 * 86_400_000)).toBe(-Infinity);
+  });
+
+  it('줄에 남은 일요일 판과 월요일 판은 따로 보낸다', () => {
+    const q = emptyQueue();
+    expect(enqueue(q, 'pnl', 900, { ...d, exitTs: monday - 1 }, monday - 1)).toBe(true);
+    expect(enqueue(q, 'pnl', 300, d, monday)).toBe(true);
+    expect(enqueue(q, 'pnl', 500, d, monday + 1)).toBe(true);
+    expect(q.items.map(i => i.value)).toEqual([900, 500]);
+  });
+
+  it('늦게 받은 지난주 응답이 이번 주 최고를 덮지 않는다', async () => {
+    const q = emptyQueue();
+    q.week = { key: '2026-12-07', rank: 3, best: 500 };
+    enqueue(q, 'pnl', 900, { ...d, exitTs: monday - 1 }, monday);
+    const week = { key: '2026-11-30', rank: 1, prevRank: 2, best: 900, kept: false };
+    await pumpOnce(q, async () => ({ status: 200, body: { ok: true, week } }), who, () => monday);
+    expect(q.week).toEqual({ key: '2026-12-07', rank: 3, best: 500 });
+  });
+
+  it('윗줄, 첫째 줄, 맨 아랫줄, 빈 판, 잠금과 통신 끊김', () => {
+    const base = { week: '2026-12-07', closesAt: monday + 7 * 86_400_000, me: null, above: null, bottom: null };
+    expect(weekGapLine(base, true)).toBe('이번 주 전광판은 비어 있다');
+    expect(weekGapLine({ ...base, bottom: { rank: 4, value: 4800 } }, true)).toBe('맨 아랫줄 4,800 도토리');
+    const mine = { ...base, me: { rank: 2, name: '숲', value: 1000 } };
+    expect(weekGapLine({ ...mine, above: { rank: 1, name: '솔', value: 4209 } }, true)).toBe('윗줄까지 3,210 도토리');
+    expect(weekGapLine({ ...mine, me: { ...mine.me, rank: 1 } }, true)).toBe('이번 주 맨 윗줄');
+    expect(weekGapLine(mine, false)).toBeNull();
+    expect(weekGapLine(null, true)).toBeNull();
+    vi.stubGlobal('navigator', { onLine: false });
+    try { expect(weekGapLine(mine, true)).toBeNull(); } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('오른 판만 한 줄로 말하고 주간 등수를 먼저 붙인다', () => {
+    const up = { prevRank: 7, rank: 5, kept: false };
+    const kept = { ...up, kept: true };
+    expect(rankChangeLine('pnl', up, up)).toBe('이번 주 전광판 7위에서 5위. 전광판 수익금 판 5위에 올랐다.');
+    expect(rankChangeLine('pnl', kept, { ...up, prevRank: null })).toBe('이번 주 전광판 5위에 이름이 올랐다.');
+    expect(rankChangeLine('pnl', kept, { ...up, prevRank: 5 })).toBe('');
+    expect(rankChangeLine('pnl', kept, kept)).toBe('');
+  });
+});
+
+describe('오늘 전광판 제출', () => {
+  it('판 번호가 있으면 손익과 기존 최고에 관계없이 하나씩 보내고 재시도에 같은 번호를 쓴다', async () => {
+    const q = emptyQueue(), d = tradeDetail(win());
+    q.best.pnl = 10_000;
+    const t = d.exitTs;
+    for (const [id, pnl] of [['a', 100], ['b', -20], ['c', 0]] as const) {
+      expect(enqueue(q, 'pnl', pnl, { ...d, pnl }, t, undefined, id)).toBe(true);
+      expect(enqueue(q, 'pnl', pnl, { ...d, pnl }, t, undefined, id)).toBe(false);
+    }
+    const who = { name: '솔방울', deviceId: 'forest_a' };
+    const sender = vi.fn<Sender>().mockResolvedValueOnce({ status: 429, body: null })
+      .mockResolvedValue({ status: 200, body: { ok: true, day: {
+        date: '2026-12-07', rank: 2, prevRank: 1,
+      } } });
+    await pumpOnce(q, sender, who, () => t);
+    const saved = JSON.parse(JSON.stringify(q));
+    expect(await pumpOnce(saved, sender, who, () => t + MIN_INTERVAL_MS)).toMatchObject({ kind: 'ok', day: { rank: 2 } });
+    expect(sender.mock.calls.map(([b]) => b.roundId)).toEqual(['a', 'a']);
+    expect(saved.items.map((i: { roundId: string }) => i.roundId)).toEqual(['b', 'c']);
+  });
+
+  it('수익금 순위가 바뀐 판만 한 줄로 알린다', () => {
+    const date = '2026-12-07', now = Date.parse(date + 'T12:00:00+09:00');
+    expect(dayRankLine({ date, rank: 1, prevRank: 2 }, now)).toBe('오늘 수익금 2위 → 1위');
+    expect(dayRankLine({ date, rank: 3, prevRank: 1 }, now)).toBe('오늘 수익금 1위 → 3위');
+    expect(dayRankLine({ date, rank: 4, prevRank: null }, now)).toBe('오늘 수익금 4위');
+    expect(dayRankLine({ date, rank: 1, prevRank: 1 }, now)).toBe('');
+    expect(dayRankLine({ date: '2026-12-06', rank: 1, prevRank: 2 }, now)).toBe('');
   });
 });

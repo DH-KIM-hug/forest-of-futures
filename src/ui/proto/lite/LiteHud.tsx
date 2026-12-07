@@ -24,7 +24,7 @@ import { dayNoteOpen } from '../daynote';
 import './liteType.css';
 import { play } from '../audio';
 import { useUnlock } from '../rankUnlock';
-import { liteSeenCount } from '../../../engine/liteFruit';
+import { CLEAR_ID, liteSeenCount } from '../../../engine/liteFruit';
 import { useLiteOpen } from './liteUnlock';
 import { LiteUnlockStamp } from './LiteUnlockStamp';
 import { DoorLine, Lurkers } from './Collectors';
@@ -33,7 +33,7 @@ import { DoorLine, Lurkers } from './Collectors';
 function HudIcons({ onBook }: { onBook: () => void }) {
   // 처음 다 갚은 축하가 걸려 있거나 떠 있는 동안에는 아직 없다: 축하를 닫으면 그때 칸이 생긴다
   const rank = useUnlock((s) => !!s.rec && (s.rec.cheered || (!s.due && !s.cheer)));
-  const book = useGame((s) => liteSeenCount(s.g.family.liteBook) > 0);
+  const book = useGame((s) => !!s.g.family.liteBook?.[CLEAR_ID] || liteSeenCount(s.g.family.liteBook) > 0);
   const { news, rivals } = useLiteOpen(true);
   return (
     <span className="lt-icons">

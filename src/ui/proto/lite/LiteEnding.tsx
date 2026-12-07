@@ -4,13 +4,14 @@
 import { useState } from 'react';
 import { useGame } from '../../../store/gameStore';
 import { liteEndings, LITE_ENDING_TOTAL } from '../../../engine/liteEndings';
-import { CLEAR_ID, LITE_SPECIALS, MILESTONES, giftOf, liteSeenCount, litePerks, liteSpecialById } from '../../../engine/liteFruit';
+import { CLEAR_ID, LITE_SPECIALS, MILESTONES, SAVINGS, giftOf, liteSeenCount, litePerks, liteSpecialById } from '../../../engine/liteFruit';
 import { skillById } from '../../../engine/data';
 import { lifeNo } from '../model';
 import { play } from '../audio';
 import { reduced } from '../fx';
 import { sprite } from '../sprites';
 import { FruitIcon } from './Fruit';
+import { ReceiptFrame } from './ReceiptFrame';
 import { giftText, milestoneShort, nextText } from './fruitText';
 import './liteEnding.css';
 
@@ -37,6 +38,9 @@ function Miles({ seen }: { seen: number }) {
 export function LiteBook({ onClose, hi }: { onClose: () => void; hi?: string }) {
   const book = useGame((s) => s.g.family.liteBook) ?? {};
   const fruit = useGame((s) => s.g.family.fruit ?? 0);
+  const savings = useGame((s) => s.g.family.liteSavings ?? 0);
+  const clearGen = useGame((s) => s.g.family.liteClearGen);
+  const caption = clearGen != null ? `${clearGen}대째에 다 갚음` : '';
   const [sel, setSel] = useState<string | null>(null);
   const got = liteSeenCount(book);
   const title = litePerks(book).title;
@@ -44,11 +48,12 @@ export function LiteBook({ onClose, hi }: { onClose: () => void; hi?: string }) 
   const sGift = s ? giftOf(s.id) : null;
   const tile = (id: string, title: string, label: string, i?: number) => {
     const have = !!book[id];
-    const gift = giftOf(id);
+    const receipt = have && id === CLEAR_ID;
     return (
-      <button key={id} className={'le-tile' + (have ? ' got' : '') + (id === hi ? ' hi' : '')} data-tile={id} disabled={!have} onClick={() => { play('ui_tap'); setSel(id); }} aria-label={have ? title : `${label}, 아직 못 봄`}>
-        {have && endingImg(id) ? <img src={endingImg(id)} alt="" loading="lazy" /> : <i>{i !== undefined ? i + 1 : '★'}</i>}
-        <span>{have ? title : '????'}</span>
+      <button key={id} className={'le-tile' + (have ? ' got' : '') + (id === hi ? ' hi' : '')} data-tile={id} disabled={!have} onClick={() => { play('ui_tap'); setSel(id); }} aria-label={receipt ? undefined : have ? title : `${label}, 아직 못 봄`}>
+        {receipt ? <ReceiptFrame step={savings} /> : have && endingImg(id) ? <img src={endingImg(id)} alt="" loading="lazy" /> : <i>{i !== undefined ? i + 1 : '★'}</i>}
+        <span className="le-tile-title">{have ? title : '????'}</span>
+        {receipt && caption && <small>{caption}</small>}
       </button>
     );
   };
@@ -59,11 +64,14 @@ export function LiteBook({ onClose, hi }: { onClose: () => void; hi?: string }) 
       <Miles seen={got} />
       {s && (
         <div className="le-bsel" onClick={() => setSel(null)}>
-          {endingImg(s.id) && <img src={endingImg(s.id)} alt="" />}
+          {s.id === CLEAR_ID ? <ReceiptFrame step={savings} /> : endingImg(s.id) && <img src={endingImg(s.id)} alt="" />}
           <b>{s.title}</b>
           {s.lines.map((l, i) => <p key={i}>{l}</p>)}
           {sGift && <p className="le-bgift">「{skillById[sGift.node]?.name}」 열림</p>}
-          <small>{book[s.id]?.count ?? 0}번 봤다</small>
+          {s.id === CLEAR_ID ? <>
+            {savings > 0 && <p>{SAVINGS[savings - 1].name}</p>}
+            <small>{caption}</small>
+          </> : <small>{book[s.id]?.count ?? 0}번 봤다</small>}
         </div>
       )}
       <div className="le-grid">

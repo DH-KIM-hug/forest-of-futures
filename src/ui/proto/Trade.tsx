@@ -13,6 +13,7 @@ import { TUT, lifeNo } from './model';
 import { flySecOf, windNow, donePatterns } from './flyWind';
 import { flySeconds } from '../../engine/feed/fly';
 import { ForestLine, forestOpen } from './ForestBoard';
+import { WeekGapChip } from './WeekGapChip';
 import { rankFeeText, rankFeePct } from './frxRank';
 import { useLiteOpen, lockedHint, LITE_FIRST_MARKET } from './lite/liteUnlock';
 import { tensionOf, orderOdds, squeezeOf, dangerOf, burstTier, soonText, typicalRange } from './tension';
@@ -1099,6 +1100,7 @@ export function ProtoTrade() {
           {pos && sk.half && <button data-half={canHalf ? 'on' : 'off'} ref={halfRef} disabled={!canHalf} onClick={doHalf}>반 익절</button>}
           {sk.dayLimit && <button data-daylimit onClick={() => act({ type: 'setDayLimit', value: stepOf(DAY_OPTS, dayLim, 1) })}>하루 한도 {dayLim === null ? '없음' : comma(dayLim)}</button>}
         </div>}
+        {!pos && <WeekGapChip />}
       </section>
       <div className="pt-orders lt-actions" data-hl={pos ? undefined : 'orders'}>
         <div className="lt-directions">
@@ -1166,7 +1168,8 @@ export function ProtoTrade() {
   );
 
 
-  const ordersRow = (
+  const ordersRow = (<>
+    {!pos && <WeekGapChip />}
     <div className="pt-orders" data-hl={pos ? undefined : 'orders'}>
       {pos ? (
         <>
@@ -1191,7 +1194,7 @@ export function ProtoTrade() {
         </>
       )}
     </div>
-  );
+  </>);
   let lower: ReactNode;
   if (sheet === 'stops') {
     lower = (

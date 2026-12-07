@@ -2,16 +2,19 @@
 // U-59: 빚을 한 번 다 갚기 전에는 자물쇠 판(RankLocked). 처음 다 갚으면 완납 장면의 고르는 줄 위로 큰 축하(RankUnlockCheer)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
+import { kstDayStart, kstWeekClose, kstWeekKey } from '../../engine/kst';
+import { fetchWeekMe, fetchWeekTop } from './weekly';
 import { marketById } from '../../engine/data';
 import { pdev } from './config';
 import { play } from './audio';
-import { closeBoard, fetchMe, fetchTop, myLedgerNo, openBoard, rankOffReason, setRankName, useRank, type MeRow, type TopRow } from './ranking';
+import { closeBoard, fetchMe, fetchTop, myLedgerNo, openBoard, rankOffReason, setRankName, useRank, type BoardTab, type MeRow, type TopRow } from './ranking';
 import { BOARDS, BOARD_LABEL, cleanName, detailText, valueText, type Board } from './rankingCore';
 import { endCheer, useUnlock } from './rankUnlock';
 import { acornSvg } from './art';
 import { sprite, BUST_OF } from './sprites';
 import { reduced } from './fx';
 import { later } from './audio';
+import { DayBoard, useDayBoard } from './DayBoard';
 import './ranking.css';
 
 const q = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
@@ -140,9 +143,19 @@ export function RankUnlockCheer() {
   );
 }
 
+function closingLine(closesAt: number, now: number, final: boolean): string {
+  if (final) return '마감';
+  if (now >= closesAt) return '마감 집계 중';
+  const minutes = Math.ceil((closesAt - now) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  if (hours < 1) return `마감 ${minutes}분`;
+  const days = Math.floor(hours / 24);
+  return `마감 ${days ? days + '일 ' : ''}${hours % 24}시간`;
+}
+
 export function RankBoard() {
   const open = useRank((s) => s.open);
-  const tab = useRank((s) => s.tab);
+  const requestedTab = useRank((s) => s.tab);
   const rejected = useRank((s) => s.rejected);
   const named = useRank((s) => !!s.name);
   const net = useGame((s) => s.net);
@@ -151,17 +164,73 @@ export function RankBoard() {
   const [rows, setRows] = useState<TopRow[] | null>(null);
   const [me, setMe] = useState<MeRow | null>(null);
   const [err, setErr] = useState(false);
-  useEffect(() => { if (!fake) return; if (q.get('pname')) useRank.setState({ name: q.get('pname') }); openBoard((q.get('prank') as Board) || undefined); }, []);
+  const [archive, setArchive] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const [retry, setRetry] = useState(0);
+  const [period, setPeriod] = useState<{ week: string; closesAt: number; final: boolean } | null>(null);
+  const dayBoard = useDayBoard(open && !locked, requestedTab === 'day');
+  const tab = requestedTab === 'day' && !dayBoard.available ? 'pnl' : requestedTab;
+  const weekly = tab === 'week';
+  const today = tab === 'day';
+  const board = weekly || today ? 'pnl' : tab;
+  const week = kstWeekKey(now);
+  const submissions = useRank(s => weekly && !archive ? s.posts : 0);
+  useEffect(() => { setArchive(null); }, [open, week]);
   useEffect(() => {
-    if (!open || (locked && !fake)) return;
+    if (!fake) return;
+    if (q.get('pname')) useRank.setState({ name: q.get('pname') });
+    const initial = q.get('prank') as BoardTab;
+    openBoard(initial === 'week' || initial === 'day' || BOARDS.includes(initial) ? initial : undefined);
+  }, []);
+  useEffect(() => {
+    if (!open || !weekly) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    const reconnect = () => setRetry(r => r + 1);
+    window.addEventListener('online', reconnect);
+    window.addEventListener('offline', reconnect);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', reconnect);
+      window.removeEventListener('offline', reconnect);
+    };
+  }, [open, weekly]);
+  useEffect(() => {
+    if (!open || !weekly || !archive || !period || period.final) return;
+    const timer = window.setTimeout(() => setRetry(r => r + 1), 15_000);
+    return () => window.clearTimeout(timer);
+  }, [open, weekly, archive, period]);
+  useEffect(() => {
+    if (!open || today || (locked && !fake)) return;
     let live = true;
-    setRows(null); setErr(false);
-    if (fake) { const r = fakeRows(tab); setRows(r); setMe(fakeMe(r)); return; }
-    Promise.all([fetchTop(tab, 50), fetchMe(tab).catch(() => null)])
-      .then(([r, m]) => { if (live) { setRows(r); setMe(m); } })
-      .catch(() => { if (live) setErr(true); });
+    setRows(null); setMe(null); setPeriod(null); setErr(false);
+    if (fake) {
+      const r = fakeRows(board);
+      setRows(r); setMe(fakeMe(r));
+      if (weekly) {
+        const closesAt = kstWeekClose(archive ?? week);
+        setPeriod({ week: archive ?? week, closesAt, final: Date.now() >= closesAt + 300_000 });
+      }
+      return;
+    }
+    async function load() {
+      if (weekly) {
+        const top = await fetchWeekTop(archive ?? undefined);
+        if (!live) return;
+        const own = await fetchWeekMe(top.week);
+        if (live) {
+          setRows(top.rows);
+          setMe(own.me ? { ...own.me, detail: null } : null);
+          setPeriod(top);
+        }
+      } else {
+        const [r, m] = await Promise.all([fetchTop(board, 50), fetchMe(board)]);
+        if (live) { setRows(r); setMe(m); }
+      }
+    }
+    void load().catch(() => { if (live) setErr(true); });
     return () => { live = false; };
-  }, [open, tab, locked]);
+  }, [open, tab, locked, week, archive, retry, submissions]);
   // 내 줄이 있으면 목록 가운데로 굴려 둔다
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -171,42 +240,50 @@ export function RankBoard() {
   if (!open) return null;
   if (locked && !fake) return <RankLocked />;
   const off = fake ? null : rankOffReason(net);
-  const meIn = me && me.rank <= (rows?.length ?? 0);
+  // 공동 순위에서는 등수만으로 내 줄을 고를 수 없어 내 자리를 따로 붙인다.
+  const meIn = !weekly && me && me.rank <= (rows?.length ?? 0);
   return (
     <div className="pr-notice pr-rank" role="dialog" aria-label="마을 전광판" data-rank-board onClick={closeBoard}>
       <div className="box" onClick={(e) => e.stopPropagation()}>
         <div className="rk-mast"><b>마을 전광판</b><span>숲의 기록</span></div>
-        {!named && <RankNameAsk />}
+        {!today && !named && <RankNameAsk />}
         <div className="rk-tabs" role="tablist">
-          {BOARDS.map((b) => (
-            <button key={b} role="tab" aria-selected={tab === b} className={tab === b ? 'on' : ''} data-rank-tab={b} onClick={() => { play('ui_tap'); useRank.setState({ tab: b }); }}>{BOARD_LABEL[b].tab}</button>
+          {dayBoard.available && <button role="tab" aria-selected={today} data-rank-tab="day" className={today ? 'on' : ''} onClick={() => { play('ui_tap'); dayBoard.setYesterday(false); useRank.setState({ tab: 'day' }); }}>오늘</button>}
+          {(['week', ...BOARDS] as const).map((b) => (
+            <button key={b} role="tab" aria-selected={tab === b} className={tab === b ? 'on' : ''} data-rank-tab={b} onClick={() => { play('ui_tap'); setArchive(null); useRank.setState({ tab: b }); }}>{b === 'week' ? '이번 주' : BOARD_LABEL[b].tab}</button>
           ))}
         </div>
-        <p className="rk-title">{BOARD_LABEL[tab].title}</p>
+        {today ? <DayBoard board={dayBoard} /> : <>
+        {weekly ? <div className="rk-period">
+          <p className="rk-title">{archive ? '지난주' : '이번 주'} 한 판 수익금{period && <small>{closingLine(period.closesAt, now, period.final)}</small>}</p>
+          <button className="rk-link" onClick={() => setArchive(archive ? null : kstWeekKey(kstDayStart(period?.week ?? week) - 1))}>{archive ? '이번 주' : '지난주'}</button>
+        </div> : <p className="rk-title">{BOARD_LABEL[board].title}</p>}
         <div className="rk-list" role="list" data-rank-list ref={list}>
           {!rows && !err && <p className="rk-empty">게시판을 읽는 중…</p>}
-          {err && <p className="rk-empty">전광판까지 가는 길이 끊겼다. 조금 있다 다시 본다.</p>}
+          {err && weekly && <div className="rk-empty" role="status"><p>전광판이 꺼져 있다</p><button className="rk-link" onClick={() => setRetry(r => r + 1)}>다시 보기</button></div>}
+          {err && !weekly && <p className="rk-empty">전광판까지 가는 길이 끊겼다. 조금 있다 다시 본다.</p>}
           {rows && rows.length === 0 && <p className="rk-empty">아직 붙은 기록이 없다. 첫 줄이 비어 있다.</p>}
-          {rows?.map((r) => (
-            <div key={r.rank} role="listitem" className={'rk-row' + (r.rank <= 3 ? ' top' + r.rank : '') + (meIn && me!.rank === r.rank ? ' me' : '')} data-rank-row={r.rank}>
+          {rows?.map((r, index) => (
+            <div key={index} role="listitem" className={'rk-row' + (r.rank <= 3 ? ' top' + r.rank : '') + (meIn && me!.rank === r.rank ? ' me' : '')} data-rank-row={r.rank}>
               <i className="no">{r.rank}</i>
-              <span className="who"><b>{r.name}{meIn && me!.rank === r.rank && <em>나</em>}</b><small>{detailText(tab, r.detail, mName)}</small></span>
-              <b className="val">{valueText(tab, r.value)}</b>
+              <span className="who"><b>{r.name}{meIn && me!.rank === r.rank && <em>나</em>}</b><small>{detailText(board, r.detail, mName)}</small></span>
+              <b className="val">{valueText(board, r.value)}</b>
             </div>
           ))}
         </div>
         {me && !meIn && rows && (
           <div className="rk-row me mine" data-rank-me={me.rank}>
             <i className="no">{me.rank}</i>
-            <span className="who"><b>{me.name}<em>나</em></b><small>{detailText(tab, me.detail, mName)}</small></span>
-            <b className="val">{valueText(tab, me.value)}</b>
+            <span className="who"><b>{me.name}<em>나</em></b><small>{detailText(board, me.detail, mName)}</small></span>
+            <b className="val">{valueText(board, me.value)}</b>
           </div>
         )}
         {!me && rows && !fake && <p className="rk-fine" data-rank-none>내 기록은 아직 이 판에 없다.</p>}
         {named && <RankNameAsk />}
-        {off === 'sim' && <p className="rk-fine warn" data-rank-off="sim">지금은 시세가 끊겨 기록이 올라가지 않는다.</p>}
-        {off === 'dev' && <p className="rk-fine warn" data-rank-off="dev">개발 판이라 기록을 올리지 않는다.</p>}
+        {!weekly && off === 'sim' && <p className="rk-fine warn" data-rank-off="sim">지금은 시세가 끊겨 기록이 올라가지 않는다.</p>}
+        {!weekly && off === 'dev' && <p className="rk-fine warn" data-rank-off="dev">개발 판이라 기록을 올리지 않는다.</p>}
         {rejected > 0 && <p className="rk-fine" data-rank-rejected={rejected}>올라가지 못한 기록 {rejected}개</p>}
+        </>}
         <button className="buy on wide" data-rank-close onClick={closeBoard}><span>닫기</span></button>
       </div>
     </div>

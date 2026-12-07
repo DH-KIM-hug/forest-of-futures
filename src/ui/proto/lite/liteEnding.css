@@ -30,7 +30,16 @@
 .le-book .le-tile.got { border-color: #F3E7C6; color: #F3E7C6; cursor: pointer; }
 .le-book .le-tile.hi { border-color: #FFD84A; box-shadow: 0 0 0 2px #FFD84A; }
 .le-book .le-tile img, .le-book .le-tile i { flex: none; height: auto; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; font-style: normal; font-family: var(--font-display); font-size: 18px; }
-.le-book .le-tile span { display: block; padding: 0 3px 4px; font-size: 11px; line-height: 1.2; text-align: center; word-break: keep-all; min-height: 2.4em; }
+.le-book .le-tile-title { display: block; padding: 0 3px 4px; font-size: 11px; line-height: 1.2; text-align: center; word-break: keep-all; min-height: 2.4em; }
+.le-book .le-tile.got[data-tile="LX01"] { grid-column: span 2; align-items: center; padding-bottom: 4px; }
+.le-book .le-tile.got[data-tile="LX01"] .le-tile-title { min-height: 0; padding-bottom: 0; }
+.le-receipt { position: relative; display: block; width: 100%; }
+.le-book .le-tile .le-receipt img, .le-book .le-bsel .le-receipt img, .pr-cutin .le-receipt img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.le-book .le-bsel .le-receipt { width: min(300px, 86%, 42vh); }
+.pr-cutin .le-receipt { width: min(165px, 36vh); margin: 8px auto; }
+.le-seals { position: absolute; inset: auto 4% 5%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 4px; background: #f3e7c6; }
+.le-seals strong { min-height: 1.5em; border: 1px dashed #826f55; border-radius: 3px; font: bold 12px/1.5 var(--font-display); text-align: center; white-space: nowrap; }
+.le-seals strong:not(:empty) { border: 2px solid currentColor; color: #8a3928; }
 .le-book .le-bsel { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; background: rgba(29, 27, 25, .96); cursor: pointer; }
 .le-book .le-bsel img { width: min(300px, 86%); aspect-ratio: 4 / 5; object-fit: cover; border: 3px solid #F3E7C6; }
 .le-book .le-bsel b { font-family: var(--font-display); font-weight: 400; font-size: 22px; color: #fff; }

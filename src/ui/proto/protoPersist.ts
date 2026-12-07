@@ -3,6 +3,8 @@
 //   - 그 밖에는 5초에 한 번까지, 탭이 가려질 때와 떠날 때 한 번 더
 import { feedHandles, feedMode, resumeHint, useGame } from '../../store/gameStore';
 import { totalDebt } from '../../engine/selectors';
+import { SAVINGS } from '../../engine/liteFruit';
+import { act } from '../../engine/actions';
 import type { GameState } from '../../engine/types';
 import { useUI } from '../uiStore';
 import { historyOf, markLive, prependHistory } from '../priceHistory';
@@ -28,6 +30,11 @@ export function restoreProto(key: string): { restored: boolean; notice: string |
     return { restored: false, notice: u.why === 'old' ? SAVE_OLD_NOTICE : SAVE_BROKEN_NOTICE };
   }
   const { env } = u;
+  const seen = env.p.seen as Record<string, boolean> | undefined;
+  if (env.g.run.lite && seen) {
+    const step = SAVINGS.reduce((highest, _, i) => seen['savings' + i] === true ? i + 1 : highest, 0);
+    if (step) act(env.g, { type: 'liteSavingsSeen', step });
+  }
   useGame.getState().setGame(env.g);
   useProto.getState().patch(env.p as never);
   if (env.trade) useUI.getState().setTrade(env.trade as never);

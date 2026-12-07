@@ -32,6 +32,7 @@ export interface Choice { id: string; label: string; sub?: string; subOf?: () =>
 export interface Scene {
   id: string;
   lines: Line[];
+  savings?: number;
   /** 완납하면 대기 중인 금리 인상 예고도 걷는다. */
   requiresDebt?: boolean;
   settle?: { net: number; interest: number; win: boolean; no: number; /** 이번 정산에 나간 것(U-46: 일당이 언제 나가는지 보이게) */ other?: number; living?: number; wages?: number; hamsters?: number; mined?: number };

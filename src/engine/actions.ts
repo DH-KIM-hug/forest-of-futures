@@ -5,6 +5,7 @@ import { borrow, rollover, stamp, type Mult } from './loans';
 import { sell } from './mining';
 import { acceptOffer, declineOffer } from './offers';
 import { borrowFriend, stampFriend } from './friends';
+import { restoreSavingsSeen } from './liteFruit';
 import { buyUpgrade } from './upgrades';
 import type { CoinId, GameState, LenderId, DebtId, Res, Dir } from './types';
 import { eduPage, mockTrade, openAccount, signWaiver } from './progression';
@@ -15,6 +16,7 @@ import { buyTree, chooseBranch, estateNext, pawn, retire, startNextGeneration, t
 import { onBackground, onForeground, visit } from './offline';
 
 export type Action =
+  | { type: 'liteSavingsSeen'; step: number }
   | { type: 'eduPage' }
   | { type: 'mockTrade' }
   | { type: 'openAccount'; sponsor?: boolean }
@@ -68,6 +70,7 @@ export type Action =
 
 export function act(g: GameState, a: Action): Res {
   switch (a.type) {
+    case 'liteSavingsSeen': restoreSavingsSeen(g, a.step); return { ok: true };
     case 'eduPage': return eduPage(g);
     case 'mockTrade': return mockTrade(g);
     case 'openAccount': return openAccount(g, a.sponsor ?? false);

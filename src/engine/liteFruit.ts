@@ -3,7 +3,8 @@
 //   도감 5 / 10 / 20 / 30 / 40 개에 닿으면 열매를 더 주고 작은 덤이 켜진다. 완납은 황금 대신 특별한 결말 「완납 영수증」.
 // 숫자와 글은 data/endings_lite.json(fruit, endings[].gift). 라이트가 아닌 생은 이 파일을 지나지 않는다.
 import liteEndingsJson from '../../data/endings_lite.json';
-import { skillById } from './data';
+import { DEBT_IDS, skillById } from './data';
+import { lenderDebtTotal, totalDebt } from './selectors';
 import { maxLevelOf, nodeLevel } from './skilltree';
 import { liteEndingById, liteEndings, recordLite, type LiteBookEntry } from './liteEndings';
 import type { GameState, LiteReward } from './types';
@@ -11,11 +12,12 @@ import type { GameState, LiteReward } from './types';
 export type PerkKind = 'cash' | 'rate' | 'case' | 'title' | 'complete';
 export interface Milestone { at: number; fruit: number; perk: PerkKind; value: number; name: string; text: string }
 export interface LiteSpecial { id: string; title: string; lines: string[]; stamp: string }
-interface FruitData { perNew: number; milestones: Milestone[]; specials: LiteSpecial[] }
+interface FruitData { perNew: number; milestones: Milestone[]; specials: LiteSpecial[]; savings: { at: number; name: string; stamp: string }[] }
 const FRUIT = (liteEndingsJson as unknown as { fruit: FruitData }).fruit;
 export const FRUIT_PER_NEW = FRUIT.perNew;
 export const MILESTONES: Milestone[] = FRUIT.milestones;
 export const LITE_SPECIALS: LiteSpecial[] = FRUIT.specials;
+export const SAVINGS = FRUIT.savings;
 export const liteSpecialById: Record<string, LiteSpecial> = Object.fromEntries(LITE_SPECIALS.map((s) => [s.id, s]));
 /** 완납 영수증 · 도감 완성 */
 export const CLEAR_ID = 'LX01', COMPLETE_ID = 'LX02';
@@ -106,6 +108,63 @@ export function applyLitePerks(g: GameState): void {
   if (p.cash > 0) g.run.cash += p.cash;
   const d = g.run.debts.shark1;
   if (p.rateMul < 1 && d.rateCap != null) d.rateCap = d.rateCap * p.rateMul;
+}
+
+export function litePaidOff({ run }: GameState): boolean {
+  return !!run.lite && !run.over && lenderDebtTotal(run) === 0
+    && DEBT_IDS.some(id => (run.stats['repaidGross.' + id] ?? 0) > 0);
+}
+
+export function grantClearReceipt(g: GameState): LiteReward | null {
+  if (g.family.liteBook?.[CLEAR_ID] || !litePaidOff(g)) return null;
+  const { reward } = recordLiteReward(g, CLEAR_ID);
+  g.family.liteClearGen = g.family.generation;
+  return reward;
+}
+
+export function stampSavings(g: GameState): number[] {
+  if (!g.run.lite || !g.family.liteBook?.[CLEAR_ID] || totalDebt(g.run) !== 0) return [];
+  const steps: number[] = [];
+  for (let i = g.family.liteSavings ?? 0; i < SAVINGS.length && g.run.cash >= SAVINGS[i].at; i++) {
+    steps.push(i + 1);
+  }
+  if (steps.length) g.family.liteSavings = steps[steps.length - 1];
+  return steps;
+}
+
+export function checkLitePayoff(g: GameState): void {
+  if (!g.run.lite || g.run.over) return;
+  const receipt = grantClearReceipt(g);
+  const savings = stampSavings(g);
+  if (receipt || savings.length) {
+    g.run.lastLiteGift = { k: (g.run.lastLiteGift?.k ?? 0) + 1, receipt, savings };
+  }
+}
+
+export function restoreSavingsSeen(g: GameState, step: number): boolean {
+  if (!g.run.lite || !g.family.liteBook?.[CLEAR_ID] || !Number.isInteger(step)
+    || step < 1 || step > SAVINGS.length || step <= (g.family.liteSavings ?? 0)) return false;
+  g.family.liteSavings = step;
+  return true;
+}
+
+export function migrateLitePayoff(g: GameState, seenSavings = 0): boolean {
+  if (!g.run.lite) return false;
+  const f = g.family;
+  let changed = false;
+  if (!f.liteBook?.[CLEAR_ID] && ((f.stats.retires ?? 0) > 0
+    || (lenderDebtTotal(g.run) === 0 && (g.run.stats['repaid.shark1'] ?? 0) > 0))) {
+    recordLiteReward(g, CLEAR_ID);
+    changed = true;
+  }
+  const entry = f.liteBook?.[CLEAR_ID];
+  if (entry && f.liteClearGen == null) {
+    const retirement = f.lineage.find(life => life.endedBy === 'retire');
+    f.liteClearGen = Math.min(entry.firstAt, retirement?.gen ?? entry.firstAt);
+    changed = true;
+  }
+  const stamped = stampSavings(g);
+  return restoreSavingsSeen(g, seenSavings) || stamped.length > 0 || changed;
 }
 
 /** 옛 라이트 저장(열매 칸이 없음): 남은 황금 도토코인은 1개 = 열매 1개(올림), 이미 본 엔딩도 열매와 공짜 가지와 도감 보상을 소급해 준다.

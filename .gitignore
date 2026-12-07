@@ -21,3 +21,4 @@ docs/art/ref/tsuki_style/
 assets_src/audio/raw/
 ranking/node_modules/
 ranking/.wrangler/
+ranking/.dev.vars

@@ -11,6 +11,7 @@ import { Typed, useSpeech } from './speech';
 import { say } from './watch';
 import { hlPanel, hlSel, hlTab, markTip } from './guide';
 import { choicesShown } from './rankUnlock';
+import { ReceiptFrame } from './lite/ReceiptFrame';
 
 const TAB_LABEL: Record<string, string> = { map: '지도', phone: '거래소', lot: '집' };
 import heroFront from './img/hero_front.png';
@@ -187,6 +188,7 @@ function CutInScene({ sc }: { sc: Scene }) {
         {WHO_NAME[line.who] && <div className="tag">{WHO_NAME[line.who]}</div>}
         
         <p key={i}><Typed text={lineText} shown={sp.shown} /></p>
+        {sc.savings !== undefined && <ReceiptFrame step={sc.savings} />}
         {st && i === 0 && (
           <div className="meta">
             {st.living !== undefined && <span className="parts" data-settle-parts>이자 <b className="dn">−{comma(st.interest + (st.other ?? 0))}</b> 생활비 <b className="dn">−{comma(st.living)}</b></span>}

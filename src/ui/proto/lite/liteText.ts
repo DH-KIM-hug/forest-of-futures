@@ -6,11 +6,21 @@ import { RIVALS, rivalById } from '../rivals';
 import bCrow from '../img/v5/b_crow.webp';
 import type { Line, Who } from '../protoStore';
 import { josa } from '../../../engine/util';
+import { SAVINGS } from '../../../engine/liteFruit';
 
 const n = (x: number) => Math.round(x).toLocaleString('ko-KR');
 const man = (x: number) => (x % 10000 === 0 ? `${x / 10000}만` : n(x));
 const won = (x: number, a: string, b: string) => josa(n(x), a, b);
 const L = (who: Who, text: string, mood?: Line['mood']): Line => ({ who, text, mood });
+
+export function receiptLines(debtFreeCash: number): Line[] {
+  const left = SAVINGS[0].at - Math.floor(debtFreeCash);
+  const lines = [L('note', '완납 영수증을 받았다. 열매 한 알은 나무에.')];
+  if (left > 0) lines.push(L('note', `다음 도장까지 ${man(left)} 도토리.`));
+  return lines;
+}
+
+export const savingsLines = (k: number): Line[] => [L('note', `영수증에 도장. ${SAVINGS[k].name}.`)];
 
 export const LITE_STORY: Partial<typeof STORY> = {
   /** 만화가 끝나면 바로: 추심원이 오늘 이자를 받으러 왔다. 손에 0 */
@@ -90,9 +100,7 @@ export const LITE_STORY: Partial<typeof STORY> = {
     L('sms', '[FRX 숲거래소] 빚 없는 고객님께만 드리는 혜택. 200배 무료 체험 쿠폰 ♥'),
     L('hero', '…이걸로 시작했었지.'),
   ],
-  savings: (k) => k === 0 ? [L('hero', '빚 없는 10만. 이건 아무도 안 걷어 간다.')]
-    : k === 1 ? [L('hero', '30만. 처음에 코인 산 돈만큼 모았다.')]
-    : [L('collector', '오늘은 걷으러 온 거 아니에요. 지나가다 들렀어요.', 'smile'), L('hero', '차 한 잔 하고 가요.')],
+  savings: savingsLines,
   /** 새 생은 만화(다시, 어느 날)가 연다(lite/liteBeats.ts rebirthSeq) */
   reborn: () => [],
   capitalSms: (o) => [L('sms', `[숲속 캐피탈] 선물 하시는 분께. ${man(o.unit)} 빌리면 1분마다 이자 ${n(o.perUnit)}. 담보 없이 바로요.`)],

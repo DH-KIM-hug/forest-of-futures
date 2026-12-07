@@ -86,6 +86,8 @@ export interface Position {
   notional: number;
   entry: number;
   openTick: number;
+  /** 같은 틱에 다시 연 판을 가르는 이번 생 진입 번호. 예전 저장에는 없다. */
+  openNo?: number;
   openSettle: number;
   slRoe: number | null; // %
   tpRoe: number | null; // %
@@ -275,6 +277,9 @@ export interface FamilyState {
   skillPick: Partial<Record<'A' | 'B' | 'C', string>>;
   /** 라이트 엔딩 도감(engine/liteEndings.ts): 엔딩 id → 본 횟수, 처음 본 세대. 생과 저장을 넘어 남는다 */
   liteBook?: Record<string, { count: number; firstAt: number }>;
+  /** 완납 영수증을 처음 받은 세대와 빚 없는 현금으로 찍은 최고 도장 단계 */
+  liteClearGen?: number;
+  liteSavings?: number;
   /** 라이트 나무의 재화 열매(U-62, engine/liteFruit.ts): 처음 보는 엔딩마다 1개. 황금 도토코인 대신 */
   fruit?: number;
   /** 지금까지 받은 열매 합 */
@@ -388,6 +393,7 @@ export interface RunState {
   feeTier?: number;
   /** 라이트 모드의 생(engine/lite.ts): 쳇바퀴가 없어도 시세와 주문 칸이 열린다(selectors stage) */
   lite?: boolean;
+  lastLiteGift?: { k: number; receipt: LiteReward | null; savings: number[] };
 }
 
 /** 라이트 엔딩 하나가 준 것(engine/liteFruit.ts) */

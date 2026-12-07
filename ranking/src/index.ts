@@ -4,6 +4,9 @@
 // POST /submit {deviceId,name,board,value,detail} → 검사 뒤 기기당 최고 기록만 남긴다
 // POST /event  {deviceId,name,cause,coin,dir,lev,loss,peak,ending,lite} → 파산 소식(U-59, 모양만 본다, 기기당 1분에 하나)
 // GET  /recent?limit=20                       → 최근 파산 소식(사흘 안, 새것부터)
+import { dayForTrade, dayMe, dayPeriod, dayTop, dayWrites, queryDate } from './day';
+import { kstWeekClose } from '../../src/engine/kst';
+import { parseWeek, pruneWeeks, WEEK, weekForTrade, weeklyWrites, weekMe, weekTop } from './weekly';
 import { flyCandlesVerified } from './flyVersions';
 import { EVENT_LIMITS, eventTooSoon, parseEvent } from './events';
 import { BOARDS, LIMITS, REAL, SYNTH, checkLifeAgainstCandles, checkLifeShape, checkTradeAgainstCandles, checkTradeShape, parseSubmit, type Board, type Candle, type LifeDetail, type TradeDetail } from './verify';
@@ -71,6 +74,34 @@ export default {
       return json({ board, me: { rank: (above?.n ?? 0) + 1, name: mine.name, value: mine.value, detail: JSON.parse(mine.detail) } }, 200, h);
     }
 
+    if (req.method === 'GET' && (url.pathname === '/day' || url.pathname === '/day/me')) {
+      const now = Date.now();
+      const date = queryDate(url.searchParams.get('date'), now);
+      if (!date || (url.searchParams.get('sort') ?? 'pnl') !== 'pnl') return json({ error: 'args' }, 400, h);
+      const period = dayPeriod(date, now);
+      const headers = { ...h, 'cache-control': 'no-store' };
+      if (url.pathname === '/day/me') {
+        const device = url.searchParams.get('deviceId');
+        if (!device) return json({ error: 'deviceId' }, 400, h);
+        return json({ ...period, ...await dayMe(env.DB, date, device) }, 200, headers);
+      }
+      const limit = Math.min(100, Math.max(1, Math.trunc(Number(url.searchParams.get('limit') ?? 50)) || 1));
+      return json({ ...period, rows: await dayTop(env.DB, date, limit) }, 200, headers);
+    }
+
+    if (req.method === 'GET' && (url.pathname === '/week' || url.pathname === '/week/me')) {
+      const now = Date.now();
+      const week = parseWeek(url.searchParams.get('week'), now);
+      if (!week) return json({ error: 'week' }, 400, h);
+      if (url.pathname === '/week/me') {
+        const device = url.searchParams.get('deviceId');
+        if (!device) return json({ error: 'deviceId' }, 400, h);
+        return json(await weekMe(env.DB, week, device), 200, { ...h, 'cache-control': 'no-store' });
+      }
+      const limit = Math.min(WEEK.topMax, Math.max(1, Math.trunc(Number(url.searchParams.get('limit') ?? 50)) || 1));
+      return json(await weekTop(env.DB, week, limit, now), 200, { ...h, 'cache-control': 'public, max-age=15' });
+    }
+
     if (req.method === 'GET' && url.pathname === '/recent') {
       const limit = Math.min(EVENT_LIMITS.recentMax, Math.max(1, Number(url.searchParams.get('limit') ?? 20) || 20));
       const rs = await env.DB.prepare('SELECT name, cause, coin, dir, lev, loss, peak, ending, lite, created_at FROM events WHERE created_at > ? ORDER BY created_at DESC LIMIT ?').bind(Date.now() - EVENT_LIMITS.keepMs, limit).all();
@@ -96,16 +127,17 @@ export default {
     }
 
     if (req.method === 'POST' && url.pathname === '/submit') {
+      const now = Date.now();
       let body: unknown;
       try { body = await req.json(); } catch { return json({ ok: false, why: 'json' }, 400, h); }
       const p = parseSubmit(body);
       if (!p.ok) return json({ ok: false, why: p.why }, 400, h);
       const s = p.s;
-      const now = Date.now();
 
-      const last = await env.DB.prepare('SELECT last_at FROM submits WHERE device = ?').bind(s.deviceId).first<{ last_at: number }>();
-      if (last && now - last.last_at < LIMITS.minIntervalMs) return json({ ok: false, why: 'tooSoon' }, 429, h);
-      await env.DB.prepare('INSERT INTO submits (device, last_at) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET last_at = excluded.last_at').bind(s.deviceId, now).run();
+      const slot = await env.DB.prepare(`INSERT INTO submits (device, last_at) VALUES (?, ?)
+        ON CONFLICT(device) DO UPDATE SET last_at = excluded.last_at
+        WHERE excluded.last_at - submits.last_at >= ?`).bind(s.deviceId, now, LIMITS.minIntervalMs).run();
+      if (!slot.meta.changes) return json({ ok: false, why: 'tooSoon' }, 429, h);
 
       let why: string | null;
       if (s.board === 'networth') {
@@ -129,15 +161,45 @@ export default {
       }
       if (why) return json({ ok: false, why }, 422, h);
 
-      const prev = await env.DB.prepare('SELECT value FROM scores WHERE board = ? AND device = ?').bind(s.board, s.deviceId).first<{ value: number }>();
-      if (prev && prev.value >= s.value) {
-        await env.DB.prepare('UPDATE scores SET name = ? WHERE board = ? AND device = ?').bind(s.name, s.board, s.deviceId).run();
-        return json({ ok: true, kept: true, best: prev.value }, 200, h);
+      const trade = s.board === 'pnl' ? s.detail as TradeDetail : null;
+      const validatedAt = Date.now();
+      const week = trade && trade.pnl > 0 ? weekForTrade(trade.exitTs, validatedAt) : null;
+      const date = trade ? dayForTrade(trade, now) : null;
+      const recordsBest = !trade || trade.pnl > 0;
+      const updateName = env.DB.prepare('UPDATE scores SET name = ?1 WHERE board = ?2 AND device = ?3 AND name <> ?1').bind(s.name, s.board, s.deviceId);
+      const statements = recordsBest ? [
+        env.DB.prepare(`INSERT INTO scores (board, device, name, value, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(board, device) DO UPDATE SET name = excluded.name, value = excluded.value,
+          detail = excluded.detail, created_at = excluded.created_at WHERE excluded.value > scores.value`)
+          .bind(s.board, s.deviceId, s.name, s.value, JSON.stringify(s.detail), now),
+        updateName,
+        env.DB.prepare(`SELECT value, 1 + (SELECT COUNT(*) FROM scores WHERE board = ?1 AND value > s.value) AS rank
+          FROM scores s WHERE board = ?1 AND device = ?2`).bind(s.board, s.deviceId),
+      ] : [updateName];
+      const weekStart = statements.length;
+      if (week) statements.push(...weeklyWrites(env.DB, week, s, now));
+      const dayStart = statements.length;
+      if (date && trade) {
+        // 이전 앱의 재전송도 같은 판 번호로 묶는다.
+        const roundId = s.roundId ?? `legacy/${trade.market}/${trade.entryTs}/${trade.exitTs}`;
+        statements.push(...dayWrites(env.DB, date, s.deviceId, s.name, roundId, trade.pnl));
       }
-      await env.DB.prepare('INSERT INTO scores (board, device, name, value, detail, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(board, device) DO UPDATE SET name = excluded.name, value = excluded.value, detail = excluded.detail, created_at = excluded.created_at')
-        .bind(s.board, s.deviceId, s.name, s.value, JSON.stringify(s.detail), now).run();
-      const above = await env.DB.prepare('SELECT COUNT(*) AS n FROM scores WHERE board = ? AND value > ?').bind(s.board, s.value).first<{ n: number }>();
-      return json({ ok: true, rank: (above?.n ?? 0) + 1 }, 200, h);
+      if (week && Math.random() < 0.02) statements.push(pruneWeeks(env.DB, now));
+      const batch = await env.DB.batch<{ rank: number; value: number }>(statements);
+      const best = recordsBest ? batch[2].results[0] : null;
+      const result = best && (batch[0].meta.changes ? { rank: best.rank } : { kept: true, best: best.value });
+      const [weekBefore, weekWrite, weekAfter] = batch.slice(weekStart, dayStart);
+      const weekly = week && { key: week, rank: weekAfter.results[0].rank,
+        prevRank: weekBefore.results[0]?.rank ?? null, best: weekAfter.results[0].value,
+        kept: weekWrite.meta.changes === 0, closesAt: kstWeekClose(week) };
+      let day = null;
+      const [dayBefore, dayWrite, , dayAfter] = batch.slice(dayStart);
+      if (date && dayWrite.meta.changes) {
+        const before = dayBefore.results[0];
+        const after = dayAfter.results[0];
+        day = { date, rank: after.rank, prevRank: before?.rank ?? null };
+      }
+      return json({ ok: true, ...result, ...(trade && { week: weekly, day }) }, 200, h);
     }
 
     return json({ error: 'not found' }, 404, h);

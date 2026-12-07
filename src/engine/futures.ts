@@ -15,6 +15,8 @@ import type { Dir, GameState, LastPos, Position, Res, RunState } from './types';
 
 import { recordQuote, recordLines, type ExitKind } from './tradeReplay';
 
+import { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee } from './futuresMath';
+export { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee };
 const T = balance.trading;
 /** 거래 기록의 튜토리얼 표시: 튜토리얼 판이면 tut 을 단다(거래액과 승급 셈에서 뺀다, frxRank.ts) */
 const tutMark = (p: Position): { tut?: true } => (p.tut ? { tut: true } : {});
@@ -22,14 +24,7 @@ const tutMark = (p: Position): { tut?: true } => (p.tut ? { tut: true } : {});
 export const MAX_POSITIONS = marketDefs.filter((m) => m.tradable).length;
 
 // ── 순수 공식 ───────────────────────────────────────────────────────────
-export const pnlOf = (p: Position, price: number): number => (p.dir * (price - p.entry)) / p.entry * p.notional;
 export const roePct = (p: Position, price: number): number => (pnlOf(p, price) / p.margin0) * 100;
-/** 수수료. rate 를 안 주면 기본 수수료율(스킬트리 없는 값). */
-export const entryFee = (notional: number, rate: number = T.feeRate): number => ceilS(notional * rate) + 0; // + 0: 수수료율이 0 일 때 −0 이 나오지 않게
-/** 청산가: 롱 진입가 × (1 − 증거금/N + 0.1%), 숏 진입가 × (1 + 증거금/N − 0.1%). 증거금은 펀딩비 차감 뒤 값. */
-export function liqPrice(p: Position): number {
-  return p.dir === 1 ? p.entry * (1 - p.margin / p.notional + T.maintenanceRate) : p.entry * (1 + p.margin / p.notional - T.maintenanceRate);
-}
 /** 손절·익절가 = 진입가 × (1 + 방향 × ROE / 배율). ROE 는 %. */
 export const stopPrice = (p: Position, roe: number): number => p.entry * (1 + (p.dir * roe) / 100 / p.lev);
 function replayLines(p: Position, tick: number) {
@@ -39,17 +34,6 @@ function replayLines(p: Position, tick: number) {
 function trackLines(p: Position, tick: number) {
   if (p.trace) recordLines(p.trace, replayLines(p, tick));
 }
-/** 100% 선택 시 증거금 = floor(현금 / (1 + 배율 × 0.04%)). */
-export function marginFromPct(cash: number, lev: number, pct: number, rate: number = T.feeRate): number {
-  if (pct >= 100) return floorS(cash / (1 + lev * rate));
-  return floorS((cash * pct) / 100);
-}
-/** 지금 값에 정리하면 돌려받는 돈. exitMul = 나올 때 수수료에 곱하는 값(스킬트리 A2·C1 의 꼬리, 기본 1). */
-/** 한 번 버티기(B1)로 오소리가 대신 넣어 준 돈(p.buf)은 정리할 때 먼저 돌려준다 */
-export const closeBack = (p: Position, price: number, exitMul = 1): number => floorS(Math.max(0, p.margin + pnlOf(p, price) - exitFee(p, exitMul) - (p.buf ?? 0)));
-/** 나올 때 수수료 */
-export const exitFee = (p: Position, exitMul = 1): number => entryFee(p.notional, (p.feeRate ?? T.feeRate) * exitMul);
-
 function trackQuote(g: GameState, p: Position, price: number) {
   if (!p.trace) return;
   const net = closeBack(p, price, exitFeeMul(g.run)) - p.margin0 - p.feesPaid;
@@ -157,7 +141,7 @@ export function openPosition(g: GameState, o: OpenParams): Res {
   const lastC = run.lastClose;
   const p: Position = {
     market: o.market, kind: 'perp', dir: o.dir, lev: o.lev, margin, margin0: margin, notional, entry: price,
-    openTick: run.tick, openSettle: run.settleNo, slRoe: o.sl ?? null, tpRoe: o.tp ?? null, adds: 0,
+    openNo: (run.stats.tradesOpened ?? 0) + 1, openTick: run.tick, openSettle: run.settleNo, slRoe: o.sl ?? null, tpRoe: o.tp ?? null, adds: 0,
     marginPct: run.cash + margin + fee > 0 ? Math.round((margin / (run.cash + margin + fee)) * 100) : 0,
     feesPaid: fee, fundingPaid: 0, peakRoe: 0, roeLowSec: 0, marginCalled: false, fundedBy: null, tipSource: null, tipAgree: 0,
     entryAtHigh: ext.high && o.dir === 1, entryAtLow: ext.low && o.dir === -1, fadedWire: false, newsAfterEntry: null,

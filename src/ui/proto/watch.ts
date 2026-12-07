@@ -1,5 +1,7 @@
 // 게임 상태 변화를 보고 시제품 화면 사건(추심원·정산 컷인·탭 해금·목표)을 만든다. 규칙은 엔진의 것만 쓴다.
 import { rankCleared } from './rankUnlock';
+import { SAVINGS } from '../../engine/liteFruit';
+import { receiptLines, savingsLines } from './lite/liteText';
 import { resumeHint, useGame } from '../../store/gameStore';
 import { settleSec } from '../../engine/pace';
 import { useProto, type Scene } from './protoStore';
@@ -456,7 +458,7 @@ function marketTick(g: GameState): void {
 }
 
 /** 빚 없는 생을 이어 가는 동안([계속한다], U-40)의 모은 돈 고비 */
-export const SAVINGS_STEPS = [100_000, 300_000, 1_000_000];
+export const SAVINGS_STEPS = SAVINGS.map(s => s.at);
 /** 다음 고비의 번호(다 넘었으면 SAVINGS_STEPS.length). seen = 이번 생에 본 장면 */
 export const savingsStep = (seen: Record<string, boolean>): number => { let k = 0; while (k < SAVINGS_STEPS.length && seen['savings' + k]) k++; return k; };
 
@@ -582,6 +584,7 @@ export function startWatch(): void {
     }
     const run = g.run;
     const sameLife = g.family.generation === prev.family.generation;
+    const gift = run.lastLiteGift?.k !== prev.run.lastLiteGift?.k ? run.lastLiteGift : undefined;
     const settled = run.settleNo > prev.run.settleNo && !!run.lastSettlement && !run.over && sameLife;
     // 파산한 순간(회차 15 평가): 줄 서 있던 연체, 압류, 사채 문자는 걷는다 — 엔딩이 그 이야기를 한다. 지금 떠 있는 장면 하나는 그대로
     if (sameLife && run.over && !prev.run.over) {
@@ -925,7 +928,8 @@ export function startWatch(): void {
       if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) rankCleared();
       // 증권 탭(사용자 2026-11-29): 원금을 다 갚고 순자산이 100만 원을 넘으면 열린다. 한 번 열리면 계속 있다(stockUnlock.ts)
       stockCheck(lenderDebtTotal(run), netWorth(run));
-      if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) scene({ id: 'clear', lines: STORY.clear(), hold: true, choices: [
+      if (gift?.receipt || (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0)) scene({ id: 'clear',
+        lines: [...STORY.clear(), ...(gift?.receipt ? receiptLines(totalDebt(run) === 0 ? run.cash : 0) : [])], hold: true, choices: [
         { id: 'continue', label: '계속하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
       ] });
     }
@@ -933,7 +937,11 @@ export function startWatch(): void {
     if (sameLife && !run.over && openingEvent() && feeEventLeft(run) > 0 && run.futures.open && useProto.getState().tutorial === 'done' && useProto.getState().tab === 'phone' && !useProto.getState().seen.feeEventSms && !useProto.getState().away && !s.net.away && Object.keys(run.positions).length === 0)
       sceneCalm({ id: 'feeEventSms', lines: STORY.feeEventSms({ left: feeEventLeft(run), reborn: lifeNo(g) > 1 }) });
     // 빚 없는 생을 이어 가는 동안: 모은 돈이 고비를 넘을 때마다 누군가 한마디 한다(U-40)
-    if (sameLife && !run.over && useProto.getState().seen.continued && lenderDebtTotal(run) === 0) {
+    if (sameLife && !run.over && gift?.savings.length && (g.family.liteSavings ?? 0) > (prev.family.liteSavings ?? 0)) {
+      const step = gift.savings[gift.savings.length - 1];
+      play('goal_complete');
+      sceneCalm({ id: 'savings' + (step - 1), lines: savingsLines(step - 1), savings: step });
+    } else if (!run.lite && sameLife && !run.over && useProto.getState().seen.continued && lenderDebtTotal(run) === 0) {
       const k = savingsStep(useProto.getState().seen);
       if (k < SAVINGS_STEPS.length && run.cash >= SAVINGS_STEPS[k]) { play('goal_complete'); sceneCalm({ id: 'savings' + k, lines: STORY.savings(k) }); }
     }
