@@ -3,9 +3,9 @@
 대상: `docs/design/FUN_EXPANSION_PLAN_2026-12-08.md` 의 Phase 5.
 5번 「다 같이 망하는 맛」: 숲 단타방의 실제 손님 쏠림과 합동 청산 호외.
 
-- **코드만 있다. 운영 워커와 운영 D1 에는 아무것도 올리지 않았다.** 올리는 것은 사용자 승인이 필요하다(아래 6절).
-- 그래서 게임에서는 **꺼져 있다**: `src/net/rankingIo.ts` 의 `crowdOpen` 이 내 컴퓨터의 워커를 가리킬 때만 참이다. 운영에 올린 뒤 한 줄을 `true` 로 바꾸면 켜진다. 꺼진 동안은 화면도 전과 같고 서버에 보내는 것도 없다.
-- 커밋 없음(작업 트리에만 있다).
+- **2026-12-08 운영에 올리고 켰다(U-85, 사용자 지시 「1.2.3 다 시작」).** 운영 D1 에 표를 더하고(백업 먼저), 워커를 올리고, `src/net/rankingIo.ts` 의 `crowdOpen` 을 `true` 로 바꿔 사이트를 올렸다. 한 일과 확인은 6절 끝.
+- 끄려면 `crowdOpen` 을 `false` 로 되돌리고 사이트를 올린다. 꺼진 동안은 화면도 전과 같고 서버에 보내는 것도 없다.
+- 코드는 커밋 `4cf67fd` 에 꺼진 채로 들어갔고, 켠 것은 그다음 커밋이다.
 - 형식: **무엇**, 왜, 바꾸려면.
 - 「확인 필요」 표시는 사용자가 한 번 봐야 하는 것.
 
@@ -64,7 +64,7 @@
 
 ### 켜고 끄기
 
-1. **운영에서는 꺼 두었다(`crowdOpen`).** 운영 워커에 새 경로와 표가 없는데 게임이 먼저 나가면, 단타방에 늘 「숲 소식이 잠시 끊겼다.」가 뜬다. 주간 전광판을 열 때 쓴 방식(`rankBoardsOpen`)과 같게 한 줄짜리 스위치를 두었다. **확인 필요**: 워커를 올릴지, 언제 켤지.
+1. **운영에서는 꺼 두었다(`crowdOpen`).** 운영 워커에 새 경로와 표가 없는데 게임이 먼저 나가면, 단타방에 늘 「숲 소식이 잠시 끊겼다.」가 뜬다. 주간 전광판을 열 때 쓴 방식(`rankBoardsOpen`)과 같게 한 줄짜리 스위치를 두었다. **확인 필요**: 워커를 올릴지, 언제 켤지. → **2026-12-08 풀림**: 사용자 지시 「1.2.3 다 시작」으로 워커를 올리고 켰다(U-85, 6절 끝).
 2. **단타방이 말하는 곳은 정해진 워커 한 곳이다.** 주소 덮어쓰기(`&rankapi`)는 내 컴퓨터의 워커일 때만 따른다. 게시용 비밀값을 다른 곳에 보내지 않기 위해서다(`REAL_PLAYERS` 그대로).
 
 ### 단타방
@@ -151,7 +151,7 @@
 
 - `ranking/tests/presence.test.ts` 24개: 모양, 순번, 150초 경계, 닫기와 표식, 남의 줄 보호, 한도, 스무 명과 정렬, 정리, 출처.
 - `ranking/tests/cluster.test.ts` 18개: 큰 청산의 모양과 간격, 묶음(90초 경계, 같은 기기 한 마리, 다른 쪽과 다른 종목), 출처와 전체 한도, 손실 상한, 서버 시각.
-- `tests/ui/lite_crowd.test.tsx` 47개: 올릴 판 고르기, 올리는 쪽의 순번과 간격과 장애, 여러 탭의 자물쇠, 읽는 쪽, 쏠림 문턱, 단타방 화면, 호외의 글과 시계와 상한, 큰 청산 올리기.
+- `tests/ui/lite_crowd.test.tsx` 48개(켠 뒤 하나 더함): 올릴 판 고르기, 올리는 쪽의 순번과 간격과 장애, 여러 탭의 자물쇠, 읽는 쪽, 쏠림 문턱, 단타방 화면, 호외의 글과 시계와 상한, 큰 청산 올리기.
 
 검증
 
@@ -162,10 +162,13 @@
 
 ## 6. 운영에 올리는 순서 (사용자 승인 뒤에만)
 
-1. `ranking/` 에서 운영 D1 에 표를 더한다. 기존 표는 건드리지 않는다.
+1. `ranking/` 에서 운영 D1 을 먼저 내려받아 두고(백업), 아직 돌지 않은 이전 파일만 돌린다. 기존 표는 건드리지 않는다.
    ```sh
-   npx wrangler d1 execute forest-ranking --remote --file=migrations/0006_presence.sql
+   npx wrangler d1 export forest-ranking --remote --output .wrangler/archive/remote_before_0006_<시각>.sql
+   npx wrangler d1 migrations list forest-ranking --remote   # 0006_presence.sql 하나만 남았는지 본다
+   npx wrangler d1 migrations apply forest-ranking --remote
    ```
+   0003~0005 도 이 길로 돌려서 `d1_migrations` 표에 남아 있다. `d1 execute --file` 로 돌리면 그 표에 남지 않는다.
 2. 워커를 올린다.
    ```sh
    npm run deploy
@@ -177,6 +180,16 @@
 5. 문제가 나면 `crowdOpen` 부터 되돌린다. 새 표에는 기존 전광판이 기대지 않는다.
 
 `npm run db:init` 은 운영 D1 에 전체 스키마를 돌리는 명령이다. 로컬 확인에 쓰면 안 된다(로컬은 `npm run db:local`).
+
+### 2026-12-08 에 올리고 켠 것 (사용자 지시 「1.2.3 다 시작」, U-85)
+
+1번과 2번은 커밋 `4cf67fd` 의 깨끗한 사본에서 했다.
+
+1. 운영 D1: 백업 `ranking/.wrangler/archive/remote_before_0006_202612082320.sql`(git 에 올라가지 않는 곳). `migrations list` 에 0006 하나만 남은 것을 보고 `migrations apply --remote`. `position_presence` 표와 색인이 생겼고, 기존 표의 줄 수는 그대로다(scores 13, weekly_pnl 1).
+2. 워커: `wrangler deploy`. 새 판 `3c86dd8c-4c75-45ef-83e4-b8cdd9c8ca67`. 되돌릴 판은 `d84bbed8-9454-4738-9c08-3c51e8afe62f` 다(`npx wrangler rollback <판>`).
+3. 새 워커: `GET /presence` 200(빈 목록, 빈 쏠림), `GET /recent` 200(`clusters`, `now` 가 붙었다), `/day`, `/week`, `/top`(세 판) 200. 사이트 출처로 보낸 사전 요청은 204 이고 `authorization` 을 받고 `retry-after` 를 내보인다(다른 세션이 읽기만으로 확인).
+4. `crowdOpen` 을 `true` 로 바꿔 사이트를 올렸다. 켠 채로 전체 시험을 그물(밖으로 나가는 요청을 막고 적는다)로 돌리니 `tests/ui/lite_crowd.test.tsx` 가 운영 워커를 다섯 번 읽으려 했다(단타방 시험 넷의 `GET /presence`, 「내 큰 청산은 서버가 받았을 때만」의 `GET /recent`). 그 파일에서 `fetch` 를 가짜로 바꿔 막고(부른 주소만 적고 끊긴 것처럼 던진다), 「켜져 있으면 단타방을 열 때 정해진 워커에서 손님 목록을 읽는다」 시험을 더했다(켜기 전에 실패하는 것을 봤다). 지금 전체 시험에서 밖으로 나가는 요청은 없다.
+5. 켜진 뒤로는 내 컴퓨터의 개발 화면(`localhost:5199`, `:5173`)도 워커가 받는 출처라서, 장면 건너뛰기 없는 판에서 포지션을 들면 운영 단타방에 손님으로 올라간다. 화면 확인은 `&pdev` 장면, `&e2e=1`, 또는 `&rankapi=<로컬 워커>` 로 한다.
 
 ## 7. 바뀐 파일 (5단계)
 

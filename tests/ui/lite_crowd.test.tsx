@@ -19,6 +19,7 @@ import { BEAT_MS, HELD_MAX, MIN_GAP_MS, OFF_MS, Publisher, crowdShare, guestLine
 import { useProto } from '../../src/ui/proto/protoStore';
 import { __resetRankingForTest, __setBigLiqSenderForTest, observe } from '../../src/ui/proto/ranking';
 import { A, openFutures, tickN } from '../engine/helpers';
+import client from '../../ranking/client.json';
 
 const T0 = 1_760_000_000_000;
 const live: NetInfo = { source: 'hl', conn: 'open', market: 'open', stale: false, everConnected: true, away: null };
@@ -35,8 +36,16 @@ function mount(node: React.ReactNode): HTMLDivElement {
   act(() => { root!.render(node); });
   return host;
 }
+/** 시험이 부른 바깥 주소. 시험은 밖으로 나가지 않는다: 적기만 하고 끊긴 것처럼 던진다 */
+const netCalls: string[] = [];
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  // 단타방과 호외를 켠 뒤로(U-85) 단타방을 열거나 큰 청산을 올리면 운영 워커를 부른다. 시험 결과가 운영 자료에 기대지 않게 막는다
+  netCalls.length = 0;
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    netCalls.push(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    throw new TypeError('시험은 밖으로 나가지 않는다');
+  }));
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   usePresence.setState({ state: 'off', rows: [], crowd: {}, at: 0 });
@@ -463,6 +472,14 @@ describe('숲 단타방', () => {
     expect(show().querySelector('[data-guest-down]')!.textContent).toBe('숲 소식이 잠시 끊겼다.');
     act(() => { usePresence.setState({ state: 'off' }); });
     expect(host!.querySelector('[data-guest-down]')).toBeNull();
+  });
+  it('켜져 있으면(U-85) 단타방을 열 때 정해진 워커에서 손님 목록을 읽는다. 닫으면 더 읽지 않는다', () => {
+    usePresence.setState({ state: 'ok', at: T0, crowd: {}, rows: [] });
+    show();
+    expect(netCalls).toEqual([`${client.url.replace(/\/+$/, '')}/presence`]);
+    act(() => { useProto.setState({ forest: null }); });
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(netCalls).toHaveLength(1);
   });
 });
 

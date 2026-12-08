@@ -12,10 +12,10 @@ export const rankBoardsOpen = true;
 export const localWeekApi = rankBoardsOpen;
 /**
  * 숲 단타방의 실제 손님 쏠림과 합동 청산 호외(재미 확장 5단계)를 여는지.
- * 운영 워커에는 아직 새 경로와 표(ranking/migrations/0006_presence.sql)가 없다. 올린 뒤에 true 로 바꾼다(올리는 것은 사용자 승인이 필요하다).
- * 그 전에는 &rankapi 로 내 컴퓨터의 워커(localhost)를 가리킬 때만 돈다.
+ * 2026-12-08 운영 워커에 열었다(U-85): 운영 D1 에 ranking/migrations/0006_presence.sql 을 더하고 워커를 올린 뒤 켰다.
+ * 문제가 나면 이것부터 false 로 되돌린다. 새 표에는 기존 전광판이 기대지 않는다.
  */
-export const crowdOpen = localRankingApi;
+export const crowdOpen = true;
 /** 단타방이 말하는 곳: 정해진 워커 한 곳. 주소 덮어쓰기(&rankapi)는 로컬 워커일 때만 따른다(게시용 비밀값을 다른 곳에 보내지 않는다) */
 export const PRESENCE_API: string = localRankingApi ? RANK_API : client.url.replace(/\/+$/, '');
 
