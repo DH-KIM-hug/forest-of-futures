@@ -54,6 +54,7 @@ import './tradeManga.css';
 import './lite/liteTrade.css';
 import { litePerks } from '../../engine/liteFruit';
 import coinInfoJson from '../../../data/coin_info.json';
+import { CrowdBar, useCrowd, useGuestWatch } from './lite/Crowd';
 
 
 // 종목 색(§11.3의 바랜 값)과 동전 무늬
@@ -471,7 +472,8 @@ export function ProtoTrade() {
   };
   /** 반대 단추(A3b): 정리하고 같은 배율·같은 증거금 비율로 반대쪽에 들어간다(수수료는 두 번 낸다) */
   const doFlip = () => {
-    if (!pos) return;
+    // 배율 상한(오소리와의 약속)보다 높게 든 판은 닫히기만 하고 반대쪽을 못 연다: 뒤집지 않는다
+    if (!pos || pos.lev > levCapNow(g.run)) return;
     const dir = (pos.dir === 1 ? -1 : 1) as 1 | -1, lv = pos.lev;
     const c = act({ type: 'close', market });
     if (!c.ok || c.code === 'reserved') { say(c.msg ?? '뒤집을 수 없습니다'); return; }
@@ -701,11 +703,11 @@ export function ProtoTrade() {
         <summary aria-disabled={tfx.noStops || undefined} onClick={tfx.noStops ? (e) => { e.preventDefault(); traitSay('stops')(); } : undefined}><span>익절 <b>{tfx.noStops ? '없음' : tpTxt}</b></span> <span>손절 <b>{tfx.noStops ? '없음' : slTxt}</b></span><Chev /></summary>
         {!tfx.noStops && stopRow('tp')}{!tfx.noStops && stopRow('sl')}
       </details>
-      {(sk.split || sk.dayLimit || (pos && (sk.water || sk.flip || sk.half))) && <div className="lt-tools">
+      {(sk.split || sk.dayLimit || (pos && (sk.water || (sk.flip && pos.lev <= levCapNow(g.run)) || sk.half))) && <div className="lt-tools">
         {!pos && sk.split && <button data-split aria-pressed={split} onClick={() => setSplit(!split)}>쪼개 넣기</button>}
         {pos && sk.water && (tfx.noWater ? <button data-water data-trait-lock="water" aria-disabled="true" onClick={traitSay('water')}>물타기</button>
           : <button data-water disabled={waterAmt < 1} onClick={doWater}>물타기</button>)}
-        {pos && sk.flip && <button data-flip onClick={doFlip}>뒤집기</button>}
+        {pos && sk.flip && pos.lev <= levCapNow(g.run) && <button data-flip onClick={doFlip}>뒤집기</button>}
         {pos && sk.half && (tfx.noHalf ? <button data-half="off" data-trait-lock="half" aria-disabled="true" onClick={traitSay('half')}>반 익절</button>
           : <button data-half={canHalf ? 'on' : 'off'} disabled={!canHalf} onClick={doHalf}>반 익절</button>)}
         {sk.dayLimit && <button data-daylimit onClick={() => act({ type: 'setDayLimit', value: stepOf(DAY_OPTS, dayLim, 1) })}>하루 한도 {dayLim === null ? '없음' : comma(dayLim)}</button>}
@@ -732,6 +734,9 @@ const COIN_INFO = (coinInfoJson as { coins: Record<string, { lore: string; rumor
 const COIN_KIND: Record<string, string> = { DTC: '코인', BTH: '코인', MDT: '밈코인', SMS: '주식', JQQ: '지수', FLY: '밈코인' };
 /** 종목 소개 카드(보기만 한다) */
 function CoinInfoCard({ id, now, onClose }: { id: string; now: Date; onClose: () => void }) {
+  // 숲 단타방의 쏠림: 이 종목에 지금 실제로 열린 판이 셋 이상일 때만 한 줄(카드를 연 동안만 읽는다)
+  useGuestWatch();
+  const crowd = useCrowd(id);
   const m = marketById[id];
   const t = COIN_INFO[id];
   if (!m || !t) return null;
@@ -750,6 +755,7 @@ function CoinInfoCard({ id, now, onClose }: { id: string; now: Date; onClose: ()
         <div><dt>숲의 소문</dt><dd>{t.rumor}</dd></div>
         <div><dt>거래 시간</dt><dd>{ses ? hours : '매일 24시간'}</dd></div>
         {ses && <div><dt>장 상태</dt><dd>{nowTxt}</dd></div>}
+        {crowd && <div data-coin-crowd><dt>지금 손님</dt><dd><CrowdBar market={id} /></dd></div>}
       </dl>
     </section>
   );

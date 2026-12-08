@@ -1,4 +1,5 @@
 // 숲 게시판의 회원 등급과 지금 판을 든 단타방 손님들.
+// 단타방에는 실제 손님도 온다(재미 확장 5단계, presence.ts): 맨 위에 쏠린 종목의 줄다리기, 목록 아래에 손님이 한 줄씩.
 import { useGame } from '../../store/gameStore';
 import { useProto, type Who } from './protoStore';
 import { positionHolders } from './rivals';
@@ -7,6 +8,9 @@ import { rankOfRun, tierTable } from './frxRank';
 import { marketById } from '../../engine/data';
 import { sprite, type SpriteId } from './sprites';
 import { play } from './audio';
+import { Coin } from './Trade';
+import { crowdShare, guestLine, liveGuests, usePresence } from './presence';
+import { CrowdBar, useGuestWatch } from './lite/Crowd';
 
 const FACE: Partial<Record<Who, SpriteId>> = { hero: 'heroHappy', raccoon: 'cRaccoon', weasel: 'cWeasel', owl: 'cOwl', viper: 'cViper', boss: 'cBoss', collector: 'cCollector' };
 export function Face({ who, size = 34 }: { who: Who; size?: number }) {
@@ -20,12 +24,22 @@ export function Face({ who, size = 34 }: { who: Who; size?: number }) {
 const mName = (id: string) => marketById[id]?.short ?? marketById[id]?.name ?? id;
 export const forestOpen = (tab: 'rival' | 'rank') => { play('ui_tap'); useProto.getState().patch({ forest: tab }); };
 
+/** 단타방의 실제 손님: 쏠린 종목(열린 판이 많은 순)과 손님 줄 */
+function useGuests() {
+  const { state, rows, crowd } = usePresence();
+  const hot = Object.keys(crowd).map((m) => ({ m, sh: crowdShare(crowd, m) })).filter((x) => x.sh).sort((a, b) => b.sh!.n - a.sh!.n).map((x) => x.m);
+  return { state, hot, guests: liveGuests(rows, Date.now()) };
+}
+/** 단타방이 열려 있는 동안만 손님 목록을 읽는다 */
+function GuestWatch() { useGuestWatch(); return null; }
+
 export function ForestBoard() {
   const tab = useProto((s) => s.forest);
   const rivals = useProto((s) => s.rivals);
   const { rivals: roomOpen } = useLiteOpen();
   const best = useProto((s) => s.frxBest);
   const g = useGame((s) => s.g);
+  const { state, hot, guests } = useGuests();
   if (!tab) return null;
   const close = () => useProto.getState().patch({ forest: null });
   const rk = rankOfRun(g.run, best);
@@ -54,7 +68,13 @@ export function ForestBoard() {
         )}
         {tab === 'rival' && roomOpen && (
           <div className="fb-body" data-fb="rival">
-            {members.length === 0 ? <p className="sub">다들 관망 중이다.</p> : (
+            <GuestWatch />
+            {hot.length > 0 && (
+              <section className="cw-sum" data-crowd-sum aria-label="지금 쏠린 쪽">
+                {hot.map((m) => <div className="cw-row" key={m}><span><Coin id={m} size={20} />{mName(m)}</span><CrowdBar market={m} /></div>)}
+              </section>
+            )}
+            {members.length === 0 ? (guests.length === 0 && <p className="sub">다들 관망 중이다.</p>) : (
               <ul className="fb-members" aria-label="지금 판을 든 손님">
                 {members.map(({ id, who, name, positions }) => (
                   <li key={id} className={'fb-row' + (id === 'me' ? ' me' : '')} data-fbr={id}>
@@ -71,6 +91,22 @@ export function ForestBoard() {
                 ))}
               </ul>
             )}
+            {guests.length > 0 && (
+              <ul className="fb-members fb-guests" aria-label="지금 판을 든 다른 손님">
+                {guests.map((x, i) => {
+                  const t = guestLine(x);
+                  return (
+                    <li key={x.alias + i} className="fb-row" data-guest>
+                      <span className="fb-face guest" style={{ width: 32, height: 32 }} aria-hidden="true"><b>{[...x.alias][0]}</b></span>
+                      <div className="nm">{x.alias}
+                        <div className="fb-position"><span>{t.pos}</span><span>{t.held}</span></div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {state === 'down' && <p className="fb-down" data-guest-down>숲 소식이 잠시 끊겼다.</p>}
           </div>
         )}
         <button className="buy on wide" data-forest-ok onClick={close}><span>닫기</span></button>

@@ -1,6 +1,6 @@
 // U-59 파산 소식(「오늘 망한 자들」): 모양 검사, 이름 다듬기, 범위 자르기, 기기당 간격. 라이트 생의 자산 상한.
 import { describe, expect, it } from 'vitest';
-import { EVENT_LIMITS, eventTooSoon, parseEvent } from '../src/events';
+import { EVENT_LIMITS, eventSlot, parseEvent } from '../src/events';
 import { LIFE, checkLifeAgainstCandles, type TradeDetail } from '../src/verify';
 
 const ok = { deviceId: 'fof_abcdefghij0123456789', name: '도토리부자', cause: 'liq', coin: 'FLY', dir: 1, lev: 200, loss: 84000, peak: 120000, ending: '딱 맞는 드럼통', lite: true };
@@ -36,10 +36,9 @@ describe('U-59 파산 소식 모양', () => {
     expect([...p.e.ending!].length).toBe(24);
     expect(parseEvent({ ...ok, loss: -5 }).ok && (parseEvent({ ...ok, loss: -5 }) as any).e.loss).toBe(0);
   });
-  it('기기당 1분에 하나', () => {
-    expect(eventTooSoon(null, 1000)).toBe(false);
-    expect(eventTooSoon(1000, 1000 + EVENT_LIMITS.minIntervalMs - 1)).toBe(true);
-    expect(eventTooSoon(1000, 1000 + EVENT_LIMITS.minIntervalMs)).toBe(false);
+  it('기기당 1분에 하나(간격을 재는 자리는 기기 번호 그대로. 경로 시험은 cluster.test.ts)', () => {
+    expect(eventSlot({ deviceId: ok.deviceId, cause: 'liq' })).toEqual({ key: ok.deviceId, gapMs: 60_000 });
+    expect(EVENT_LIMITS.minIntervalMs).toBe(60_000);
   });
 });
 

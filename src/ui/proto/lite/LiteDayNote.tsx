@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { marketDefs } from '../../../engine/data';
+import { STOCK_UI, paperOwner } from '../../../engine/stockFx';
 import { useGame } from '../../../store/gameStore';
 import { useUI } from '../../uiStore';
 import { dayBars, dayNoteOpen } from '../daynote';
@@ -24,7 +25,12 @@ function printIssue() {
 export function LiteDayNote() {
   const [issue] = useState(printIssue);
   const bust = useBust((s) => s.rows[0]);
-  const articles = composeEdition(issue.coins, issue.fly, bust, issue.date);
+  // 숲속 증권: 도토리일보의 대주주면 머리에 사주의 이름이, 맨 아래에 내가 적은 한 줄이 실린다
+  const g = useGame((s) => s.g);
+  const owner = paperOwner(g.run);
+  const ad = owner ? g.family.stockBadges?.paperAd : undefined;
+  const cluster = useBust((s) => s.cluster);
+  const articles = composeEdition(issue.coins, issue.fly, bust, issue.date, cluster, Date.now());
   const paper = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (issue.fly) readFlyNotice();
@@ -58,6 +64,7 @@ export function LiteDayNote() {
       <div className="box dn-paper" ref={paper} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <header className="dn-masthead">
           <h2 id="dn-title">도토리일보</h2>
+          {owner && <small className="dn-owner" data-daynote-owner>{STOCK_UI.paperOwner}</small>}
           <time dateTime={issue.date.toLocaleDateString('sv-SE')}>숲력 {issue.date.getMonth() + 1}월 {issue.date.getDate()}일</time>
         </header>
         {articles.map((a) => {
@@ -72,6 +79,7 @@ export function LiteDayNote() {
             </article>
           );
         })}
+        {ad && <p className="dn-ad" data-daynote-ad>{STOCK_UI.adLine.replace('{text}', () => ad)}</p>}
         <button className="buy on wide" data-daynote-ok onClick={() => dayNoteOpen(false)}><span>신문 접기</span></button>
       </div>
     </div>

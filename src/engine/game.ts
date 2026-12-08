@@ -12,6 +12,7 @@ import { checkLitePayoff } from './liteFruit';
 import { inboxTick } from './inbox';
 import { leadroomTick } from './leadroom';
 import { settleSec } from './pace';
+import { stocksTick } from './stocks';
 import type { FamilyState, GameState, RunState, Settings } from './types';
 import type { Tick } from './feed/types';
 
@@ -90,6 +91,7 @@ function tickMut(g: GameState, t: Tick, frozen = false): void {
     if (run.over) return;
   }
   if (frozen) return; // U-58: 정산 시계가 멈춘 동안은 걷지 않는다. 남은 초가 그대로 남는다
+  stocksTick(g); // U-84: 주식 값이 1초 걷는다(남은 초를 줄이기 전: 남은 초가 1 이면 이 걸음이 그 1분의 끝 값에 닿는다)
   run.settleIn -= 1;
   if (run.settleIn <= 0) {
     run.settleIn = settleSec(run);

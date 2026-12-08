@@ -1,5 +1,6 @@
 // 재미 확장 4단계(docs/design/FUN_EXPANSION_PLAN_2026-12-08.md 3번): 숲속 증권. 배당주 3, 숲 기관 3, 작전주 2.
-// 값은 정산마다 한 번, 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 뽑아 바뀐다(사용자 지시 2026-12-08).
+// 등락률은 정산마다 한 번, 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 뽑는다(사용자 지시 2026-12-08).
+// 값은 그 사이 1초마다 오르내리다가 정산 때 그 등락률에 닿는다(U-84, 자세한 시험은 lite_stock_walk.test.ts).
 // 선물 시세와 판의 난수는 건드리지 않는다. 주식으로 번 돈은 전광판 자산에서 빠진다(stockGain).
 import { afterEach, describe, expect, it } from 'vitest';
 import { A, settleOnce, tickN } from './helpers';
@@ -7,7 +8,7 @@ import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { interestDue, livingDue, netWorth } from '../../src/engine/selectors';
 import { settlementShort } from '../../src/engine/settlement';
 import { migrate } from '../../src/engine/save';
-import { STOCK_RETURNS, sampleReturn, seated, stockDivRate, stockGain, stockValue } from '../../src/engine/stockFx';
+import { STOCK_RETURNS, sampleReturn, seated, stockDivRate, stockGain, stockPx, stockValue } from '../../src/engine/stockFx';
 import { STOCKS, STOCK_RULES, stockById, stockState, stockSummary, stockViews, stocksRoll } from '../../src/engine/stocks';
 import type { GameState } from '../../src/engine/types';
 
@@ -37,7 +38,10 @@ function calm(g: GameState): void {
 const buy = (g: GameState, id: string, qty: number) => A(g, { type: 'stock', op: 'buy', id, qty });
 const sell = (g: GameState, id: string, qty: number) => A(g, { type: 'stock', op: 'sell', id, qty });
 const st = (g: GameState) => g.run.stocks!;
-const px = (g: GameState, id: string) => st(g).q[id].px;
+/** 그 초의 값(U-84) */
+const px = (g: GameState, id: string) => stockPx(g.run, id);
+/** 지난 정산 값 */
+const close = (g: GameState, id: string) => st(g).q[id].px;
 const own = (g: GameState, id: string) => st(g).own[id];
 const view = (g: GameState, id: string) => stockViews(g).find((v) => v.id === id)!;
 const news = (g: GameState) => st(g).news.map((n) => `${n.id}:${n.kind}`);
@@ -104,16 +108,18 @@ describe('등락율: 실제 주식 수십 년치의 눈금에서 뽑는다', () 
     expect(b.sd).toBeGreaterThan(u.sd * 3);
   });
 
-  it('정산마다 값이 한 번 바뀌고, 사이에는 그대로다', () => {
+  it('지난 정산 값은 정산 때만 바뀌고, 그 사이 지금 값은 1초마다 걷는다(U-84)', () => {
     const g = rich();
-    const p0 = STOCKS.map((d) => px(g, d.id));
+    const p0 = STOCKS.map((d) => close(g, d.id));
     expect(p0).toEqual(STOCKS.map((d) => d.base));
-    tickN(g, 30);
     expect(STOCKS.map((d) => px(g, d.id))).toEqual(p0);
+    tickN(g, 30);
+    expect(STOCKS.map((d) => close(g, d.id))).toEqual(p0);
+    expect(STOCKS.map((d) => px(g, d.id)).filter((p, i) => p !== p0[i]).length).toBeGreaterThanOrEqual(5);
     settleOnce(g);
-    const p1 = STOCKS.map((d) => px(g, d.id));
+    const p1 = STOCKS.map((d) => close(g, d.id));
     expect(p1.filter((p, i) => p !== p0[i]).length).toBeGreaterThanOrEqual(5);
-    for (const d of STOCKS) expect(st(g).q[d.id].hist).toEqual([d.base, px(g, d.id)]);
+    for (const d of STOCKS) expect(st(g).q[d.id].hist).toEqual([d.base, close(g, d.id)]);
     settleOnce(g, 30);
     // 지난 값은 스무 개까지 남는다(상장폐지됐다 돌아온 종목은 처음부터 다시 센다)
     for (const d of STOCKS) expect(st(g).q[d.id].hist.length).toBeLessThanOrEqual(STOCK_RULES.histKeep);

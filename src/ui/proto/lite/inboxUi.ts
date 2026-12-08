@@ -6,6 +6,7 @@ import { dealLog, dealView } from '../../../engine/inbox';
 import { LEAD, leadView } from '../../../engine/leadroom';
 import type { GameState } from '../../../engine/types';
 import { useGame } from '../../../store/gameStore';
+import { houseText } from '../house';
 
 export type InboxTab = 'sms' | 'room';
 interface InboxUi {
@@ -46,7 +47,7 @@ export function inboxBadge(g: GameState): InboxBadge {
   const readTo = run.leadroom?.readTo ?? 0;
   const hot = lead ? [...lead.lines].reverse().find((l) => l.hl && l.n > readTo) : undefined;
   const pickLive = !!lead?.pick && !lead.pick.used;
-  const strip = dealNew && deal ? { key: `deal:${deal.id}:${run.inbox?.deal?.at ?? 0}`, from: deal.from, name: deal.fromName, text: deal.title }
+  const strip = dealNew && deal ? { key: `deal:${deal.id}:${run.inbox?.deal?.at ?? 0}`, from: deal.from, name: houseText(deal.fromName, run), text: deal.title }
     // 방의 줄은 얼굴이 보낸 이를 말한다(이름을 빼야 글이 들어간다). 살아 있는 픽은 종목, 방향, 배율만
     : hot ? { key: `room:${hot.n}`, from: hot.who, name: '', text: lead?.pick && hot.pick === lead.pick.id ? pickText(lead.pick) : hot.text } : null;
   return {

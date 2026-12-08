@@ -478,7 +478,7 @@ describe('시간 장사(crow_delay): 정산을 못 낼 때 수고비 5,000 으�
   });
 });
 
-describe('한 판 내기(high_lev_bet): 다음 판을 100배 넘게, +50% 넘겨 따고 나오면 빚 25,000 탕감', () => {
+describe('한 판 내기(high_lev_bet): 다음 판에 3만 이상을 100배 넘게 걸어, +50% 넘겨 따고 나오면 빚 25,000 탕감', () => {
   const bet = (): GameState => {
     const g = grown();
     waiver(g);
@@ -500,7 +500,7 @@ describe('한 판 내기(high_lev_bet): 다음 판을 100배 넘게, +50% 넘겨
   });
   it('성공: 100배 넘게 걸어 수수료를 내고도 +50% 넘게 따고 나왔다. 오소리 빚 25,000 이 지워진다', () => {
     const g = bet();
-    expect(open(g, { lev: 100, margin: 10_000 }).ok).toBe(true);
+    expect(open(g, { lev: 100, margin: 30_000 }).ok).toBe(true);
     to(g, 1.006); // 100배에 +0.6% = +60%
     const cash = g.run.cash;
     expect(close(g).ok).toBe(true);
@@ -510,13 +510,13 @@ describe('한 판 내기(high_lev_bet): 다음 판을 100배 넘게, +50% 넘겨
     expect(g.run.inbox!.log!.at(-1)).toMatchObject({ id: 'high_lev_bet', result: 'win', x: 25_000 });
     expect(interestDue(g, 'shark1')).toBe(3_000);
   });
-  it('실패: 배율이 모자라거나, +50% 에 못 미치거나, 청산당했다. 정산 두 번 이자가 1.5배', () => {
-    for (const how of ['lowlev', 'small', 'liq'] as const) {
+  it('실패: 배율이 모자라거나, 건 돈이 3만에 못 미치거나, +50% 에 못 미치거나, 청산당했다. 정산 두 번 이자가 1.5배', () => {
+    for (const how of ['lowlev', 'thin', 'small', 'liq'] as const) {
       const g = bet();
       g.run.debts.capital.principal = 100_000;
-      expect(open(g, { lev: how === 'lowlev' ? 50 : 100, margin: 10_000 }).ok, how).toBe(true);
+      expect(open(g, { lev: how === 'lowlev' ? 50 : 100, margin: how === 'thin' ? 10_000 : 30_000 }).ok, how).toBe(true);
       if (how === 'liq') { to(g, 0.98); expect(g.run.positions.FLY, how).toBeUndefined(); }
-      else { to(g, how === 'lowlev' ? 1.02 : 1.003); expect(close(g).ok).toBe(true); }
+      else { to(g, how === 'lowlev' ? 1.02 : how === 'thin' ? 1.006 : 1.003); expect(close(g).ok).toBe(true); }
       expect(g.run.debts.shark1.principal, how).toBe(400_000);
       expect(g.run.inbox!.log!.at(-1), how).toMatchObject({ id: 'high_lev_bet', result: 'lose' });
       expect(g.run.inbox!.bet ?? null).toBeNull();
@@ -538,7 +538,7 @@ describe('한 판 내기(high_lev_bet): 다음 판을 100배 넘게, +50% 넘겨
     tickN(g, 1);
     expect(close(g, 'DTC').ok).toBe(true);
     expect(g.run.inbox!.bet).toBeTruthy(); // 아직 살아 있다
-    expect(open(g, { lev: 200, margin: 10_000 }).ok).toBe(true);
+    expect(open(g, { lev: 200, margin: 30_000 }).ok).toBe(true);
     to(g, 1.004); // 200배에 +0.4% = +80%
     expect(close(g).ok).toBe(true);
     expect(g.run.debts.shark1.principal).toBe(375_000);
@@ -550,7 +550,7 @@ describe('한 판 내기(high_lev_bet): 다음 판을 100배 넘게, +50% 넘겨
     g.run.debts.capital.principal = 95_000;
     expect(offerDeal(g, 'high_lev_bet')).toBe(true);
     expect(yes(g).ok).toBe(true);
-    expect(open(g, { lev: 100, margin: 10_000 }).ok).toBe(true);
+    expect(open(g, { lev: 100, margin: 30_000 }).ok).toBe(true);
     to(g, 1.006);
     expect(close(g).ok).toBe(true);
     expect(g.run.debts.shark1.principal).toBe(0);
@@ -638,7 +638,7 @@ describe('문자함이 읽은 자리와 지난 문자', () => {
     waiver(g);
     expect(offerDeal(g, 'high_lev_bet')).toBe(true);
     yes(g);
-    expect(open(g, { lev: 100, margin: 20_000 }).ok).toBe(true);
+    expect(open(g, { lev: 100, margin: 30_000 }).ok).toBe(true);
     to(g, 1.02);
     expect(close(g).ok).toBe(true);
     expect(dealLog(g).at(-1)).toMatchObject({ id: 'high_lev_bet', result: 'win', fromName: '추심원', text: '내기 성공. 빚 25,000 지움.' });

@@ -1,6 +1,6 @@
 // 캔버스 한 장이 영상의 끝 장면과 PNG를 함께 맡는다.
 import type { Quote } from '../../engine/tradeReplay';
-import { CARD_H, CARD_W, dateStamp, priceStage, drawSharePortrait, loadPortrait, resultName, saveStamp, signedAcorns, type CardData } from './shareCard';
+import { CARD_H, CARD_W, SEAL, dateStamp, drawOwnerSeal, ownerSeal, priceStage, drawSharePortrait, loadPortrait, resultName, saveStamp, signedAcorns, type CardData } from './shareCard';
 import { expressionFor, portraits } from './lite/positionPortrait';
 import { reduced } from './fx';
 
@@ -14,6 +14,11 @@ const lineTypes = [
   ['entry', '진입', '#516552'], ['liq', '청산', '#80520F'],
   ['sl', '손절', '#3A628F'], ['tp', '익절', '#AA4541'],
 ] as const;
+
+/** 머리띠의 글: 다로미가 거래소의 대주주면 그 이름으로(house.ts) */
+export const movieTitle = (d: Pick<CardData, 'house'>): string => `${d.house ?? '숲거래소'} 거래 일지`;
+/** 끝 장면에서 대주주 도장이 놓이는 자리: 손익 줄의 오른쪽 끝, 빈 종이 위 */
+const MOVIE_SEAL = { x: 926, y: 914 };
 
 export async function replayCanvas(d: CardData, certificate: HTMLCanvasElement) {
   const canvas = document.createElement('canvas');
@@ -47,8 +52,10 @@ export async function replayCanvas(d: CardData, certificate: HTMLCanvasElement) 
     c.drawImage(certificate, 0, 0);
     // 종목과 QR은 인증서를 공유한다. 끝나기 전에는 종료 도장과 손익을 가린다.
     c.fillStyle = paper; c.fillRect(55, 49, 970, 157); c.fillRect(54, 310, 972, 674);
+    // 인증서의 대주주 도장은 가린 자리 아래로 삐져나온다: 그 몫도 가린다(끝 장면에 다시 찍는다)
+    if (ownerSeal(d)) c.fillRect(SEAL.x - SEAL.r - 4, 984, 2 * SEAL.r + 8, SEAL.y + SEAL.r + 4 - 984);
     c.fillStyle = moss; c.beginPath(); c.roundRect(70, 70, 940, 120, 30); c.fill();
-    label('숲거래소 거래 일지', 105, 148, 56, '#FFFFFF');
+    label(movieTitle(d), 105, 148, 56, '#FFFFFF', 740);
     c.textAlign = 'right'; label(`${Math.floor(at)}초`, 966, 144, 42, '#E7EBDD'); c.textAlign = 'left';
     c.fillStyle = '#F1F2E9'; c.beginPath(); c.roundRect(70, 376, 940, 457, 24); c.fill();
     const active = lines.filter(l => l.sec <= at).at(-1) ?? finish?.lines;
@@ -101,7 +108,8 @@ export async function replayCanvas(d: CardData, certificate: HTMLCanvasElement) 
       c.beginPath(); c.roundRect(83, 873, 198, 83, 13); c.stroke();
       c.textAlign = 'center'; label(stamp, 182, 932, 44, c.strokeStyle, 180); c.textAlign = 'left';
       if (save) { c.textAlign = 'right'; label(save.line, 1002, 351, 34, '#AA4541', 480); c.textAlign = 'left'; }
-      label(signedAcorns(d.pnl), 313, 941, 76, d.pnl < 0 ? '#3A628F' : '#AA4541', 673);
+      label(signedAcorns(d.pnl), 313, 941, 76, d.pnl < 0 ? '#3A628F' : '#AA4541', ownerSeal(d) ? MOVIE_SEAL.x - SEAL.r - 16 - 313 : 673);
+      drawOwnerSeal(c, d, MOVIE_SEAL.x, MOVIE_SEAL.y);
     } else {
       label('거래 중', 85, 937, 52, moss);
       if (active && head) {

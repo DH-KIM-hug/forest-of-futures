@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_doc": "숲속 증권(재미 확장 3번, src/engine/stocks.ts). 빚을 다 갚고 순자산 100만을 넘기면 열리는 주식 탭의 종목 8개. 값은 정산마다 한 번 바뀐다: 그 종목의 성격(ref)에 맞는 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 무작위로 하나 뽑아 곱한다(scale 은 그 폭에 곱하는 값). 배당(div)은 정산마다 평가액에 곱해 손에 들어온다. 지렛대도 강제 청산도 없다. 주식은 생의 재산이라 파산하면 사라진다.",
+  "_doc": "숲속 증권(재미 확장 3번, src/engine/stocks.ts). 빚을 다 갚고 순자산 100만을 넘기면 열리는 주식 탭의 종목 8개. 등락률은 정산마다 하나 뽑는다: 그 종목의 성격(ref)에 맞는 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 무작위로 하나(scale 은 그 폭에 곱하는 값). 값은 다음 1분 동안 1초마다 오르내리다가 정산 순간 그 등락률에 닿는다(U-84). 뽑은 등락률은 화면에 내지 않는다. 배당(div)은 정산마다 평가액에 곱해 손에 들어온다. 지렛대도 강제 청산도 없다. 주식은 생의 재산이라 파산하면 사라진다.",
   "rules": {
     "_doc": "histKeep = 종목마다 남기는 지난 값 수. majority = 대주주가 되는 지분(%). forcedSellFee = 정산에 돈이 모자라 급매할 때 떼는 몫. newsKeep = 남기는 소식 수. adMax = 신문 광고 한 줄의 글자 수.",
     "histKeep": 20,
@@ -26,24 +26,24 @@
     },
     {
       "id": "NUT", "name": "잣나무 소비재", "group": "div", "base": 50000, "ref": "staples", "scale": 1, "div": 0.0035,
-      "line": "오래 들수록 배당이 큰다.",
+      "line": "오래 들수록 배당이 커진다.",
       "grow": { "_doc": "다 팔지 않고 버틴 정산 every 번마다 내 배당률 +step, max 까지", "every": 10, "step": 0.0005, "max": 0.0085 }
     },
     {
       "id": "BDR", "name": "오소리 대부", "group": "inst", "base": 20000, "ref": "lender", "scale": 1, "div": 0.005, "shares": 100,
-      "line": "51% 면 오소리가 이자를 반만 받는다.",
-      "seat": { "_doc": "대주주가 되면 이번 생 오소리 이자에 곱한다", "rateMul": { "shark1": 0.5 }, "title": "회장님" }
+      "line": "51% 면 다시 빌릴 때 이자가 반이다.",
+      "seat": { "_doc": "대주주가 되면 이번 생 오소리 이자에 곱한다", "rateMul": { "shark1": 0.5 }, "title": "회장님", "toast": "오소리 대부: 회장님 오셨습니까!" }
     },
     {
       "id": "FRX", "name": "FRX 숲거래소", "group": "inst", "base": 50000, "ref": "exchange", "scale": 1, "div": 0.0025, "shares": 100,
       "line": "낸 수수료가 지분만큼 돌아온다.",
       "feeBack": 0.8,
-      "seat": { "_doc": "대주주가 되면 거래소 이름이 바뀐다", "rename": "다로미 거래소", "title": "대주주" }
+      "seat": { "_doc": "대주주가 되면 거래소 이름이 바뀐다", "rename": "다로미 거래소", "title": "대주주", "toast": "오늘부터 여기는 다로미 거래소." }
     },
     {
       "id": "ACN", "name": "도토리일보", "group": "inst", "base": 10000, "ref": "news", "scale": 1, "div": 0.003, "shares": 100,
       "line": "51% 면 신문에 내 한 줄이 실린다.",
-      "seat": { "_doc": "대주주가 되면 신문 아래에 내가 적은 한 줄이 실린다", "ad": true, "title": "사주" }
+      "seat": { "_doc": "대주주가 되면 신문 아래에 내가 적은 한 줄이 실린다", "ad": true, "title": "사주", "toast": "도토리일보: 사주님, 실을 한 줄을 주시지요." }
     },
     {
       "id": "FLYB", "name": "날다람쥐 바이오", "group": "meme", "base": 5000, "ref": "biotech", "scale": 1, "div": 0,
@@ -66,6 +66,7 @@
     "relist": "{name}, 다시 상장",
     "pop": "{name}, 드럼통 물량 폭증!",
     "seat": "{name}, 대주주 취임",
+    "delistMine": "{name}, 상장폐지. 휴지조각 증서 한 장.",
     "forced": "정산에 모자라 {name} 급매"
   },
   "ui": {
@@ -96,6 +97,8 @@
     "adDone": "다음 신문부터 실려요.",
     "adLine": "[광고] {text}",
     "chairman": "회장님, 이자는 반만 받겠습니다.",
-    "chairmanToast": "오소리 대부: 회장님 오셨습니까!"
+    "chairmanIdle": "회장님, 또 쓰실 일 있으면 이자는 반만 받겠습니다.",
+    "paperOwner": "사주 다로미",
+    "ownerSeal": "대주주"
   }
 }

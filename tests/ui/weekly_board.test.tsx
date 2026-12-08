@@ -13,6 +13,8 @@ import { WeekGapChip } from '../../src/ui/proto/WeekGapChip';
 vi.mock('../../src/net/rankingIo', async importOriginal => ({
   ...await importOriginal<typeof import('../../src/net/rankingIo')>(),
   localWeekApi: true, getWeekRank: vi.fn(),
+  // 전광판 화면을 열면 오늘 전광판도 읽으러 간다: 시험에서는 운영 서버에 닿지 않게 막는다
+  getLocalRank: vi.fn(async () => { throw new Error('offline'); }),
 }));
 
 const week = '2026-11-30';

@@ -3,12 +3,16 @@
 // GET  /me?board=…&deviceId=…                 → 내 기록과 순위
 // POST /submit {deviceId,name,board,value,detail} → 검사 뒤 기기당 최고 기록만 남긴다
 // POST /event  {deviceId,name,cause,coin,dir,lev,loss,peak,ending,lite} → 파산 소식(U-59, 모양만 본다, 기기당 1분에 하나)
-// GET  /recent?limit=20                       → 최근 파산 소식(사흘 안, 새것부터)
+// GET  /recent?limit=20                       → 최근 파산 소식(사흘 안, 새것부터) + 합동 청산 묶음(clusters, 90초 안) + 서버 시각(now)
+// POST /presence/beat  {seq,market,dir,lev,held_sec} + Authorization: Bearer <비밀값> → 지금 든 판을 올린다(숲 단타방, presence.ts)
+// POST /presence/close {seq}                         + Authorization                  → 판을 내린다
+// GET  /presence                                     (+ Authorization 이면 내 줄은 뺀다) → {rows, crowd}: 지금 판을 든 손님과 종목별 롱, 숏 수
 import { dayForTrade, dayMe, dayPeriod, dayTop, dayWrites, queryDate } from './day';
 import { kstWeekClose } from '../../src/engine/kst';
 import { parseWeek, pruneWeeks, WEEK, weekForTrade, weeklyWrites, weekMe, weekTop } from './weekly';
 import { flyCandlesVerified } from './flyVersions';
-import { EVENT_LIMITS, eventTooSoon, parseEvent } from './events';
+import { EVENT_LIMITS, SINGLE_LIQ, eventSlot, liqClusters, parseEvent, singleThrottle } from './events';
+import { bearer, hashSecret, parseBeat, parseClose, presenceBeat, presenceClose, presenceList, presencePrune, presenceThrottle, type PresenceReply } from './presence';
 import { BOARDS, LIMITS, REAL, SYNTH, checkLifeAgainstCandles, checkLifeShape, checkTradeAgainstCandles, checkTradeShape, parseSubmit, type Board, type Candle, type LifeDetail, type TradeDetail } from './verify';
 
 export interface Env {
@@ -24,12 +28,17 @@ function cors(env: Env, req: Request): Record<string, string> {
   return {
     'access-control-allow-origin': allowed.includes(origin) ? origin : allowed[0],
     'access-control-allow-methods': 'GET,POST,OPTIONS',
-    'access-control-allow-headers': 'content-type',
+    'access-control-allow-headers': 'content-type,authorization',
+    'access-control-max-age': '86400',
+    'access-control-expose-headers': 'retry-after',
     vary: 'origin',
   };
 }
 const json = (data: unknown, status: number, h: Record<string, string>) =>
   new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
+/** 허락한 출처에서 온 요청인가(단타방 쓰기와 큰 청산 한 건에만 본다. 출처 머리는 브라우저가 붙이는 것이라 사람을 가리는 것은 아니다) */
+const fromAllowed = (env: Env, req: Request): boolean => env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).includes(req.headers.get('origin') ?? '');
+const busy = (sec: number, h: Record<string, string>) => json({ ok: false, why: 'busy' }, 429, { ...h, 'retry-after': String(sec), 'cache-control': 'no-store' });
 
 /** 게임 종목의 1분 봉(from · to 는 ms). 날다람쥐코인(FLY)은 시각의 함수로 셈하고(바꾼 시각 앞은 1판, flyVersions.ts), 나머지는 실제 시세(Hyperliquid)에서 받는다 */
 async function marketCandles(market: string, from: number, to: number): Promise<Candle[]> {
@@ -104,9 +113,48 @@ export default {
 
     if (req.method === 'GET' && url.pathname === '/recent') {
       const limit = Math.min(EVENT_LIMITS.recentMax, Math.max(1, Number(url.searchParams.get('limit') ?? 20) || 20));
-      const rs = await env.DB.prepare('SELECT name, cause, coin, dir, lev, loss, peak, ending, lite, created_at FROM events WHERE created_at > ? ORDER BY created_at DESC LIMIT ?').bind(Date.now() - EVENT_LIMITS.keepMs, limit).all();
+      const now = Date.now();
+      // 큰 청산 한 건(single_liq)은 파산이 아니라 목록에 안 싣는다. 묶음으로만 센다
+      const rs = await env.DB.prepare(`SELECT name, cause, coin, dir, lev, loss, peak, ending, lite, created_at FROM events WHERE created_at > ? AND cause <> 'single_liq' ORDER BY created_at DESC LIMIT ?`).bind(now - EVENT_LIMITS.keepMs, limit).all();
       const rows = (rs.results ?? []).map((r: any) => ({ name: r.name, cause: r.cause, coin: r.coin, dir: r.dir, lev: r.lev, loss: r.loss, peak: r.peak, ending: r.ending, lite: !!r.lite, at: r.created_at }));
-      return json({ rows }, 200, { ...h, 'cache-control': 'public, max-age=30' });
+      // now = 이 답을 만든 서버 시각(묶음이 얼마나 지났는지는 게임의 시계가 아니라 이것으로 잰다)
+      return json({ rows, clusters: await liqClusters(env.DB, now), now }, 200, { ...h, 'cache-control': 'public, max-age=30' });
+    }
+
+    // ── 숲 단타방: 지금 판을 든 손님(presence.ts) ──
+    if (req.method === 'GET' && url.pathname === '/presence') {
+      const now = Date.now();
+      const wait = presenceThrottle.get.take(now);
+      if (wait) return busy(wait, h);
+      const key = bearer(req);
+      return json(await presenceList(env.DB, key ? await hashSecret(key) : null, now), 200, { ...h, 'cache-control': 'no-store' });
+    }
+    if (req.method === 'POST' && (url.pathname === '/presence/beat' || url.pathname === '/presence/close')) {
+      const beat = url.pathname === '/presence/beat';
+      const hh = { ...h, 'cache-control': 'no-store' };
+      if (!fromAllowed(env, req)) return json({ ok: false, why: 'origin' }, 403, hh);
+      const key = bearer(req);
+      if (!key) return json({ ok: false, why: 'auth' }, 401, hh);
+      let body: unknown;
+      try { body = await req.json(); } catch { return json({ ok: false, why: 'json' }, 400, hh); }
+      const now = Date.now();
+      let out: PresenceReply;
+      if (beat) {
+        const p = parseBeat(body);
+        if (!p.ok) return json({ ok: false, why: p.why }, 400, hh);
+        // 새 줄은 전체 한도를 먼저 본다(D1 에 닿기 전에)
+        const wait = p.b.seq === 1 ? presenceThrottle.fresh.take(now) : 0;
+        if (wait) return busy(wait, h);
+        out = await presenceBeat(env.DB, await hashSecret(key), p.b, now);
+        if (p.b.seq === 1 && Math.random() < 0.1) await presencePrune(env.DB, now);
+      } else {
+        const p = parseClose(body);
+        if (!p.ok) return json({ ok: false, why: p.why }, 400, hh);
+        const wait = presenceThrottle.close.take(now);
+        if (wait) return busy(wait, h);
+        out = await presenceClose(env.DB, await hashSecret(key), p.seq, now);
+      }
+      return json(out.body, out.status, out.retry ? { ...hh, 'retry-after': String(out.retry) } : hh);
     }
 
     if (req.method === 'POST' && url.pathname === '/event') {
@@ -116,13 +164,21 @@ export default {
       if (!p.ok) return json({ ok: false, why: p.why }, 400, h);
       const e = p.e;
       const now = Date.now();
-      const last = await env.DB.prepare('SELECT last_at FROM event_submits WHERE device = ?').bind(e.deviceId).first<{ last_at: number }>();
-      if (eventTooSoon(last?.last_at ?? null, now)) return json({ ok: false, why: 'tooSoon' }, 429, h);
-      await env.DB.prepare('INSERT INTO event_submits (device, last_at) VALUES (?, ?) ON CONFLICT(device) DO UPDATE SET last_at = excluded.last_at').bind(e.deviceId, now).run();
+      if (e.cause === 'single_liq') {
+        // 큰 청산 한 건은 새 게임만 보낸다: 허락한 출처에서 온 것만, 전체로 1분에 정한 수까지만(D1 에 닿기 전에 막는다)
+        if (!fromAllowed(env, req)) return json({ ok: false, why: 'origin' }, 403, h);
+        const wait = singleThrottle.take(now);
+        if (wait) return busy(wait, h);
+      }
+      // 간격: 자리를 한 번의 조건부 쓰기로 잡는다. 큰 청산 한 건은 파산 소식과 다른 자리, 다른 간격이다(events.ts eventSlot)
+      const slot = eventSlot(e);
+      const took = await env.DB.prepare(`INSERT INTO event_submits (device, last_at) VALUES (?, ?)
+        ON CONFLICT(device) DO UPDATE SET last_at = excluded.last_at WHERE excluded.last_at - event_submits.last_at >= ?`).bind(slot.key, now, slot.gapMs).run();
+      if (!took.meta.changes) return json({ ok: false, why: 'tooSoon' }, 429, h);
       await env.DB.prepare('INSERT INTO events (device, name, cause, coin, dir, lev, loss, peak, ending, lite, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(e.deviceId, e.name, e.cause, e.coin, e.dir, e.lev, e.loss, e.peak, e.ending, e.lite ? 1 : 0, now).run();
       // 오래된 소식은 가끔 지운다
-      if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM events WHERE created_at < ?').bind(now - EVENT_LIMITS.keepMs * 3).run();
+      if (Math.random() < 0.05) await env.DB.prepare(`DELETE FROM events WHERE created_at < ?1 OR (cause = 'single_liq' AND created_at < ?2)`).bind(now - EVENT_LIMITS.keepMs * 3, now - SINGLE_LIQ.keepMs).run();
       return json({ ok: true }, 200, h);
     }
 

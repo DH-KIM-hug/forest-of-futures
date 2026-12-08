@@ -20,9 +20,9 @@ import {
   type Board, type ClosedTrade, type OpenMeta, type QueueState, type Sender, type TradeDetail,
 } from './rankingCore';
 
-import { RANK_API, localRankingApi, rankBoardsOpen, getRank, postEvent, postRank } from '../../net/rankingIo';
+import { RANK_API, crowdOpen, localRankingApi, rankBoardsOpen, getRank, postEvent, postRank } from '../../net/rankingIo';
 import { __setUnlockForTest, isRankUnlocked, onRankUnlock, rankGrandfather } from './rankUnlock';
-import { bustFromGame, postBust, type BustEvent, type LastTrade } from './bustNews';
+import { BIG_LIQ, bigLiqEvent, bustFromGame, postBigLiq, postBust, type BigLiqEvent, type BustEvent, type LastTrade } from './bustNews';
 import { refreshWeekMe } from './weekly';
 import { kstBoardForRound, kstWeekKey } from '../../engine/kst';
 export { RANK_API };
@@ -31,6 +31,9 @@ export const rankDevOff = !!pdev || isCheat;
 /** 파산 소식(U-59)은 자동 시험(&e2e)에서도 올리지 않는다 */
 const noEvents = typeof window !== 'undefined' && /[?&]e2e=1/.test(window.location.search);
 let eventSender: (b: BustEvent) => Promise<{ status: number }> = postEvent;
+/** 합동 청산 호외(재미 확장 5단계): 큰 청산 한 건을 올리는가, 어디로 */
+let bigLiqOn = crowdOpen;
+let bigLiqSender: (b: BigLiqEvent) => Promise<{ status: number }> = postEvent;
 
 // ── 저장(이 기기의 브라우저에만) ─────────────────────────────────────────
 const K = { device: 'fof.rank.device', name: 'fof.rank.name', queue: localRankingApi ? 'fof.rank.queue.' + RANK_API : 'fof.rank.queue', life: 'fof.rank.life' };
@@ -235,6 +238,10 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
     const finish = run.recentFinishes?.[p.market];
     const pnl = finish?.openTick === p.openTick ? finish.pnl : closedMath(run, p).pnl;
     L.last = { market: p.market, dir: p.dir, lev: p.lev, pnl: Math.round(pnl), liq: !!run.lastClose?.liq && run.lastClose.market === p.market };
+    // 합동 청산 호외: 실제 시세에서 길잡이가 아닌 판이 50배 이상으로 2만 이상 잃고 터졌으면 한 건 올린다.
+    // 이름을 안 적었어도, 전광판이 잠겨 있어도 올린다(묶음에는 수만 나가고 이름은 안 나간다).
+    // 자리를 비운 사이에 터진 판(돌아와서 한꺼번에 따라잡았다)은 「방금」이 아니라 올리지 않는다
+    if (bigLiqOn && !noEvents && live && !p.tut && run.tick - prev.run.tick <= BIG_LIQ.maxLagTicks) { const ev = bigLiqEvent(L.last, sendName(), deviceId(), now); if (ev) postBigLiq(ev, bigLiqSender); }
     const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: p.margin0, pnl, open: meta, exitTs: now, realAtExit: live };
     if (!eligible(c)) { if (pnl > 0) L.tainted = true; continue; }
     const d = tradeDetail(c);
@@ -306,5 +313,6 @@ export async function fetchMe(board: Board): Promise<MeRow | null> {
 /** 시험용: 상태를 비운다 */
 export function __resetRankingForTest(s: Sender, unlocked = true): void { queue = emptyQueue(); sent = {}; life = null; sender = s; __setUnlockForTest(unlocked ? { at: 1, cheered: true, why: 'past' } : null); }
 export const __setEventSenderForTest = (f: (b: BustEvent) => Promise<{ status: number }>): void => { eventSender = f; };
+export const __setBigLiqSenderForTest = (f: (b: BigLiqEvent) => Promise<{ status: number }>): void => { bigLiqSender = f; bigLiqOn = true; };
 export const __rankState = () => ({ queue, life, sent });
 export const __pump = pump;

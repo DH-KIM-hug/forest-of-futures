@@ -7,6 +7,8 @@ import { balance } from '../../engine/data';
 import { dangerOf } from './tension';
 import { stageFor, portraits } from './lite/positionPortrait';
 import { coinLogo } from './coins';
+import { STOCK_UI } from '../../engine/stockFx';
+import { HOUSE } from './house';
 
 // 시세 출처 주소 검사(AC-v2-138)가 '프로토콜://' 글자를 막으므로, 우리 앱 주소는 조각으로 잇는다.
 export const APP_URL = ['https', '//dh-kim-hug.github.io/forest-of-futures/?proto=1'].join(':');
@@ -26,12 +28,18 @@ export interface CardData {
   finish?: TradeFinish;
   /** U-49: 종목 열쇠(로고), 넣은 돈, 이긴 판의 등급 글자(짭짤하다 · 한 방 · 두 배 · 대박 · 전설 · 이자 벌었다) */
   market?: string; margin?: number; tier?: string;
+  /** 숲속 증권: 판이 끝날 때 다로미가 거래소의 대주주였으면 그 거래소 이름(「다로미 거래소」). 머리띠의 이름이 바뀌고, 이긴 판에는 「대주주」 금박 도장이 찍힌다 */
+  house?: string;
 }
 
 export const resultName = (kind: CardData['kind']) => ({ tp: '익절', sl: '손절', liq: '강제청산', close: '정리' })[kind ?? 'close'];
 export const signedAcorns = (pnl: number) => `${pnl < 0 ? '−' : '+'}${Math.round(Math.abs(pnl)).toLocaleString('ko-KR')} 도토리`;
 export const lossCard = (d: CardData) => d.kind === 'liq' || d.kind === 'sl';
-export const cardTitle = (d: CardData) => lossCard(d) ? '숲거래소 청산 확인서' : d.gold ? '금테 수익 인증서' : '수익 인증서';
+export const cardTitle = (d: CardData) => lossCard(d) ? `${d.house ?? '숲거래소'} 청산 확인서` : d.gold ? '금테 수익 인증서' : '수익 인증서';
+/** 머리띠 오른쪽의 거래소 이름 */
+export const cardHouse = (d: Pick<CardData, 'house'>): string => `${d.house ?? HOUSE} 선물`;
+/** 대주주 금박 도장의 글자(거래소의 대주주가 딴 판에만). 아니면 null */
+export const ownerSeal = (d: Pick<CardData, 'house' | 'kind'>): string | null => (d.house && !lossCard(d as CardData) ? STOCK_UI.ownerSeal ?? '대주주' : null);
 /** 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 따고 나온 판의 붉은 도장. 글자와 사실 한 줄(청산가까지 가장 가까웠던 거리). 아닌 판은 null */
 export function saveStamp(d: Pick<CardData, 'finish'>): { word: string; line: string } | null {
   const pct = d.finish?.savePct;
@@ -97,6 +105,20 @@ export function drawSharePortrait(c: CanvasRenderingContext2D, hero: HTMLImageEl
   c.drawImage(hero, 860 - w / 2 + dx, 1250 - h + dy, w, h);
 }
 
+/** 인증서에서 대주주 도장이 놓이는 자리(가운데와 바깥 반지름). 거래 영상이 이 자리를 가렸다가 끝 장면에 다시 찍는다 */
+export const SEAL = { x: 620, y: 962, r: 62 };
+/** 대주주 금박 도장. 찍을 것이 없으면(대주주가 아니다, 청산 확인서다) 아무것도 안 한다 */
+export function drawOwnerSeal(c: CanvasRenderingContext2D, d: Pick<CardData, 'house' | 'kind'>, x = SEAL.x, y = SEAL.y): void {
+  const seal = ownerSeal(d);
+  if (!seal) return;
+  c.save(); c.translate(x, y); c.rotate(-0.14);
+  c.textBaseline = 'alphabetic';
+  c.beginPath(); c.arc(0, 0, 58, 0, 7); c.fillStyle = '#F3D774'; c.fill(); c.lineWidth = 7; c.strokeStyle = '#B8861B'; c.stroke();
+  c.beginPath(); c.arc(0, 0, 46, 0, 7); c.lineWidth = 2.5; c.strokeStyle = '#B8861B'; c.stroke();
+  text(c, seal, 0, 13, 36, '#5A3D0A', 'center');
+  c.restore();
+}
+
 export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   try { await Promise.all([document.fonts.load(`40px Jua`, '수익 인증서 0123456789'), document.fonts.load('40px Jua', 'abc')]); await document.fonts.ready; } catch { /* 글꼴 실패해도 대체 글꼴로 그린다 */ }
   const cv = document.createElement('canvas');
@@ -114,8 +136,11 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
 
   // 머리띠
   box(c, 70, 70, 940, 120, 30, d.gold ? '#F3D774' : '#3E6049');
-  text(c, cardTitle(d), 110, 148, lossCard(d) ? 53 : d.gold ? 54 : 62, d.gold ? O : '#FFFFFF');
-  if (!d.tier && !lossCard(d)) text(c, 'FRX 숲거래소 선물', 970, 146, 30, '#E9EDE4', 'right');
+  // 청산 확인서의 긴 제목(다로미 거래소)은 오른쪽 도장 앞에서 멈추게 줄인다
+  let titleSize = lossCard(d) ? 53 : d.gold ? 54 : 62; c.font = `${titleSize}px ${FONT}`;
+  while (lossCard(d) && c.measureText(cardTitle(d)).width > 540 && titleSize > 36) { titleSize -= 2; c.font = `${titleSize}px ${FONT}`; }
+  text(c, cardTitle(d), 110, 148, titleSize, d.gold ? O : '#FFFFFF');
+  if (!d.tier && !lossCard(d)) text(c, cardHouse(d), 970, 146, 30, d.gold ? O : '#E9EDE4', 'right');
 
   // 종목 줄(U-49: 로고가 있으면 앞에)
   const long = d.dir === 1;
@@ -200,6 +225,8 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
     text(c, save.line, 0, 42, 28, red, 'center');
     c.restore();
   }
+  // 대주주 금박 도장(숲속 증권: 거래소 지분 51%): 정보 판의 아래 테두리에 걸쳐 찍힌다. 그 아래와 옆은 빈 종이다
+  drawOwnerSeal(c, d);
   // 오른쪽 아래는 거래가 끝난 순간의 다람지 자리다.
   drawSharePortrait(c, await loadPortrait(resultPortrait(d)));
 

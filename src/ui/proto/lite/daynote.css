@@ -26,5 +26,11 @@
 .pr.lite .dn-festival {
   margin-top: 9px; padding: 9px 11px; border: 1px solid #bba77c; border-left: 3px solid #876739; background: #f3ead3;
 }
+/* 숲속 증권: 사주의 이름(머리, 제호 옆)과 사주가 적은 광고 한 줄(맨 아래) */
+.pr.lite .dn-owner { margin-right: auto; padding: 0 6px; border: 1px solid currentColor; border-radius: 4px; font: 400 14px/20px var(--font-display); white-space: nowrap; }
+.pr.lite .dn-ad {
+  margin: 10px 0 0; padding: 8px 10px; border: 1px dashed #876739; background: #f3ead3;
+  font: 400 15px/21px var(--font-display); text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+}
 .pr.lite .dn-paper button:focus-visible { outline: 2px solid #3e6049; outline-offset: 2px; }
 .pr.lite .dn-paper .buy.wide { margin-top: 12px; min-height: 44px; }

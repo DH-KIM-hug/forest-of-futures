@@ -1,6 +1,6 @@
 // 라이트 도토리일보. 편집 시각에 이미 끝난 분봉으로만 한 판을 찍는다.
 import type { MinBar } from '../../dayHistory';
-import type { BustRow } from '../bustNews';
+import { CLUSTER_MS, clusterHead, clusterLoss, type BustRow, type SeenCluster } from '../bustNews';
 import type { NetInfo } from '../../../store/gameStore';
 
 const MIN = 60_000;
@@ -17,7 +17,7 @@ export const hasNewsFeed = (net: NetInfo): boolean =>
 
 export interface Article {
   id: string;
-  section: '시세' | '날다람쥐 소식' | '숲 전광판' | '마을 광고';
+  section: '시세' | '날다람쥐 소식' | '숲 전광판' | '마을 광고' | '호외';
   title: string;
   body: string;
 }
@@ -85,8 +85,14 @@ const ADS: Article[] = [
 ];
 
 /** 실린 시세와 공고가 적은 날에는 마을 줄광고를 배치한다. */
-export function composeEdition(coins: Article[], fly: boolean, bust: Pick<BustRow, 'name' | 'cause'> | undefined, date: Date): Article[] {
+export function composeEdition(coins: Article[], fly: boolean, bust: Pick<BustRow, 'name' | 'cause'> | undefined, date: Date, cluster?: SeenCluster | null, now = date.getTime()): Article[] {
   const articles = [...coins];
+  // 합동 청산 호외: 10분 안에 같은 종목 같은 쪽으로 여럿이 터졌으면 맨 위에 싣는다
+  if (cluster && now - cluster.seenAt < CLUSTER_MS.paper) {
+    const age = Math.max(0, now - cluster.seenAt);
+    const when = age < 120_000 ? '방금' : `${Math.floor(age / 60_000)}분 전`;
+    articles.unshift({ id: 'cluster', section: '호외', title: clusterHead(cluster), body: `${when} 한꺼번에 ${clusterLoss(cluster)} 도토리가 사라졌다.${cluster.mine ? ' 다로미도 그 안에 있었다.' : ''}` });
+  }
   if (fly) articles.splice(Math.min(1, articles.length), 0, FLY_NOTICE);
   if (bust) {
     const alias = bust.name.replace(/\s*#\d{4}$/, '').trim();

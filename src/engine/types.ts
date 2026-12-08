@@ -300,9 +300,19 @@ export interface RunState {
 
 /** 숲속 증권의 종목 하나의 시세 */
 export interface StockQuote {
+  /** 지난 정산 값(그 정산의 종가). 지금 값은 px × e^w 다(stockFx.ts stockPx) */
   px: number;
-  /** 지난 값들(오래된 것부터, 맨 끝이 지금 값) */
+  /** 지난 정산 값들(오래된 것부터, 맨 끝이 px) */
   hist: number[];
+  /** 이번 1분 동안 px 에서 걸어온 로그 거리. 1초마다 바뀐다(U-84). 없으면 0 */
+  w?: number;
+  /** 이번 1분의 등락률(뽑은 그대로, 성격 배율을 곱하기 전). 1분이 끝나면 값이 여기에 닿는다.
+   *  엔진 안에만 있다: 화면에도 소식에도 내지 않는다(미리 보이면 사서 기다리기만 하면 된다) */
+  r?: number;
+  /** 이번 1분 동안 뛴 로그 거리(임상 통과, 유상증자, 까마귀 급등). 지금 값에도 끝 값에도 그대로 얹힌다 */
+  j?: number;
+  /** 이번 1분 동안 흘러나온 낌새: i = 쌓인 정보량, s = 정보량으로 무게를 단 낌새의 합. 지금 값 = 이 낌새로 본 끝 값의 기대 */
+  clue?: { i: number; s: number };
   /** 상장폐지: 다시 상장할 때까지 남은 정산(있는 동안 거래가 멈춘다) */
   out?: number;
   /** 다시 상장한 횟수(1 이면 「2호」) */
@@ -318,10 +328,12 @@ export interface StockHolding {
   /** 다 팔지 않고 버틴 정산 수(잣나무 소비재의 배당 성장) */
   held?: number;
 }
-export interface StockNews { n: number; id: string; kind: string; settleNo: number; x?: number }
+export interface StockNews { n: number; id: string; kind: string; settleNo: number; x?: number; /** 내 일이다(그때 그 종목을 들고 있었다, 내 급매, 내 취임) */ mine?: boolean }
 export interface StockRunState {
   /** 주식만의 난수(판의 난수 run.rng 는 돌리지 않는다) */
   rng: number;
+  /** 1초마다의 걸음이 쓰는 난수(정산의 뽑기 줄기 rng 의 차례를 바꾸지 않게 따로 둔다, U-84) */
+  walk?: { rng: number };
   q: Record<string, StockQuote>;
   own: Record<string, StockHolding>;
   /** 팔아서(급매, 상장폐지 포함) 번 돈의 합 */
@@ -377,6 +389,8 @@ export interface LeadRoomState {
   /** 이 생에 반대로 타서 딴 수 */
   fadeWins?: number;
   sulkUntil?: number;
+  /** 삐질 차례인데 특약 한 판이 도는 중이라 미뤄 둔 삐짐(그 판이 끝나면 삐진다) */
+  sulkDue?: boolean;
   banUntil?: number;
   blownUntil?: number;
   /** 특약을 다시 권하는 정산 번호. vipTempt = 방금 청산당했다(쉬는 정산과 상관없이 권한다) */
@@ -417,7 +431,7 @@ export interface InboxState {
   /** 딜이 건 이자 배수: 그 돈줄(all = 모든 돈줄)의 이자에 mul 을 곱한다. 정산이 left 번 지나면 사라진다 */
   rates?: { lender: DebtId | 'all'; mul: number; left: number; by: string }[];
   /** 걸어 둔 내기(한 판 내기): 받은 뒤 처음 여는 판(openNo)이 내기 판이다 */
-  bet?: { x: number; openNo?: number } | null;
+  bet?: { x: number; openNo?: number; /** 내기 판을 열 때 건 증거금 */ margin?: number } | null;
   /** 지난 딜(최근 12개): 받음, 거절, 놓침, 내기의 끝 */
   log?: { id: string; result: 'yes' | 'no' | 'expired' | 'win' | 'lose'; x: number; tick: number; settleNo: number }[];
 }

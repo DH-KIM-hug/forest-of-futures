@@ -1,8 +1,11 @@
 // 숲속 증권(재미 확장 3번, docs/design/FUN_EXPANSION_PLAN_2026-12-08.md): 빚을 다 갚고 순자산 100만을 넘기면 열리는 주식 탭.
 // 배당주 3, 숲 기관 3, 작전주 2(data/stocks.json). 지렛대도 강제 청산도 없다. 주식은 생의 재산이라 파산하면 사라진다.
 //
-// 값: 정산마다 한 번 바뀐다. 그 종목의 성격에 맞는 실제 주식 수십 년치 하루 등락율 눈금에서 하나를 뽑아 곱한다(사용자 지시 2026-12-08, stockFx.ts sampleReturn).
-//     난수는 주식이 따로 든다(run.stocks.rng): 판의 난수(run.rng)와 선물 시세(run.prices)는 한 번도 건드리지 않는다.
+// 값: 정산마다 다음 1분의 등락률을 그 종목의 성격에 맞는 실제 주식 수십 년치 하루 등락율 눈금에서 하나 뽑아 두고(사용자 지시 2026-12-08, stockFx.ts sampleReturn),
+//     1분 동안 1초마다 오르내리다가 정산 순간 그 등락률에 정확히 닿는다(U-84, 「그러면 올랐다 내렸다 랜덤으로 하면서 1분이 지나면 최종적으로는 그 등락률로 가도록」).
+//     1초마다의 값은 「지금까지 흘러나온 낌새로 본 끝 값의 기대」다(stocksTick): 오르는 걸 보고 따라 사도 평균으로는 남지 않는다(수수료가 없으니 끌려가는 걸음이면 돈 기계가 된다).
+//     뽑은 등락률은 화면에도 소식에도 내지 않는다. 임상 통과, 유상증자, 상장폐지는 정산 순간에 뛴다(1분 동안 미리 새지 않는다).
+//     난수는 주식이 따로 든다(run.stocks.rng, 1초 걸음은 run.stocks.walk): 판의 난수(run.rng)와 선물 시세(run.prices)는 한 번도 건드리지 않는다.
 // 정산의 차례(settlement.ts): ① 배당과 수수료 환급이 손에 들어온다(stocksPay) → 이자와 생활비 → 모자라면 주식 급매(stockForcedSell) → ② 값이 바뀐다(stocksRoll).
 //     방금 산 주식은 ② 에서 자리를 잡는다: 배당, 지분, 대주주는 정산을 한 번 넘긴 주식으로만 친다(정산 직전에 사서 받고 되파는 수를 막는다).
 // 문은 화면이 잠근다(proto/stockUnlock.ts, 기기에 남는 해금). 엔진은 장을 첫 정산부터 돌린다: 탭이 열렸을 때 지난 값들이 있다.
@@ -11,8 +14,8 @@ import { floorS, nextRandom } from './rng';
 import { bump } from './stats';
 import { logEvent } from './util';
 import {
-  STOCKS, STOCK_NEWS, STOCK_RULES, STOCK_UI, paperOwner, sampleReturn, seated, stakePct, stockById, stockCost, stockDivOf, stockDivRate, stockGain, stockIncome,
-  stockMoodMul, stockRebate, stockValue, type StockDef, type StockGroup,
+  STOCKS, STOCK_NEWS, STOCK_RULES, STOCK_UI, gaussRandom, paperOwner, sampleReturn, seated, stakePct, stockById, stockCost, stockDivOf, stockDivRate, stockGain, stockIncome,
+  stockLnGross, stockMoodMul, stockPx, stockRebate, stockValue, walkFair, walkPrior, type StockDef, type StockGroup,
 } from './stockFx';
 import type { FamilyState, GameState, Res, RunState, StockNews, StockQuote, StockRunState } from './types';
 
@@ -37,10 +40,12 @@ export function stockState(g: GameState): StockRunState {
 const quote = (s: StockRunState, d: StockDef): StockQuote => (s.q[d.id] ??= { px: d.base, hist: [d.base] });
 const badges = (f: FamilyState) => (f.stockBadges ??= { takeover: [], delistedCount: 0 });
 
-function addNews(run: RunState, s: StockRunState, id: string, kind: string, x?: number): void {
+/** 소식 한 줄. mine = 내 일인가(안 주면 지금 그 종목을 들고 있는지로 본다) */
+function addNews(run: RunState, s: StockRunState, id: string, kind: string, x?: number, mine = (s.own[id]?.qty ?? 0) > 0): void {
   s.newsSeq += 1;
   const n: StockNews = { n: s.newsSeq, id, kind, settleNo: run.settleNo };
   if (x !== undefined) n.x = x;
+  if (mine) n.mine = true;
   s.news.push(n);
   if (s.news.length > STOCK_RULES.newsKeep) s.news.splice(0, s.news.length - STOCK_RULES.newsKeep);
 }
@@ -68,7 +73,7 @@ export function tradeStock(g: GameState, op: 'buy' | 'sell', id: string, qty: nu
   const have = cur?.own[id]?.qty ?? 0;
   if (op === 'sell' && have < qty) return refuse('qty', '그만큼 갖고 있지 않습니다.');
   if (cur?.q[id]?.out !== undefined) return refuse('halted', STOCK_UI.halted);
-  const px = cur?.q[id]?.px ?? d.base;
+  const px = stockPx(run, id); // 그 초의 값(U-84)
   if (op === 'buy') {
     if (d.shares !== undefined && have + qty > d.shares) return refuse('full', STOCK_UI.full);
     const cost = qty * px;
@@ -135,15 +140,16 @@ export function stockForcedSell(g: GameState, need: number): number {
       const h = s.own[d.id];
       const q = s.q[d.id];
       if (!h || h.qty <= 0 || !q || q.out !== undefined) continue;
-      const per = floorS(q.px * keep);
+      const px = stockPx(run, d.id); // 그 초의 값(정산 순간이라 그 1분의 끝 값이다)
+      const per = floorS(px * keep);
       if (per <= 0) continue;
       const n = Math.min(h.qty, Math.ceil(left / per));
       const net = n * per;
       run.cash += net;
       takeShares(s, d.id, n, net);
       left -= net;
-      sold += n * q.px;
-      addNews(run, s, d.id, 'forced');
+      sold += n * px;
+      addNews(run, s, d.id, 'forced', undefined, true);
     }
   }
   if (sold > 0) {
@@ -153,7 +159,17 @@ export function stockForcedSell(g: GameState, need: number): number {
   return sold;
 }
 
-/** 종목 하나의 값을 한 번 굴린다 */
+/** 이번 1분이 끝날 때 닿을 로그 거리(뛴 만큼 포함). 목표가 아직 없는 1분(장이 막 열렸거나 다시 상장한 첫 1분)은 걸어온 그대로 */
+const goalLn = (q: StockQuote, d: StockDef): number => (q.r !== undefined ? stockLnGross(d, q.r) + (q.j ?? 0) : (q.w ?? 0));
+/** 1분의 걸음을 지운다(새 1분은 지난 정산 값에서 시작한다) */
+function clearWalk(q: StockQuote): void {
+  delete q.w;
+  delete q.r;
+  delete q.j;
+  delete q.clue;
+}
+
+/** 종목 하나의 정산: ① 지난 1분의 끝 값에 닿고 ② 다음 1분의 등락률을 뽑아 둔다(뽑는 차례는 예전 그대로: 등락률, 임상, 소식) */
 function rollOne(g: GameState, s: StockRunState, d: StockDef): void {
   const run = g.run;
   const q = quote(s, d);
@@ -165,11 +181,16 @@ function rollOne(g: GameState, s: StockRunState, d: StockDef): void {
       q.gen = (q.gen ?? 0) + 1;
       q.px = d.base;
       q.hist = [d.base];
+      clearWalk(q);
       addNews(run, s, d.id, 'relist');
     }
     return;
   }
-  let mul = 1 + sampleReturn(s, d.ref) * d.scale;
+  // ① 걸어온 길이 어디였든(걸음이 한 번도 없었어도: 따라잡기, 가려진 동안) 그 1분의 등락률과 그 사이 뛴 만큼에 닿는다
+  q.px = Math.max(1, Math.round(q.px * Math.exp(goalLn(q, d))));
+  clearWalk(q);
+  // ② 다음 1분
+  const ret = sampleReturn(s, d.ref);
   if (d.lab) {
     const L = d.lab;
     const u = nextRandom(s);
@@ -178,17 +199,19 @@ function rollOne(g: GameState, s: StockRunState, d: StockDef): void {
       q.px = 1;
       q.out = L.relistAfter;
       q.hist.push(1);
-      if (s.own[d.id]) {
+      const held = !!s.own[d.id];
+      if (held) {
         s.realizedPnl -= s.own[d.id].cost;
         delete s.own[d.id];
         badges(g.family).delistedCount += 1;
         bump(run, 'stockPapers', 1);
       }
-      addNews(run, s, d.id, 'delist');
+      addNews(run, s, d.id, 'delist', undefined, held);
       return;
     }
-    if (u < L.delist.p + L.pass.p) { mul = L.pass.mul; addNews(run, s, d.id, 'pass'); }
-    else if (u < L.delist.p + L.pass.p + L.dilute.p) { mul = L.dilute.mul; addNews(run, s, d.id, 'dilute'); }
+    // 임상 통과, 유상증자: 정산 순간에 뛴다. 뛴 만큼은 새 1분의 등락에 얹힌다(화면의 등락에 바로 보이고, 다음 정산 값에 그대로 남는다)
+    if (u < L.delist.p + L.pass.p) { q.j = Math.log(L.pass.mul); addNews(run, s, d.id, 'pass'); }
+    else if (u < L.delist.p + L.pass.p + L.dilute.p) { q.j = Math.log(L.dilute.mul); addNews(run, s, d.id, 'dilute'); }
   }
   if (d.mood) {
     const u = nextRandom(s); // 소식이 도는 동안에도 뽑는다: 난수의 차례가 소식에 따라 달라지지 않게
@@ -200,7 +223,8 @@ function rollOne(g: GameState, s: StockRunState, d: StockDef): void {
       }
     }
   }
-  q.px = Math.max(1, Math.round(q.px * mul));
+  q.r = ret;
+  if (q.j) q.w = q.j;
   q.hist.push(q.px);
   if (q.hist.length > STOCK_RULES.histKeep) q.hist.splice(0, q.hist.length - STOCK_RULES.histKeep);
 }
@@ -217,7 +241,7 @@ export function stocksRoll(g: GameState): void {
     delete h.fresh;
     h.held = (h.held ?? 0) + 1;
     if (!was && seated(run, d.id)) {
-      addNews(run, s, d.id, 'seat');
+      addNews(run, s, d.id, 'seat', undefined, true);
       const b = badges(g.family);
       if (!b.takeover.includes(d.id)) b.takeover.push(d.id);
       bump(run, 'stockSeats', 1);
@@ -231,6 +255,44 @@ export function stocksRoll(g: GameState): void {
     }
   }
   for (const d of STOCKS) rollOne(g, s, d);
+}
+
+/** 1초(U-84): 정산 사이의 값이 한 걸음 걷는다. game.ts 가 정산 시계가 도는 틱마다, 남은 초를 줄이기 전에 부른다(가려진 동안의 틱과 따라잡기에는 걸음이 없다).
+ *  1분의 등락률(q.r)을 아는 것은 엔진뿐이다. 1초마다 그 등락률에 잡음이 섞인 낌새가 조금씩 흘러나오고, 지금 값은 그 낌새로 본 끝 값의 기대다.
+ *  낌새는 남은 초에 맞춰 고르게 흘러나와 마지막 1초에 끝 값과 같아진다: 정산이 늦어져 남은 초가 늘어도(까마귀의 유예) 그 끝에서 닿는다 */
+export function stocksTick(g: GameState): void {
+  const run = g.run;
+  const s = run.stocks;
+  if (!s || run.over) return;
+  const left = run.settleIn; // 이 틱을 포함해 정산까지 남은 초
+  const walk = (s.walk ??= { rng: ((s.rng ^ 0x2c1b3c6d) >>> 0) || 1 });
+  for (const d of STOCKS) {
+    const q = s.q[d.id];
+    if (!q || q.out !== undefined) continue;
+    if (q.r === undefined) {
+      // 목표가 없는 1분(장이 막 열렸거나 다시 상장한 첫 1분, 옛 저장): 걸음의 난수로 뽑는다(정산의 뽑기 줄기는 그대로 둔다)
+      q.r = sampleReturn(walk, d.ref);
+      delete q.clue;
+    }
+    const j = q.j ?? 0;
+    const end = stockLnGross(d, q.r);
+    const P = walkPrior(d);
+    if (left <= 1) {
+      q.w = end + j; // 마지막 1초는 끝 값 그대로(정산의 값과 같은 셈, goalLn)
+      continue;
+    }
+    if (!P) {
+      q.w = j; // 흔들림이 없는 장(scale 0)은 움직이지 않는다
+      continue;
+    }
+    const c = (q.clue ??= { i: 0, s: 0 });
+    const keep = 1 / (1 / P.sb2 + c.i); // 아직 모르는 만큼(분산)
+    const i2 = 1 / ((keep * (left - 1)) / left) - 1 / P.sb2; // 남은 초에 고르게 나눠 이번 1초에 그만큼을 푼다
+    const di = i2 - c.i;
+    c.s += (end + gaussRandom(walk) / Math.sqrt(di)) * di;
+    c.i = i2;
+    q.w = walkFair(P, c.s / c.i, c.i) + j;
+  }
 }
 
 // ── 선물 쪽에서 오는 것(futures.ts) ───────────────────────────────────────
@@ -253,12 +315,15 @@ export function stockOnLiq(g: GameState, lost: number): void {
     const q = s.q[d.id];
     if (!P || !q || q.out !== undefined) continue;
     let pct = P.min + (P.max - P.min) * nextRandom(s);
-    const have = (s.own[d.id]?.qty ?? 0) * q.px;
+    const now = stockPx(run, d.id); // 그 초의 값(U-84)
+    const have = (s.own[d.id]?.qty ?? 0) * now;
     if (have > 0) pct = Math.min(pct, (lost * P.hedgeCap) / have);
-    const next = Math.floor(q.px * (1 + pct));
-    if (next <= q.px) continue;
-    q.px = next;
-    q.hist[q.hist.length - 1] = next;
+    const next = Math.floor(now * (1 + pct));
+    if (next <= now) continue;
+    // 지금 값이 next 가 되게 뛰고, 1분의 끝 값도 같은 만큼 뛴다(번 돈이 1분 끝에 사라지거나 두 번 붙지 않는다)
+    const dj = Math.log(next / q.px) - (q.w ?? 0);
+    q.j = (q.j ?? 0) + dj;
+    q.w = (q.w ?? 0) + dj;
     addNews(run, s, d.id, 'pop', pct);
   }
 }
@@ -301,27 +366,27 @@ export function stockViews(g: GameState): StockView[] {
   const s = run.stocks;
   return STOCKS.map((d) => {
     const q = s?.q[d.id] ?? { px: d.base, hist: [d.base] };
+    const px = stockPx(run, d.id); // 그 초의 값(U-84). 등락은 지난 정산 값(q.px)에서 지금까지
     const h = s?.own[d.id];
     const qty = h?.qty ?? 0;
-    const prev = q.hist.length > 1 ? q.hist[q.hist.length - 2] : q.px;
     const out = q.out !== undefined;
     const room = d.shares !== undefined ? Math.max(0, d.shares - qty) : null;
-    const afford = out || q.px <= 0 ? 0 : Math.floor(Math.max(0, run.cash) / q.px);
+    const afford = out || px <= 0 ? 0 : Math.floor(Math.max(0, run.cash) / px);
     return {
       id: d.id,
       name: q.gen ? `${d.name} ${q.gen + 1}호` : d.name,
       group: d.group,
       line: d.line,
-      px: q.px,
-      chgPct: prev > 0 ? (q.px / prev - 1) * 100 : 0,
-      hist: q.hist,
+      px,
+      chgPct: q.px > 0 ? (px / q.px - 1) * 100 : 0,
+      hist: [...q.hist, px], // 지난 정산 값들 + 지금 값
       out,
       divRate: stockDivRate(run, d.id) * stockMoodMul(run, d.id),
       qty,
       fresh: h?.fresh ?? 0,
       held: h?.held ?? 0,
-      value: qty * q.px,
-      gain: h ? qty * q.px - h.cost : 0,
+      value: qty * px,
+      gain: h ? qty * px - h.cost : 0,
       ...(d.shares !== undefined ? { shares: d.shares, stakePct: stakePct(run, d.id) } : {}),
       seated: seated(run, d.id),
       room,
@@ -337,14 +402,14 @@ export function stockSummary(g: GameState): { value: number; cost: number; gain:
 }
 
 /** 소식 한 줄(가장 새 것부터) */
-export function stockNewsLines(g: GameState): { n: number; id: string; kind: string; settleNo: number; text: string; x?: number }[] {
+export function stockNewsLines(g: GameState): { n: number; id: string; kind: string; settleNo: number; text: string; x?: number; mine?: boolean }[] {
   const s = g.run.stocks;
   if (!s) return [];
   return [...s.news].reverse().map((n) => {
     const d = stockById[n.id];
     const gen = s.q[n.id]?.gen;
     const name = d ? (gen && n.kind !== 'delist' ? `${d.name} ${gen + 1}호` : d.name) : n.id;
-    return { n: n.n, id: n.id, kind: n.kind, settleNo: n.settleNo, text: (STOCK_NEWS[n.kind] ?? '{name}').replace('{name}', name), ...(n.x !== undefined ? { x: n.x } : {}) };
+    return { n: n.n, id: n.id, kind: n.kind, settleNo: n.settleNo, text: (STOCK_NEWS[n.kind] ?? '{name}').replace('{name}', name), ...(n.x !== undefined ? { x: n.x } : {}), ...(n.mine ? { mine: true } : {}) };
   });
 }
 void stockDivOf;

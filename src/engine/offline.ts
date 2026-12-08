@@ -9,6 +9,8 @@ import type { GameState } from './types';
 // ── 포지션은 전 구간, 경제는 멈춤 (U-58) ─────────────────────
 import { balance as bal } from './data';
 import { processBar, positionList, liqPrice } from './futures';
+import { inboxShift } from './inbox';
+import { leadroomShift } from './leadroom';
 import { logEvent, notify } from './util';
 import type { Bar } from './feed/types';
 import type { AwayReport, Res } from './types';
@@ -34,6 +36,7 @@ export function onForeground(g: GameState): Res {
  * - 포지션: 봉마다 불리한 쪽 먼저, 청산 > 손절 > 익절. 정지 구간의 봉은 건너뛴다.
  * - 경제(U-58): 돌리지 않는다. 정산 횟수, 남은 초(settleIn), 현금의 이자와 생활비, 빚, 연체가 떠날 때 그대로. 펀딩비도 정산에 붙으므로 붙지 않는다.
  *   걸어 둔 증거금은 포지션 쪽이라 시세대로만 움직이고, 아무도 걷어 가지 않는다.
+ * - 문자함과 리딩방의 시계(재미 확장 3단계)도 멈춘다: 틱이 건너뛴 만큼 문자, 해피아워, 픽의 끝을 같이 민다(남은 초가 그대로다).
  * 60초 이하의 끊김은 이 함수가 아니라 1초 틱을 frozen 으로 재생한다(`replayTicks`).
  */
 export function catchUp(g: GameState, bars: Bar[], awaySec: number): AwayReport {
@@ -47,6 +50,12 @@ export function catchUp(g: GameState, bars: Bar[], awaySec: number): AwayReport 
   let lastN = leaveN;
   const tooLong = awaySec > 90 * 24 * 3600;
   const span = bal.offline.barSec;
+  // 틱을 to 로 옮긴다. 앞으로 간 만큼 문자와 방의 시계를 민다(가려진 동안의 틱 frozen 과 같은 약속)
+  let at = fromTick;
+  const jump = (to: number): void => {
+    if (to > at) { inboxShift(run, to - at, at); leadroomShift(run, to - at); at = to; }
+    run.tick = to;
+  };
 
   const groups = new Map<number, Bar[]>();
   for (const b of sorted) {
@@ -56,7 +65,7 @@ export function catchUp(g: GameState, bars: Bar[], awaySec: number): AwayReport 
   for (const n0 of [...groups.keys()].sort((a, b) => a - b)) {
     if (run.over) break;
     const group = groups.get(n0)!;
-    run.tick = fromTick + (n0 - leaveN);
+    jump(fromTick + (n0 - leaveN));
     for (const b of group) {
       if (b.st === 'halted') continue;
       processBar(g, b);
@@ -73,7 +82,7 @@ export function catchUp(g: GameState, bars: Bar[], awaySec: number): AwayReport 
       closeAtMarket(g, p.market);
     }
   }
-  run.tick = fromTick + Math.max(0, lastN - leaveN);
+  jump(fromTick + Math.max(0, lastN - leaveN));
   run.lastSeenTick = Math.max(leaveN, lastN);
   if (run.over && run.bankruptcy) run.bankruptcy.offline = true;
   const entries = run.report;

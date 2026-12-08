@@ -397,6 +397,7 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind): void 
 
 export function closePosition(g: GameState, market: string): Res {
   const run = g.run;
+  if (run.over) return { ok: false };
   const p = run.positions[market];
   if (!p) return refuse('none', '열린 포지션이 없습니다.');
   if (run.marketStatus === 'delayed') {

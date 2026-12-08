@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto, type Scene, type Who } from './protoStore';
 import { WHO_NAME } from './text';
+import { houseText } from './house';
 import { comma } from '../../engine/util';
 import { O } from './art';
 import { play } from './audio';
@@ -86,7 +87,7 @@ function CutInScene({ sc }: { sc: Scene }) {
   const line = sc.lines[Math.min(i, n - 1)];
   const last = i >= n - 1;
   // 줄의 글은 그 줄이 뜰 때 한 번 읽는다(textOf: 현금처럼 기다리는 동안 바뀌는 숫자가 틀리지 않게)
-  const lineText = useMemo(() => (line.textOf ? line.textOf() : line.text), [i, sc.id]);
+  const lineText = useMemo(() => houseText(line.textOf ? line.textOf() : line.text, useGame.getState().g.run), [i, sc.id]);
   // 말하는 줄은 한 글자씩 나오며 웅얼거린다(U-36). 지문·문자는 한 번에 뜬다. 첫 줄은 카드가 올라온 뒤에 시작한다.
   const sp = useSpeech(lineText, line.who, { id: i, delay: i === 0 ? 0.3 : 0.05 });
   // 살아 있는 인물(U-43): 말하는 동안 음절마다 살짝 들썩인다(웅얼거림의 시간표를 그대로 따른다)

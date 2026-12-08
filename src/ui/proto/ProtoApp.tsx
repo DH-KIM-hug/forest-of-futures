@@ -21,6 +21,7 @@ import { RankBoard, RankUnlockCheer } from './RankingBoard';
 import { ForestBoard } from './ForestBoard';
 import { NameSign } from './NameSign';
 import { startRanking } from './ranking';
+import { startPresence } from './presence';
 import { dayBars } from './daynote';
 import { comma } from '../../engine/util';
 import { interestDue } from '../../engine/selectors';
@@ -41,6 +42,7 @@ import { HomeBurst, HomePops, SecondWind, usePosPops } from './Juice';
 import './proto.css';
 import { useStockUnlock } from './stockUnlock';
 import { StockTab } from './StockTab';
+import { StockWatch } from './stockWatch';
 
 /** 마을 장부는 기존 대출 동선의 map 탭을 사용한다. */
 const LITE_TABS: { id: Tab; label: string }[] = [
@@ -169,7 +171,7 @@ export function ProtoApp() {
   usePosPops();
   const vig = danger > 0.3 ? Math.min(1, (danger - 0.3) / 0.6) : 0;
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => { startHistory(); startWatch(); startRanking(); }, []);
+  useEffect(() => { startHistory(); startWatch(); startRanking(); startPresence(); }, []);
   // 자동 플레이 검증용 읽기 전용 창(&e2e=1): 상태를 읽기만 한다. 바꾸는 길은 없다.
   useEffect(() => {
     if (!/[?&]e2e=1/.test(window.location.search)) return;
@@ -214,6 +216,7 @@ export function ProtoApp() {
       <AwayNote />
       <DayNoteSheet />
       <PhoneInbox />
+      <StockWatch />
       <RankUnlockCheer />
       <RankBoard />
       <ForestBoard />

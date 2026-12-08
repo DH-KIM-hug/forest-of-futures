@@ -3,6 +3,8 @@ import { rankCleared } from './rankUnlock';
 import { resumeHint, useGame } from '../../store/gameStore';
 import { settleSec } from '../../engine/pace';
 import { useProto, type Scene } from './protoStore';
+import { houseText } from './house';
+import { exchangeRename } from '../../engine/stockFx';
 import { currentGoal, lifeNo, officeOffer, claim, tipArgs, interestNow, interestAfterHike, fixedInterestNow } from './model';
 import { holdBeat, tensionOf, burstTier, nearGate } from './tension';
 import { awayCard, type AwayPurse } from './away';
@@ -66,12 +68,15 @@ export function noteClose(c: ShareClose): void {
   // 기사회생(재미 확장 4번)은 손으로 닫은 작은 이익이어도 자랑할 판이다: 거래 일지(타임랩스)를 낸다
   const eligible = !c.tutorial && (card || (kind !== undefined && kind !== 'close') || c.finish?.savePct !== undefined);
   const stop = kind === 'liq' || kind === 'sl';
+  // 숲속 증권: 거래소의 대주주가 닫은 판의 인증서에는 「다로미 거래소」와 대주주 도장이 찍힌다(shareCard.ts)
+  const house = exchangeRename(useGame.getState().g.run);
   const data: CardData | null = eligible ? {
     coin: marketById[c.market]?.name ?? c.market, dir: c.dir, lev: c.lev,
     roe: stop ? roeOf(c) : c.roe, pnl: c.pnl,
     entry: c.entry, exit: c.exit, heldSec: c.heldSec, wins, closes, gen: c.gen, date: new Date(),
     gold: c.gold && card && !stop, market: c.market, margin: c.margin,
     tier: burstTier(c.pnl, c.margin)?.word, kind, certificate: card, finish: c.finish,
+    ...(house ? { house } : {}),
   } : null;
   if (c.sameBatch && P.profit) {
     P.patch({ wins, closes, profitQueue: data ? [...P.profitQueue, data] : P.profitQueue });
@@ -161,6 +166,7 @@ function toastPump(): void {
 }
 /** 한 줄 알림. keep = 승급처럼 꼭 읽혀야 하는 것(뒤 알림에 밀려 짧아지지 않고, 줄이 넘쳐도 버려지지 않는다) */
 export function say(text: string, ms = 3000, keep = false): void {
+  text = houseText(text, useGame.getState().g.run); // 다로미가 거래소의 대주주면 거래소 이름이 바뀐다(house.ts)
   if (toastCur?.text === text || toastQ.some((x) => x.text === text)) return;
   toastQ.push({ text, ms, keep, shown: 0 });
   // 줄이 길면 오래된 보통 알림부터 버린다

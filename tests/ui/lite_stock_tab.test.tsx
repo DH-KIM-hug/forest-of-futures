@@ -5,16 +5,14 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { balance } from '../../src/engine/data';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { STOCKS, stockById, stockState, stocksRoll } from '../../src/engine/stocks';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';
 import { useProto } from '../../src/ui/proto/protoStore';
 import { StockTab } from '../../src/ui/proto/StockTab';
-import { A, settleOnce } from '../engine/helpers';
+import { A, settleOnce, tickN } from '../engine/helpers';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
 const DEFS0 = JSON.stringify(STOCKS);
 
 /** 빚을 다 갚은 살림, 값이 안 움직이는 장 */
@@ -43,7 +41,6 @@ const group = (id: string) => tap($(`[data-stock-group="${id}"]`));
 const show = (g: GameState) => { set(g); mount(<StockTab />); };
 
 beforeEach(() => {
-  act1(true);
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   useProto.getState().patch({ prologue: false, seen: {}, scenes: [], tab: 'stock' });
@@ -59,7 +56,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   (JSON.parse(DEFS0) as typeof STOCKS).forEach((d, i) => Object.assign(STOCKS[i], d));
-  act1(false);
 });
 
 describe('맨 위 한 줄과 갈래', () => {
@@ -88,7 +84,8 @@ describe('맨 위 한 줄과 갈래', () => {
 
   it('카드에는 이름, 값, 등락, 지난 값 그림, 배당률이 있다', () => {
     const g = rich();
-    g.run.stocks!.q.PWR = { px: 10_200, hist: [10_000, 9_900, 10_200] };
+    // 지난 정산 값 9,900 에서 이번 1분 동안 걸어 지금 10,200 이다(U-84): 값과 등락은 그 초의 값, 그림은 지난 정산 값들 + 지금 값
+    g.run.stocks!.q.PWR = { px: 9_900, hist: [10_000, 9_900], w: Math.log(10_200 / 9_900) };
     show(g);
     const c = card('PWR')!;
     expect(c.querySelector('.sk-name')?.textContent).toBe('숲속 전력공사');
@@ -97,6 +94,23 @@ describe('맨 위 한 줄과 갈래', () => {
     expect(c.querySelector('[data-stock-chg]')?.getAttribute('data-dir')).toBe('up');
     expect(c.querySelector('svg.sk-spark polyline')?.getAttribute('points')?.split(' ').length).toBe(3);
     expect(c.querySelector('[data-stock-rate]')?.textContent).toBe('배당 0.45%');
+  });
+
+  it('카드의 값과 등락은 정산 전에도 1초마다 바뀐다(U-84)', () => {
+    const g = rich();
+    stockById.PWR.scale = 1; // 이 시험만 전력공사의 값이 움직이는 장
+    show(g);
+    const seen = new Set<string>();
+    for (let i = 0; i < 10; i++) {
+      tickN(g, 1);
+      poke(g);
+      const c = card('PWR')!;
+      seen.add(`${c.querySelector('[data-stock-px]')?.textContent} ${c.querySelector('[data-stock-chg]')?.textContent}`);
+    }
+    expect(g.run.settleNo).toBe(0);
+    expect(seen.size).toBeGreaterThanOrEqual(5);
+    // 움직이지 않는 장의 종목은 그대로다
+    expect(card('NUT')!.querySelector('[data-stock-px]')?.textContent).toBe('50,000');
   });
 
   it('화면 글에 가운데점이 없다', () => {

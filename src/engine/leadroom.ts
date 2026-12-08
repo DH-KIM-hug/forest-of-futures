@@ -93,9 +93,15 @@ function chase(run: RunState, r: LeadRoomState, market: string): Dir {
   if (ref !== undefined && now !== ref) return now > ref ? 1 : -1;
   return nextRandom(r) < 0.5 ? 1 : -1;
 }
-/** 픽이 나올 종목(가중치대로). 이번 생에 못 여는 종목은 뺀다 */
-function chooseMarket(run: RunState, r: LeadRoomState): string | null {
-  const pool = (Object.entries(P.markets) as [string, number][]).filter(([m]) => run.prices[m] !== undefined && !traitMarketLocked(run, m));
+/** 특약 한 판이 도는 중인가: 특약 픽이 살아 있거나 그 판을 들고 있다 */
+const vipLive = (run: RunState, r: LeadRoomState): boolean => !!r.pick?.vip || Object.values(run.positions).some((p) => p.leadroom?.vip);
+/** 픽이 나올 수 있는 종목과 가중치. 이번 생에 못 여는 종목은 뺀다. free = 들고 있는 종목도 뺀다(특약 픽: 든 종목에는 새 판을 열 수 없다) */
+function marketPool(run: RunState, free = false): [string, number][] {
+  return (Object.entries(P.markets) as [string, number][]).filter(([m]) => run.prices[m] !== undefined && !traitMarketLocked(run, m) && !(free && run.positions[m]));
+}
+/** 픽이 나올 종목(가중치대로) */
+function chooseMarket(run: RunState, r: LeadRoomState, free = false): string | null {
+  const pool = marketPool(run, free);
   const total = pool.reduce((a, [, w]) => a + w, 0);
   if (!(total > 0)) return null;
   let x = nextRandom(r) * total;
@@ -107,7 +113,7 @@ function chooseMarket(run: RunState, r: LeadRoomState): string | null {
 export function issuePick(g: GameState, o: { market?: string; dir?: Dir; lev?: number; vip?: boolean; fee?: number } = {}): LeadPick | null {
   const run = g.run, r = run.leadroom;
   if (!r || run.over || leadState(r) !== 'open') return null;
-  const market = o.market ?? chooseMarket(run, r);
+  const market = o.market ?? chooseMarket(run, r, !!o.vip);
   if (!market || !marketById[market]) return null;
   const dir = o.dir ?? chase(run, r, market);
   const lev = o.lev ?? P.levs[rand(r, P.levs.length)];
@@ -125,8 +131,8 @@ export function issuePick(g: GameState, o: { market?: string; dir?: Dir; lev?: n
 export function vipOffer(g: GameState): { fee: number; list: number; free: boolean; ok: boolean } | null {
   const run = g.run, r = run.leadroom;
   if (!r || run.over || leadState(r) !== 'open' || r.bill || r.claim) return null;
-  // 특약 한 판이 도는 중(픽이 살아 있거나 그 판을 들고 있다)에는 새로 권하지 않는다
-  if (r.pick?.vip || Object.values(run.positions).some((p) => p.leadroom?.vip)) return null;
+  // 특약 한 판이 도는 중(픽이 살아 있거나 그 판을 들고 있다)에는 새로 권하지 않는다. 픽을 낼 빈 종목이 없어도 팔지 않는다
+  if (vipLive(run, r) || !marketPool(run, true).length) return null;
   if (!r.vipTempt && run.settleNo < (r.vipAt ?? 0)) return null;
   const fx = traitFx(run).leadroom;
   const list = Math.round(Math.min(V.feeMax, Math.max(V.feeMin, run.cash * V.feeShare)) / 1000) * 1000;
@@ -156,6 +162,8 @@ function dash(g: GameState): Res {
   if (!r?.bill) return refuse('none', '청구서가 없습니다.');
   r.bill = null;
   r.pick = null;
+  delete r.sulkUntil;
+  delete r.sulkDue;
   r.banUntil = run.settleNo + V.banSettles;
   run.stats.leadroomDineDash = true;
   say(g, 'sys', 'dashNotice', { hl: true });
@@ -180,15 +188,19 @@ function pay(g: GameState): Res {
   return { ok: true, amount };
 }
 
-/** 원금 50% 환불 요청: 대개 방이 터진다(한 푼도 없다). 아니면 위로금 = min(잃은 증거금의 절반, 가입비의 2.5배, 25,000) */
+/** 원금 50% 환불 요청: 대개 방이 터진다(한 푼도 없다). 아니면 위로금 = min(잃은 증거금의 절반, 가입비의 2.5배, 25,000). 대표가 삐진 동안에도 받는다 */
 function refund(g: GameState): Res {
   const run = g.run, r = run.leadroom, c = r?.claim;
-  if (!r || !c || leadState(r) !== 'open') return refuse('none', '각서가 없습니다.');
+  const st = r ? leadState(r) : 'banned';
+  if (!r || !c || (st !== 'open' && st !== 'sulk')) return refuse('none', '각서가 없습니다.');
   r.claim = null;
   if (nextRandom(r) < V.blowProb) {
     r.log = [];
     r.pick = null;
     r.bill = null;
+    r.vipTempt = false;
+    delete r.sulkUntil;
+    delete r.sulkDue;
     r.blownUntil = run.settleNo + V.reopenSettles;
     run.stats.leadroomScammed = true;
     say(g, 'sys', 'left');
@@ -219,7 +231,7 @@ export function leadAct(g: GameState, op: LeadOp): Res {
 /** 방을 끝까지 읽었다고 적는다(화면이 방을 열어 둔 동안). 돈도 난수도 그대로다 */
 export function readRoom(g: GameState): Res {
   const r = g.run.leadroom;
-  if (!r) return refuse('none', '방이 없습니다.');
+  if (g.run.over || !r) return refuse('none', '방이 없습니다.');
   r.readTo = r.lineSeq;
   return { ok: true };
 }
@@ -243,10 +255,21 @@ export function leadOnOpen(g: GameState, p: Position): void {
   else say(g, 'weasel', 'rideFade');
 }
 
-/** 판이 끝났다(futures.ts finish). 방이 없으면 초대할 때인지 보고, 있으면 픽이 붙은 판에 방이 떠든다. pnl = 수수료를 내고 남은 손익 */
-export function leadOnFinish(g: GameState, p: Position, liq: boolean, pnl: number): void {
+/** 대표가 삐진다: sulkSettles 번의 정산 동안 픽이 없다 */
+function startSulk(g: GameState, d?: number): void {
+  const run = g.run, r = run.leadroom!;
+  delete r.sulkDue;
+  r.sulkUntil = run.settleNo + LEAD.fade.sulkSettles;
+  r.pick = null;
+  say(g, 'weasel', 'sulk', d ? { d } : {});
+}
+
+/** 판이 끝났다(futures.ts finish). 방이 없으면 초대할 때인지 보고, 있으면 픽이 붙은 판에 방이 떠든다. last = 마지막에 닫은 몫의 손익(수수료를 내고 남은).
+ *  방은 그 판에서 번 돈 전부를 본다: 반 익절로 먼저 챙긴 몫을 더한다. 끝난 생에서는 아무 일도 없다 */
+export function leadOnFinish(g: GameState, p: Position, liq: boolean, last: number): void {
   const run = g.run;
-  if (p.tut) return;
+  if (p.tut || run.over) return;
+  const pnl = last + (p.halfs ?? []).reduce((a, h) => a + h.pnl, 0);
   const r = run.leadroom;
   if (!r) {
     // 길잡이가 아닌 판을 trades 개 닫았거나, 처음 강제 청산당했다
@@ -259,8 +282,9 @@ export function leadOnFinish(g: GameState, p: Position, liq: boolean, pnl: numbe
   const tag = p.leadroom;
   const won = !liq && pnl > 0;
   if (tag?.vip) {
-    // 특약 판: 따면 성공 보수 청구서, 청산당하면 각서, 그냥 잃으면 각서는 해당 없다. 다음 제안은 cooldown 뒤
+    // 특약 판: 따면 성공 보수 청구서, 청산당하면 각서, 그냥 잃으면 각서는 해당 없다. 다음 제안은 cooldown 뒤(그사이의 청산이 남긴 권유도 여기서 꺼진다)
     r.vipAt = run.settleNo + V.cooldown;
+    r.vipTempt = false;
     if (liq) {
       bump(run, 'leadroomFollowLiq', 1);
       r.claim = { margin: p.margin0, fee: tag.fee, at: run.settleNo };
@@ -281,17 +305,24 @@ export function leadOnFinish(g: GameState, p: Position, liq: boolean, pnl: numbe
       say(g, 'sys', 'fadeWinNotice', { vars: { x: comma(pnl) }, hl: true });
       say(g, 'weasel', 'fadeWin', { d: 600 });
       botsSay(g, 'fadeWinBots', 1);
-      // sulkWins 번째마다 대표가 삐진다: 그동안 픽이 없다
+      // sulkWins 번째마다 대표가 삐진다: 그동안 픽이 없다. 특약 한 판이 도는 중이면 그 판이 끝난 뒤로 미룬다(돈을 받은 픽과 각서는 지킨다)
       if (r.fadeWins % LEAD.fade.sulkWins === 0) {
-        r.sulkUntil = run.settleNo + LEAD.fade.sulkSettles;
-        r.pick = null;
-        say(g, 'weasel', 'sulk', { d: 3000 });
+        if (vipLive(run, r)) r.sulkDue = true;
+        else startSulk(g, 3000);
       }
     } else if (liq) { bump(run, 'leadroomFadeLiq', 1); say(g, 'weasel', 'fadeLiq', { hl: true }); }
     else say(g, 'weasel', 'fadeLose', { hl: true });
   }
-  // 방금 청산당했다: 쉬는 정산과 상관없이 특약을 권한다(특약 판의 청산은 위에서 끝났다)
-  if (liq && !r.vipTempt && leadState(r) === 'open') { r.vipTempt = true; say(g, 'weasel', 'tempt', { d: 1500 }); }
+  // 방금 청산당했다: 쉬는 정산과 상관없이 특약을 권한다(특약 판의 청산은 위에서 끝났다). 특약 한 판이 도는 중이거나 청구서, 각서가 걸려 있으면 권하지 않는다
+  if (liq && !r.vipTempt && leadState(r) === 'open' && !vipLive(run, r) && !r.bill && !r.claim) { r.vipTempt = true; say(g, 'weasel', 'tempt', { d: 1500 }); }
+}
+
+/** 정산 시계가 멈춘 채 틱이 d 만큼 지났다(가려진 동안의 틱, 자리를 비운 사이의 따라잡기 offline.ts): 픽의 남은 시간과 다음 픽까지의 시간은 그대로다 */
+export function leadroomShift(run: RunState, d: number): void {
+  const r = run.leadroom;
+  if (!r) return;
+  r.nextPickAt += d;
+  if (r.pick) { r.pick.at += d; r.pick.until += d; }
 }
 
 /** 틱마다(game.ts): 초대, 픽의 시간, 쫓겨남과 방폭과 삐짐이 풀리는 때, 청구서와 각서의 기한. 정산 시계가 멈춘 틱(frozen)에는 방의 시간도 멈춘다 */
@@ -304,11 +335,7 @@ export function leadroomTick(g: GameState, frozen = false): void {
     if (traitFx(run).leadroom) invite(g, 'inviteFriend');
     return;
   }
-  if (frozen) {
-    r.nextPickAt += 1;
-    if (r.pick) { r.pick.at += 1; r.pick.until += 1; }
-    return;
-  }
+  if (frozen) { leadroomShift(run, 1); return; }
   snapshot(run, r);
   const k = r.pick;
   if (k && run.tick >= k.until) {
@@ -316,10 +343,15 @@ export function leadroomTick(g: GameState, frozen = false): void {
     // 사 놓고 안 탄 특약: 가입비만 날렸다
     if (k.vip && !k.used) { say(g, 'weasel', 'vipGone', { hl: true }); r.vipAt = run.settleNo + V.cooldown; }
   }
+  // 미뤄 둔 삐짐: 특약 한 판이 끝났다
+  if (r.sulkDue && !vipLive(run, r)) {
+    if (leadState(r) === 'open') startSulk(g);
+    else delete r.sulkDue;
+  }
   if (r.sulkUntil !== undefined && run.settleNo >= r.sulkUntil) {
     delete r.sulkUntil;
-    say(g, 'weasel', 'sulkEnd');
-    r.nextPickAt = run.tick + interval(run, r);
+    // 쫓겨났거나 터진 방에는 풀렸다는 말이 없다
+    if (leadState(r) === 'open') { say(g, 'weasel', 'sulkEnd'); r.nextPickAt = run.tick + interval(run, r); }
   }
   if (r.banUntil !== undefined && run.settleNo >= r.banUntil) {
     delete r.banUntil;
@@ -332,6 +364,7 @@ export function leadroomTick(g: GameState, frozen = false): void {
     delete r.blownUntil;
     r.gen += 1;
     r.vipAt = run.settleNo + V.cooldown;
+    r.vipTempt = false;
     say(g, 'weasel', 'inviteNext', { vars: { n: r.gen }, hl: true });
     r.nextPickAt = run.tick + interval(run, r);
   }

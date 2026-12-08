@@ -9,12 +9,15 @@ import { LEAD, leadView } from '../../../engine/leadroom';
 import { comma } from '../../../engine/util';
 import { useGame } from '../../../store/gameStore';
 import { play } from '../audio';
+import { houseText } from '../house';
 import { useOpenPositions } from '../openPositions';
 import { Envelope, Face } from './InboxFace';
 import { INBOX_STRIP_MS, closeInbox, inboxBadge, openInbox, setInboxTab, useInbox } from './inboxUi';
 import { LeadRoom } from './LeadRoom';
 import './phoneInbox.css';
 
+/** 보낸 이의 이름. 거래소는 다로미가 대주주면 「다로미 거래소」다(house.ts) */
+const sender = (name: string): string => houseText(name, useGame.getState().g.run);
 /** 지난 문자에 남는 짧은 말(받지 않은 것) */
 const OLD_WORD: Record<string, string> = { no: '거절', expired: '놓침' };
 
@@ -22,7 +25,7 @@ function OldDeal({ o }: { o: DealLogView }) {
   return (
     <li className="pi-old" data-deal-old={o.id} data-result={o.result}>
       <Face who={o.from} size={24} />
-      <b>{o.fromName}</b>
+      <b>{sender(o.fromName)}</b>
       <span>{o.text || `${o.title}, ${OLD_WORD[o.result] ?? ''}`}</span>
     </li>
   );
@@ -35,7 +38,7 @@ function DealCard({ d }: { d: DealView }) {
   };
   return (
     <article className="pi-deal" data-deal={d.id}>
-      <header><Face who={d.from} size={40} /><div><small>{d.fromName}</small><h3>{d.title}</h3></div></header>
+      <header><Face who={d.from} size={40} /><div><small>{sender(d.fromName)}</small><h3>{d.title}</h3></div></header>
       {d.lines.map((t) => <p key={t}>{t}</p>)}
       <i className="pi-left" aria-hidden="true" style={{ width: `${Math.min(100, (d.leftSec / DEAL_META.expireSec) * 100)}%` }} />
       <div className="pi-btns">

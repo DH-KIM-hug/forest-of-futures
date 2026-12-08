@@ -1,0 +1,21 @@
+/* 숲 단타방의 쏠림과 실제 손님 줄(재미 확장 5단계). 줄다리기 막대는 공용 부품(expansionCards.css .exp-tug)에 라이트의 글꼴과 색만 맞춘다. */
+.pr.lite .cw-bar { min-width: 0; }
+.pr.lite .cw-bar .exp-tug { padding: 0; font: 400 13px/18px var(--font-body); }
+.pr.lite .cw-bar .exp-tug-head { margin-bottom: 6px; }
+.pr.lite .cw-bar .exp-tug-long, .pr.lite .cw-bar .exp-tug-short { font: 400 14px/18px var(--font-display); }
+.pr.lite .cw-bar .exp-tug-warn { padding: 0 6px; font: 400 13px/18px var(--font-body); }
+.pr.lite .cw-bar .exp-tug-track { height: 10px; border-color: var(--ink); }
+
+/* 단타방 맨 위: 쏠린 종목마다 한 줄 */
+.pr.lite .cw-sum { flex: none; display: flex; flex-direction: column; gap: 10px; margin: 0 0 4px; padding: 10px 12px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.pr.lite .cw-row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; }
+.pr.lite .cw-row > span { display: flex; align-items: center; gap: 6px; min-width: 0; font: 400 14px/18px var(--font-display); color: var(--ink); white-space: nowrap; }
+
+/* 실제 손님 한 줄: 얼굴 그림 대신 이름 첫 글자 */
+.pr.lite .fb-face.guest { align-items: center; background: var(--panel); border-color: var(--rule); }
+.pr.lite .fb-face.guest b { font: 400 15px/1 var(--font-display); color: var(--action); }
+.pr.lite .fb-guests .fb-position { font-size: 13px; }
+.pr.lite .fb-down { margin: 2px 2px 0; font: 400 13px/18px var(--font-body); color: var(--ink); opacity: .75; }
+
+/* 종목 소개 카드의 쏠림 줄 */
+.pr.lite .lt-info-rows dd .cw-bar { margin-top: 2px; }

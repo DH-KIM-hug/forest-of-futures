@@ -72,8 +72,9 @@ function terms(g: GameState, d: DealDef): number | null {
       return x > 0 ? x : null;
     }
     case 'calm_oath': {
-      // 오소리 빚이 있고, 지난 lookback 판 안에 lev 배 이상이 있었다. 이미 묶여 있거나 cap 아래를 못 누르는 생(고장 난 폰)에는 오지 않는다
-      if (run.debts.shark1.principal <= 0 || dealLevCap(run) !== null) return null;
+      // 오소리 빚이 있고, 지난 lookback 판 안에 lev 배 이상이 있었다. 이미 묶여 있거나 cap 아래를 못 누르는 생(고장 난 폰)에는 오지 않는다.
+      // 한 판 내기가 걸린 동안에도 오지 않는다(받으면 내기 판을 100배로 열 수 없다)
+      if (run.debts.shark1.principal <= 0 || dealLevCap(run) !== null || run.inbox?.bet) return null;
       const min = traitFx(run).levMin;
       if (min !== undefined && min > p.cap) return null;
       const ended = (run.tradeLog as { kind?: string; lev?: number; tut?: boolean }[]).filter((t) => !t.tut && (t.kind === 'close' || t.kind === 'tp' || t.kind === 'sl' || t.kind === 'liq'));
@@ -158,7 +159,7 @@ function apply(g: GameState, cur: InboxDeal): void {
   const run = g.run, d = dealById[cur.id], p = d.p, x = cur.x;
   switch (cur.id) {
     case 'credit_trim': {
-      // 그 돈을 갚고, 그만큼 한도를 영영 반납한다(갚고 다시 빌리는 길이 없다). freeSettles 번의 정산 동안 오소리 이자가 없다
+      // 그 돈을 갚고, 그만큼 한도를 영영 반납한다(반납한 만큼은 다시 빌릴 수 없다). freeSettles 번의 정산 동안 오소리 이자가 없다
       const debt = run.debts.shark1;
       run.cash -= x;
       debt.principal -= x;
@@ -211,14 +212,17 @@ export function inboxTick(g: GameState, frozen = false): void {
   const run = g.run;
   if (run.over) return;
   const cur = run.inbox?.deal;
-  if (frozen) {
-    if (cur) { cur.at += 1; cur.until += 1; }
-    if (run.feeFreeUntilTick !== undefined && run.feeFreeUntilTick >= run.tick) run.feeFreeUntilTick += 1;
-    return;
-  }
+  if (frozen) { inboxShift(run, 1, run.tick - 1); return; }
   if (cur && run.tick >= cur.until) endDeal(g, 'expired');
   if (quietNow(g)) return;
   for (const d of DEALS) if (d.situational && offerDeal(g, d.id)) return;
+}
+
+/** 정산 시계가 멈춘 채 틱이 d 만큼 지났다(가려진 동안의 틱, 자리를 비운 사이의 따라잡기 offline.ts): 와 있는 문자와 해피아워의 남은 시간은 그대로다. from = 지나기 전의 틱 */
+export function inboxShift(run: RunState, d: number, from: number): void {
+  const cur = run.inbox?.deal;
+  if (cur) { cur.at += d; cur.until += d; }
+  if (run.feeFreeUntilTick !== undefined && run.feeFreeUntilTick > from) run.feeFreeUntilTick += d;
 }
 
 /** 정산이 끝난 자리(settlement.ts): 딜이 건 것들의 남은 정산을 하나 줄이고, rollProb 로 무작위 딜을 뽑는다 */
@@ -244,17 +248,19 @@ export function inboxSettle(g: GameState): void {
 /** 새 판을 열었다(futures.ts): 걸어 둔 내기가 있으면 이 판이 내기 판이다. 길잡이 판은 아니다 */
 export function dealOnOpen(run: RunState, p: Position): void {
   const bet = run.inbox?.bet;
-  if (bet && bet.openNo === undefined && !p.tut) bet.openNo = p.openNo;
+  if (bet && bet.openNo === undefined && !p.tut) { bet.openNo = p.openNo; bet.margin = p.margin0; }
 }
 
-/** 판이 끝났다(futures.ts finish): 내기 판이면 가린다. lev 배 이상으로 걸어, 수수료를 내고도 roe % 넘게 따고 나왔으면 빚을 지운다. 아니면 이자가 는다 */
+/** 판이 끝났다(futures.ts finish): 내기 판이면 가린다. minBet 이상을 lev 배 이상으로 걸어, 수수료를 내고도 roe % 넘게 따고 나왔으면 빚을 지운다. 아니면 이자가 는다.
+ *  건 돈은 판을 열 때의 증거금으로 본다(반 익절로 줄여 나와도 처음 건 돈). 끝난 생에서는 가리지 않는다 */
 export function dealOnFinish(g: GameState, p: Position, liq: boolean, pnl: number): void {
   const run = g.run, b = run.inbox, bet = b?.bet;
-  if (!b || !bet || bet.openNo === undefined || bet.openNo !== p.openNo) return;
+  if (run.over || !b || !bet || bet.openNo === undefined || bet.openNo !== p.openNo) return;
   const d = dealById.high_lev_bet, c = d.p;
   const roe = (pnl / Math.max(1, p.margin0)) * 100;
+  const staked = (bet.margin ?? p.margin0) >= (c.minBet ?? 0);
   b.bet = null;
-  if (!liq && p.lev >= c.lev && roe > c.roe) {
+  if (!liq && staked && p.lev >= c.lev && roe > c.roe) {
     let left = bet.x;
     for (const id of FORGIVE_ORDER) {
       const debt = run.debts[id], cut = Math.min(debt.principal, left);
@@ -306,7 +312,7 @@ export function dealView(g: GameState): DealView | null {
 /** 와 있는 문자를 읽었다고 적는다(화면이 문자함을 열 때). 시계도 돈도 그대로다 */
 export function readDeal(g: GameState): Res {
   const cur = g.run.inbox?.deal;
-  if (!cur) return refuse('none', '온 문자가 없습니다.');
+  if (g.run.over || !cur) return refuse('none', '온 문자가 없습니다.');
   cur.read = true;
   return { ok: true };
 }

@@ -555,6 +555,17 @@ describe('끼운 자리 (LiteHud.tsx, Trade.tsx)', () => {
     expect($('.lt-feedback')!.textContent).toBe('오소리와 약속했다. 정산 3번은 50배까지만.');
     expect(useUI.getState().trade.lev).toBe(10);
   });
+  it('거래 탭: 약속 중에는 약속보다 높은 배율로 든 판에 뒤집기 단추가 없다(닫히기만 하고 반대쪽은 못 여니까)', () => {
+    const g = grown();
+    g.run.skill = { ...(g.run.skill ?? {}), A3b: 1 };
+    expect(open(g, { lev: 100 }).ok).toBe(true);
+    show(g);
+    expect($('[data-flip]')).toBeTruthy();
+    g.run.levCapOverride = { cap: 50, settlesLeft: 3 };
+    poke(g);
+    expect($('[data-flip]')).toBeNull();
+    expect(game().run.positions.FLY).toBeTruthy();
+  });
   it('거래 탭: 번개 해피아워 동안 수수료 칸에 돈이 적히지 않는다', () => {
     const g = grown();
     show(g);

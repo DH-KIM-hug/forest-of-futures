@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
 import { interestDue } from '../../../engine/selectors';
+import { STOCK_UI, stockRateMul } from '../../../engine/stockFx';
 import { traitOf } from '../../../engine/liteTraits';
 import { settleSec } from '../../../engine/pace';
 import type { LenderId } from '../../../engine/types';
@@ -110,14 +111,16 @@ export function LiteLoan() {
                 <b>{pl.name} <small>{pl.npc}</small>{ROLE[id] && <i className={'ll-role r-' + id}>{ROLE[id]}</i>}</b>
                 <p className="ll-debt"><em>빚 {comma(d.principal)}</em>{d.overdue > 0 && <i className="ll-od" data-loan-od={d.overdue}>연체 {d.overdue}회</i>}</p>
                 <p data-loan-int={interestDue(g, id)}>이자 {per} {comma(interestDue(g, id))}</p>
+                {/* 숲속 증권: 그 돈줄의 대주주가 된 다로미에게는 이자를 깎아 받는다(오소리 대부 51%). 주식은 빚을 다 갚아야 열리니 빚이 없으면 다시 빌리라고 꼬신다(U-83) */}
+                {stockRateMul(run, id) < 1 && <p className="ll-chair" data-loan-chair>{d.principal > 0 ? STOCK_UI.chairman : STOCK_UI.chairmanIdle}</p>}
                 {more && <p data-loan-more={more.extra}>더 빌리면 이자 {comma(more.extra)}{up ? `, 선이자 ${Math.round(up * 100)}%` : ''}</p>}
                 {more && <p data-loan-room={b.room}>남은 한도 {comma(b.room)}</p>}
               </div>
               <div className={'ll-btns' + (showPay ? '' : ' two')}>
                 {/* 빌리기: 늘어나는 빚이 큰 숫자, 손에 들어오는 돈은 작은 둘째 줄(까마귀는 선이자를 뗀다) */}
-                <button className="borrow" disabled={b.amt <= 0} data-borrow={id} onClick={() => borrowAt(id, setMsg)}><span>{b.amt > 0 ? '빌리기' : '한도 다 씀'}</span><b>{b.amt > 0 ? '+' + comma(b.amt) : ''}</b><small>{b.amt > 0 ? '받는 돈 ' + comma(b.got) : ''}</small></button>
-                {showPay && <button className="pay" disabled={d.principal <= 0} data-pay={id} onClick={() => payAt(id, 1, setMsg)}><span>갚기</span><small>−{comma(payAmt)}</small></button>}
-                <button className="pay all" disabled={d.principal <= 0 || payAll <= 0} data-payall={id} onClick={() => payAt(id, 'all', setMsg)}><span>{payAllLabel(g, id)}</span><small>−{comma(payAll)}</small></button>
+                <button className="borrow" disabled={b.amt <= 0} data-borrow={id} onClick={() => borrowAt(id, setMsg)}><span>{b.amt > 0 ? '빌리기' : '한도 다 씀'}</span><b>{b.amt > 0 ? '+' + comma(b.amt) : ''}</b><small>{b.amt > 0 ? <>받는 돈 <span className="ll-n">{comma(b.got)}</span></> : ''}</small></button>
+                {showPay && <button className="pay" disabled={d.principal <= 0} data-pay={id} onClick={() => payAt(id, 1, setMsg)}><span>갚기</span><small className="ll-n">−{comma(payAmt)}</small></button>}
+                <button className="pay all" disabled={d.principal <= 0 || payAll <= 0} data-payall={id} onClick={() => payAt(id, 'all', setMsg)}><span>{payAllLabel(g, id)}</span><small className="ll-n">−{comma(payAll)}</small></button>
               </div>
             </div>
           );
