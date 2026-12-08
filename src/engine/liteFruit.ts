@@ -111,7 +111,7 @@ export function applyLitePerks(g: GameState): void {
 }
 
 export function litePaidOff({ run }: GameState): boolean {
-  return !!run.lite && !run.over && lenderDebtTotal(run) === 0
+  return !run.over && lenderDebtTotal(run) === 0
     && DEBT_IDS.some(id => (run.stats['repaidGross.' + id] ?? 0) > 0);
 }
 
@@ -123,7 +123,7 @@ export function grantClearReceipt(g: GameState): LiteReward | null {
 }
 
 export function stampSavings(g: GameState): number[] {
-  if (!g.run.lite || !g.family.liteBook?.[CLEAR_ID] || totalDebt(g.run) !== 0) return [];
+  if (!g.family.liteBook?.[CLEAR_ID] || totalDebt(g.run) !== 0) return [];
   const steps: number[] = [];
   for (let i = g.family.liteSavings ?? 0; i < SAVINGS.length && g.run.cash >= SAVINGS[i].at; i++) {
     steps.push(i + 1);
@@ -133,7 +133,7 @@ export function stampSavings(g: GameState): number[] {
 }
 
 export function checkLitePayoff(g: GameState): void {
-  if (!g.run.lite || g.run.over) return;
+  if (g.run.over) return;
   const receipt = grantClearReceipt(g);
   const savings = stampSavings(g);
   if (receipt || savings.length) {
@@ -142,24 +142,24 @@ export function checkLitePayoff(g: GameState): void {
 }
 
 export function restoreSavingsSeen(g: GameState, step: number): boolean {
-  if (!g.run.lite || !g.family.liteBook?.[CLEAR_ID] || !Number.isInteger(step)
+  if (!g.family.liteBook?.[CLEAR_ID] || !Number.isInteger(step)
     || step < 1 || step > SAVINGS.length || step <= (g.family.liteSavings ?? 0)) return false;
   g.family.liteSavings = step;
   return true;
 }
 
 export function migrateLitePayoff(g: GameState, seenSavings = 0): boolean {
-  if (!g.run.lite) return false;
+  if (!g.run.lite) return false; // 저장 읽기: 옛 클리커 판의 저장(run.lite 없음)은 옮기지 않는다(새 생으로 시작한다, protoPersist.ts)
   const f = g.family;
   let changed = false;
-  if (!f.liteBook?.[CLEAR_ID] && ((f.stats.retires ?? 0) > 0
+  if (!f.liteBook?.[CLEAR_ID] && ((f.stats?.retires ?? 0) > 0
     || (lenderDebtTotal(g.run) === 0 && (g.run.stats['repaid.shark1'] ?? 0) > 0))) {
     recordLiteReward(g, CLEAR_ID);
     changed = true;
   }
   const entry = f.liteBook?.[CLEAR_ID];
   if (entry && f.liteClearGen == null) {
-    const retirement = f.lineage.find(life => life.endedBy === 'retire');
+    const retirement = f.lineage?.find(life => life.endedBy === 'retire');
     f.liteClearGen = Math.min(entry.firstAt, retirement?.gen ?? entry.firstAt);
     changed = true;
   }
@@ -170,12 +170,12 @@ export function migrateLitePayoff(g: GameState, seenSavings = 0): boolean {
 /** 옛 라이트 저장(열매 칸이 없음): 남은 황금 도토코인은 1개 = 열매 1개(올림), 이미 본 엔딩도 열매와 공짜 가지와 도감 보상을 소급해 준다.
  *  rawFruit = 저장에 적혀 있던 열매(숫자면 이미 옮긴 저장). 옮겼으면 true */
 export function migrateLiteFruit(g: GameState, rawFruit: unknown): boolean {
-  if (!g.run.lite || typeof rawFruit === 'number') return false;
+  if (!g.run.lite || typeof rawFruit === 'number') return false; // 저장 읽기: 옛 클리커 판의 저장은 옮기지 않는다
   const f = g.family;
   const book = f.liteBook ?? {};
   f.fruit = 0; f.fruitEarned = 0;
   addFruit(g, Math.ceil(Math.max(0, f.gold ?? 0)));
-  f.gold = 0;
+  delete f.gold;
   const seen = liteEndings.filter((e) => book[e.id]);
   addFruit(g, seen.length * FRUIT_PER_NEW);
   for (const e of seen) { const gift = giftOf(e.id); if (gift && skillById[gift.node]) giveNode(g, gift.node); }

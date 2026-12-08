@@ -4,7 +4,6 @@
 import { act, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { balance } from '../../src/engine/data';
 import { RAMEN_LIQS } from '../../src/engine/futures';
 import { feeRate, paidFeeRate } from '../../src/engine/skilltree';
 import type { TradeFinish } from '../../src/engine/tradeReplay';
@@ -20,8 +19,6 @@ import { startWatch } from '../../src/ui/proto/watch';
 import { orderPreview } from '../../src/ui/vm/trade';
 import { A, bare, clone, openFutures, tickN } from '../engine/helpers';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => act1(false));
 
 describe('연승과 연속 청산의 한 줄 (streak.ts)', () => {
   const kinds = (prev: [number, number], now: [number, number], liqLev: number | null = null) =>
@@ -155,7 +152,6 @@ describe('기사회생 도장 (LitePosition, 공유 카드)', () => {
 
 describe('추가 진입의 예상 수수료는 엔진이 떼는 돈과 같다 (vm/trade.ts orderPreview)', () => {
   function held(used: number): GameState {
-    act1(true);
     const g = bare();
     openFutures(g);
     g.run.cash = 1_000_000;
@@ -210,7 +206,7 @@ describe('세상의 반응 (watch.ts)', () => {
   // 떠 있는 장면을 걷고 알림 줄을 끝까지 흘려보낸다(장면이 가린 알림이 다음 시험에 남지 않게)
   afterEach(() => { for (let t = 0; t < 60_000; t += 150) { vi.advanceTimersByTime(150); useProto.getState().patch({ scenes: [] }); } off(); vi.useRealTimers(); localStorage.clear(); });
 
-  /** 손에 100만을 든 살림을 올린다. lite = 라이트 생(라면값은 라이트 생에만 준다) */
+  /** 손에 100만을 든 살림을 올린다. lite = run.lite 표시(새 판은 다 라이트다. 저장과 랭킹이 이 표시를 본다) */
   function start(o: { used?: number; lite?: boolean } = {}): void {
     const g = bare();
     openFutures(g);
@@ -240,7 +236,6 @@ describe('세상의 반응 (watch.ts)', () => {
   const said = (re: RegExp) => toasts.filter((t) => re.test(t));
 
   it('세 번째 연승: 단타방 너구리가 한 번 알아본다', () => {
-    act1(true);
     start();
     win(); win();
     wait();
@@ -253,7 +248,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(said(/신내림/)).toHaveLength(1);
   });
   it('다섯 번째 연승에 소문이 돌고, 그 뒤의 강제 청산은 놀림을 받는다', () => {
-    act1(true);
     start();
     for (let i = 0; i < 5; i++) { win(); wait(8000); }
     wait();
@@ -263,7 +257,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(said(/꼭 터진다/)).toEqual(['[숲 단타방] 창구 너구리: 5연승 뒤에 200배는 꼭 터진다니까요.']);
   });
   it('세 번째 연속 청산: 오소리 대부의 문자가 오고 다음 정산의 생활비가 0 이 된다', () => {
-    act1(true);
     start({ lite: true });
     liq(); wait(8000); liq(); wait(8000);
     expect(said(/라면/)).toEqual([]);
@@ -287,17 +280,7 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(useGame.getState().g.run.lastSettlement!.living).toBeGreaterThan(0);
     expect(said(/생활비는 대부님이 내셨어요/)).toHaveLength(1);
   });
-  it('본편 생에는 라면값이 없다: 문자도, 면제도 없다', () => {
-    act1(true);
-    start();
-    liq(); wait(8000); liq(); wait(8000); liq();
-    wait();
-    expect(useGame.getState().g.run.liqStreak).toBe(3);
-    expect(said(/라면/)).toEqual([]);
-    expect(useGame.getState().g.run.livingWaiveNext).toBeUndefined();
-  });
   it('첫 정산 장면이 뜨는 정산이어도 생활비 얘기는 한 줄로 한다', () => {
-    act1(true);
     start({ lite: true });
     useProto.getState().patch({ cutCount: 0 });
     liq(); wait(8000); liq(); wait(8000); liq();
@@ -307,7 +290,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(said(/생활비는 대부님이 내셨어요/)).toEqual(['추심원: 생활비는 대부님이 내셨어요.']);
   });
   it('무료 거래가 세 번 남으면 한 줄, 열 번째 판이 닫히면 다 썼다는 문자가 한 번 온다', () => {
-    act1(true);
     start({ used: 6 });
     const end = () => useProto.getState().scenes.find((s) => s.id === 'feeEventEnd');
     const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
@@ -333,7 +315,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(said(/무료 거래가/)).toHaveLength(1);
   });
   it('다 썼다는 문자의 수수료율은 보통 주문의 것이다: 10배 이하에만 붙는 할인(나무 R)은 적지 않는다', () => {
-    act1(true);
     start({ used: 9 });
     const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
     stepKeep((g) => { g.run.skill = { R: 4 }; });
@@ -345,7 +326,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(useProto.getState().scenes.find((x) => x.id === 'feeEventEnd')!.lines[0].text).toBe('[FRX 숲거래소] 무료 10거래를 다 쓰셨어요. 다음 주문부터 수수료 0.01%.');
   });
   it('다 썼다는 문자가 뜨기 전에 새 판을 열면 문자는 그 판이 닫힐 때까지 다시 기다린다(든 판을 가리지 않는다)', () => {
-    act1(true);
     start({ used: 9 });
     const end = () => useProto.getState().scenes.find((x) => x.id === 'feeEventEnd');
     const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
@@ -361,7 +341,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(end()).toBeDefined();
   });
   it('무료 거래 셈이 없던 옛 저장이 이미 열 판을 넘겼으면 다 썼다는 문자를 한 번 보낸다(수수료가 말없이 붙지 않는다)', () => {
-    act1(true);
     const g0 = bare();
     openFutures(g0);
     g0.run.cash = 1_000_000;
@@ -378,7 +357,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(useProto.getState().scenes.filter((x) => x.id === 'feeEventEnd')).toHaveLength(0);
   });
   it('이자를 못 내 다음 돈줄이 대신 낸 정산에도 생활비 얘기는 한다', () => {
-    act1(true);
     start({ lite: true });
     liq(); wait(8000); liq(); wait(8000); liq();
     wait();
@@ -389,7 +367,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(said(/생활비는 대부님이 내셨어요/)).toHaveLength(1);
   });
   it('다른 판이 청산 코앞이라 미뤄진 라면 문자는 그 판이 닫혀도 버리지 않는다(꼭 읽혀야 하는 줄)', () => {
-    act1(true);
     start({ lite: true });
     liq(); wait(8000); liq(); wait(8000);
     // 다른 종목(BTH) 판이 청산 코앞에 걸려 있다
@@ -407,7 +384,6 @@ describe('세상의 반응 (watch.ts)', () => {
     expect(said(/라면/)).toHaveLength(1);
   });
   it('생이 끝난 뒤에는 늦게 오는 한 줄이 뜨지 않는다(라면 문자, 연승 한 줄)', () => {
-    act1(true);
     start({ lite: true });
     liq(); wait(8000); liq(); wait(8000); liq();
     step((g) => { g.run.over = true; });

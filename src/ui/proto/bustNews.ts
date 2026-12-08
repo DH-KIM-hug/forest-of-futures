@@ -6,7 +6,6 @@
 import { create } from 'zustand';
 import { marketById } from '../../engine/data';
 import { lenderLimit } from '../../engine/selectors';
-import { comma } from '../../engine/util';
 import { getRank, postEvent } from '../../net/rankingIo';
 import { RIVALS, rivalById, pickLine, type RivalEvent } from './rivals';
 import type { GameState } from '../../engine/types';
@@ -32,11 +31,10 @@ export interface BustRow { name: string; cause: BustCause; coin: string | null; 
 export function bustCause(g: GameState): BustCause {
   const b = g.run.bankruptcy;
   const c = b?.cause ?? g.pendingEnding?.cause ?? '';
-  if (b?.immediate || c === 'LIQ' || c === 'TIP') return 'liq';
-  if (c === 'FRIEND') return 'noLender';
-  if (c === 'UPKEEP' || c === 'SEIZE') return 'interest';
-  // 라이트: 오소리 한도를 다 쓴 채 연체로 끝났다 = 더 빌릴 곳이 없었다
-  if (g.run.lite && lenderLimit(g, 'shark1') - g.run.debts.shark1.principal <= 0) return 'noLender';
+  if (b?.immediate || c === 'LIQ') return 'liq';
+  if (c === 'UPKEEP') return 'interest';
+  // 오소리 한도를 다 쓴 채 연체로 끝났다 = 더 빌릴 곳이 없었다
+  if (lenderLimit(g, 'shark1') - g.run.debts.shark1.principal <= 0) return 'noLender';
   return 'overdue';
 }
 
@@ -50,7 +48,7 @@ export function bustFromGame(g: GameState, last: LastTrade | null, name: string 
     loss: last && last.pnl < 0 ? Math.min(3e9, Math.round(-last.pnl)) : 0,
     peak: Math.max(-1e9, Math.min(3e9, Math.round(Math.max(g.run.peakNetWorth ?? 0, p?.peakNetWorth ?? 0)))),
     ending: p?.lite ? p.title.slice(0, 24) : null,
-    lite: !!g.run.lite, ts: now,
+    lite: true, ts: now, // 랭킹 서버가 받는 모양 그대로(게임은 라이트 하나)
   };
 }
 
@@ -58,32 +56,6 @@ export function bustFromGame(g: GameState, last: LastTrade | null, name: string 
 function h(s: string, n: number): number { let x = 2166136261 ^ n; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0); }
 const coinShort = (id: string | null): string => (id ? marketById[id]?.short ?? marketById[id]?.name ?? id : '코인');
 const dirWord = (d: 1 | -1 | null): string => (d === 1 ? '롱' : d === -1 ? '숏' : '');
-const man = (v: number): string => (v >= 10_000 ? `${comma(Math.round(v / 10_000))}만` : comma(Math.round(v)));
-
-/** 진짜 사람의 파산 소식 → 신문 제목 한 줄 */
-export function bustHeadline(r: BustRow): string {
-  const k = h(r.name + r.at, r.lev ?? 0);
-  const bet = r.coin ? `${coinShort(r.coin)} ${r.lev ?? ''}배 ${dirWord(r.dir)}`.replace(/\s+/g, ' ').trim() : '';
-  const big = r.peak >= 300_000;
-  // 라이트 엔딩 제목이 있으면 그 뒤 소식으로 섞는다
-  if (r.ending && k % 3 === 0) return `${big ? '어제의 큰손' : '어제의 개미'} ${r.name}, 오늘은 「${r.ending}」`;
-  switch (r.cause) {
-    case 'liq': {
-      const xs = [
-        `[속보] ${r.name}, ${bet || '200배짜리 거래'}으로 전 재산 증발`,
-        `${r.name}, ${bet || '고배율'} 한 방에 ${r.loss > 0 ? `${man(r.loss)} 도토리` : '전 재산'} 청산`,
-        big ? `어제의 큰손 ${r.name}, ${bet || '200배짜리 거래'}으로 하루아침에 빈손` : `${r.name}, 「이번엔 진짜」라며 ${bet || '200배'}. 이번에도 진짜 청산`,
-      ];
-      return xs[k % xs.length] + (r.ending ? `. 이후 「${r.ending}」` : '');
-    }
-    case 'interest': return `${r.name}, 오소리 이자 못 내고 드럼통 대기 번호 ${(k % 40) + 3}번` + (r.ending ? `. 「${r.ending}」` : '');
-    case 'noLender': return `${r.name}, 숲의 모든 대부가 문을 닫았다. 더 빌릴 데가 없다` + (r.ending ? `. 「${r.ending}」` : '');
-    default: {
-      const xs = [`${r.name}, 연체 도장 끝에 장부에서 이름이 지워졌다`, `${r.name}, 추심원 방문 세 번째 날 사라져`, big ? `어제의 큰손 ${r.name}, 오늘은 대부의 빨대 담당` : `${r.name}, 이자 날짜를 세다 숫자를 잊었다`];
-      return xs[k % xs.length] + (r.ending ? `. 「${r.ending}」` : '');
-    }
-  }
-}
 
 /** 숲 단타방 마을 사람의 청산 · 파산 → 제목 한 줄(이름은 그 마을 사람) */
 export function rivalHeadline(e: RivalEvent): string | null {
@@ -108,17 +80,6 @@ export function dailyRivalHeadlines(day: number, n = 2): { who: Who; text: strin
 }
 
 export interface NewsItem { key: string; text: string; real: boolean; who: Who | null }
-/** 신문에 실을 줄: 진짜 소식(최근 것부터) 먼저, 모자라면 단타방 마을 사람들로 채운다. 늘 min 줄 이상 */
-export function bustNewsItems(rows: BustRow[], rivalLog: RivalEvent[], day: number, max = 5, min = 3): NewsItem[] {
-  const out: NewsItem[] = rows.slice(0, max).map((r, i) => ({ key: `r${r.at}:${i}`, text: bustHeadline(r), real: true, who: null }));
-  for (const e of rivalLog) {
-    if (out.length >= min) break;
-    const t = rivalHeadline(e);
-    if (t && !out.some((x) => x.text === t)) out.push({ key: `v${e.at}${e.id}`, text: t, real: false, who: rivalById[e.id].who });
-  }
-  if (out.length < min) for (const x of dailyRivalHeadlines(day, min - out.length)) out.push({ key: `d${day}${x.who}`, text: x.text, real: false, who: x.who });
-  return out.slice(0, max);
-}
 
 // ── 받기 · 올리기 ─────────────────────────────────────────────────────
 interface BustUi { rows: BustRow[]; at: number }

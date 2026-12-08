@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { migrate, serialize } from '../../src/engine/save';
+import { migrate } from '../../src/engine/save';
 import * as rng from '../../src/engine/rng';
 import { resultPortrait, type CardData } from '../../src/ui/proto/shareCard';
 import { processPrice } from '../../src/engine/futures';
@@ -31,7 +31,7 @@ it.each([[0.49, 'sl_idle_a'], [0.5, 'sl_idle_b']] as const)('손절 난수 %f를
   const filled = clone(held);
   const random = vi.spyOn(rng, 'nextRandom').mockReturnValue(value);
   processPrice(filled, 'DTC', held.run.prices.DTC * .97);
-  const saved = JSON.parse(serialize(filled, 0));
+  const saved = JSON.parse(JSON.stringify(filled)); // 저장 봉투의 g 와 같은 모양(protoSave.ts pack 이 JSON 으로 쓴다)
   const finish = migrate(saved)!.run.recentFinishes!.DTC;
   expect(finish.portrait).toBe(idle);
   expect(filled.run.tradeLog.at(-1)).toMatchObject({ portrait: idle });

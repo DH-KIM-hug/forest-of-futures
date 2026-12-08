@@ -1,7 +1,6 @@
-// 라이트 모드(?proto=1&lite=1)의 배드 엔딩 40개(data/endings_lite.json, 문서 docs/gdd/LITE_ENDINGS.md).
+// 배드 엔딩 40개(data/endings_lite.json, 문서 docs/gdd/LITE_ENDINGS.md). 엔딩은 이것뿐이다(endings.ts finalizeEnding 이 여기서 고른다).
 // 조건 퍼즐이 없다. 죽은 생에서 읽기 쉬운 사실 몇 개를 꼬리표로 뽑고(tags), 엔딩마다 기본 무게 1 + 맞는 꼬리표의 무게를 더해 제비를 뽑는다.
 // 이미 본 엔딩은 무게에 seenMul 을 곱한다(새 엔딩이 자주 나오게). 도감은 family.liteBook(생과 저장을 넘어 남는다).
-// 라이트가 아닌 생은 이 파일을 지나지 않는다(endings.ts finalizeEnding 의 첫 줄이 run.lite 만 이리 보낸다).
 import liteEndingsJson from '../../data/endings_lite.json';
 import { lenderLimit, netWorth, totalDebt } from './selectors';
 import type { GameState, LenderId, Position } from './types';

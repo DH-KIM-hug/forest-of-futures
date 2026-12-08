@@ -4,7 +4,6 @@
 import { balance, skillById, skillMeta, skillNodes, type SkillNodeDef } from './data';
 import { traitFeeBase, traitFx } from './liteTraits';
 import { happyHourLeft } from './dealFx';
-import { logEvent } from './util';
 import type { GameState, Res, RunState } from './types';
 
 type PathId = 'A' | 'B' | 'C';
@@ -12,16 +11,15 @@ const no = (code: string, msg: string): Res => ({ ok: false, code, msg });
 
 // ── 값과 효과(순수) ─────────────────────────────────────────────────────
 /** 레벨 level → level+1 의 값. 열기(0→1) = openCost, 그 뒤 = ceil(openCost × levelMul^level). */
-export function costAt(def: SkillNodeDef, level: number, lite = false): number {
-  // 라이트(U-62): 재화가 열매라 값이 따로 있다(data/skilltree.json lite)
-  const L = lite ? (skillMeta.lite as { openCost: number[]; levelMul: number } | undefined) : undefined;
+export function costAt(def: SkillNodeDef, level: number): number {
+  // 재화가 열매라 값이 따로 있다(U-62, data/skilltree.json lite)
+  const L = skillMeta.lite as { openCost: number[]; levelMul: number } | undefined;
   const open = L ? L.openCost[def.tier] ?? def.openCost : def.openCost;
   const mul = L ? L.levelMul : skillMeta.levelMul;
   return level <= 0 ? open : Math.ceil(open * Math.pow(mul, level) - 1e-9);
 }
-/** 이 가문의 나무 재화: 라이트 = 열매(U-62, 새 엔딩마다), 그 밖 = 황금 실물 도토코인 */
-export const treeLite = (g: GameState): boolean => !!g.run.lite;
-export const treeWallet = (g: GameState): number => (treeLite(g) ? g.family.fruit ?? 0 : g.family.gold ?? 0);
+/** 이 가문의 나무 재화: 열매(U-62, 새 엔딩마다) */
+export const treeWallet = (g: GameState): number => g.family.fruit ?? 0;
 /** scaled 노드의 효과 = cap × (1 − decay^레벨). 상한에 다가갈 뿐 닿지 않는다. binary 는 0/1. */
 export function effectAt(def: SkillNodeDef, level: number): number {
   if (level <= 0) return 0;
@@ -42,7 +40,7 @@ export function nextCost(g: GameState, id: string): number | null {
   const def = skillById[id];
   if (!def) return null;
   const lv = nodeLevel(g, id);
-  return lv >= maxLevelOf(def) ? null : costAt(def, lv, treeLite(g));
+  return lv >= maxLevelOf(def) ? null : costAt(def, lv);
 }
 export function canBuy(g: GameState, id: string): { ok: boolean; reason?: string } {
   const def = skillById[id];
@@ -50,17 +48,16 @@ export function canBuy(g: GameState, id: string): { ok: boolean; reason?: string
   const cost = nextCost(g, id);
   if (cost === null) return { ok: false, reason: '더 올릴 수 없습니다.' };
   if (def.requires.length && !def.requires.some((r) => nodeLevel(g, r) > 0)) return { ok: false, reason: '앞 노드를 먼저 열어야 합니다.' };
-  if (treeWallet(g) < cost) return { ok: false, reason: treeLite(g) ? '열매가 모자랍니다.' : '황금 도토코인이 모자랍니다.' };
+  if (treeWallet(g) < cost) return { ok: false, reason: '열매가 모자랍니다.' };
   return { ok: true };
 }
-/** 황금 도토코인(라이트는 열매)을 내고 레벨 +1. 3단계 노드는 사면 그 길의 고른 것이 된다. */
+/** 열매를 내고 레벨 +1. 3단계 노드는 사면 그 길의 고른 것이 된다. */
 export function buyNode(g: GameState, id: string): Res {
   const c = canBuy(g, id);
   if (!c.ok) return no('tree', c.reason!);
   const def = skillById[id];
   const cost = nextCost(g, id)!;
-  if (treeLite(g)) g.family.fruit = (g.family.fruit ?? 0) - cost;
-  else g.family.gold -= cost;
+  g.family.fruit = (g.family.fruit ?? 0) - cost;
   g.family.skill[id] = nodeLevel(g, id) + 1;
   if (def.pair) g.family.skillPick[def.path as PathId] = id;
   return { ok: true, amount: cost };
@@ -95,22 +92,13 @@ export const effectRun = (run: RunState, id: string): number => (skillById[id] ?
 export const tailRun = (run: RunState, id: string): number => (skillById[id] ? tailAt(skillById[id], run.skill?.[id] ?? 0) : 0);
 /** 이번 생에 켜져 있는가(가졌고, 3단계라면 고른 쪽). */
 export const has = (g: GameState, id: string): boolean => hasRun(g.run, id);
-/** 이번 생의 효과 값(없으면 0). */
-export const nodeEffect = (g: GameState, id: string): number => effectRun(g.run, id);
 
-/** 새 생이 시작될 때: 가문의 노드를 이 생에 켠다. R = FRX 앱(선물 계좌)이 처음부터 열려 있다. 그 밖에는 아무것도 주지 않는다. */
+/** 새 생이 시작될 때: 가문의 노드를 이 생에 켠다. R(손에 익은 앱)은 나무의 첫 가지일 뿐이다(U-46): 새 생은 첫 대출을 받은 자리에서 폰을 쥔 채 눈을 뜬다(lite.ts liteAfterLoan). */
 export function applyBirth(g: GameState): void {
   const run = g.run;
   run.skill = activeLevels(g);
   run.marginCall = null;
   run.dayLossLimit = null;
-  // R(손에 익은 앱)은 이제 나무의 첫 가지일 뿐이다(U-46): 1막의 새 생은 튜토리얼이 끝난 자리에서 폰을 쥔 채 눈을 뜨므로(act1Start.ts) 폰을 주는 효과가 겹친다.
-  // 1막 밖(2막 이후 데이터)에서는 예전처럼 계좌를 연다
-  if (hasRun(run, 'R') && !run.futures.open && !(balance as { act1?: unknown }).act1) {
-    run.futures.open = true;
-    run.futures.openedAtSettle = run.settleNo;
-    logEvent(run, 'open_account', '손에 익은 앱: 선물 계좌가 처음부터 열려 있다');
-  }
 }
 
 // ── FRX 숲거래소 오픈 기념(U-40 → 2026-12-08 첫 10거래 무료) ─────────────
@@ -118,10 +106,9 @@ export function applyBirth(g: GameState): void {
 // 무료로 연 판의 추가 진입은 무료고 수를 줄이지 않는다(쪼개 넣기의 둘째, 셋째 몫도 한 주문이다). 그 판을 반 익절한 뒤의 추가 진입만 수수료를 낸다(futures.ts addToPosition):
 // 넣었다 뺐다를 되풀이해 판 하나로 끝없이 무료 거래를 하는 길을 막는다.
 // 다 쓰면 기본 수수료율이 afterFeeRate 가 되고, 등급과 나무의 할인은 거기서부터 붙는다.
-// 1막 시제품(balance.act1)에서만 켜진다. 시세·청산 공식은 그대로다(수수료만 다르다).
+// 시세·청산 공식은 그대로다(수수료만 다르다).
 interface OpeningEvent { freeTrades: number; afterFeeRate: number }
-export const openingEvent = (): OpeningEvent | null =>
-  ((balance as { act1?: unknown }).act1 ? ((balance.trading as { openingEvent?: OpeningEvent }).openingEvent ?? null) : null);
+export const openingEvent = (): OpeningEvent | null => (balance.trading as { openingEvent?: OpeningEvent }).openingEvent ?? null;
 /** 이번 생에 쓴 무료 거래 수(새로 연 판. 길잡이 판과 추가 진입은 세지 않는다). 이 셈이 없던 옛 저장은 끝난 거래 수로 어림한다 */
 export function freeTradesUsed(run: RunState): number {
   const used = run.stats.freeTradesUsed as number | undefined;
@@ -191,12 +178,6 @@ export const feeRate = (g: GameState, lev: number, ctx: FeeCtx = {}): number => 
 export const exitFeeMul = (run: RunState, kind: 'close' | 'sl' | 'tp' = 'close'): number => (1 - tailRun(run, 'A2')) * (kind === 'sl' ? 1 - tailRun(run, 'C1') : 1);
 /** 추가 진입 수수료에 곱하는 값(C3a). */
 export const addFeeMul = (run: RunState): number => 1 - tailRun(run, 'C3a');
-/** 마진콜 전화로 그 자리에서 빌리는 돈의 금리 할인(B2, %p). */
-export const callLoanCut = (run: RunState): number => tailRun(run, 'B2');
-/** 압류될 때 쳇바퀴를 구매가의 몇 할로 쳐 주는가(C4 꼬리: 경매가 + 상한 20%p). */
-export const seizeRate = (run: RunState): number => (balance.assets.auctionRate as number) + tailRun(run, 'C4');
-/** 초봉 차트(A3a)의 긴 창 길이(초): 2분 + 꼬리. */
-export const longChartSec = (run: RunState): number => 120 + Math.round(tailRun(run, 'A3a'));
 
 export interface LevCapStep { cap: number; closedTrades?: number; waiver?: boolean }
 /** 배율 단계(U-47): 처음부터 50배, 위험 고지 확인서에 발도장을 찍는 순간 200배. 거래 수로 여는 단계는 없다(나무도 배율을 열지 않는다). */
@@ -213,6 +194,11 @@ export function winBonus(run: RunState, lev: number, pnl: number): number {
   if (!hasRun(run, 'B3a') || pnl <= 0 || lev < ((skillMeta as { bonusLev?: number }).bonusLev ?? 100)) return 0;
   return Math.floor(pnl * tailRun(run, 'B3a') + 1e-9);
 }
+/** B2 마진콜 전화의 꼬리(2026-12-08 라이트에 맞춤): 전화를 받아 넣는 돈(amt)에 오소리가 얹어 주는 돈(amt × 꼬리).
+ *  B1 처럼 오소리 몫이다(p.buf): 정리할 때 먼저 돌려주고, 끝내 청산되면 오소리가 떼인다. 없으면 0 */
+export const callTopUp = (run: RunState, amt: number): number => (hasRun(run, 'B2') ? Math.floor(Math.max(0, amt) * tailRun(run, 'B2') + 1e-9) : 0);
+/** A3a 초봉 차트의 긴 창(초): 2분 + 꼬리(상한 8분, 기록은 10분어치까지). 나무가 없으면 2분 */
+export const longChartSec = (run: RunState): number => 120 + Math.round(tailRun(run, 'A3a'));
 export const effectiveLevCaps = (g: GameState): LevCapStep[] => effectiveLevCapsRun(g.run);
 
 // ── R 고비 보상 · C1 따라가는 손절(U-50: 나무가 판의 손맛을 바꾼다) ─────────────
@@ -248,6 +234,29 @@ export const defaultSl = (g: GameState): number | null => (hasRun(g.run, 'C1') ?
 export const liqRefund = (run: RunState, margin0: number, added = 0): number =>
   Math.floor(margin0 * effectRun(run, 'C2') + 1e-9) + Math.floor(Math.max(0, Math.min(added, margin0)) * tailRun(run, 'B3b') * (1 - effectRun(run, 'C2')) + 1e-9);
 
+// ── C4 장부 정리(2026-12-08 라이트에 맞춤: 라이트에는 압류도 설비도 없다) ─────────────
+/** 오소리 장부의 코인 빚 줄을 갚은 돈에 더 지워 주는 몫(base + 꼬리). 없으면 0 */
+export const writeOffRate = (run: RunState): number =>
+  hasRun(run, 'C4') ? (skillMeta as unknown as { writeOff: { base: number } }).writeOff.base + tailRun(run, 'C4') : 0;
+/** amt 를 갚을 때 장부에서 더 지우는 돈. 갚는 돈은 빌린 돈 줄부터 지우고(loans.ts stamp), 코인 빚 줄(inherited)에 닿은 몫에만 r 을 곱한다.
+ *  그래서 빌렸다 갚기로는 지우지 않는다. 남은 빚을 넘지 않는다 */
+export function writeOffFor(principal: number, inherited: number, amt: number, r: number): number {
+  if (!(r > 0) || !(amt > 0)) return 0;
+  const coin = Math.max(0, Math.min(inherited, principal));
+  const onCoin = Math.max(0, Math.min(coin, amt - (principal - coin)));
+  return Math.max(0, Math.min(principal - amt, Math.floor(onCoin * r + 1e-9)));
+}
+/** 다 갚는 데 드는 현금: 지워 주는 몫만큼 덜 낸다(x + 지우는 돈 ≥ 빚인 가장 작은 x). 몫이 없으면 빚 그대로 */
+export function clearCostFor(principal: number, inherited: number, r: number): number {
+  if (principal <= 0) return 0;
+  if (!(r > 0)) return principal;
+  const coin = Math.max(0, Math.min(inherited, principal));
+  let x = principal - Math.floor((coin * r) / (1 + r));
+  while (x > 0 && x - 1 + writeOffFor(principal, inherited, x - 1, r) >= principal) x--;
+  while (x < principal && x + writeOffFor(principal, inherited, x, r) < principal) x++;
+  return x;
+}
+
 /** C3b 하루 한도에 닿았는가. */
 export const dayLimitHit = (run: RunState): boolean =>
   hasRun(run, 'C3b') && run.dayLossLimit !== null && run.dayLossLimit !== undefined && (run.stats.dayLoss ?? 0) >= run.dayLossLimit;
@@ -257,26 +266,6 @@ export function setDayLimit(g: GameState, value: number | null): Res {
   if (value !== null && !(value > 0)) return no('value', '한도는 0보다 커야 합니다.');
   g.run.dayLossLimit = value === null ? null : Math.floor(value);
   return { ok: true };
-}
-
-// ── 재화 ────────────────────────────────────────────────────────────────
-/** 이 생이 받을 황금 실물 도토코인: 오소리에게 갚은 원금 per 마다 1개, 오소리 빚을 다 갚았으면 + clearBonus. 거래 수익은 세지 않는다. */
-export function treeAward(run: RunState): number {
-  if (run.lite) return 0; // 라이트(U-62): 황금이 없다. 나무는 엔딩 도감의 열매로 자란다(liteFruit.ts)
-  const repaid = (run.stats['repaid.shark1'] as number | undefined) ?? 0;
-  const a = skillMeta.award as { per: number; clearBonus: number };
-  return Math.floor(repaid / a.per) + (repaid > 0 && run.debts.shark1.principal === 0 ? a.clearBonus : 0);
-}
-/** 생이 끝났을 때 한 번만 준다(파산해도 갚은 만큼은 남는다). 두 번째 부름은 0. */
-export function grantAward(g: GameState): number {
-  const run = g.run;
-  if (run.stats.goldGranted !== undefined) return 0;
-  const n = treeAward(run);
-  run.stats.goldGranted = n;
-  g.family.gold = (g.family.gold ?? 0) + n;
-  g.family.goldEarned = (g.family.goldEarned ?? 0) + n;
-  if (g.estate) g.estate.gold = n;
-  return n;
 }
 
 // ── 화면용 ──────────────────────────────────────────────────────────────

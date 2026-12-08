@@ -33,7 +33,7 @@ export interface VipReadingRoomProps {
   onBlock?: () => void;
   /** 머리의 얼굴(기본 🐍) */
   avatar?: ReactNode;
-  /** 머리의 작은 줄(기본 「방장 이름 · 실시간 비밀 신호」) */
+  /** 머리의 작은 줄(기본 「방장 이름, 실시간 비밀 신호」) */
   sub?: string;
   /** 띠의 빨간 꼬리표(기본 「긴급 특급」) */
   badge?: string;
@@ -74,7 +74,7 @@ export function VipReadingRoomCard({
         <span className="exp-vip-avatar" aria-hidden="true">{avatar ?? '🐍'}</span>
         <div>
           <h4 className="exp-vip-title">{roomTitle}</h4>
-          <div className="exp-vip-sub">{sub ?? `방장 ${leaderName} · 실시간 비밀 신호`}</div>
+          <div className="exp-vip-sub">{sub ?? `방장 ${leaderName}, 실시간 비밀 신호`}</div>
         </div>
       </div>
       <div className="exp-vip-signal" data-locked={!joined}>

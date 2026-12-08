@@ -60,16 +60,6 @@ export function RankNameAsk({ compact }: { compact?: boolean }) {
   );
 }
 
-/** 지도 위 나무 게시판(전광판을 여는 곳): 마을 빈터 한쪽에 박아 둔 널빤지 */
-export function RankSign() {
-  const locked = useUnlock((s) => !s.rec);
-  return (
-    <button className={'rk-sign' + (locked ? ' locked' : '')} data-rank-sign={locked ? 'locked' : 'open'} onClick={(e) => { e.stopPropagation(); play('ui_tap'); openBoard(); }} aria-label={locked ? '마을 전광판, 잠김' : '마을 전광판 보기'}>
-      <span className="plank"><b>전광판</b><small>{locked ? '빚 다 갚으면' : '숲의 기록'}</small>{locked && <i className="lock" aria-hidden="true" />}</span>
-      <span className="posts" aria-hidden="true"><i /><i /></span>
-    </button>
-  );
-}
 /** 환생 화면의 작은 단추 */
 export function RankButton() {
   const locked = useUnlock((s) => !s.rec);

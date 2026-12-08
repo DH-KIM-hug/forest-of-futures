@@ -44,10 +44,3 @@ export function Typed({ text, shown }: { text: string; shown: number }) {
   if (shown >= text.length) return <>{text}</>;
   return <><span>{text.slice(0, shown)}</span><span className="untyped">{text.slice(shown)}</span></>;
 }
-
-/** 세상 속 말풍선(SVG text 안에 넣는다): 한 글자씩 + 웅얼거림 */
-export function SvgSay({ text, who, delay, mute }: { text: string; who: string; delay?: number; mute?: boolean }) {
-  const s = useSpeech(text, who, { delay, mute });
-  if (!s.typing) return <>{text}</>;
-  return <><tspan>{text.slice(0, s.shown)}</tspan><tspan fillOpacity={0}>{text.slice(s.shown)}</tspan></>;
-}

@@ -1,28 +1,30 @@
-// 시제품의 사람, 장소 이름과 1막 대사(docs/gdd/SCRIPT_ACT1_REVISED_USER.md 개정 대본을 받아 적용, docs/gdd/SCRIPT_ACT1_APPLY.md). 숫자는 엔진 값을 받아 끼운다.
+// 시제품의 사람, 장소 이름과 대사(docs/gdd/LITE_MANGA.md). 숫자는 엔진 값을 받아 끼운다.
+// 게임은 라이트 하나다(U-75): 다로미는 오소리 사무소 돈 30만으로 날다람쥐코인을 샀다가 반 토막을 맞았다. 엄마 이야기는 없다(U-74).
+// 불법 사채는 까마귀 사장의 반짝 전당포다(U-65).
 import type { Line, Who } from './protoStore';
-import { tips, type TipArgs } from './guide';
+import type { TipArgs } from './guide';
 import { josa } from '../../engine/util';
-import { lenderById } from '../../engine/data';
+import { SAVINGS } from '../../engine/liteFruit';
 
-export const FORCE_NUDGE = '폰에 도토코인 값이 떠 있다. FRX 앱부터 열어 보자.';
 export const COLLECTOR_NAME = '오소리 추심원';
 export const BOSS_NAME = '오소리 대부';
 
 export const WHO_NAME: Record<Who, string> = {
   collector: COLLECTOR_NAME, boss: BOSS_NAME, weasel: '족제비 상인', hero: '다로미', sms: '문자', note: '',
-  raccoon: '창구 너구리', viper: '독사 대부', owl: '부엉이 지점장', news: '도토리일보', snake: '독사 추심원',
+  raccoon: '창구 너구리', viper: '까마귀 사장', owl: '부엉이 지점장', news: '도토리일보', snake: '독사 추심원',
 };
 
-/** 지도에 보이는 장소 이름(엔진 채권처 id → 마을 이름). 데이터의 채권처 이름과 다르게 이야기 쪽 이름을 쓴다. */
+/** 돈줄의 이야기 쪽 이름(엔진 채권처 id → 가게와 사람). 데이터의 채권처 이름과 다르다. 불법 사채(shark2)는 엔진 자리 그대로, 이름과 얼굴만 까마귀다 */
 export const PLACE: Record<string, { name: string; npc: string }> = {
   shark1: { name: '오소리 사무소', npc: '오소리 대부' },
   capital: { name: '숲속 캐피탈', npc: '창구 너구리' },
   bank: { name: '숲속중앙조합', npc: '부엉이 지점장' },
-  shark2: { name: '뒷골목', npc: '독사 대부' },
+  shark2: { name: '반짝 전당포', npc: '까마귀 사장' },
 };
 
 const n = (x: number) => Math.round(x).toLocaleString('ko-KR');
 const man = (x: number) => (x % 10000 === 0 ? `${x / 10000}만` : n(x));
+const won = (x: number, a: string, b: string) => josa(n(x), a, b);
 const L = (who: Who, text: string, mood?: Line['mood']): Line => ({ who, text, mood });
 /** 두 판 손실 장면의 대사. 마지막 줄의 현금은 그 줄이 뜰 때 읽는다(장면이 대기열에 있는 동안 정산이 돌아도 맞게) */
 export function lossRunLines(o: { sum: number; spins: number | null; due: number }, cashNow: () => number): Line[] {
@@ -32,273 +34,139 @@ export function lossRunLines(o: { sum: number; spins: number | null; due: number
   return first.map((l, i) => (i === last ? { ...l, textOf: () => at(Math.floor(cashNow()))[last].text } : l));
 }
 
-/** 프롤로그 P3: 열쇠를 받으러 온 추심원과 다로미가 주고받는다. 엄마의 빚 30만을 다로미가 자기 이름으로 맡는다(개정 대본 장면 3) */
-export interface TalkLine { who: 'collector' | 'hero'; text: string }
-export const prologueTalk = (o: { debt: number; interest: number }): TalkLine[] => [
-  { who: 'collector', text: '오소리 사무소에서 나왔습니다. 짐은 낮에 다 뺐고요.' },
-  { who: 'collector', text: '저, 열쇠 좀 받을까요?' },
-  { who: 'hero', text: '집까지 비워야 해요? 짐만 가져가는 줄 알았는데.' },
-  { who: 'collector', text: `여기 보세요. 어머님이 집을 맡기고 빌려 가신 돈이에요. ${man(o.debt)}.` },
-  { who: 'collector', text: '옆에 찍힌 게 어머님 도장이고요.' },
-  { who: 'collector', text: '여기 계속 사실 거예요? 그럼 남은 빚을 누가 맡는지 적어야 돼요.' },
-  { who: 'collector', text: '이자만 안 밀리면 열쇠는 두고 갈게요.' },
-  { who: 'hero', text: '저 문에 남의 자물쇠 달리는 건 싫어요. 내 이름 써요.' },
-];
-/** 프롤로그 장부 카드 아래 한 줄: 첫 수금까지 남은 시간(M:SS) */
-export const ledgerNote = (sec: number): string => `다음 수금까지 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+/** 다 갚은 장면 끝의 영수증: 열매 한 알, 다음 도장까지 남은 돈 */
+export function receiptLines(debtFreeCash: number): Line[] {
+  const left = SAVINGS[0].at - Math.floor(debtFreeCash);
+  const lines = [L('note', '완납 영수증을 받았다. 열매 한 알은 나무에.')];
+  if (left > 0) lines.push(L('note', `다음 도장까지 ${man(left)} 도토리.`));
+  return lines;
+}
+/** 빚 없는 생에서 모은 돈이 고비를 넘었다: 영수증의 도장 */
+export const savingsLines = (k: number): Line[] => [L('note', `영수증에 도장. ${SAVINGS[k].name}.`)];
 
-// 이야기 대사(STORY) 사이사이에 설명 줄(T, guide.ts)이 끼어 있다. 설명 줄은 평생 한 번만 나오고, 본 뒤에는 이야기 줄만 남는다.
-// 말투(개정 대본): 추심원은 문밖에서 용건부터, 금액은 정확하게. 오소리 대부는 반쯤만 답하고 언성을 높이지 않는다. 족제비는 붙임성 좋게. 독사는 반말로 숫자를 말하고 기다린다.
-const won = (x: number, a: string, b: string) => josa(n(x), a, b);
+// 말투: 추심원은 용건부터, 금액은 정확하게. 오소리 대부는 반쯤만 답하고 언성을 높이지 않는다. 까마귀 사장은 반말로 숫자를 말한다.
 export const STORY = {
-  /** 장면 7 첫 정산 직전: 추심원이 왔는데 낼 돈이 모자란다 → 사무소로 가는 길을 그려 준다(지도가 열린다) */
-  collectorCome: (o: { interest: number; living?: number; cash: number; lend: number; again: boolean; reborn: boolean }, A: TipArgs): Line[] => {
-    const claimed = o.interest + (o.living ?? 0);
-    const short = Math.max(1, claimed - Math.floor(o.cash));
-    if (o.again) return [
-      L('collector', `${n(short)} 모자라요. 지난번에 드린 지도 아직 있어요?`, 'flat'),
-      L('collector', '지난번에도 못 받았어요. 오늘도 못 받으면 연체로 적을게요.', 'flat'),
-    ];
-    if (o.reborn) return [
-      L('collector', `오소리 사무소에서 왔습니다. 이자 ${n(o.interest)}에 생활비 ${n(o.living ?? 0)}이요.`),
-      L('collector', `${n(short)} 모자라네요. 사무소가 어디냐면…`, 'flat'),
-      L('hero', '개울 건너 첫 집이죠?'),
-      L('note', '추심원이 그리려던 연필을 귀 뒤에 다시 꽂는다.'),
-    ];
-    return [
-      L('collector', '저 왔어요. 오늘 낼 돈은 챙기셨어요?'),
-      L('hero', o.cash < 1 ? '…아직 하나도 없어요.' : `${n(o.cash)}. 지금 가진 건 이게 전부예요.`),
-      L('collector', `오늘 받을 게 ${n(claimed)}인데… 이걸로는 모자라네요.`, 'flat'),
-      L('collector', `사무소 가시면 ${won(o.lend, '은', '는').replace(n(o.lend), man(o.lend))} 바로 내줘요.`, 'smile'),
-      L('collector', '다만 그 돈도 오늘부터 이자가 붙어요. 그냥 가라고 하시면 연체로 적고요.', 'flat'),
-      L('note', '반출 목록 뒷면에 추심원이 길을 그린다. 개울 건너 첫 집. 문패 대신 도장이 그려져 있다.'),
-    ];
-  },
-  /** 장면 9 오소리 사무소에서 처음 빌린다: 돈, 중고폰, 족제비 번호, 도토코인 값 */
-  office: (o: { lend: number; ratePct: number; oldInterest: number; newInterest: number; debt: number; hadPhone?: boolean }, _A?: TipArgs): Line[] => o.hadPhone ? [
-    // 폰을 쥔 채 눈을 뜬 생(거래의 나무 '손에 익은 앱'): 폰을 주는 대사가 없다
-    L('boss', `${man(o.lend)}이에요. 오늘 이자가 ${won(o.newInterest, '이고요', '고요')}.`, 'smile'),
-    L('boss', '그 폰은 어디서 나셨어요? 아니, 리본이 좀 낯이 익어서.', 'smile'),
-  ] : [
-    L('boss', `자, ${man(o.lend)}. 세어 보세요.`, 'smile'),
-    L('boss', `집에 가시면 이자 ${n(o.newInterest)}부터 떼어 주시고요.`, 'smile'),
-    L('boss', '이거 하나 가져가세요. 제 번호 들어 있어요.', 'smile'),
-    L('note', '다로미가 폰을 집어 든다. 화면 한구석에 낯익은 도토코인 그림이 있다.'),
-    L('note', '그 옆의 숫자가 한 칸 내려간다.'),
-    L('hero', '이 숫자가 한 개 값이에요?'),
-    L('boss', '네, 하나 팔면 그만큼 받아요.', 'smile'),
-    L('note', '앱 이름은 「FRX 숲거래소」. 도토코인 값이 그 옆에서 쉬지 않고 바뀐다.'),
-    L('boss', '사무소 폰이라 내역은 저한테도 와요. 막히면 이 번호로 전화하세요.', 'smile'),
-    L('note', '다로미는 폰 고리에 엄마의 리본을 두 번 묶는다.'),
-  ],
-  /** 장면 10 빌린 뒤 첫 정산: 오늘 건 다 냈다 */
+  /** 빌린 뒤 첫 정산 */
   firstSettle: (interest: number, A: TipArgs): Line[] => [
-    L('collector', `이자랑 생활비 맞아요. 오늘 건 다 냈어요.`),
-    L('note', '다로미가 막 받아 온 돈을 다시 센다. 종이 띠 자국이 아직 남아 있다.'),
+    L('collector', `이자 ${n(interest)}, 생활비 ${n(A.living)}. 받았어요. 다음 종 칠 때 또 와요.`),
+    L('hero', '1분마다 오는 거예요?'),
+    L('collector', '네. 1분마다요.', 'flat'),
   ],
   /** 다음 생의 첫 정산 */
-  rebornSettle: (interest: number): Line[] => [
-    L('collector', `이자 받았습니다. 영수증은… 아, 벌써 손 내밀고 계시네.`),
-  ],
+  rebornSettle: (interest: number): Line[] => [L('collector', `이자 ${n(interest)} 받았어요. 표정 보니 이거 처음 아니시네요.`)],
   settleWin: (interest: number): Line[] => [L('collector', `이자 ${n(interest)} 받았습니다. 영수증 문 옆에 둘게요.`, 'smile')],
-  settleLose: (interest: number): Line[] => [L('collector', `이자 ${n(interest)}, 다시 세 봐도 모자라요.`, 'flat')],
-  /** 장면 7b 추심원을 돌려보낸 정산: 모자란 건 원금에, 딱지는 바퀴에 */
-  refused: (_interest: number, tagged: boolean, living = 0): Line[] => [
-    L('collector', living >= 1 ? `못 낸 이자하고 생활비 ${won(living, '은', '는')} 원금에 보탰어요.` : '모자란 건 원금에 보탰어요.', 'flat'),
-    ...(tagged ? [
-      L('collector', '여기 붙인 딱지, 떼시면 안 돼요.', 'flat'),
-    ] : []),
-  ],
-  /** 장면 13 첫 정산 뒤 폰이 울린다: 오늘 받은 영수증, 한 정산의 예상 셈, 그 밑의 도토코인 값(거래소는 폰의 앱이다) */
-  phoneRing: (o: { paid: number; repaid: number; claim: number; left: number }): Line[] => [
-    L('note', '주머니의 폰이 울린다.'),
-    L('note', `오늘 받은 영수증. 이자와 생활비 낸 돈 ${n(o.paid)}, 갚은 원금 ${n(o.repaid)}.`),
-    ...(o.repaid > 0 ? [L('hero', `남은 ${n(o.left)}을 언제 다 갚지.`)] : []),
-    L('note', `다음 정산에 낼 이자와 생활비 ${n(o.claim)}.`),
-    L('note', '알림을 닫자 그 밑에 사무소에서 봤던 도토코인 값이 떠 있다.'),
-    L('hero', '아까 본 값이랑 달라졌네.'),
-  ],
-  /** 장면 14 첫 주문: 가진 돈 전부가 걸려 있다. 다로미가 사무소에 전화를 건다 */
-  tutIntro: (margin: number, _lev: number, A: TipArgs): Line[] => [
-    L('hero', '값이 떨어지면 손해잖아. 여기선 어떻게 번다는 거지?'),
-    L('note', `첫 주문 칸에 가진 도토리 ${won(margin, '이', '가')} 전부 적혀 있다. 사무소에 전화를 건다.`),
-    L('hero', '잠깐만요. 얼마 걸지 고르는 거 아니에요? 오늘 쓸 돈까지 다 들어갔는데.'),
-    L('boss', '아, 금액 칸 누르고 계세요? 첫 거래는 그게 안 바뀌어요.', 'smile'),
-    L('boss', '손에 있던 돈이 다 들어가요.', 'smile'),
-    ...tips('exchange', A),
-  ],
-  /** 장면 15~16 누른 쪽과 반대로 가서 청산 → 같은 통화에서 다음 수금 → 두 번째 대출 */
-  tutLost: (lost: number, lend: number, ratePct: number, A: TipArgs): Line[] => [
-    L('note', `강제 청산. 잃은 도토리 ${n(lost)}, 남은 증거금 0.`),
-    L('note', '첫 주문용 시세는 롱에는 내리는 값을, 숏에는 오르는 값을 보여 주게 짜여 있었다.'),
-    L('hero', '어느 쪽을 눌러도 잃는 거였어요?'),
-    L('boss', '첫 거래는 그렇게 돼 있어요. 다들 그 얘기부터 하시더라고.', 'smile'),
-    L('hero', '…그걸 돈 넣기 전에 얘기했어야죠.'),
-    L('note', '통화 너머로 장부 넘기는 소리.'),
-    L('boss', `끊기 전에 하나만요. 다음에 내실 게 ${won(A.claim, '인데', '인데')}, 그건 있으세요?`, 'smile'),
-    ...(lend > 0 ? [
-      L('boss', `${man(lend)} 더 내드릴 순 있어요.`, 'smile'),
-      L('boss', `이번 건 이자가 좀 세요. 정산 때마다 ${n((lend * ratePct) / 100)}씩.`, 'smile'),
-    ] : [L('boss', '추가 대출 한도는 다 쓰셨어요.', 'smile')]),
-  ],
-  /** 빌린 뒤 이자를 못 낸 첫 정산의 문자. room = 오소리에서 지금 더 빌릴 수 있는 돈(0 이면 그렇다고 말한다) */
-  sms: (room = 1): Line[] => [
-    L('sms', room > 0 ? `[오소리 사무소] 미납 내역이 있습니다. 추가 대출 가능액 ${n(room)}.` : '[오소리 사무소] 미납 내역이 있습니다. 추가 대출 한도를 모두 쓰셨습니다.'),
-  ],
-  /** 장면 30 첫 상환 */
+  /** 첫 상환 */
   repay: (): Line[] => [
-    L('boss', '받았습니다. 이건 꼭 챙겨 가세요. 원금 갚은 영수증이니까.', 'smile'),
-    L('note', '도장을 꾹 누르자 벽이 울린다.'),
+    L('boss', '받았어요. 원금 갚은 영수증이에요. 이게 제일 귀한 종이예요.', 'smile'),
+    L('hero', '처음 받아 보는 종이예요.'),
   ],
-  /** 장면 34 모든 빚 0: 이 생을 마칠지 고른다. 고르는 단추는 watch.ts 가 붙인다 */
+  /** 마지막 상환: 추심원이 장부를 덮는다. 고르는 단추는 watch.ts 가 붙인다 */
   clear: (): Line[] => [
-    L('note', '다로미는 습관처럼 문을 조금 열어 둔다. 이제 정산 시각에 문간에 올 사람이 없다.'),
-    L('hero', '오늘은 이 문, 내가 닫아도 되네.'),
+    L('note', '추심원이 장부를 덮는다.'),
+    L('collector', '완납입니다.', 'flat'),
+    L('hero', '…한 거래만 더 할까.'),
   ],
-  /** 장면 36 [계속 산다]를 고른 뒤: 2막의 문턱(족제비의 할부 책자). 2막 자체는 아직 없다 */
+  /** [계속 산다]를 고른 뒤 */
   act2Hook: (): Line[] => [
-    L('note', '문 아래로 종이 한 귀퉁이가 들어온다. 통나무집 그림이 큼직하게 박혀 있다.'),
-    L('weasel', '새집 구경만 해 보실래요? 개울 건너 통나무집이에요. 할부 되고요.', 'smile'),
-    L('hero', '…이제야 빚을 다 갚았는데, 첫 장부터 할부네.'),
-  ],
-  // 새 생은 첫 생의 튜토리얼이 끝난 그 저녁에서 시작한다(폰, 손에 10만, 빚 50만)
-  reborn: (): Line[] => [
-    L('hero', '주머니에 손을 넣으면… 역시 있다. 매듭 두 개.'),
-    L('hero', '리본 끝에 폰, 손에 100,000. 그 저녁이다.'),
+    L('sms', '[FRX 숲거래소] 빚 없는 고객님께만 드리는 혜택. 200배 무료 체험 쿠폰 ♥'),
+    L('hero', '…이걸로 시작했었지.'),
   ],
 
   // ── 세상이 반응한다. 아래 장면은 전부 실제로 일어난 일(엔진 값)에 붙는다 ──
-  /** 장면 23 빌린 뒤에 이자를 못 낸 정산: 얼마가 모자라는지, 무엇이 붙었는지, 다음에 무엇을 잃는지 */
-  overdue: (o: { interest: number; nth: number; tagged: boolean; seized: boolean; nothingLeft: boolean; living?: number; locked?: number; livingCapital?: number; short?: number; lender?: string }): Line[] => {
+  /** 빌린 뒤에 이자를 못 낸 정산: 얼마가 모자라는지, 다음은 끝이라는 것 */
+  overdue: (o: { interest: number; nth: number; living?: number; locked?: number; livingCapital?: number; short?: number; lender?: string }): Line[] => {
     const short = Math.max(1, Math.round(o.short ?? o.interest));
     return [
       L('collector', `다시 세 봐도 ${n(short)} 모자라요.${o.nth > 1 ? ` 연체 ${o.nth}번째예요.` : ''}`, 'flat'),
       // 돈이 없어서가 아니라 거래에 묶여 있어서 못 낸 정산: 그렇다고 말해 준다
-      ...(o.locked && o.locked >= short ? [L('collector', `${won(o.locked, '은', '는')} 아직 거래에 걸려 있잖아요. 그건 지금 받을 수가 없어요.`, 'flat')] : []),
-      L('collector', o.living ? `못 받은 이자하고 생활비 ${won(o.living, '은', '는')} 원금에 보탰습니다.` : '못 받은 이자는 원금에 보탰습니다.', 'flat'),
-      // 생활비를 숲속 캐피탈이 대신 냈다(그곳과 거래한 적 있는 생): 대납 영수증 한 장
+      ...(o.locked && o.locked >= short ? [L('collector', `${won(o.locked, '은', '는')} 거래에 걸려 있잖아요. 그건 못 받아요.`, 'flat')] : []),
+      L('collector', '못 받은 건 원금에 얹었어요.', 'flat'),
+      // 생활비를 숲속 캐피탈이 대신 냈다: 대납 영수증 한 장
       ...(o.livingCapital ? [L('note', `영수증: 미납 생활비 ${n(o.livingCapital)}, 숲속 캐피탈에 갚을 돈.`)] : []),
-      ...(o.tagged && !o.seized ? [L('collector', '딱지는 여기 붙일게요. 연체된 금액은 장부에 적어 둘게요.', 'flat')] : []),
-      // 이번에 실어 가는 것이 있으면 다음 장면(압류)이 말한다
-      ...(o.seized ? [] : [L('collector', o.nothingLeft ? '이젠 실어 갈 것도 없네요. 한 번 더 밀리면 그날로 파산이에요.' : '또 밀리면 압류 절차를 밟습니다.', 'flat')]),
+      // 가져갈 집도 지갑도 설비도 없다(라이트): 다음은 끝이다
+      L('collector', '이젠 가져갈 것도 없네요. 한 번 더 밀리면 그날로 끝이에요.', 'flat'),
     ];
   },
-  /** 장면 25 압류: 실려 가는 것의 이름을 부른다 */
-  seize: (o: { what: 'equipment' | 'wallet'; off: number; /** 그때 판에 걸려 있던 돈(U-56: 걸어 둔 증거금은 압류되지 않는다) */ locked?: number }): Line[] => [
-    ...(o.locked && o.locked > 0 ? [L('collector', `거래에 걸린 ${won(o.locked, '은', '는')} 손 못 대요. 규정이에요.`, 'flat')] : []),
-    ...(o.what === 'wallet' ? [
-      L('collector', `지갑은 안에 든 거까지 ${won(o.off, '이에요', '예요')}. 그만큼 빚에서 뺄게요.`, 'flat'),
-    ] : [
-      L('collector', `담보 설비를 회수합니다. 이건 경매로 ${n(o.off)} 쳐요. 그만큼 빚에서 뺐어요.`, 'flat'),
-    ]),
-  ],
-  /** 장면 33 위험 고지 확인서(U-47): 50배 위의 칸을 처음 누르면 오소리 대부가 종이를 민다. 막는 문이 아니라 발도장 한 번이다 */
-  waiverAsk: (lev: number): Line[] => [
-    L('boss', '잠깐만요. 그 배율은 종이 한 장 더 보셔야 해요.', 'smile'),
-    L('note', '오소리 대부가 종이를 민다. 「위험 고지 확인서」. 맨 아래에 발바닥 모양 빈칸.'),
-    L('note', `「${lev}배는 반대로 약 ${+(100 / lev).toFixed(1)}% 움직이면 넣은 돈을 전부 잃습니다.」`),
-    L('boss', '글씨는 작으니까 안 읽으셔도 돼요. 발도장 하나면 끝.', 'smile'),
-  ],
-  /** 장면 33 확인서에 도장을 찍은 뒤 */
-  waiver: (): Line[] => [
-    L('note', '발도장 자국이 종이에 번진다.'),
-    L('boss', '축하해요. 이제 큰손이시네요.', 'smile'),
-  ],
   /** 마진콜 전화(거래의 나무 B2) */
   marginCall: (o: { name: string; dir: 1 | -1; lev: number; broke: boolean }): Line[] => [
     L('boss', `오소리예요. ${o.name} 켜 보세요.`, 'smile'),
     L('boss', `${o.dir === 1 ? '롱' : '숏'} ${o.lev}배로 거신 거, 조금만 더 밀리면 청산이에요.`, 'smile'),
     L('boss', o.broke ? '아… 지금은 보탤 돈이 없군요. 예, 끊을게요.' : '증거금 보태실래요?', 'smile'),
   ],
-  /** 장면 27 금리 인상: 이자가 얼마에서 얼마가 되는지 */
+  /** 금리 인상: 이자가 얼마에서 얼마가 되는지 */
   rateHike: (o: { text: string; from: number; to: number; times: number; fixed?: number }): Line[] => [
     L('news', o.text),
     // 사건은 예고 다음 정산이 끝난 뒤부터 붙는다(engine events.ts decayEffects): 다음 한 번은 그대로다
     L('collector', `이번엔 ${n(o.from)} 그대로 준비하세요. 그다음 ${o.times}번은 ${n(o.to)}씩이에요.`, 'flat'),
-    // 엄마 빚은 고정금리다
-    ...(o.fixed ? [L('collector', '어머님 건 그대로예요. 처음부터 금리를 정해 둔 거라서요.', 'flat')] : []),
+    // 코인 빚(처음 30만)은 고정금리다
+    ...(o.fixed ? [L('collector', '코인 빚은 그대로예요. 처음부터 금리를 정해 둔 거라서요.', 'flat')] : []),
   ],
   // ── FRX 숲거래소 오픈 기념 수수료 무료(2026-12-08: 정산 60번 → 첫 10거래) ──
-  /** 장면 18 진짜 시세로 거래를 시작할 때 오는 문자(생마다 한 번, 새 생은 새 계좌다) */
+  /** 진짜 시세로 거래를 시작할 때 오는 문자(생마다 한 번, 새 생은 새 계좌다) */
   feeEventSms: (o: { left: number; reborn: boolean }): Line[] => [
     L('sms', `[FRX 숲거래소] 새 계좌가 열렸어요 ♥ 앞으로 ${o.left}거래는 수수료 무료.`),
     L('hero', o.reborn ? `이 문자, 또 ${o.left}번 공짜네.` : '무료라는 글씨가 금액보다 크네.'),
   ],
-  /** 장면 20 한 판에 넣은 돈만큼 넘게 땄다(ROE +100% 이상, 이번 생 처음, 11-28 결정): 추심원 → 다로미. 숫자는 전부 그 거래와 지금 살림의 것 */
+  /** 한 판에 넣은 돈만큼 넘게 땄다(ROE +100% 이상, 이번 생 처음, 11-28 결정): 추심원 → 다로미. 숫자는 전부 그 거래와 지금 살림의 것 */
   winClaim: (o: { first: string; pnl: number; spins: number | null; stampLeft: number | null; momLeft: number }): Line[] => [
     L('collector', o.first, 'smile'),
-    L('hero', `+${n(o.pnl)}. 손가락 한 번이다.`),
-    // 갚을 오소리 빚이 남았을 때만(다 갚았으면 고르기도 이 줄도 없다)
-    ...(o.momLeft > 0 ? [L('hero', '지금 갚으면 다음번엔 덜 내겠지.')] : []),
-    ...(o.momLeft > 0 && o.stampLeft !== null ? [L('hero', `황금 도토코인까지 ${n(o.stampLeft)}.`)] : []),
+    L('hero', `+${n(o.pnl)}. 손가락 한 번이었다.`),
+    // 금박 도장은 없다(U-62): 남은 오소리 빚을 그대로 말한다. 다 갚았으면 갚는 얘기는 빠진다
+    ...(o.momLeft > 0 ? [L('hero', '지금 갚으면 다음번엔 덜 내겠지.'), L('hero', `오소리 빚 ${n(o.momLeft)} 남았다.`)] : []),
   ],
-  /** 장면 29 넣은 돈만큼 넘게 딴 판(ROE +100% 이상)이 두 판 연달아(이번 생에 한 번, 11-28 결정) */
+  /** 넣은 돈만큼 넘게 딴 판(ROE +100% 이상)이 두 판 연달아(이번 생에 한 번, 11-28 결정) */
   winRun: (o: { sum: number; stampPct: number | null }): Line[] => [
     L('boss', `두 거래 합쳐 +${won(o.sum, '이네요', '네요')}. 장부 펴 놓을까요?`, 'smile'),
     L('hero', '첫 거래 끝났을 땐 갚으려고 했는데.'),
   ],
-  /** 장면 29 넣은 돈의 반 넘게 잃은 판(ROE −50% 이하, 청산 포함)이 두 판 연달아(이번 생에 한 번, 11-28 결정) */
+  /** 넣은 돈의 반 넘게 잃은 판(ROE −50% 이하, 청산 포함)이 두 판 연달아(이번 생에 한 번, 11-28 결정) */
   lossRun: (o: { sum: number; spins: number | null; cash: number; due: number }): Line[] => [
     L('collector', `두 거래 손실이 ${won(o.sum, '이네요', '네요')}.`, 'flat'),
-    // due = 다음 정산에 나갈 돈 전부(이자 + 생활비 + 일당). 장면을 부른 문턱이 아니라 실제로 나가는 돈이다
+    // due = 다음 정산에 나갈 돈 전부(이자 + 생활비). 장면을 부른 문턱이 아니라 실제로 나가는 돈이다
     L('hero', o.cash >= o.due ? `${n(o.cash)} 남았다. 이번 정산은 낼 수 있어.` : `${n(o.cash)} 남았다. 이번 정산에 ${n(o.due)} 필요한데.`),
   ],
-  /** 포지션을 든 채 처음 정산을 넘겼다: 무슨 일이 있었는지 한 줄(1막은 펀딩비가 없다) */
+  /** 포지션을 든 채 처음 정산을 넘겼다: 무슨 일이 있었는지 한 줄(펀딩비는 없다) */
   carried: (o: { paid: number }): string => `현금에서 ${n(o.paid)} 납부. 포지션 유지.`,
-  /** 장면 28 무료 거래를 다 썼다(2026-12-08: 첫 10거래): 얼마를 아꼈는지, 이제 얼마를 내는지(숫자는 전부 실제 값). trades = 쓴 무료 거래 수 */
+  /** 무료 거래를 다 썼다(2026-12-08: 첫 10거래): 얼마를 아꼈는지, 이제 얼마를 내는지(숫자는 전부 실제 값). trades = 쓴 무료 거래 수 */
   feeEventEnd: (o: { ratePct: number; trades: number; saved: number; lev: number }): Line[] => [
     L('sms', `[FRX 숲거래소] 무료 ${o.trades}거래를 다 쓰셨어요. 다음 주문부터 수수료 ${o.ratePct}%.`),
     L('sms', `아낀 수수료 ${n(o.saved)}. 이용해 주셔서 고마워요 ♥`),
     L('hero', `${o.lev}배면 들어갈 때마다, 나올 때마다 넣은 돈의 ${+(o.ratePct * o.lev).toFixed(2)}%씩 나가네.`),
   ],
-  // ── 장면 36 빚 없는 생을 이어 간다([계속 산다]): 모은 돈의 고비 ──
-  savings: (k: number): Line[] => k === 0 ? [
-    L('weasel', '책자 보셨어요? 첫 장에 나온 집은 계약금이 딱 10만이에요.', 'smile'),
-  ] : k === 1 ? [
-    L('hero', '장부에서만 보던 숫자다. 이게 다 내 거라고?'),
+  /** 빚 없는 생을 이어 가는 동안 모은 돈의 고비 */
+  /** 소개(U-65): 못 낸 돈을 다음 돈줄이 대신 냈다. 오소리 추심원이 캐피탈을, 캐피탈 너구리가 까마귀를. 연체가 아니다 */
+  refer: (o: { from: 'shark1' | 'capital'; to: 'capital' | 'shark2'; paid: number; signed: number; first: boolean }): Line[] => o.from === 'shark1' ? [
+    L('collector', `${n(o.paid)} 모자라네요. 괜찮아요, 좋은 데 소개해 드릴게요.`, 'smile'),
+    L('note', `영수증: 숲속 캐피탈에서 빌려 오소리에 냈다.`),
   ] : [
-    L('note', '문간에서 발소리가 난다. 다로미가 일어선다.'),
-    L('collector', '아, 일어나지 마세요. 오늘은 가방 두고 나왔어요.', 'smile'),
-    L('hero', '차 한 잔 하고 가요. 문 열려 있어요.'),
+    L('raccoon', `어머, ${n(o.paid)} 밀리셨네요. 반짝이는 거 좋아하는 분 아세요? 소개해 드릴게요.`, 'smile'),
+    L('viper', `까악. 서류는 내가 다 했어. 손에 ${n(o.paid)}, 장부엔 ${n(o.signed)}.`, 'smile'),
+    L('snake', '사장님 몫은 내가 걷는다. 1분마다.', 'flat'),
+    L('note', `영수증: 반짝 전당포에서 빌려 캐피탈에 냈다.`),
   ],
-  /** 라이트의 소개(U-65): 못 낸 돈을 다음 돈줄이 대신 냈다. 본편에는 소개가 없다(lite/liteText.ts 가 채운다) */
-  refer: (_o: { from: 'shark1' | 'capital'; to: 'capital' | 'shark2'; paid: number; signed: number; first: boolean }): Line[] => [],
-  // 장면 22 숲속 캐피탈(창구 너구리)
-  capitalSms: (o: { unit: number; perUnit: number }): Line[] => [
-    L('sms', `[숲속 캐피탈] ${man(o.unit)} 빌리면 정산마다 이자 ${n(o.perUnit)}. 숲속중앙조합 옆문에서 집 담보 없이 상담해요.`),
-  ],
+  /** 숲속 캐피탈에서 처음 빌렸다(창구 너구리) */
   capitalIntro: (o: { amount: number; ratePct: number }): Line[] => [
     L('raccoon', `네, ${man(o.amount)} 들어갔어요. 금액 맞는지 한번 봐 주세요.`, 'smile'),
-    L('raccoon', `정산 때마다 ${n((o.amount * o.ratePct) / 100)}씩 자동이체로 빠져요. 세 번 밀리면 담보를 압류해요.`, 'smile'),
+    L('raccoon', `1분마다 ${n(Math.ceil((o.amount * o.ratePct) / 100 - 1e-9))}씩 빠져요. 밀리시면 반짝이는 거 좋아하는 분 소개해 드려요.`, 'smile'),
   ],
-  // 장면 26 뒷골목(독사 대부)
-  viperSms: (): Line[] => [
-    // 오소리가 더는 안 빌려주고 연체가 났거나 캐피탈 한도까지 다 쓴 때 온다
-    L('sms', '돈 더 쓸 데가 있거든 개울 뒤 골목으로 와. 놋쇠 손잡이 달린 집.'),
-    L('hero', '이 폰, 전에 누가 썼던 거지?'),
-  ],
+  /** 반짝 전당포의 처음: 까마귀 사장이 조건부터 말한다(까마귀는 소개로만 안다) */
   viperOffer: (o: { unit: number; got: number; ratePct: number }): Line[] => [
-    L('viper', `세 봐. 지금 가져가는 건 ${josa(man(o.got), '이야', '야')}.`, 'flat'),
+    L('viper', `까악. 세 봐. 손에 쥐는 건 ${josa(man(o.got), '이야', '야')}.`, 'flat'),
     L('hero', `여기엔 ${josa(man(o.unit), '이라고', '라고')} 적혔는데요.`),
-    L('viper', `잘 봤네. ${man(o.unit)}에서 이자 ${josa(man(o.unit - o.got), '을', '를')} 먼저 떼.`, 'flat'),
-    L('viper', `정산 때 붙는 ${o.ratePct}%도 ${josa(man(o.unit), '으로', '로')} 치고.`, 'flat'),
-    L('viper', '두 번 밀리면 그땐 내가 가. 다 읽었으면 말해.', 'flat'),
+    L('viper', `반짝이 수수료 ${man(o.unit - o.got)} 먼저 떼. 이자는 1분마다 ${o.ratePct}%.`, 'flat'),
+    L('snake', '여긴 소개해 줄 데 없다. 한 번 밀리면 내가 간다.', 'flat'),
   ],
   owlRefuse: (): Line[] => [L('owl', '담보로 잡으려면 본인 명의 집이 있어야 합니다.', 'flat'), L('owl', '지금 계신 오두막으로는 어렵습니다.', 'flat')],
-  // 장면 32 오소리 장부(ledger.ts LedgerBeat): 갚아 나가는 길에 줄이 지워질 때마다 한마디. 엄마의 뒷이야기(단서, 액자, 수리 영수증)는 없다(2026-12-08 사용자: 「엄마 이야기 단서 이런건 없애요 별로임」)
-  ledger: (beat: string, o: { cut: number; otherDebt: number; momLeft?: number }): Line[] => {
+  /** 오소리 장부(ledger.ts LedgerBeat): 갚아 나가는 길에 줄이 지워질 때마다 한마디. 엄마의 뒷이야기는 없다(2026-12-08 사용자: 「엄마 이야기 단서 이런건 없애요 별로임」) */
+  ledger: (beat: string, o: { otherDebt: number; momLeft?: number }): Line[] => {
     switch (beat) {
-      case 'repeatCleared': return [
-        L('boss', `이제 ${Math.round(((lenderById.shark1 as { repeatRate?: number }).repeatRate ?? 0) * 10000) / 100}%짜리는 끝났어요. 비싼 거 하나 털었네요.`, 'smile'),
-      ];
-      case 'firstCleared': return [
-        L('boss', '손님 앞으로 빌린 건 이걸로 끝이에요.', 'smile'),
-        L('boss', '어머님 건… 잠깐만요. 앞장에 있어요.', 'smile'),
-      ];
-      case 'mom20': case 'mom10': return [L('boss', o.momLeft ? `남은 게 ${won(o.momLeft, '이에요', '예요')}. 줄 하나 그어 둘게요.` : '여기까지 갚으셨네요. 줄 하나 그어 둘게요.', 'smile')];
+      case 'firstCleared': return [L('boss', '새로 빌린 건 다 갚으셨어요. 이제 코인 빚만 남았네요.', 'smile')];
+      case 'mom20': return [L('boss', o.momLeft ? `코인 빚 ${won(o.momLeft, '이', '가')} 남았어요. 반 토막보다는 작네요.` : '코인 빚 줄을 반쯤 그었어요.', 'smile')];
+      case 'mom10': return [L('boss', '코인 빚이 십만 밑이에요. 이러다 진짜 갚겠어요.', 'smile')];
       default: return [
         L('note', '장부 마지막 줄에 붉은 도장. 「완납」.'),
-        ...(o.otherDebt > 0 ? [L('hero', `다른 데 갚을 돈이 ${won(o.otherDebt, '이', '가')} 남았다.`)] : []),
+        L('boss', '날다람쥐코인 사신 날부터 오늘까지, 다 끝났어요.', 'smile'),
+        ...(o.otherDebt > 0 ? [L('hero', `다른 데 갚을 돈이 ${won(o.otherDebt, '이', '가')} 남았다.`)] : [L('hero', '이 종이, 액자에 넣을 거예요.')]),
       ];
     }
   },

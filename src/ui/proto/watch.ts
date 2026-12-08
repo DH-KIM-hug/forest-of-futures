@@ -1,7 +1,5 @@
 // 게임 상태 변화를 보고 시제품 화면 사건(추심원·정산 컷인·탭 해금·목표)을 만든다. 규칙은 엔진의 것만 쓴다.
 import { rankCleared } from './rankUnlock';
-import { SAVINGS } from '../../engine/liteFruit';
-import { receiptLines, savingsLines } from './lite/liteText';
 import { resumeHint, useGame } from '../../store/gameStore';
 import { settleSec } from '../../engine/pace';
 import { useProto, type Scene } from './protoStore';
@@ -13,7 +11,7 @@ import { historyOf, liveHistoryOf } from '../priceHistory';
 import { positionView } from '../vm/trade';
 import { balance } from '../../engine/data';
 import { tips, tipsLeft, type Moment } from './guide';
-import { STORY, WHO_NAME, lossRunLines } from './text';
+import { STORY, WHO_NAME, lossRunLines, receiptLines, savingsLines } from './text';
 import { comma } from '../../engine/util';
 import { DEBT_IDS, eventById, lenderById, marketById } from '../../engine/data';
 import { isRateHike } from '../../engine/events';
@@ -26,12 +24,11 @@ import { dayBars, dayNote, noteToast } from './daynote';
 import { STAMP_STEP } from './ledger';
 import { reapplyAllPlans } from './exitPlan';
 import { ledgerBeat, ledgerRows, repayBuys } from './ledger';
-import { lenderLimit, nextBorrowRate } from '../../engine/selectors';
 import { temptOnRefer } from './lite/liteBeats';
 import { doorKnock, doorLine, owedLenders } from './lite/Collectors';
 import { useUI } from '../uiStore';
-import { callLoanCut, defaultSl } from '../../engine/skilltree';
-import { lenderDebtTotal, interestDue, totalDebt, netWorth, walletValue } from '../../engine/selectors';
+import { defaultSl } from '../../engine/skilltree';
+import { lenderDebtTotal, interestDue, lenderRate, totalDebt, netWorth } from '../../engine/selectors';
 import { settle } from '../../engine/settlement';
 import { clone } from '../../engine/game';
 import { fx } from './fx';
@@ -227,9 +224,6 @@ function scene(sc: Scene): void {
 
 /** 청산 도장이 떠 있는 시간(ProtoApp LiqStamp 1.8초). 그동안 승급 카드와 승급 알림은 기다린다 */
 export const LIQ_QUIET_MS = 1900;
-let liqAt = 0;
-/** 청산 도장이 걷히기까지 남은 ms(없으면 0) */
-export const liqQuietLeft = (): number => Math.max(0, liqAt + LIQ_QUIET_MS - Date.now());
 
 /** 조금 뒤에 하는 말: 그 사이에 생이 끝났거나 다음 생으로 넘어갔으면 하지 않는다(엔딩 위나 새 생에 지난 생의 한 줄이 뜨지 않게) */
 function laterLife(ms: number, f: () => void): void {
@@ -259,7 +253,6 @@ function recallCalm(prev: GameState, g: GameState): void {
 
 export function villageEventNotice(g: GameState, notice: { id: string; text: string }): Scene | string | null {
   if (!notice.id.startsWith('event:')) return null;
-  if (notice.id.includes('housing') && g.run.house <= 0) return null;
   const event = eventById[notice.id.slice('event:'.length)];
   if (event?.effect.type === 'rateMultiplier') {
     const hike = isRateHike(event);
@@ -463,10 +456,6 @@ function marketTick(g: GameState): void {
   }
 }
 
-/** 빚 없는 생을 이어 가는 동안([계속한다], U-40)의 모은 돈 고비 */
-export const SAVINGS_STEPS = SAVINGS.map(s => s.at);
-/** 다음 고비의 번호(다 넘었으면 SAVINGS_STEPS.length). seen = 이번 생에 본 장면 */
-export const savingsStep = (seen: Record<string, boolean>): number => { let k = 0; while (k < SAVINGS_STEPS.length && seen['savings' + k]) k++; return k; };
 
 /** 지금 이대로 정산하면 못 내는 돈이 생기는가: 엔진의 정산을 복사본에 돌려 본다(추측하지 않는다). */
 /** 지금 정산이 온다면 못 내는 돈(0 = 다 낸다) */
@@ -547,7 +536,6 @@ export function startWatch(): void {
       useProto.getState().resetLife(g.family.generation);
       // 거래 화면에서 고른 배율·증거금·손절은 지난 생의 것이다(새 생에는 잠긴 배율이 골라져 있지 않게)
       useUI.getState().setTrade({ market: marketById.FLY?.tradable ? 'FLY' : 'DTC', lev: null, pct: 25, sl: null, tp: null, tpK: null, slK: null, keep: false });
-      scene({ id: 'reborn', lines: STORY.reborn(), auto: 6000 });
       const sl = defaultSl(g);
       if (sl !== null) useUI.getState().setTrade({ sl });
       prev = g;
@@ -614,8 +602,7 @@ export function startWatch(): void {
         const P = useProto.getState();
         const no = P.cutCount + 1;
         P.patch({ cutCount: no });
-        const meta = { net, interest: badger, win: !od, no, other, living: Math.round(r.living), wages: Math.round(r.wages ?? 0), mined: Math.round(r.mined) };
-        const tagged = !!run.walletTagBy || run.equipment.some(u => !!u.tagBy);
+        const meta = { net, interest: badger, win: !od, no, other, living: Math.round(r.living) };
         // 못 낸 생활비가 어디에 얹혔는가(엔진 settlement.ts): 오소리 장부(캐피탈을 모르는 생) 또는 숲속 캐피탈 대납
         const upk = run.eventLog.filter((e) => e.kind === 'overdue:upkeep' && e.at.tick === run.tick);
         const lv = upk.filter((e) => /오소리/.test(e.text)).reduce((a, e) => a + (e.amount ?? 0), 0);
@@ -625,10 +612,10 @@ export function startWatch(): void {
           waivedSay();
           // 돈이 포지션에 묶여 있었는가
           const locked = Object.values(run.positions).reduce((a, p) => a + p.margin0, 0);
-          sceneHeld({ id: `overdue${run.settleNo}`, again: true, lines: STORY.overdue({ lender: odId, interest: badger, nth: (useProto.getState().odSeen += 1), tagged, seized: (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0), nothingLeft: run.equipment.length === 0 && walletValue(run) === 0, living: lv, livingCapital: lvCap, locked, short: r.unpaid }), settle: meta },
+          sceneHeld({ id: `overdue${run.settleNo}`, again: true, lines: STORY.overdue({ lender: odId, interest: badger, nth: (useProto.getState().odSeen += 1), living: lv, livingCapital: lvCap, locked, short: r.unpaid }), settle: meta },
             '이자를 못 냈다. 자세한 건 거래 뒤에 확인',
-            // 한 번 더 밀리면 파산(어느 곳이든 연체가 한도 − 1)이거나 방금 무엇을 빼앗겼으면 기다리지 않는다
-            (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0) || DEBT_IDS.some((id) => id !== 'tax' && run.debts[id].overdue >= lenderById[id].maxOverdue - 1));
+            // 한 번 더 밀리면 파산(어느 곳이든 연체가 한도 − 1)이면 기다리지 않는다
+            DEBT_IDS.some((id) => run.debts[id].overdue >= lenderById[id].maxOverdue - 1));
         }
         else if (refer.length) { waivedSay(); /* 소개 장면이 아래에서 뜬다 */ }
         else if (no === 1) { scene({ id: 'firstSettle', lines: lifeNo(g) <= 1 ? STORY.firstSettle(badger, tipArgs(g)) : STORY.rebornSettle(badger), settle: meta }); waivedSay(); }
@@ -647,15 +634,6 @@ export function startWatch(): void {
       }, 0);
       // 추심원 줄(U-65): 둘 넘게 빚졌으면 정산마다 문 앞에 나란히 서서 제 몫을 한 줄씩(소개, 연체, 파산 장면이 있는 정산은 빼고)
       if (!run.over && !refer.length && !od) doorKnock(owedLenders(prev).filter((id) => interestDue(prev, id) > 0).map((id) => ({ id, line: doorLine(id, interestDue(prev, id), id === 'shark1' ? r.living : 0) })));
-      // ── 마을의 다른 돈줄은 사건으로 열린다(U-22 의 원칙을 지도에도, U-38) ──
-      {
-        const P = useProto.getState();
-        // 뒷골목: 오소리가 더는 안 빌려주는데 연체가 생겼거나, 캐피탈 한도까지 다 썼을 때 모르는 번호로 문자가 온다
-        const room = (id: 'shark1' | 'capital') => Math.max(0, lenderLimit(g, id) - run.debts[id].principal);
-        if (run.shark2Open && !P.seen.viperSms && room('shark1') <= 0 && (overdueSum(g) > 0 || (!!P.seen.capitalSms && room('capital') <= 0))) {
-          sceneCalm({ id: 'viperSms', lines: STORY.viperSms() });
-        }
-      }
     }
     // 엔진의 마을 사건(금리 인상·지원금 등)은 속보 한 장으로 알린다. 모르는 사이에 이자가 바뀌지 않게.
     if (sameLife) {
@@ -667,20 +645,12 @@ export function startWatch(): void {
         else if (notice) sceneCalm(notice);
       }
     }
-    // 압류: 실려 가는 것의 이름을 부르는 장면(집에서 그 물건이 사라진다)
-    // 같은 틱에 파산했으면 압류 장면은 띄우지 않는다(엔딩 카드가 판에 걸려 있던 돈까지 말한다)
-    if (sameLife && !run.over && (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0)) {
-      const ev = [...run.eventLog].reverse().find((e) => e.kind.startsWith('seize:'));
-      const what = ev?.kind === 'seize:wallet' ? 'wallet' : 'equipment';
-      later(1200, () => play('overdue_stamp'));
-      sceneHeld({ id: `seize${run.stats.assetsSeized}`, again: true, lines: STORY.seize({ what, off: Math.abs(ev?.amount ?? 0), locked: Object.values(run.positions).reduce((a, p) => a + p.margin0, 0) }) }, what === 'wallet' ? '콜드월렛 압류. 집에서 내역 확인' : '담보 설비 압류. 집에서 내역 확인', true);
-    }
     // 닫힌 포지션(U-47: 여러 종목을 함께 들 수 있다 — 한 틱에 둘 이상 닫혀도 하나씩 다 본다)
     const closedPs = Object.values(prev.run.positions).filter((p) => { const c = run.positions[p.market]; return !c || c.openTick !== p.openTick; });
     // 강제 청산: 흔들림 + 도장(한 틱에 여럿이면 소리는 한 번)
     const liqPs = closedPs.filter((p) => closedMath(run, p).kind === 'liq');
     // 청산(U-49): 둔탁한 의사봉 한 방 + 깨지는 도장(새 소리 liq_gavel 를 앞에)
-    if (liqPs.length) { play('liq_gavel'); later(260, () => play('liquidation')); liqAt = Date.now(); }
+    if (liqPs.length) { play('liq_gavel'); later(260, () => play('liquidation')); }
     // 판이 닫힌 순간의 숨(U-48): 거래소를 보고 있으면 결과 카드, 청산 도장, 축하가 먼저 보이고, 장면(추심원의 말 등)은 그 뒤에 온다
     // U-49: 집이나 지도에 있어도 같다(크게 이긴 판은 어디서든 터진다)
     if (closedPs.length) {
@@ -755,7 +725,7 @@ export function startWatch(): void {
           useProto.getState().patch({ claimWinRun: winRun, claimLossRun: big.lossRun, claimRunSum: runSum });
           // [갚으러 간다]가 사는 것(U-42 ⑤): 다음 정산에 낼 돈은 남기고 갚으면 이자가 얼마 줄고 금박 도장이 어디까지 차는가. 두 단추 가운데 어느 쪽도 밀지 않는다
           const fcW = forecast(g);
-          const buys = repayBuys(g, fcW.interest + fcW.living + fcW.wages);
+          const buys = repayBuys(g, fcW.interest + fcW.living);
           const repayChoices = (keepSubOf: () => string) => (offersRepay(debt) ? [
             { id: 'repay', label: '갚으러 간다', sub: buys ? buys.text : '대출 → 오소리 사무소', run: () => { cheerOn(pnl, roe); useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
             { id: 'keep', label: '쥐고 있는다', subOf: keepSubOf, run: () => { cheerOn(pnl, roe); } },
@@ -773,7 +743,7 @@ export function startWatch(): void {
           }
           else if (pick === 'lossRun') {
             if (re?.scene) scene({ id: 'react_' + re.key, again: true, lines: re.lines.map((text) => ({ who: re.who, text })) });
-            scene({ id: 'react_lossRun', hold: true, lines: lossRunLines({ sum: Math.abs(runSum), spins: null, due: Math.round(fcW.interest + fcW.living + fcW.wages) }, () => useGame.getState().g.run.cash),
+            scene({ id: 'react_lossRun', hold: true, lines: lossRunLines({ sum: Math.abs(runSum), spins: null, due: Math.round(fcW.interest + fcW.living) }, () => useGame.getState().g.run.cash),
               choices: [
                 { id: 'home', label: '집으로 간다', run: () => { useProto.getState().setTab('lot'); } },
                 { id: 'stay', label: '폰을 더 본다', run: () => { /* 그대로 */ } },
@@ -792,7 +762,7 @@ export function startWatch(): void {
         for (const b of streakBeats(streaksOf(prev.run), streaksOf(run), liqLev)) {
           if (b.kind === 'rumor') laterLife(2600, () => sayCalm(b.text, 4500));
           // 오소리 대부의 문자: 다음 정산의 생활비를 대부가 낸다(엔진 run.livingWaiveNext, 라이트 생에만 준다). 꼭 읽혀야 한다
-          else if (b.kind === 'ramen') { if (run.lite) laterLife(4200, () => sayCalm(`[${WHO_NAME.boss}] ${b.text}`, 6500, true)); }
+          else if (b.kind === 'ramen') laterLife(4200, () => sayCalm(`[${WHO_NAME.boss}] ${b.text}`, 6500, true));
           else if (roomOpen) laterLife(b.kind === 'pop' ? 3800 : 3200, () => sayCalm(`[숲 단타방] ${rivalById.raccoon.name}: ${b.text}`, 5000));
         }
       }
@@ -807,12 +777,13 @@ export function startWatch(): void {
         const put = Math.min(Math.floor(run.cash), Math.round(p.margin0 * 0.5));
         const lend = officeOffer(g).lend;
         const done = () => { useGame.getState().act({ type: 'marginCallDone' }); };
-        const add = (amt: number) => { const r = useGame.getState().act({ type: 'addMargin', market: mk, amount: amt }); play(r.ok ? 'buy' : 'insufficient'); say(r.ok ? `증거금 +${comma(amt)}. 청산가까지 거리가 늘었다.` : r.msg ?? '넣지 못했다', 4000); done(); };
+        const add = (amt: number) => { const r = useGame.getState().act({ type: 'addMargin', market: mk, amount: amt }); play(r.ok ? 'buy' : 'insufficient'); say(r.ok ? `증거금 +${comma(amt)}${r.lent ? `(오소리 +${comma(r.lent)})` : ''}. 청산가까지 거리가 늘었다.` : r.msg ?? '넣지 못했다', 4000); done(); };
         scene({
           id: `call${run.marginCall.tick}`, again: true, hold: true, warn: true, lines: STORY.marginCall({ name: marketById[mk]?.name ?? mk, dir: p.dir, lev: p.lev, broke: put < 1000 && lend <= 0 }),
           choices: [
             ...(put >= 1000 ? [{ id: 'put', label: '내 돈 넣기', sub: `+${comma(put)}`, primary: true, run: () => add(put) }] : []),
-            ...(lend > 0 ? [{ id: 'loan', label: '빌려서 넣기', sub: `+${comma(lend)}, 금리 ${+(Math.max(lenderById.shark1.rate, nextBorrowRate(g, 'shark1') - callLoanCut(run)) * 100).toFixed(1)}%`, run: () => { const b = useGame.getState().act({ type: 'borrow', lender: 'shark1', call: true }); if (b.ok) add(b.amount ?? lend); else done(); } }] : []),
+            // 금리는 엔진이 매기는 오소리 금리 그대로다(U-65 돈줄마다 금리 하나). 옛 표시는 lenders.json 의 1.3%를 읽었다(U-75 고침 F3)
+            ...(lend > 0 ? [{ id: 'loan', label: '빌려서 넣기', sub: `+${comma(lend)}, 금리 ${+(lenderRate(g, 'shark1') * 100).toFixed(1)}%`, run: () => { const b = useGame.getState().act({ type: 'borrow', lender: 'shark1' }); if (b.ok) add(b.amount ?? lend); else done(); } }] : []),
             { id: 'hang', label: '전화 끊기', run: done },
           ],
         });
@@ -849,7 +820,7 @@ export function startWatch(): void {
       if (run.debts.shark1.principal < prev.run.debts.shark1.principal && (run.stats.stamps ?? 0) > (prev.run.stats.stamps ?? 0)) {
         const beat = ledgerBeat(prev, g);
         if (!(prev.run.stats.stamps > 0) && beat !== 'momCleared') scene({ id: 'repay', lines: STORY.repay() });
-        if (beat) scene({ id: 'ledger_' + beat, lines: STORY.ledger(beat, { cut: (() => { const r = ledgerRows(prev).find((x) => x.key === 'repeat'); return r ? Math.round((r.start * r.ratePct) / 100) : 0; })(), otherDebt: lenderDebtTotal(run), momLeft: ledgerRows(g).find((x) => x.key === 'mom')?.left ?? 0 }) });
+        if (beat) scene({ id: 'ledger_' + beat, lines: STORY.ledger(beat, { otherDebt: lenderDebtTotal(run), momLeft: ledgerRows(g).find((x) => x.key === 'mom')?.left ?? 0 }) });
       }
       // 모든 빚 0: 이 생을 닫을지 고른다(U-39 ⑧). 은퇴 = 엔딩 카드(도감에 남는다) → 환생, 계속 = 2막의 문턱 장면 하나 뒤에 그대로 이어 간다
       // U-59: 처음 다 갚았으면 전광판이 풀린다(축하는 이 장면의 고르는 줄에서 뜬다, RankUnlockCheer)
@@ -883,9 +854,6 @@ export function startWatch(): void {
       const step = gift.savings[gift.savings.length - 1];
       play('goal_complete');
       sceneCalm({ id: 'savings' + (step - 1), lines: savingsLines(step - 1), savings: step });
-    } else if (!run.lite && sameLife && !run.over && useProto.getState().seen.continued && lenderDebtTotal(run) === 0) {
-      const k = savingsStep(useProto.getState().seen);
-      if (k < SAVINGS_STEPS.length && run.cash >= SAVINGS_STEPS[k]) { play('goal_complete'); sceneCalm({ id: 'savings' + k, lines: STORY.savings(k) }); }
     }
     const P = useProto.getState();
     const everOpened = P.everOpened || Object.keys(run.positions).length > 0;

@@ -11,7 +11,7 @@ import { useGame } from '../../store/gameStore';
 import { closedMath, sayCalm } from './watch';
 import { lifeNo } from './model';
 import { isCheat, pdev } from './config';
-import { lenderDebtTotal, totalDebt, walletValue } from '../../engine/selectors';
+import { lenderDebtTotal, totalDebt } from '../../engine/selectors';
 import { stockRankValue } from '../../engine/stockFx';
 import type { GameState, Position } from '../../engine/types';
 import type { NetInfo } from '../../store/gameStore';
@@ -173,9 +173,9 @@ let life: Life | null = null;
 const saveLife = () => { if (life) ls.set(K.life, JSON.stringify(life)); };
 const posKey = (p: Position) => `${p.market}:${p.openTick}${p.openNo === undefined ? '' : ':' + p.openNo}`;
 
-/** 전광판 셈의 재산(현금 + 지갑 + 열린 포지션 증거금 − 빚). 주식(숲속 증권)은 번 돈을 뺀 몫만 친다: 주식 이익은 전광판에 안 들어가고 손실은 깎인다(stockFx.ts stockRankValue) */
+/** 전광판 셈의 재산(현금 + 열린 포지션 증거금 − 빚). 주식(숲속 증권)은 번 돈을 뺀 몫만 친다: 주식 이익은 전광판에 안 들어가고 손실은 깎인다(stockFx.ts stockRankValue) */
 export const rankNetWorth = (g: GameState): number => lifeNetWorth({
-  cash: g.run.cash, wallet: walletValue(g.run), positionsMargin: Object.values(g.run.positions).reduce((a, p) => a + p.margin, 0), debt: totalDebt(g.run),
+  cash: g.run.cash, positionsMargin: Object.values(g.run.positions).reduce((a, p) => a + p.margin, 0), debt: totalDebt(g.run),
 }) + stockRankValue(g.run);
 /** 재산 판에 넣는다(값이 0 보다 커야 한다) */
 function submitLife(L: Life): void {
@@ -197,7 +197,7 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
     if (lifeId(prev) !== life.id) prev = g;
   }
   const L = life;
-  L.lite = !!g.run.lite;
+  L.lite = true; // 랭킹 서버가 받는 모양 그대로(게임은 라이트 하나)
   const run = g.run;
   // 새로 열린 포지션: 진입 시각과 그때의 시세 출처를 적는다
   for (const p of Object.values(run.positions)) {
@@ -255,8 +255,8 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
     if (nw > L.peak) L.peak = nw;
     L.done = true;
     submitLife(L);
-    // 파산(은퇴가 아니다): 이름을 적은 기기만 소식을 올린다
-    if (g.run.bankruptcy && g.pendingEnding?.cause !== 'RETIRE' && isRankUnlocked() && !noEvents) { const n = savedName(); const ev = bustFromGame(g, L.last ?? null, n ? sendName() : null, deviceId()); if (ev) postBust(ev, eventSender); }
+    // 파산: 이름을 적은 기기만 소식을 올린다
+    if (g.run.bankruptcy && isRankUnlocked() && !noEvents) { const n = savedName(); const ev = bustFromGame(g, L.last ?? null, n ? sendName() : null, deviceId()); if (ev) postBust(ev, eventSender); }
   }
   saveLife();
 }
@@ -280,9 +280,9 @@ export function startRanking(opts: { sender?: Sender } = {}): void {
   queue = { week: saved.week, items: saved.items ?? [], lastSentAt: saved.lastSentAt ?? 0, best: saved.best ?? {}, rank: saved.rank ?? {}, rejected: saved.rejected ?? [], posts: saved.posts ?? 0 };
   try { const s = ls.get(K.life); life = s ? (JSON.parse(s) as Life) : null; } catch { life = null; }
   useRank.setState((s) => ({ name: savedName() ?? s.name, rejected: queue.rejected.length, posts: queue.posts, queued: queue.items.length }));
-  // U-59: 이 기능 전의 저장에 이미 다 갚은 생이 있으면(은퇴한 적이 있다, 빚 없이 이어 가는 생) 축하 없이 풀어 둔다
+  // U-59: 이 기능 전의 저장에 이미 다 갚은 생이 있으면(옛 저장에 은퇴한 적이 있다, 빚 없이 이어 가는 생) 축하 없이 풀어 둔다
   const g0 = useGame.getState().g;
-  rankGrandfather((g0.family.stats.retires ?? 0) > 0 || (lenderDebtTotal(g0.run) === 0 && ((g0.run.stats['repaid.shark1'] as number | undefined) ?? 0) > 0));
+  rankGrandfather((g0.family.stats?.retires ?? 0) > 0 || (lenderDebtTotal(g0.run) === 0 && ((g0.run.stats['repaid.shark1'] as number | undefined) ?? 0) > 0));
   if (/[?&]e2e=1/.test(window.location.search)) {
     (window as unknown as { __fofRank?: () => unknown }).__fofRank = () => ({ off: rankOffReason(), posts: queue.posts, queued: queue.items.length, rejected: queue.rejected.length, lifeTrades: life?.trades.length ?? 0, tainted: life?.tainted ?? null, api: RANK_API });
   }

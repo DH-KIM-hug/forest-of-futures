@@ -2,8 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { rollNext, rollSteps, ROLL_STEP_MS } from '../../src/ui/proto/Money';
 import { aliveVars, nextBlinkIn, isSyllable, BLINK_MS } from '../../src/ui/proto/alive';
-import { FORCE_NUDGE } from '../../src/ui/proto/text';
-import { STORY, prologueTalk } from '../../src/ui/proto/text';
 import { blinkOf } from '../../src/ui/proto/sprites';
 
 describe('U-43 도토리 숫자가 0.1초 걸음으로 굴러간다(엔진에 없는 숫자는 없다: 지금 값 → 엔진 값)', () => {
@@ -48,24 +46,3 @@ describe('U-43 살아 있는 인물', () => {
   });
 });
 
-describe('U-43 글', () => {
-  it('중고폰이 울린 뒤의 한 줄', () => {
-    expect(FORCE_NUDGE).toMatch(/앱/); expect(FORCE_NUDGE).not.toMatch(/거래소(로|에서|에 가)/);
-  });
-  it('중고폰이 울린다: 오소리 대부가 폰의 FRX 앱을 켜 보라고 한다(거래소는 앱이다, 사용자: "거래소는 MTS라 거래소로 가는 건 아냐.")', () => {
-    const l = STORY.phoneRing({ paid: 9500, repaid: 0, claim: 9500, left: 400000 });
-    expect(l.some((x) => x.text.includes('폰이 울린다'))).toBe(true); // 개정 대본 장면 13: 영수증과 그 밑의 도토코인 값
-    expect(l.some((x) => x.text === '다음 정산에 낼 이자와 생활비 9,500.')).toBe(true);
-    expect(l.every((x) => !/거래소(로|에서|에 가)/.test(x.text))).toBe(true);
-  });
-  it('튜토리얼 거래는 전재산: "처음이니까 크게 가 보세요."', () => {
-    const l = STORY.tutIntro(41_642, 10, { claim: 5500, living: 1000, lend: 100000, rate: 4, debt: 400000, lev: 10 });
-    expect(l.some((x) => x.text === '손에 있던 돈이 다 들어가요.')).toBe(true); // 개정 대본 장면 14
-    expect(l.some((x) => /41,642가 전부/.test(x.text))).toBe(true);
-  });
-  it('프롤로그의 추심원: 빚과 서명만 언급한다', () => {
-    const t = prologueTalk({ debt: 300000, interest: 4500 });
-    expect(t.every((l) => !/채굴기|쳇바퀴/.test(l.text))).toBe(true); // 개정 대본 장면 3
-    expect(t.some((l) => l.who === 'hero' && /내 이름 써요/.test(l.text))).toBe(true);
-  });
-});

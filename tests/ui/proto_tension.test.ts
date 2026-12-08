@@ -1,6 +1,6 @@
 // 포지션을 들고 있는 동안의 긴장(U-39 ①)과 자리를 비운 사이 보고서(U-39 ④). 순수 함수 시험.
 import { describe, expect, it } from 'vitest';
-import { burstTier, dotsOfSec, heroMood, holdBeat, orderOdds, reachOf, reachSecOf, recentRange, stepsOf, tensionOf, typicalRange, type HoldSnap } from '../../src/ui/proto/tension';
+import { burstTier, dotsOfSec, holdBeat, reachOf, reachSecOf, recentRange, stepsOf, tensionOf, typicalRange, type HoldSnap } from '../../src/ui/proto/tension';
 import { awayCard, awayDur } from '../../src/ui/proto/away';
 import type { AwayReport } from '../../src/engine/types';
 
@@ -46,51 +46,6 @@ describe('청산까지 = 지난 1분 폭의 몇 배', () => {
   });
   it('단계 경계', () => {
     expect([0.5, 1, 2.9, 3, 7.9, 8].map(reachOf)).toEqual(['edge', 'tight', 'tight', 'seen', 'seen', 'far']);
-  });
-});
-
-describe('들어가기 전의 셈: 목표 돈까지', () => {
-  const base = { claim: 15500, feeRate: 0.0004, maintenanceRate: 0.001, hist: wave(68000, 0.04) };
-  it('10배 · 2만 8천: 이자보다 청산이 가깝지는 않지만 시세가 5% 넘게 가야 한다', () => {
-    const o = orderOdds({ ...base, margin: 28000, lev: 10 })!;
-    expect(o.needPct).toBeCloseTo((15500 / 280000) * 100 + 0.08, 5);
-    expect(o.needPct).toBeGreaterThan(5);
-    expect(o.liqPct).toBeCloseTo(9.9, 5);
-    expect(o.liqFirst).toBe(false);
-    expect(o.needSteps!).toBeGreaterThan(100);
-    expect(o.text).toMatch(/\+15,500 벌려면 유리한 쪽으로 5\.\d%.*청산까지 9\.9%/);
-  });
-  it('200배 · 10만: 0.2%도 안 가면 이자 한 번 치, 청산은 0.4%', () => {
-    const o = orderOdds({ ...base, margin: 100000, lev: 200 })!;
-    expect(o.needPct).toBeLessThan(0.2);
-    expect(o.liqPct).toBeCloseTo(0.4, 5);
-    expect(o.liqFirst).toBe(false);
-  });
-  it('너무 작은 판은 청산이 먼저다: 못 번다고 그대로 말한다', () => {
-    const o = orderOdds({ ...base, margin: 1000, lev: 10 })!;
-    expect(o.liqFirst).toBe(true);
-    expect(o.text).toMatch(/반대쪽 .*%에 청산/);
-  });
-  it('걸 돈이 없으면 셈이 없다', () => {
-    expect(orderOdds({ ...base, margin: 0, lev: 10 })).toBeNull();
-  });
-});
-
-describe('주인공의 몸', () => {
-  const o = { hasPos: true, roe: 0, pnl: 0, reach: 'far' as const, nearLiq: false };
-  it('포지션이 없으면 그대로, 있으면 폰만 본다', () => {
-    expect(heroMood({ ...o, hasPos: false })).toBe('idle');
-    expect(heroMood(o)).toBe('phone');
-  });
-  it('크게 잃는 중이면 서성이고, 크게 따는 중이면 들썩인다', () => {
-    expect(heroMood({ ...o, roe: -30, pnl: -8000 })).toBe('pace');
-    expect(heroMood({ ...o, roe: 30, pnl: 8000 })).toBe('hop');
-    expect(heroMood({ ...o, roe: 3, pnl: 5000 })).toBe('phone'); // 크기는 넣은 돈에 견준다: 3%는 큰 판이 아니다(정산 청구액에 견주지 않는다)
-    expect(heroMood({ ...o, roe: 25, pnl: 1000 })).toBe('hop');
-  });
-  it('청산이 흔들리는 폭 안이면 굳는다', () => {
-    expect(heroMood({ ...o, reach: 'edge', roe: 80, pnl: 9000 })).toBe('frozen');
-    expect(heroMood({ ...o, nearLiq: true })).toBe('frozen');
   });
 });
 
@@ -183,12 +138,6 @@ describe('배율과 종목에 맞춘 게이지(U-49)', () => {
     expect(reachSecOf(2)).toBe(240);
     expect(dotsOfSec(5)).toBe(5);
     expect(dotsOfSec(3600)).toBe(0);
-  });
-  it('들어가기 전: 청산이 평소 1분 폭 안이면 경고 한 줄', () => {
-    const o = orderOdds({ claim: 5130, feeRate: 0.0001, maintenanceRate: 0.001, hist: wave(100, 0.6, 600), margin: 25000, lev: 200 })!;
-    expect(o.tight).toMatch(/청산 0\.40%가 평소 1분 폭\(0\.\d+%\) 안이다/);
-    const o10 = orderOdds({ claim: 5130, feeRate: 0.0001, maintenanceRate: 0.001, hist: wave(100, 0.6, 600), margin: 25000, lev: 10 })!;
-    expect(o10.tight).toBeNull();
   });
   it('이긴 판의 등급: ROE 등급뿐(U-67: 「이자 벌었다」는 뺐다)', () => {
     expect(burstTier(-5, 100)).toBeNull();

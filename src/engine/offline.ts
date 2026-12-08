@@ -10,7 +10,6 @@ import type { GameState } from './types';
 import { balance as bal } from './data';
 import { processBar, positionList, liqPrice } from './futures';
 import { logEvent, notify } from './util';
-import { bump } from './stats';
 import type { Bar } from './feed/types';
 import type { AwayReport, Res } from './types';
 
@@ -27,13 +26,6 @@ export function onBackground(g: GameState): Res {
 }
 export function onForeground(g: GameState): Res {
   logEvent(g.run, 'back', '돌아옴');
-  return { ok: true };
-}
-/** 건물 방문 기록(연체 뒤 조합 방문 횟수 같은 통계용). */
-export function visit(g: GameState, place: string): Res {
-  if (place === 'terms.shark2') bump(g.run, 'termsOpened.shark2', 1);
-  const k = `visitsSinceOverdue.${place}`;
-  if (g.run.stats[k] !== undefined && g.run.stats[k] !== null) g.run.stats[k] += 1;
   return { ok: true };
 }
 
@@ -83,14 +75,7 @@ export function catchUp(g: GameState, bars: Bar[], awaySec: number): AwayReport 
   }
   run.tick = fromTick + Math.max(0, lastN - leaveN);
   run.lastSeenTick = Math.max(leaveN, lastN);
-  if (run.over && run.bankruptcy) {
-    run.bankruptcy.offline = true;
-    if (g.pendingEnding) {
-      g.pendingEnding.offline = true;
-      g.pendingEnding.awayHours = run.stats.awayHours;
-      g.pendingEnding.snapshot.offline = true;
-    }
-  }
+  if (run.over && run.bankruptcy) run.bankruptcy.offline = true;
   const entries = run.report;
   run.report = null;
   logEvent(run, 'back', '돌아옴');

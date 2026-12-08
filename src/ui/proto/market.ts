@@ -159,11 +159,6 @@ export function spanText(min: number): string {
   if (m >= 60) return `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ''}`;
   return `${m}분`;
 }
-/** 시세 줄 · 조용한 장의 한 줄에 붙이는 글: "본장까지 2시간 13분". 본장 중이거나 주식을 따라가지 않으면 null */
-export function opensInText(id: string, now: Date): string | null {
-  const m = opensInMin(id, now);
-  return m === null || m <= 0 ? null : `본장까지 ${spanText(m)}`;
-}
 /** 개장을 미리 알리는 때(분 전). 달력으로 아는 것이라 "달력으로는"을 붙여 말한다 */
 export const OPEN_HEADS_UP = [30, 10, 1];
 /** 지금 알릴 것이 있는가: 남은 분이 문턱에 막 닿았으면 그 문턱. said = 이미 알린 열쇠("SMS:30@날짜") */

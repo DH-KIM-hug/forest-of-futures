@@ -69,7 +69,7 @@ export function LiteHud() {
   const now = useClock();
   const run = g.run;
   const { interest, living, total: due } = claim(g);
-  const debt = DEBT_IDS.filter((id) => id !== 'tax').reduce((a, id) => a + run.debts[id].principal, 0);
+  const debt = DEBT_IDS.reduce((a, id) => a + run.debts[id].principal, 0);
   const od = DEBT_IDS.reduce((a, id) => a + run.debts[id].overdue, 0);
   const openPs = useOpenPositions();
   const openSum = openPs.reduce((a, p) => a + p.net, 0);

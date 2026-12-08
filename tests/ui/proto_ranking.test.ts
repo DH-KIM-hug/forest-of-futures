@@ -51,9 +51,9 @@ describe('U-45 올려도 되는 거래: 실제 시세, 이긴 것', () => {
 });
 
 describe('U-45 한 생 재산', () => {
-  it('현금 + 지갑 + 포지션 증거금 − 빚(설비 · 집 평가액은 넣지 않는다)', () => {
-    expect(lifeNetWorth({ cash: 420_000, wallet: 1_500.7, positionsMargin: 20_000, debt: 300_000 })).toBe(141_500);
-    expect(lifeNetWorth({ cash: 0, wallet: 0, positionsMargin: 0, debt: 300_000 })).toBe(-300_000);
+  it('현금 + 포지션 증거금 − 빚(소수점 아래는 버린다)', () => {
+    expect(lifeNetWorth({ cash: 421_500.7, positionsMargin: 20_000, debt: 300_000 })).toBe(141_500);
+    expect(lifeNetWorth({ cash: 0, positionsMargin: 0, debt: 300_000 })).toBe(-300_000);
   });
   it('게임 상태에서: 새 판은 −30만(엄마 빚)', () => {
     const g = createGame({ seed: 3, prices: { DTC: 1, BTH: 1, SMS: 1, MDT: 1, JQQ: 1 } });

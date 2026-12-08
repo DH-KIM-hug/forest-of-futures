@@ -1,6 +1,6 @@
 // 선물 거래(GDD_v2 3.10): 격리 마진, 수수료, 펀딩비, 청산, 손절·익절, 추가 진입. 봉 단위 처리(processBar)도 여기.
-import { balance, marketById, marketDefs, tipsData } from './data';
-import { ceilS, floorS, nextRandom } from './rng';
+import { balance, barsCfg, marketById, marketDefs } from './data';
+import { floorS, nextRandom } from './rng';
 import { finishPortraitFor } from '../tradePortrait';
 import { fundedByAt, refuse } from './loans';
 import { inJump } from './market';
@@ -9,7 +9,7 @@ import { bump } from './stats';
 import { logEvent, notify, josa } from './util';
 import { totalDebt } from './selectors';
 import { settlementShort } from './settlement';
-import { addFeeMul, dayLimitHit, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, paidFeeRateRun, popBonusAmt, popBonusAt, popBonusRate, spendFreeTrade, trailStop, winBonus } from './skilltree';
+import { addFeeMul, callTopUp, dayLimitHit, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, paidFeeRateRun, popBonusAmt, popBonusAt, popBonusRate, spendFreeTrade, trailStop, winBonus } from './skilltree';
 import { beastExit, scalpWindow, traitExitFree, traitFx, traitLevLocked, traitMarketLocked, traitRefuse } from './liteTraits';
 import { dealLevCap } from './dealFx';
 import { dealOnFinish, dealOnOpen } from './inbox';
@@ -82,12 +82,6 @@ export function levCapNow(run: RunState): number {
 export const waiverAvailable = (run: RunState): boolean => run.futures.open && !run.futures.waiver;
 
 export const positionList = (run: RunState): Position[] => Object.values(run.positions);
-/** 숏 보험: 가진 종목의 숏 명목 / 그 종목 지갑 평가액(%, 내림, 100 상한). */
-export function shortInsurance(run: RunState, coin: string): { walletValue: number; shortNotional: number; ratioPct: number } {
-  const w = (run.wallet[coin]?.qty ?? 0) * (run.prices[coin] ?? 0);
-  const n = run.positions[coin]?.dir === -1 ? run.positions[coin].notional : 0;
-  return { walletValue: w, shortNotional: n, ratioPct: w > 0 ? Math.min(100, floorS((n / w) * 100)) : 0 };
-}
 export const positionsValue = (run: RunState): number => positionList(run).reduce((a, p) => a + p.margin + pnlOf(p, run.prices[p.market]), 0);
 
 // ── 진입 ────────────────────────────────────────────────────────────────
@@ -113,29 +107,18 @@ function blockReason(g: GameState, market: string): Res | null {
   return null;
 }
 
+/** 빌리고 60초 안에 들어간 판이면 빌린 곳을 붙인다(화면의 「빌린 돈」 꼬리표와 추심원 대사) */
 function tagsFor(g: GameState, p: Position): void {
-  const run = g.run;
-  const win = tipsData.followWindowSec;
-  const near = run.recentTips.filter((t) => run.tick - t.tick <= win && t.market === p.market && t.dir !== 0);
-  const same = near.filter((t) => t.dir === p.dir);
-  if (same.length) {
-    const last = same[same.length - 1];
-    p.tipSource = tipSourceName(last.source);
-    p.tipAgree = new Set(same.map((t) => t.source)).size;
-  }
-  if (near.some((t) => t.fact && t.dir === -p.dir)) p.fadedWire = true;
   p.fundedBy = fundedByAt(g);
-  if (p.fundedBy === 'friend') bump(run, 'fundedByFriends', 1);
-  if (p.fundedBy) bump(run, 'borrowedThenTraded', 1);
+  if (p.fundedBy) bump(g.run, 'borrowedThenTraded', 1);
 }
-export const tipSourceName = (s: string): string => (['fox', 'raccoon', 'bear', 'rabbit', 'squirrel'].includes(s) ? `friend:${s}` : s);
 
 function recent5Extreme(run: RunState, market: string, price: number): { high: boolean; low: boolean } {
   const bars = (run.mkt.bars[market] ?? []).slice(-5);
   if (!bars.length) return { high: false, low: false };
   const hi = Math.max(...bars.map((b) => b.h));
   const lo = Math.min(...bars.map((b) => b.l));
-  const tol = tipsData.entryNearHighLowPct / 100;
+  const tol = barsCfg.entryNearHighLowPct / 100;
   return { high: price >= hi * (1 - tol), low: price <= lo * (1 + tol) };
 }
 
@@ -176,8 +159,8 @@ export function openPosition(g: GameState, o: OpenParams): Res {
     market: o.market, kind: 'perp', dir: o.dir, lev: o.lev, margin, margin0: margin, notional, entry: price,
     openNo: (run.stats.tradesOpened ?? 0) + 1, openTick: run.tick, openSettle: run.settleNo, slRoe: noStops ? null : o.sl ?? null, tpRoe: noStops ? null : o.tp ?? null, adds: 0,
     marginPct: run.cash + margin + fee > 0 ? Math.round((margin / (run.cash + margin + fee)) * 100) : 0,
-    feesPaid: fee, fundingPaid: 0, peakRoe: 0, roeLowSec: 0, marginCalled: false, fundedBy: null, tipSource: null, tipAgree: 0,
-    entryAtHigh: ext.high && o.dir === 1, entryAtLow: ext.low && o.dir === -1, fadedWire: false, newsAfterEntry: null,
+    feesPaid: fee, peakRoe: 0, roeLowSec: 0, marginCalled: false, fundedBy: null,
+    entryAtHigh: ext.high && o.dir === 1, entryAtLow: ext.low && o.dir === -1,
     closeReserved: false, reservedStops: null, revenge: null,
   };
   if (rate !== T.feeRate) p.feeRate = rate;
@@ -199,8 +182,6 @@ export function openPosition(g: GameState, o: OpenParams): Res {
   // 길잡이 판은 무료 거래를 쓰지 않는다(무료이기는 하다)
   if (!p.tut) spendFreeTrade(run);
   bump(run, 'tradesOpened', 1);
-  if (p.tipSource) bump(run, 'tipTrades', 1);
-  if (p.tipSource === 'leadroom') bump(run, 'leadroomFollowed', 1);
   run.tradeLog.push({ n: run.tick, market: o.market, dir: o.dir, lev: o.lev, margin, price, kind: 'entry', ...tutMark(p) });
   logEvent(run, 'entry', `${marketById[o.market].name} ${o.dir === 1 ? '롱' : '숏'} ${o.lev}배 진입`, margin);
   return { ok: true, amount: margin };
@@ -285,6 +266,14 @@ export function addMargin(g: GameState, market: string, amount: number): Res {
   run.cash -= amt;
   p.margin += amt;
   p.margin0 += amt;
+  // 마진콜 전화의 꼬리(B2): 전화를 받아 넣는 돈에 오소리가 얹어 준다. 오소리 몫(p.buf)이라 정리할 때 먼저 돌려주고, 끝내 청산되면 오소리가 떼인다(B1 과 같은 돈)
+  const lent = called ? callTopUp(run, amt) : 0;
+  if (lent >= 1) {
+    p.buf = (p.buf ?? 0) + lent;
+    p.margin += lent;
+    bump(run, 'callLent', lent);
+    logEvent(run, 'callLend', `${marketById[market].name} 전화로 넣은 돈에 오소리 대부가 ${lent.toLocaleString('ko-KR')} 얹음`, lent);
+  }
   trackQuote(g, p, run.prices[market]);
   trackLines(p, run.tick);
   p.marginAdded = (p.marginAdded ?? 0) + amt;
@@ -292,7 +281,7 @@ export function addMargin(g: GameState, market: string, amount: number): Res {
   bump(run, 'marginAdded', amt);
   logEvent(run, 'addMargin', `${marketById[market].name} 증거금 추가`, amt);
   if (run.marginCall?.market === market) run.marginCall = null;
-  return { ok: true, amount: amt };
+  return lent >= 1 ? { ok: true, amount: amt, lent } : { ok: true, amount: amt };
 }
 /** 마진콜 전화를 끊는다(넣지 않는다). */
 export function marginCallDone(g: GameState): Res {
@@ -301,7 +290,7 @@ export function marginCallDone(g: GameState): Res {
 }
 
 // ── 정리·청산 ───────────────────────────────────────────────────────────
-function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: { viaFunding?: boolean } = {}): void {
+function finish(g: GameState, p: Position, price: number, kind: ExitKind): void {
   const run = g.run;
   // 강제 청산이면 돌아오는 돈이 없다. 비상금 주머니(C2)가 켜져 있으면 넣은 증거금의 일부만 돌아온다.
   const refund = kind === 'liq' ? liqRefund(run, p.margin0, p.marginAdded ?? 0) : 0;
@@ -351,9 +340,8 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: 
       run.liqStreak = (run.liqStreak ?? 0) + 1;
       run.winStreak = 0;
       // 세 번째 연속 청산: 오소리 대부가 다음 정산의 생활비를 한 번 낸다. 라이트 생에만 준다(생활비 1,000 < 가장 작은 판 세 개):
-      // 본편은 집에 따라 생활비가 21만 7천까지 커서, 가장 작은 판으로 일부러 세 번 청산당하는 편이 남는다
       // 생활비가 없는 생(이번 생의 사정: 라면 끊기)에는 낼 라면값도 없다
-      if (run.liqStreak === RAMEN_LIQS && run.lite && (traitFx(run).livingMul ?? 1) > 0) run.livingWaiveNext = true;
+      if (run.liqStreak === RAMEN_LIQS && (traitFx(run).livingMul ?? 1) > 0) run.livingWaiveNext = true;
     } else if (pnl > 0) {
       run.winStreak = (run.winStreak ?? 0) + 1;
       run.liqStreak = 0;
@@ -372,24 +360,20 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: 
   run.stats.winStreak = pnl > 0 ? (run.stats.winStreak ?? 0) + 1 : 0;
   if (loss > 0) {
     run.stats.liqLossCur = (run.stats.liqLossCur ?? 0) + loss;
-    if (loss >= (run.stats.liqLossTop ?? 0)) {
-      run.stats.liqLossTop = loss;
-      run.stats.liqTipCur = p.tipSource;
-    }
-    const prevMax = Math.max(run.stats.maxLossRun ?? 0, g.family.stats.maxLoss ?? 0);
+    if (loss >= (run.stats.liqLossTop ?? 0)) run.stats.liqLossTop = loss;
+    // 옛 저장의 가문 기록(family.stats.maxLoss)도 넘어야 기록이다
+    const prevMax = Math.max(run.stats.maxLossRun ?? 0, g.family.stats?.maxLoss ?? 0);
     run.stats.lastLoss = loss;
     run.stats.lossRecord = loss > prevMax;
     run.stats.maxLossRun = Math.max(run.stats.maxLossRun ?? 0, loss);
   }
-  const tipRec = run.recentTips.find((t) => p.tipSource && tipKey(t.source) === p.tipSource && t.market === p.market && t.dir === p.dir);
   const rec: LastPos = {
     market: p.market, dir: p.dir, lev: p.lev, margin0: p.margin0, marginPct: p.marginPct,
     holdSettles: run.settleNo - p.openSettle, holdTicks: run.tick - p.openTick,
     sl: p.slRoe !== null ? 'set' : 'none', tp: p.tpRoe !== null ? 'set' : 'none', tpRoe: p.tpRoe, adds: p.adds,
-    viaJump: kind === 'liq' && inJump(run, p.market), viaFunding: !!opts.viaFunding, fundedBy: p.fundedBy,
-    tipSource: p.tipSource, tipWasRight: tipRec?.result === 'hit', tipAgree: p.tipAgree, revenge: p.revenge,
-    entryAtHigh: p.entryAtHigh, entryAtLow: p.entryAtLow, fadedWire: p.fadedWire, newsAfterEntry: p.newsAfterEntry,
-    maxRoe: p.peakRoe, roeLowMin: Math.floor(p.roeLowSec / 60), fundingPaid: p.fundingPaid, pnl, ended: kind,
+    viaJump: kind === 'liq' && inJump(run, p.market), fundedBy: p.fundedBy, revenge: p.revenge,
+    entryAtHigh: p.entryAtHigh, entryAtLow: p.entryAtLow,
+    maxRoe: p.peakRoe, roeLowMin: Math.floor(p.roeLowSec / 60), pnl, ended: kind,
     settleNo: run.settleNo, tick: run.tick,
   };
   if (pnl < 0 || !run.lastPos || run.lastPos.pnl >= 0) run.lastPos = rec;
@@ -401,7 +385,7 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: 
   else if (kind === 'tp') logEvent(run, 'tp', `${name} ${side} 익절`, pnl);
   else if (kind === 'sl') logEvent(run, 'sl', `${name} ${side} 손절`, pnl);
   else logEvent(run, 'close', `${name} ${side} 포지션 청산`, pnl);
-  if (refund > 0) logEvent(run, 'liq:refund', `증거금 일부가 돌아왔다(비상금 주머니 · 물타기)`, refund);
+  if (refund > 0) logEvent(run, 'liq:refund', `증거금 일부가 돌아왔다(비상금 주머니, 물타기)`, refund);
   if (bonus > 0) logEvent(run, 'bonus', `오소리 대부의 고배율 축하금`, bonus);
   dealOnFinish(g, p, kind === 'liq', pnl); // 내기 판이었으면 여기서 가린다(inbox.ts)
   leadOnFinish(g, p, kind === 'liq', pnl); // 리딩방: 초대할 때인지 보고, 픽이 붙은 판이면 방이 떠든다(leadroom.ts)
@@ -410,7 +394,6 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind, opts: 
     checkLiquidationWipeout(g);
   }
 }
-export const tipKey = (s: string): string => tipSourceName(s);
 
 export function closePosition(g: GameState, market: string): Res {
   const run = g.run;
@@ -482,7 +465,7 @@ function holdOnce(g: GameState, p: Position): boolean {
   const buf = holdBuffer(run, p.margin0);
   if (buf < 1) return false;
   p.held = true;
-  p.buf = buf;
+  p.buf = (p.buf ?? 0) + buf; // 전화로 넣을 때 오소리가 얹어 준 돈(B2 꼬리)이 있으면 더한다: 정리할 때 둘 다 돌려준다
   p.margin += buf;
   resetDanger(p); // 오소리가 넣은 돈으로 청산가가 멀어졌다: 닿았던 거리 0 은 지우고 옮겨진 청산가로 다시 잰다
   bump(run, 'holdSaves', 1);
@@ -578,31 +561,6 @@ export function processPrice(g: GameState, market: string, price: number): void 
   if (hit === 'liq') finish(g, p, price, 'liq');
   else if (hit === 'sl') finish(g, p, stopPrice(p, p.slRoe!), 'sl');
   else if (hit === 'tp') finish(g, p, stopPrice(p, p.tpRoe!), 'tp');
-}
-
-/** 정산 3단계: 열린 포지션마다 명목의 0.001% 를 증거금에서 뺀다. 뺀 뒤 증거금 + 손익 <= 명목 × 0.1% 이면 청산. */
-/** 정산마다의 펀딩비율. 1막 시제품(balance.act1)은 0 — U-46 사용자: "펀딩비까지 하면 어렵고, 대신 거래세를 낮추는 방안"(한쪽만 내는 진짜 펀딩이 아니라 늘 같은 몫을 걷던 것이라 헷갈렸다) */
-export const fundingRateNow = (): number => ((balance as { act1?: unknown }).act1 ? 0 : (T.fundingRate as number));
-export function applyFundingOne(g: GameState, p: Position): void {
-  const run = g.run;
-  const rate = fundingRateNow();
-  if (!(rate > 0)) return;
-  const f = ceilS(p.notional * rate);
-  p.margin -= f;
-  trackQuote(g, p, run.prices[p.market]);
-  trackLines(p, run.tick);
-  p.fundingPaid += f;
-  bump(run, 'fundingPaid', f);
-  const price = run.prices[p.market];
-  if (p.margin + pnlOf(p, price) <= p.notional * T.maintenanceRate) finish(g, p, price, 'liq', { viaFunding: true });
-}
-export function applyFunding(g: GameState): void {
-  const run = g.run;
-  if (run.marketStatus === 'halted') return;
-  for (const p of positionList(run)) {
-    if (run.over) return;
-    applyFundingOne(g, p);
-  }
 }
 
 // ── 봉 단위 처리(오프라인) ──────────────────────────────────────────────

@@ -6,7 +6,6 @@ import { createLiteGame } from '../../src/engine/lite';
 import { useGame } from '../../src/store/gameStore';
 import { useProto } from '../../src/ui/proto/protoStore';
 import { startWatch } from '../../src/ui/proto/watch';
-import { applyLiteText } from '../../src/ui/proto/lite/liteText';
 import { LiteHud } from '../../src/ui/proto/lite/LiteHud';
 import { CutIn } from '../../src/ui/proto/CutIn';
 import { payAt } from '../../src/ui/proto/loanActs';
@@ -16,7 +15,6 @@ import { pack } from '../../src/ui/proto/protoSave';
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  applyLiteText();
   useProto.getState().patch({ prologue: false, seen: {}, scenes: [], tab: 'map' });
 });
 afterEach(() => {
@@ -85,7 +83,7 @@ it('저장 봉투에서 지난 저축 대사를 복원하고 다른 가문의 �
   expect(restoreProto('old').restored).toBe(true);
   expect(useGame.getState().g.family.liteBook).toEqual({});
   expect(useGame.getState().g.family.liteSavings).toBeUndefined();
-  g.family.stats.retires = 1;
+  g.family.stats = { retires: 1 }; // 옛 저장에만 있는 칸(U-75 앞의 판이 적은 은퇴 수)
   save();
   for (let i = 0; i < 2; i++) {
     expect(restoreProto('old').restored).toBe(true);

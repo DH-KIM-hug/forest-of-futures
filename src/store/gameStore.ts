@@ -1,13 +1,13 @@
 // 임시 디버그용 스토어(M7 전). 엔진은 순수라 여기서만 시계와 시세 출처를 붙인다.
 // 시세 출처: 기본 게임 서버(ServerFeed). ?feed=sim|replay 면 서버 없이 SimFeed·ReplayFeed (개발용).
 import { create } from 'zustand';
-import { clone, createGame, step, stepMut } from '../engine/game';
+import { clone, step, stepMut } from '../engine/game';
+import { createLiteGame } from '../engine/lite';
 import type { Action } from '../engine/actions';
 import { SimFeed, SIM_FLY_EPOCH, simFly } from '../engine/feed/simFeed';
 import { ReplayFeed, type Recording } from '../engine/feed/replayFeed';
 import type { Tick } from '../engine/feed/types';
 import type { AwayReport, GameState, Res } from '../engine/types';
-import { loadGame, localStorageAdapter, saveGame } from '../engine/save';
 import { pickFeedMode, serverUrl, type FeedMode } from '../net/feedMode';
 import { min1Of } from '../net/protocol';
 import { ServerFeed, type FeedStatus } from '../net/serverFeed';
@@ -19,15 +19,6 @@ import { prependHistory } from '../ui/priceHistory';
 import { pushDayTick, setDayHistory } from '../ui/dayHistory';
 import { simCatchUp, SIM_AWAY_CAP, type FeedMark } from '../ui/proto/protoSave';
 import { awayClock, wireAwayClock } from '../net/awayClock';
-
-const adapter = localStorageAdapter();
-let lastSaved = 0;
-export const persistFlag = { on: true };
-const persist = (g: GameState) => {
-  if (!persistFlag.on) return;
-  void saveGame(adapter, g, Date.now());
-  lastSaved = g.run.settleNo;
-};
 
 const hasWindow = typeof window !== 'undefined';
 
@@ -91,22 +82,19 @@ interface Store {
   setGame: (g: GameState) => void;
   /** frozen = 가려진 동안(U-58): 시세와 포지션만 움직이고 정산 시계는 멈춘 채 */
   advance: (seconds: number, frozen?: boolean) => void;
-  reset: () => void;
-  hydrate: () => Promise<string | null>;
   setSpeed: (n: number) => void;
 }
 
 const baseNet = (): NetInfo => ({ source: feedMode, conn: feedMode === 'server' ? 'idle' : feedMode === 'hl' ? 'connecting' : 'local', market: 'open', stale: false, everConnected: false, away: null });
 
 export const useGame = create<Store>((set, get) => ({
-  g: createGame({ seed: 1, prices: pricesOf(first) }),
+  g: createLiteGame({ seed: 1, prices: pricesOf(first) }), // 자리표시 판: 켤 때 bootProto 가 저장한 생이나 새 생으로 바꾼다
   speed: 1,
   net: baseNet(),
   act: (action) => {
     const g = clone(get().g);
     const res = stepMut(g, { type: 'action', action });
     set({ g });
-    if (action.type !== 'tap') persist(g);
     return res;
   },
   setGame: (g) => set({ g }),
@@ -116,14 +104,7 @@ export const useGame = create<Store>((set, get) => ({
     let g = get().g;
     for (let i = 0; i < seconds; i++) g = step(g, { type: 'tick', tick: (replayFeed ?? simFeed).next(), frozen });
     set({ g });
-    if (g.run.settleNo !== lastSaved) persist(g);
   },
-  hydrate: async () => {
-    const r = await loadGame(adapter);
-    set({ g: r.g });
-    return r.notice;
-  },
-  reset: () => set({ g: createGame({ seed: 1, prices: pricesOf(simFeed.snapshot()) }) }),
   setSpeed: (speed) => set({ speed }),
 }));
 
@@ -135,10 +116,7 @@ export async function startLoop(): Promise<void> {
     serverFeed = feed;
     session = attachServerFeed(feed, {
       get: () => useGame.getState().g,
-      set: (g) => {
-        useGame.setState({ g });
-        if (g.run.settleNo !== lastSaved) persist(g);
-      },
+      set: (g) => useGame.setState({ g }),
       onAway: (away) => useGame.setState((s) => ({ net: { ...s.net, away } })),
       frozen: () => awayClock.frozenNow(Date.now()), // 서버 틱 번호는 벽시계가 아니다. 다시 보인 뒤의 재생 틱은 session 이 따로 멈춘다
     });
@@ -160,7 +138,6 @@ export async function startLoop(): Promise<void> {
       if (document.hidden) session?.background();
       else session?.foreground();
     });
-    window.addEventListener('pagehide', () => persist(useGame.getState().g));
     feed.connect();
     return;
   }
@@ -189,10 +166,7 @@ function startHl(frozen: (n: number) => boolean): void {
     feed,
     {
       get: () => useGame.getState().g,
-      set: (g) => {
-        useGame.setState({ g });
-        if (g.run.settleNo !== lastSaved) persist(g);
-      },
+      set: (g) => useGame.setState({ g }),
       onAway: (away) => useGame.setState((s) => ({ net: { ...s.net, away } })),
       paused: () => useGame.getState().speed === 0,
       frozen,

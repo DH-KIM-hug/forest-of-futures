@@ -36,7 +36,7 @@ import { closedInThisLife, ctxOfPosition, plans, reapplyPlan } from './exitPlan'
 import { swingOf, sessionOf, feeEventChip, SESSIONS, sessionHoursKst } from './market';
 import { sparkBoost } from './streak';
 import { feeEventLeft, openingEvent } from '../../engine/skilltree';
-import { chartModel, fmtPrice, levRuler, marketTabs, MARGIN_PCTS, orderPreview, positionView, type PositionView } from '../vm/trade';
+import { chartModel, chartWins, fmtPrice, levRuler, marketTabs, MARGIN_PCTS, orderPreview, positionView, type PositionView } from '../vm/trade';
 import { fx } from './fx';
 import { ChartGlow, TradeMoments } from './fx/surfaces';
 import { play, later } from './audio';
@@ -97,7 +97,7 @@ const pctTxt = (x: number) => `${sign(x)}${Math.abs(x).toFixed(Math.abs(x) >= 10
 interface Tag { key: string; cls: string; label: string; price: number; edge?: 'up' | 'down' }
 
 /** 깨끗한 사각형 안에는 시세 선과 가로선뿐이다. 가격 꼬리표는 오른쪽 축 띠(차트 밖)에 둔다. */
-export function PChart({ market, hist, pos, win = 120 }: { market: string; hist: number[]; pos: PositionView | null; win?: number }) {
+export function PChart({ market, hist, pos, win = 120, corner = null }: { market: string; hist: number[]; pos: PositionView | null; win?: number; /** 차트 칸 왼쪽 아래 귀퉁이에 얹는 것(초봉 차트 A3a 의 창 단추). 차트 크기는 그대로다 */ corner?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
@@ -163,6 +163,7 @@ export function PChart({ market, hist, pos, win = 120 }: { market: string; hist:
         </svg>
         {n >= 1 && <i className="dot" style={{ left: `${X(n - 1)}%`, top: `${Y(last)}%` }} />}
         {n < 12 && <span className="warm">시세를 모으는 중…</span>}
+        {corner}
         <PhoneLane />
       </div>
       <div className="axis" aria-hidden="true">
@@ -194,8 +195,9 @@ export function PChart({ market, hist, pos, win = 120 }: { market: string; hist:
 // ── 화면 ────────────────────────────────────────────────────────────────
 /** 한 번 누르기 정리(U-56 ①): 카드나 한곳 정리 판이 뜬 뒤 이 시간 안의 누름은 흘린다(잘못 누름 막기, 확인 단계는 없다) */
 export const CLOSE_GUARD_MS = 300;
-/** 차트에 보이는 시간(초): 늘 2분 */
+/** 차트에 보이는 시간(초): 늘 2분. 나무의 초봉 차트(A3a)가 있으면 창 단추로 30초, 긴 창도 본다(vm/trade.ts chartWins) */
 const CHART_SEC = 120;
+const winLabel = (w: number): string => (w === 30 ? '30초' : w === CHART_SEC ? '2분' : `긴 창 ${(w / 60).toFixed(1)}분`);
 /** 방금 닫힌 판(손익 자리에 잠깐 보인다). pnl = 이 거래로 늘거나 준 돈(들어갈 때와 나올 때 수수료 포함) */
 interface Result { k: number; tick: number; market: string; kind: 'close' | 'tp' | 'sl' | 'liq'; pnl: number; roe: number; portrait?: FinishPortrait; savePct?: number }
 
@@ -251,6 +253,8 @@ export function ProtoTrade() {
   const [entered, setEntered] = useState(0);
   // 스킬트리(거래의 나무)가 이번 생에 켜 준 도구들. 시세·청산 공식은 건드리지 않는다.
   const sk = { half: has(g, 'A1'), flip: has(g, 'A3b'), water: has(g, 'B3b'), split: has(g, 'C3a'), dayLimit: has(g, 'C3b') };
+  /** 초봉 차트(A3a): 차트 창의 차례(2분 → 30초 → 긴 창) 가운데 지금 몇 번째 */
+  const [winAt, setWinAt] = useState(0);
   /** 종목 소개 카드(보기만 한다): 시세 줄의 종목 이름, 또는 이미 고른 종목 꼬리표를 한 번 더 누르면 */
   const [info, setInfo] = useState<string | null>(null);
   useEffect(() => {
@@ -325,8 +329,8 @@ export function ProtoTrade() {
   const lev = pos ? pos.lev : tr.lev ?? run.futures.defaultLev;
   const lev0 = lev;
   const fc = forecast(g);
-  const dueAll = fc.interest + fc.living + fc.wages;
-  // 정산 빼고 전부(U-42 ③): 다음 정산에 낼 돈(이자 + 생활비 + 일당)은 손에 남기고 나머지를 건다. 엔진에는 그만큼의 비율을 넘긴다
+  const dueAll = fc.interest + fc.living;
+  // 정산 빼고 전부(U-42 ③): 다음 정산에 낼 돈(이자 + 생활비)은 손에 남기고 나머지를 건다. 엔진에는 그만큼의 비율을 넘긴다
   const keepM = keepDueMargin({ cash: run.cash, due: dueAll, lev, feeRate: feeRate(g, lev) });
   const keepOn = !!tr.keep;
   const pct = keepOn ? (run.cash > 0 && keepM > 0 ? Math.min(99.99, ((keepM + 0.5) / run.cash) * 100) : 0) : tr.pct;
@@ -587,8 +591,14 @@ export function ProtoTrade() {
   );
   // 날다람쥐코인은 값이 시각의 함수라 지난 값을 언제든 다시 셀 수 있다(U-57): 차트를 함수 값으로 그린다
   const flyChart = marketById[market].synthetic && flySec !== null;
-  const chartHist = flyChart ? flySeconds(flySec!, CHART_SEC) : hist;
-  const chart = <PChart market={market} hist={chartHist} pos={pos} win={CHART_SEC} />;
+  const wins = chartWins(g);
+  const win = wins[winAt % wins.length];
+  const chartHist = flyChart ? flySeconds(flySec!, Math.max(win, CHART_SEC)) : hist;
+  // 초봉 차트(A3a): 누를 때마다 다음 창. 차트 칸 귀퉁이에 얹어 차트를 줄이지 않는다
+  const winBtn = wins.length > 1 ? (
+    <button className="pt-zoom" data-zoom={win} aria-label={`차트 창 바꾸기, 지금 ${winLabel(win)}`} onClick={() => { play('ui_tap'); setWinAt((i) => (i + 1) % wins.length); }}>{winLabel(win)} ⇄</button>
+  ) : null;
+  const chart = <PChart market={market} hist={chartHist} pos={pos} win={win} corner={winBtn} />;
 
 
   const akName = (kind: 'tp' | 'sl', k: number) => `${kind === 'tp' ? '+' : '−'}${Math.round(k * 100)}%`;

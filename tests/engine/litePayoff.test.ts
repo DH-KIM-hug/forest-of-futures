@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createLiteGame, liteStartRun } from '../../src/engine/lite';
-import { createGame } from '../../src/engine/game';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { litePerks, liteSeenCount, stampSavings } from '../../src/engine/liteFruit';
 import { migrate } from '../../src/engine/save';
-import { A, giveCoinValue, noDebts, openFutures, tickN } from './helpers';
+import { A, noDebts, openFutures, tickN } from './helpers';
+import type { GameState } from '../../src/engine/types';
 
-function repay(g: ReturnType<typeof createGame>, remaining: number) {
+function repay(g: GameState, remaining: number) {
   g.run.cash = g.run.debts.shark1.principal + remaining;
   expect(A(g, { type: 'stamp', lender: 'shark1', mult: 'all' }).ok).toBe(true);
 }
@@ -45,7 +45,7 @@ describe('완납 영수증과 저축 도장', () => {
     expect(g.run.lastLiteGift).toBeUndefined();
   });
 
-  it('상환 전, 끝난 생, 본편에서는 지급하지 않는다', () => {
+  it('상환 전과 끝난 생에서는 지급하지 않는다', () => {
     const g = createLiteGame();
     tickN(g, 1);
     noDebts(g);
@@ -55,22 +55,6 @@ describe('완납 영수증과 저축 도장', () => {
     g.run.over = true;
     tickN(g, 1);
     expect(g.run.lastLiteGift).toBeUndefined();
-    const classic = createGame();
-    repay(classic, 1_000_000);
-    expect(classic.family.liteBook).toEqual({});
-    expect(classic.family.liteSavings).toBeUndefined();
-  });
-
-  it('세금만 남으면 정산이 원금을 걷는 틱에 준다', () => {
-    const g = createLiteGame();
-    g.run.debts.tax.principal = 5_000;
-    g.run.taxDueIn = 1;
-    repay(g, 50_000);
-    expect(g.run.lastLiteGift).toBeUndefined();
-    g.run.settleIn = 1;
-    tickN(g, 1);
-    expect(g.run.debts.tax.principal).toBe(0);
-    expect(g.run.lastLiteGift?.receipt?.fruit).toBe(1);
   });
 
   it.each([
@@ -78,7 +62,6 @@ describe('완납 영수증과 저축 도장', () => {
     [350_000, [1, 2]], [999_999, [1, 2]], [1_000_000, [1, 2, 3]],
   ] as const)('빚 없는 현금 %i에 해당하는 도장을 한꺼번에 찍는다', (cash, steps) => {
     const g = createLiteGame();
-    giveCoinValue(g, 'DTC', 1_000_000);
     openFutures(g);
     g.run.cash = 1_000_000;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 5, margin: 500_000 }).ok).toBe(true);
@@ -86,17 +69,6 @@ describe('완납 영수증과 저축 도장', () => {
     expect(g.run.lastLiteGift?.savings).toEqual(steps);
     expect(g.family.liteSavings ?? 0).toBe(steps.length);
     expect(stampSavings(g)).toEqual([]);
-    expect(g.family.fruit).toBe(1);
-  });
-
-  it('친구 빚을 다 갚은 뒤 도장만 찍는다', () => {
-    const g = createLiteGame();
-    const friend = Object.keys(g.run.friends)[0];
-    g.run.friends[friend].debt = 1_000;
-    repay(g, 351_000);
-    expect(g.run.lastLiteGift).toMatchObject({ k: 1, receipt: { fruit: 1 }, savings: [] });
-    expect(A(g, { type: 'stampFriend', friend, mult: 'all' }).ok).toBe(true);
-    expect(g.run.lastLiteGift).toEqual({ k: 2, receipt: null, savings: [1, 2] });
     expect(g.family.fruit).toBe(1);
   });
 
@@ -114,8 +86,8 @@ describe('예전 가문의 영수증', () => {
   it('은퇴 이력으로 영수증을 한 번만 복원한다', () => {
     const g = createLiteGame();
     g.family.generation = 7;
-    g.family.stats.retires = 1;
-    g.family.lineage.push({ gen: 3, name: '다로미', endedBy: 'retire', branch: 'gift', peak: 0 });
+    g.family.stats = { ...g.family.stats, retires: 1 };
+    (g.family.lineage ??= []).push({ gen: 3, endedBy: 'retire' });
     const back = migrate(g)!;
     expect(back.family).toMatchObject({ liteClearGen: 3, fruit: 1 });
     expect(back.run.lastLiteGift).toBeUndefined();

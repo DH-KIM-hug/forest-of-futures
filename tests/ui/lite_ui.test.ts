@@ -1,7 +1,7 @@
 // 라이트 모드의 만화 데이터와 대사(LITE_CONTI.md): 숫자는 엔진 값, 화면 글에 가운데점이 없고, 엄마 · 쳇바퀴 이야기가 새지 않는다.
 import { describe, it, expect } from 'vitest';
 import { prologuePages, rebirthPanels, temptPanels, despairPanel } from '../../src/ui/proto/lite/manga';
-import { LITE_STORY } from '../../src/ui/proto/lite/liteText';
+import { STORY } from '../../src/ui/proto/text';
 import { clockCaption, PRAY_ROE, LEV_CUT_OVER } from '../../src/ui/proto/lite/MangaCut';
 import { liqPctAt } from '../../src/ui/proto/lite/LeverageNote';
 import { protoSaveKey } from '../../src/ui/proto/protoSave';
@@ -57,13 +57,13 @@ describe('라이트 도입 만화(패러디 여섯 쪽)', () => {
 });
 
 describe('라이트 대사와 컷', () => {
-  it('쳇바퀴 · 알바 · 엄마 장면은 줄이 없다(장면이 뜨지 않는다)', () => {
-    expect(LITE_STORY).not.toHaveProperty('hamsterHint');
-    expect(LITE_STORY).not.toHaveProperty('momClue'); // 본편에서도 없앴다(2026-12-08)
-    expect(LITE_STORY.reborn!()).toEqual([]);
+  it('쳇바퀴, 알바, 엄마 장면은 없다. 새 생은 만화가 연다(장면이 없다)', () => {
+    expect(STORY).not.toHaveProperty('hamsterHint');
+    expect(STORY).not.toHaveProperty('momClue'); // 2026-12-08 사용자: 「엄마 이야기 단서 이런건 없애요 별로임」
+    expect(STORY).not.toHaveProperty('reborn');
   });
   it('완납 장면은 추심원의 「완납입니다.」', () => {
-    expect(LITE_STORY.clear!().map((l) => l.text)).toContain('완납입니다.');
+    expect(STORY.clear().map((l) => l.text)).toContain('완납입니다.');
   });
   it('파산 표지는 진짜 숫자를 해설 칸에 싣는다', () => {
     const p = despairPanel({ sub: '제2화 파산', nar: ['빚 512,300', '남은 돈 0'] });

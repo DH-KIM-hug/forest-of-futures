@@ -10,17 +10,6 @@ const ARGS = { tap: 2, claim: 5500, living: 1000, wage: 1600, wheel: 50000, lend
 const text = (ls: { text: string }[]) => ls.map((l) => l.text).join(' / ');
 
 describe('말이 되는 줄 (U-46)', () => {
-  it('사무소: "어머님 빚 4,500"이 아니라 이자 4,500 (빚은 30만이다)', () => {
-    const t = text(STORY.office({ lend: 100000, ratePct: 4, oldInterest: 4500, newInterest: 8500, debt: 400000 }, ARGS));
-    expect(t).toContain('집에 가시면 이자 8,500부터 떼어 주시고요.'); // 개정 대본 장면 9: 합친 뒤의 이자
-    expect(t).not.toMatch(/어머님 빚 4,500/);
-  });
-  it('추심원이 걷으러 온 돈은 목표 막대의 숫자(이자 + 생활비)와 같다', () => {
-    const t = text(STORY.collectorCome({ interest: 4500, living: 1000, cash: 143, lend: 100000, again: false, reborn: false }, ARGS));
-    expect(t).toContain('143. 지금 가진 건 이게 전부예요.');
-    expect(t).toContain('오늘 받을 게 5,500인데');
-    expect(STORY.collectorCome({ interest: 4500, living: 1000, cash: 0, lend: 100000, again: false, reborn: true }, ARGS)[0].text).toBe('오소리 사무소에서 왔습니다. 이자 4,500에 생활비 1,000이요.');
-  });
   it('다음 생: "처음 뵙네요오" 한 추심원이 "또" 바꿔 적었다고 하지 않는다', () => {
     expect(text(STORY.rebornSettle(8500))).not.toMatch(/또/);
   });
@@ -36,8 +25,8 @@ describe('말이 되는 줄 (U-46)', () => {
     expect(STORY.rateHike({ text: 'x', from: 14500, to: 24500, times: 2, fixed: 4500 })[1].text).toBe('이번엔 14,500 그대로 준비하세요. 그다음 2번은 24,500씩이에요.');
   });
   it('거래소는 폰의 앱: 연체 장면은 "앱 속에" 묶였다고 한다', () => {
-    const t = text(STORY.overdue({ interest: 14500, nth: 1, tagged: false, seized: false, nothingLeft: false, locked: 100000 }));
-    expect(t).toContain('100,000은 아직 거래에 걸려 있잖아요');
+    const t = text(STORY.overdue({ interest: 14500, nth: 1, locked: 100000 }));
+    expect(t).toContain('100,000은 거래에 걸려 있잖아요');
     expect(t).not.toMatch(/거래소에/);
   });
   it('크게 딴 판에 추심원은 이자 단위로 말하지 않는다(U-67)', () => {
@@ -54,27 +43,12 @@ describe('말이 되는 줄 (U-46)', () => {
 });
 
 describe('대본 받아쓰기에서 찾은 것 (U-46)', () => {
-  it('이름을 바꾸면 조사도 맞춘다: "오소리 소장은" → "오소리 대부는"', async () => {
-    const { storyNames } = await import('../../src/engine/act1');
-    const { balance } = await import('../../src/engine/data');
-    (balance as { act1?: unknown }).act1 = { friends: false };
-    expect(storyNames('오소리 소장은 싼 것부터 가져갑니다.')).toBe('오소리 대부는 싼 것부터 가져갑니다.');
-    delete (balance as { act1?: unknown }).act1;
-  });
-  it('1막에 없는 장치(집 · 속보 · 연락처 · 꺾기 · 미루기)를 조건으로 건 엔딩은 1막에서 빠진다', async () => {
-    const { act1Unreachable } = await import('../../src/engine/endings');
-    const { endingById } = await import('../../src/engine/data');
-    for (const id of ['END-010', 'END-015', 'END-034', 'END-073', 'END-130', 'END-156', 'END-162', 'END-179', 'END-042', 'END-089', 'END-056', 'END-060', 'END-061', 'END-091', 'END-098']) expect(act1Unreachable(endingById[id]), id).toBe(true);
-    expect(act1Unreachable(endingById['END-016'])).toBe(false);
-  });
-  it('오소리 대부는 존댓말로 거절한다 · 금리 인상은 숲속중앙조합 · 뒷골목 문자는 막힌 까닭으로 시작한다', async () => {
+  it('오소리 대부는 존댓말로 거절한다, 금리 인상은 숲 대부들이 올린다(조합은 라이트에 없다)', async () => {
     const { lenderById, eventById: ev } = await import('../../src/engine/data');
     const lines = (lenderById.shark1 as unknown as { lines: Record<string, string> }).lines;
     for (const t of Object.values(lines)) expect(t).toMatch(/요|다|까|죠/);
     expect(lines.refuseLimit).toBe('더는 못 드려요. 먼저 빌리신 것부터 좀 갚으셔야 돼요.');
-    expect(ev.rate_hike.text.startsWith('숲속중앙조합')).toBe(true);
-    expect(STORY.viperSms()[0].text.startsWith('돈 더 쓸 데가 있거든')).toBe(true);
-    expect(text(STORY.collectorCome({ interest: 4500, living: 1000, cash: 0, lend: 100000, again: true, reborn: false }, ARGS))).toContain('지난번에 드린 지도 아직 있어요?');
-    expect(text(STORY.phoneRing({ paid: 9500, repaid: 50000, claim: 9500, left: 350000 }))).toContain('남은 350,000을 언제 다 갚지');
+    expect(ev.rate_hike.text.startsWith('숲 대부들이')).toBe(true); // 고침 F2: 라이트 글을 사건 글로 접었다
+    expect(ev.rate_hike.text).not.toContain('숲속중앙조합'); // lite.json _docLoans: 숲속중앙조합은 라이트에 없다
   });
 });

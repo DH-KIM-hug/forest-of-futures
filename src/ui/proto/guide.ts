@@ -31,13 +31,6 @@ export interface TipArgs {
 }
 
 export type Moment = 'hud' | 'exchange' | 'goal' | 'position';
-/** 그 설명이 나오는 때(문서 표와 보고에 쓴다) */
-export const MOMENT: Record<Moment, string> = {
-  hud: '첫 수금 안내를 읽은 뒤',
-  exchange: '거래소 탭을 처음 열었을 때',
-  goal: '첫 주문 전표(뒷면)를 닫은 직후(통화가 끝난 뒤)',
-  position: '첫 실전 거래가 청산된 뒤 다음 포지션을 열었을 때',
-};
 
 const n = (x: number) => Math.round(x).toLocaleString('ko-KR');
 const man = (x: number) => (x % 10000 === 0 ? `${x / 10000}만` : n(x));

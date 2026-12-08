@@ -33,7 +33,6 @@ function rules(css: string): Array<[string[], string]> {
 // 공용 규칙 가운데 라이트에서 보이지 않는 것. 여기 적힌 것만 11px 아래로 둘 수 있다.
 const CLASSIC_ONLY: Record<string, string> = {
   '.pa-edu .tiny': 'TSX 에 쓰이지 않는 옛 규칙(8px)',
-  '.pr-dev b': '개발 단추(isCheat 일 때만 보임), 플레이어 화면이 아니다',
 };
 
 describe('라이트 글자 하한 11px', () => {

@@ -51,9 +51,9 @@ export function tradeDetail(c: ClosedTrade): TradeDetail {
 /** 거래 판(roe · pnl)에 올릴 수 있는 이긴 거래인가 */
 export const isWinningEntry = (c: ClosedTrade): boolean => eligible(c) && Math.round(c.pnl) > 0;
 
-/** 한 생 재산(전광판의 셈) = 현금 + 지갑 시가 + 열린 포지션의 증거금 − 빚 전부. 설비 · 집 평가액은 넣지 않는다(서버 상한 = 번 돈만으로 잰다). */
-export function lifeNetWorth(x: { cash: number; wallet: number; positionsMargin: number; debt: number }): number {
-  return Math.floor(x.cash + x.wallet + x.positionsMargin - x.debt);
+/** 한 생 재산(전광판의 셈) = 현금 + 열린 포지션의 증거금 − 빚 전부(서버 상한 = 번 돈만으로 잰다). */
+export function lifeNetWorth(x: { cash: number; positionsMargin: number; debt: number }): number {
+  return Math.floor(x.cash + x.positionsMargin - x.debt);
 }
 
 export const LIFE_MAX_TRADES = 600;

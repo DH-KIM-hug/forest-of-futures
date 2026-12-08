@@ -1,14 +1,13 @@
 {
   "version": 2,
-  "_doc": "숫자의 원본. GDD_v2 4.1. [시뮬 필요] 표시 값은 임시값이며 M4 sim_v3 로 조정한다. 엔진은 숫자를 코드에 적지 않는다.",
+  "_doc": "숫자의 원본. 엔진은 숫자를 코드에 적지 않는다.",
   "start": {
     "generation": 2,
     "cash": 0,
     "debts": {
       "shark1": 300000
     },
-    "house": 0,
-    "_doc": "시작(U-29·U-30): 현금 0. 엄마 빚 30만은 전부 오소리 대부 장부이고 옛 이자 0.5%(정산당 1,500)가 그대로 붙는다(inheritedRateCap: 물려받은 몫에만 금리 상한). 새로 빌리는 돈은 그 채권처 금리(오소리 1.3%).",
+    "_doc": "기본 판(engine/game.ts createGame)의 시작. 새 생은 data/lite.json 의 start 로 덮는다(engine/lite.ts liteStartRun): 손에 0, 코인 빚 30만, 오소리 금리 0.8%. generation 은 이번 생의 사정 카드가 나오는 세대의 기준, debts.shark1 은 장부(ui/proto/ledger.ts)가 처음 빚으로 읽는다. inheritedRateCap 은 기본 판의 물려받은 몫 금리 상한(새 생에서는 lite.json rateCap 이 덮는다).",
     "inheritedRateCap": {
       "shark1": 0.005
     }
@@ -16,40 +15,17 @@
   "settlement": {
     "intervalSec": 60,
     "dayCycleSettlements": 12,
-    "dayLabels": [
-      "아침",
-      "낮",
-      "저녁",
-      "밤"
-    ],
     "payOrder": [
       "shark2",
       "shark1",
       "capital",
       "bank",
-      "tax",
       "upkeep"
     ],
-    "introSec": 20,
-    "_doc": "U-47: 정산 한 번 = 60초(첫 생의 튜토리얼 동안은 introSec 20초). 정산 한 번에 오가는 돈(이자율 · 일당 · 캐는 값 · 생활비)은 180초 때의 1/3 이라 초당 흐름은 그대로다. 정산 횟수로 센 것(오픈 기념 · 금리 인상 쉬는 기간 등)은 3배로 늘려 실제 시간의 뜻을 지킨다. dayCycleSettlements 12 = 아침 · 낮 · 저녁 · 밤이 정산 세 번씩."
-  },
-  "living": {
-    "byHouse": [
-      330,
-      2700,
-      10000,
-      47000,
-      217000
-    ],
-    "upkeepMaxOverdue": 3
+    "_doc": "U-47: 정산 한 번 = 60초. 정산 횟수로 센 것(오픈 기념, 금리 인상 쉬는 기간 등)은 실제 시간의 뜻을 지킨다. dayCycleSettlements 12 = 아침, 낮, 저녁, 밤이 정산 세 번씩."
   },
   "progression": {
-    "maxTapsPerSec": 12,
     "futures": {
-      "minedValueRequired": 50000,
-      "depositCheck": 30000,
-      "eduPages": 3,
-      "mockTrades": 1,
       "levCaps": [
         {
           "cap": 50
@@ -60,52 +36,12 @@
         }
       ],
       "_doc": "U-47: 처음부터 1~200배. 50배를 넘는 배율은 생마다 한 번 위험 고지 확인서에 발도장을 찍는 순간 바로 열린다(막는 문이 아니라 한 장면)."
-    },
-    "stage0OfflineSettlements": 0
-  },
-  "mining": {
-    "tapBase": 2,
-    "autoShare": 0,
-    "sellFee": 0.005,
-    "sellFeeMin": 0.002,
-    "forcedSellFee": 0.03,
-    "walletLtvCapital": 0.5,
-    "walletSeizeRate": 0.9,
-    "walletSeizeMin": 1000,
-    "reattachFee": 0.05,
-    "_doc": "탭 한 번 = tapBase(고정). 달리기 레벨·배수 없음(U-30). autoShare 는 0."
-  },
-  "assets": {
-    "maxUnits": 3,
-    "costGrowth": 1,
-    "appraisalRate": 0.8,
-    "sellRate": 0.6,
-    "auctionRate": 0.5,
-    "collateralLtvCapital": 0.5,
-    "collateralLtvBank": 0.6,
-    "buyable": [],
-    "_doc": "U-30: 집에서 살 수 있는 설비는 buyable 에 든 것뿐(보조 쳇바퀴). 값은 대수와 무관하게 고정(costGrowth 1). 대수 상한은 설비마다 maxUnits(없으면 여기 maxUnits)."
-  },
-  "seizure": {
-    "garnishRate": 0.3
-  },
-  "bankruptcy": {
-    "friendsBrokenLimit": 3,
-    "causePriority": [
-      "FRIEND",
-      "LIQ",
-      "TIP",
-      "LEGACY",
-      "SEIZE",
-      "UPKEEP",
-      "BANK",
-      "SHARK"
-    ]
+    }
   },
   "trading": {
     "feeRate": 0.0004,
     "openingEvent": {
-      "_doc": "FRX 숲거래소 오픈 기념(U-40, 1막 시제품 balance.act1 에서만 켜진다). 2026-12-08: 정산 60번 무료 → 첫 10거래 무료. 생마다 처음 freeTrades 번의 거래(새로 연 판. 길잡이 판과 추가 진입은 세지 않는다)는 들어갈 때도 나올 때도 수수료 0. 무료로 연 판의 추가 진입도 0(수는 줄지 않는다. 무료 거래를 다 쓴 뒤에도. 쪼개 넣기의 둘째, 셋째 몫이 한 주문이다). 다만 그 판을 반 익절한 뒤의 추가 진입은 무료 거래가 남아 있어도 수수료를 낸다(그 몫만, futures.ts addToPosition): 판 하나를 넣었다 뺐다 하며 끝없이 무료로 거래하는 길을 막는다. 그 뒤로 여는 판은 afterFeeRate(U-46: 0.02% → 0.01%, 사용자: 펀딩비까지 하면 어렵고, 대신 거래세를 낮추는 방안)에서 등급과 나무의 할인이 붙는다. 1막은 펀딩비가 없다(futures.ts fundingRateNow). 시세는 건드리지 않는다.",
+      "_doc": "FRX 숲거래소 오픈 기념(U-40). 2026-12-08: 정산 60번 무료 → 첫 10거래 무료. 생마다 처음 freeTrades 번의 거래(새로 연 판. 길잡이 판과 추가 진입은 세지 않는다)는 들어갈 때도 나올 때도 수수료 0. 무료로 연 판의 추가 진입도 0(수는 줄지 않는다. 무료 거래를 다 쓴 뒤에도. 쪼개 넣기의 둘째, 셋째 몫이 한 주문이다). 다만 그 판을 반 익절한 뒤의 추가 진입은 무료 거래가 남아 있어도 수수료를 낸다(그 몫만, futures.ts addToPosition): 판 하나를 넣었다 뺐다 하며 끝없이 무료로 거래하는 길을 막는다. 그 뒤로 여는 판은 afterFeeRate(U-46: 0.02% → 0.01%, 사용자: 펀딩비까지 하면 어렵고, 대신 거래세를 낮추는 방안)에서 등급과 나무의 할인이 붙는다. 펀딩비는 없다. 시세는 건드리지 않는다.",
       "freeTrades": 10,
       "afterFeeRate": 0.0001
     },
@@ -115,11 +51,10 @@
       "minRoe": 1
     },
     "streak": {
-      "_doc": "연속 청산(재미 확장 4번, 2026-12-08): 강제 청산이 ramenLiqs 번 이어지면 오소리 대부가 다음 정산의 생활비를 한 번 낸다(run.livingWaiveNext). 라이트 생에만 준다(생활비 1,000 은 가장 작은 판 세 개보다 작아서 일부러 청산당해도 남지 않는다. 본편은 집에 따라 생활비가 커서 주지 않는다). 딴 판이 연속 청산을 끊고, 그냥 진 판은 끊지 않는다. 길잡이 판은 세지 않는다.",
+      "_doc": "연속 청산(재미 확장 4번, 2026-12-08): 강제 청산이 ramenLiqs 번 이어지면 오소리 대부가 다음 정산의 생활비를 한 번 낸다(run.livingWaiveNext). 생활비 1,000 은 가장 작은 판 세 개보다 작아서 일부러 청산당해도 남지 않는다. 딴 판이 연속 청산을 끊고, 그냥 진 판은 끊지 않는다. 길잡이 판은 세지 않는다.",
       "ramenLiqs": 3
     },
     "maintenanceRate": 0.001,
-    "fundingRate": 3.3e-06,
     "minMargin": 1000,
     "wipeoutBelow": 1000,
     "maxNotional": 200000000,
@@ -166,86 +101,6 @@
     "maxSettlements": 6,
     "protectFromOverdueBankruptcy": true,
     "barSec": 60
-  },
-  "housing": {
-    "ltv": 0.8
-  },
-  "inheritance": {
-    "minStartDebt": 200000,
-    "studentLoan": 150000,
-    "guaranteeMin": 50000,
-    "guaranteeMax": 150000,
-    "guaranteeShareOfParentShark": 0.5,
-    "simpleDebtCapBase": 300000,
-    "simpleDebtCapMaxMul": 3,
-    "simpleRateCap": 0.013,
-    "graceSettlements": 9,
-    "simpleCash": 30000,
-    "limitedCash": 70000,
-    "renounceCash": 70000,
-    "taxRate": 0.3,
-    "taxDeduction": 300000,
-    "taxDeadlineSettlements": 24,
-    "grudge": {
-      "limitMul": 0.5,
-      "ratePlus": 0.01
-    },
-    "tie": {
-      "limitMul": 1.2
-    },
-    "retireMinHouse": 1,
-    "chainStreak": 2,
-    "edu": {
-      "limited": 1,
-      "renounce": 1
-    },
-    "studentLoanLenderId": "capital",
-    "guaranteeLenderId": "shark1",
-    "giftCash": 0,
-    "keepBodyHalf": 0.5,
-    "_doc": "세대 넘기기(GDD_v2 3.14). retireMinHouse=은퇴 가능한 최소 집 단계, chainStreak=고리 끊기에 필요한 연속 은퇴 수, edu=시작 사전교육 장 수(AC-v2-110 은 상속포기도 1장), giftCash=증여로 더해 주는 현금(0)"
-  },
-  "ranking": {
-    "metric": "peakNetWorth",
-    "localTopN": 20,
-    "npcs": [
-      {
-        "name": "단짝 다람쥐",
-        "netWorth": 300000
-      },
-      {
-        "name": "절친 너구리",
-        "netWorth": 900000
-      },
-      {
-        "name": "이웃 토끼",
-        "netWorth": 2500000
-      },
-      {
-        "name": "곰 형",
-        "netWorth": 8000000
-      },
-      {
-        "name": "여우 선배",
-        "netWorth": 30000000
-      },
-      {
-        "name": "오소리 대부",
-        "netWorth": 90000000
-      },
-      {
-        "name": "부엉이 지점장",
-        "netWorth": 250000000
-      },
-      {
-        "name": "창구 너구리",
-        "netWorth": 800000000
-      },
-      {
-        "name": "독사 대부",
-        "netWorth": 3000000000
-      }
-    ]
   },
   "ui": {
     "priceColors": "kr",

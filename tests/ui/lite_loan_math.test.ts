@@ -1,17 +1,13 @@
 // 라이트 대출(docs/gdd/LITE_LOANS.md, U-64, U-65): 돈줄마다 금리 하나(오소리 < 캐피탈 < 까마귀), 갚기는 누른 돈줄만,
 // 못 낸 돈은 연체 대신 다음 돈줄이 대신 낸다(소개). 소개가 곧 봐주기라 까마귀를 못 내거나 다음 돈줄 한도가 모자라면 연체 없이 그 정산에 파산
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
-import { createGame } from '../../src/engine/game';
 import { act } from '../../src/engine/actions';
 import { settle, forecast } from '../../src/engine/settlement';
 import { interestDue, lenderLimit, lenderRate } from '../../src/engine/selectors';
-import { balance, lenderById } from '../../src/engine/data';
 import { useGame } from '../../src/store/gameStore';
-import { borrowExtra, borrowRoom, knownLenders, payAllLabel, payAllWarn, payAt } from '../../src/ui/proto/loanActs';
+import { borrowExtra, borrowRoom, knownLenders, payAllLabel, payAt } from '../../src/ui/proto/loanActs';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => act1(false));
 const fresh = () => { const g = createLiteGame({ seed: 7 }); liteAfterLoan(g); return g; };
 /** 사용자 화면의 자리: 오소리 사무소 20만, 캐피탈 20만(한도), 손에 118,516 */
 function shot() {
@@ -23,13 +19,11 @@ function shot() {
 }
 
 describe('금리 사다리(U-65)', () => {
-  it('라이트: 오소리 0.8% < 캐피탈 1.5% < 까마귀 8%, 본편은 lenders.json 그대로', () => {
+  it('오소리 0.8% < 캐피탈 1.5% < 까마귀 8%', () => {
     const g = fresh();
     expect(lenderRate(g, 'shark1')).toBe(0.008);
     expect(lenderRate(g, 'capital')).toBe(0.015);
     expect(lenderRate(g, 'shark2')).toBe(0.08);
-    const m = createGame({ seed: 7 });
-    for (const id of ['shark1', 'capital', 'shark2'] as const) expect(lenderRate(m, id)).toBe(lenderById[id].rate);
   });
   it('돈줄마다 금리 하나: 코인 빚도 새로 빌린 돈도 0.8%, 몫이 갈리지 않는다', () => {
     const g = fresh();
@@ -37,7 +31,6 @@ describe('금리 사다리(U-65)', () => {
     expect(interestDue(g, 'shark1')).toBe(3200);
     expect(borrowExtra(g, 'shark1')).toEqual({ amt: 100000, extra: 800 });
     act(g, { type: 'borrow', lender: 'shark1' });
-    expect(g.run.debts.shark1.tranches ?? []).toEqual([]);
     expect(interestDue(g, 'shark1')).toBe(4000);
   });
   it('라이트에는 조합이 없다', () => {
@@ -55,7 +48,7 @@ describe('갚기와 화면 숫자', () => {
     expect(g.run.debts.capital.principal).toBe(200000);
     expect(interestDue(g, 'shark1')).toBe(3120);
   });
-  it('사용자 화면의 자리: 이자 1,600 + 3,000, 캐피탈은 한도, 「있는 만큼 갚기」와 경고', () => {
+  it('사용자 화면의 자리: 이자 1,600 + 3,000, 캐피탈은 한도, 「있는 만큼 갚기」', () => {
     const g = shot();
     expect(interestDue(g, 'shark1')).toBe(1600);
     expect(interestDue(g, 'capital')).toBe(3000);
@@ -65,10 +58,6 @@ describe('갚기와 화면 숫자', () => {
     expect(borrowExtra(g, 'capital')).toBeNull();
     expect(borrowRoom(g, 'shark1').room).toBe(300000);
     expect(payAllLabel(g, 'shark1')).toBe('있는 만큼 갚기');
-    // 오소리에 118,516 → 남은 81,484 × 0.8% = 652, 캐피탈 3,000, 생활비 1,000
-    expect(payAllWarn(g, 'shark1')).toEqual({ left: 0, short: 652 + 3000 + 1000 });
-    // 캐피탈에 → 남은 81,484 × 1.5% = 1,223, 오소리 1,600, 생활비 1,000
-    expect(payAllWarn(g, 'capital')).toEqual({ left: 0, short: 1223 + 1600 + 1000 });
     g.run.cash = 250000;
     expect(payAllLabel(g, 'shark1')).toBe('전부 갚기');
   });
@@ -102,14 +91,13 @@ describe('소개(U-65): 못 낸 돈은 다음 돈줄이 대신 낸다', () => {
     const r = g.run.lastSettlement!;
     expect(r.refer).toEqual([
       { from: 'shark1', to: 'capital', paid: 1000, signed: 1000, first: false },
-      { from: 'capital', to: 'shark2', paid: 1500, signed: 2500, first: true },
+      { from: 'capital', to: 'shark2', paid: 1500, signed: 1875, first: true }, // 선이자 20%(U-71): 1,500 / 0.8
     ]);
     expect(g.run.debts.capital.overdue).toBe(0);
-    expect(g.run.debts.shark2.principal).toBe(2500);
+    expect(g.run.debts.shark2.principal).toBe(1875);
     expect(g.run.shark2Open).toBe(true);
   });
   it('까마귀를 못 내면 연체 없이 그 정산에 파산. 엔딩은 까마귀 빚 쪽으로 기운다', () => {
-    act1(true);
     const g = fresh();
     g.run.debts.shark1.principal = 0; g.run.debts.shark1.inherited = 0;
     g.run.debts.shark2.principal = 100000;
@@ -120,7 +108,6 @@ describe('소개(U-65): 못 낸 돈은 다음 돈줄이 대신 낸다', () => {
     expect(g.pendingEnding?.lite?.tags).toContain('lender:crow');
   });
   it('다음 돈줄의 한도가 모자라 소개가 안 되면 연체 없이 그 정산에 파산', () => {
-    act1(true);
     const g = fresh();
     while (act(g, { type: 'borrow', lender: 'capital' }).ok) { /* 캐피탈 한도까지 */ }
     g.run.cash = 0;

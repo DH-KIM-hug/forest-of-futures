@@ -1,61 +1,45 @@
 // 라이트 모드(?proto=1&lite=1): 선물과 빚만 남긴 생. 쳇바퀴 · 알바 · 채굴 · 집 없이 엔진이 돈다(engine/lite.ts, data/lite.json).
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { A, settleOnce, tickN } from './helpers';
-import { balance } from '../../src/engine/data';
 import { createLiteGame, liteAfterLoan, LITE } from '../../src/engine/lite';
-import { createGame } from '../../src/engine/game';
 import { forecast } from '../../src/engine/settlement';
-import { interestDue, livingDue, stage, totalDebt } from '../../src/engine/selectors';
-import { tradeGate } from '../../src/engine/progression';
+import { interestDue, livingDue, totalDebt } from '../../src/engine/selectors';
 import { processPrice } from '../../src/engine/futures';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => act1(false));
-
 describe('라이트의 시작', () => {
-  it('손에 0, 코인 빚 30만(오소리 금리 0.8%, U-65), 쳇바퀴 · 지갑 · 설비가 없다', () => {
+  it('손에 0, 코인 빚 30만(오소리 금리 0.8%, U-65), 쳇바퀴, 지갑, 설비 칸이 없다', () => {
     const g = createLiteGame({ seed: 3 });
     const r = g.run;
     expect(r.lite).toBe(true);
     expect(r.cash).toBe(0);
-    expect(Object.keys(r.coinWheels)).toEqual([]);
-    expect(r.equipment).toEqual([]);
+    for (const k of ['coinWheels', 'wallet', 'equipment', 'intro']) expect(k in r, k).toBe(false);
     expect(r.debts.shark1.principal).toBe(300_000);
     expect(totalDebt(r)).toBe(300_000);
     expect(interestDue(g, 'shark1')).toBe(2_400);
     expect(livingDue(g)).toBe(LITE.livingPerSettle);
     expect(r.settleIn).toBe(LITE.firstVisitSec);
-    expect(r.intro).toBe(false);
   });
-  it('공용 시작은 그대로다(생산 설비 없음, 생활비 330)', () => {
-    const g = createGame({ seed: 3 });
-    expect(g.run.lite).toBeUndefined();
-    expect(Object.keys(g.run.coinWheels)).toEqual([]);
-    expect(livingDue(g)).toBe(330);
-  });
-  it('쳇바퀴가 없어도 시세는 열린다: 폰(FRX 계좌)이 없으면 읽기, 열면 주문', () => {
+  it('폰(FRX 계좌)이 없으면 주문이 막히고, 오소리에게 빌려 폰을 열면 주문이 된다', () => {
     const g = createLiteGame();
-    expect(stage(g.run)).toBe(1);
-    expect(tradeGate(g).mode).toBe('readonly');
+    const order = { type: 'open', market: 'FLY', dir: 1, lev: 10, marginPct: 25, sl: null, tp: null } as const;
     A(g, { type: 'borrow', lender: 'shark1' });
-    expect(A(g, { type: 'openAccount', sponsor: true }).ok).toBe(true);
-    expect(tradeGate(g).mode).toBe('orders');
+    expect(g.run.futures.open).toBe(false);
+    expect(A(g, order)).toMatchObject({ ok: false, code: 'locked' });
+    expect(A(g, { type: 'openAccount' }).ok).toBe(true);
+    expect(A(g, order).ok).toBe(true);
   });
 });
 
 describe('라이트의 돈은 빌리기와 거래로만 들어온다', () => {
-  it('정산을 몇 번 넘겨도 캔 값은 0, 손의 돈은 청구액만큼만 준다', () => {
+  it('정산을 몇 번 넘겨도 손의 돈은 청구액만큼만 준다', () => {
     const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     const f = forecast(g);
-    expect(f.mined).toBe(0);
-    expect(f.wages).toBe(0);
     const claim = Math.round(f.interest + f.living);
     expect(claim).toBe(2_400 + 800 + 1_000);
     const before = g.run.cash;
     settleOnce(g);
-    expect(g.run.lastSettlement!.mined).toBe(0);
     expect(g.run.cash).toBe(before - claim);
     settleOnce(g, 3);
     expect(g.run.cash).toBe(before - claim * 4);
@@ -64,7 +48,7 @@ describe('라이트의 돈은 빌리기와 거래로만 들어온다', () => {
   it('거래 없이 버티면 23분쯤 산다(손에 95,800, 정산마다 4,200)', () => {
     const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     settleOnce(g);
     expect(g.run.cash).toBe(95_800);
     expect(Math.floor(g.run.cash / 4_200)).toBe(22);
@@ -72,7 +56,7 @@ describe('라이트의 돈은 빌리기와 거래로만 들어온다', () => {
   it('200배 한 판이 이기면 이자 몇 번 치가 한 번에 들어온다(시세는 엔진에 넣은 값 그대로)', () => {
     const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     A(g, { type: 'signWaiver' });
     const r = A(g, { type: 'open', market: 'FLY', dir: 1, lev: 200, marginPct: 25, sl: null, tp: null });
     expect(r.ok).toBe(true);
@@ -87,14 +71,13 @@ describe('라이트의 돈은 빌리기와 거래로만 들어온다', () => {
 
 describe('라이트의 정산 · 연체 · 파산', () => {
   it('손에 0으로 버티면 소개의 사다리를 내려간다(U-65): 캐피탈, 까마귀, 그다음 밀리면 끝(3분)', () => {
-    act1(true);
     const g = createLiteGame();
     settleOnce(g); // 오소리 이자 + 생활비 3,400 → 캐피탈이 대신 낸다
     expect(g.run.debts.shark1.overdue).toBe(0);
     expect(g.run.debts.capital.principal).toBe(3_400);
-    settleOnce(g); // 또 3,400 캐피탈, 캐피탈 이자 51 → 까마귀(선이자 40%라 장부엔 85)
+    settleOnce(g); // 또 3,400 캐피탈, 캐피탈 이자 51 → 까마귀(선이자 20%라 장부엔 64, U-71)
     expect(g.run.debts.capital.principal).toBe(6_800);
-    expect(g.run.debts.shark2.principal).toBe(85);
+    expect(g.run.debts.shark2.principal).toBe(64);
     expect(g.run.debts.capital.overdue).toBe(0);
     expect(g.run.over).toBe(false);
     settleOnce(g); // 까마귀는 넘길 곳이 없다: 연체 없이 파산(소개가 곧 봐주기)
@@ -104,10 +87,9 @@ describe('라이트의 정산 · 연체 · 파산', () => {
     expect(g.pendingEnding).not.toBeNull();
   });
   it('200배 몰빵이 청산되고 오소리와 캐피탈 한도까지 다 빌려 쓰면, 소개할 곳이 없어 그 정산에 바로 파산한다(U-65: 연체 없음)', () => {
-    act1(true);
     const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     A(g, { type: 'signWaiver' });
     expect(A(g, { type: 'open', market: 'FLY', dir: 1, lev: 200, marginPct: 100, sl: null, tp: null }).ok).toBe(true);
     const px = g.run.prices.FLY;
@@ -127,10 +109,9 @@ describe('라이트의 정산 · 연체 · 파산', () => {
     expect(g.pendingEnding?.title).toBeTruthy();
   });
   it('오소리 한도까지 다 쓴 뒤의 몰빵 청산은 그 자리에서 파산이다', () => {
-    act1(true);
     const g = createLiteGame();
     while (A(g, { type: 'borrow', lender: 'shark1' }).ok) { /* 한도까지 */ }
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     A(g, { type: 'signWaiver' });
     expect(A(g, { type: 'open', market: 'FLY', dir: -1, lev: 200, marginPct: 100, sl: null, tp: null }).ok).toBe(true);
     const px = g.run.prices.FLY;
@@ -139,10 +120,9 @@ describe('라이트의 정산 · 연체 · 파산', () => {
     expect(g.run.bankruptcy?.immediate).toBe(true);
   });
   it('빚을 다 갚으면 은퇴할 수 있다(성공의 길)', () => {
-    act1(true);
     const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     g.run.cash += 600_000; // 거래로 딴 셈
     expect(A(g, { type: 'stamp', lender: 'shark1', mult: 'all' }).ok).toBe(true);
     expect(totalDebt(g.run)).toBe(0);
@@ -152,13 +132,11 @@ describe('라이트의 정산 · 연체 · 파산', () => {
 });
 
 describe('라이트의 다음 생', () => {
-  it('첫 대출을 받은 자리에서 연다: 빚 40만, 손에 10만, 폰 열림, 쳇바퀴 없음', () => {
+  it('첫 대출을 받은 자리에서 연다: 빚 40만, 손에 10만, 폰 열림', () => {
     const g = createLiteGame();
     liteAfterLoan(g);
     expect(g.run.cash).toBe(100_000);
     expect(totalDebt(g.run)).toBe(400_000);
     expect(g.run.futures.open).toBe(true);
-    expect(Object.keys(g.run.coinWheels)).toEqual([]);
-    expect(stage(g.run)).toBe(2);
   });
 });

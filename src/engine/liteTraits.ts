@@ -67,12 +67,12 @@ export const PLAIN_TRAIT: string = DATA.offer.plain;
 export const TRAIT_FEATURES: Record<string, boolean> = { leadroom: true };
 
 const NONE: LiteTraitEffect = {};
-/** 이번 생의 카드(라이트 생에서 고른 것). 없거나, 라이트가 아니거나, 없어진 카드면 null */
-export const traitOf = (run: RunState): LiteTraitDef | null => (run.lite && run.traitId ? liteTraitById[run.traitId] ?? null : null);
+/** 이번 생의 카드. 없거나 없어진 카드면 null */
+export const traitOf = (run: RunState): LiteTraitDef | null => (run.traitId ? liteTraitById[run.traitId] ?? null : null);
 /** 이번 생의 카드가 바꾸는 것(없으면 빈 것) */
 export const traitFx = (run: RunState): LiteTraitEffect => traitOf(run)?.effect ?? NONE;
 /** 카드를 받아 놓고 아직 고르지 않았다 */
-export const traitPending = (run: RunState): boolean => !!run.lite && !run.over && run.traitId === undefined && !!run.traitOffer?.length;
+export const traitPending = (run: RunState): boolean => !run.over && run.traitId === undefined && !!run.traitOffer?.length;
 /** 잠긴 단추의 한 줄 */
 export const traitLockText = (run: RunState, what: TraitLock): string => traitOf(run)?.lock?.[what] ?? '이번 생에는 쓸 수 없어요.';
 const no = (code: string, msg: string): Res => ({ ok: false, code, msg });
@@ -99,7 +99,7 @@ export function traitAllFree(run: RunState): boolean {
 /** 돈줄의 금리에 곱하는 값 */
 export const traitRateMul = (run: RunState, id: DebtId): number => traitFx(run).rateMul?.[id] ?? 1;
 /** 정산 생활비에 곱하는 값(카드의 몫 × 오래 든 판의 몫) */
-export const traitLivingMul = (run: RunState): number => (traitFx(run).livingMul ?? 1) * (run.lite ? run.livingMulNext ?? 1 : 1);
+export const traitLivingMul = (run: RunState): number => (traitFx(run).livingMul ?? 1) * (run.livingMulNext ?? 1);
 /** 지금 닫으면 수수료를 돌려받는 판인가(단타 중독: 연 지 몇 초 안) */
 export function scalpWindow(run: RunState, p: { openTick: number; tut?: boolean }): boolean {
   const sec = traitFx(run).refundWithinSec;
@@ -125,14 +125,13 @@ export function drawTraitOffer(g: GameState): string[] {
 /** 새 생이 열릴 때(lite.ts liteAfterLoan): 둘째 생부터 카드 세 장을 내민다. 첫 생에는 없다 */
 export function offerLiteTraits(g: GameState): void {
   const run = g.run;
-  if (!run.lite || run.traitId !== undefined || g.family.generation <= balance.start.generation) return;
+  if (run.traitId !== undefined || g.family.generation <= balance.start.generation) return;
   run.traitOffer = drawTraitOffer(g);
 }
 /** 내민 카드 가운데 하나를 고른다(생에 한 번). 오소리 특판은 이때 손의 돈과 빚이 같이 는다 */
 export function pickLiteTrait(g: GameState, id: string): Res {
   const run = g.run;
   if (run.over) return { ok: false };
-  if (!run.lite) return no('lite', '고를 카드가 없습니다.');
   if (run.traitId !== undefined) return no('picked', '이번 생의 카드는 이미 골랐습니다.');
   const def = liteTraitById[id];
   if (!def || !run.traitOffer?.includes(id)) return no('offer', '받지 않은 카드입니다.');

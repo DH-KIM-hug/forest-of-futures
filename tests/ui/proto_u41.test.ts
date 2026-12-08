@@ -1,21 +1,17 @@
 // U-41(회차 4) 화면 쪽: 출구를 도토리로 거는 셈 · 그 폭이 실제로 몇 번 나왔는가 · 정산을 넘겨 들고 있기 · 이번 생의 길 · 도토리일보 시세면.
 // 전부 순수 함수다. 엔진의 손절·익절 공식(stopPrice)과 맞물리는지는 진짜 엔진에 걸어서 본다.
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures, tickN } from '../engine/helpers';
 import { balance } from '../../src/engine/data';
 import { exitFee, liqPrice, stopPrice } from '../../src/engine/futures';
-import { acornStops, carryOf, chipCount, halfHint, journeyOf, liqRoe, netForRoe, orderCtx, planLine, roeForNet, stopLabel, swingCount, swingText, type StopCtx } from '../../src/ui/proto/stops';
+import { acornStops, halfHint, liqRoe, netForRoe, orderCtx, roeForNet, stopLabel, swingCount, swingText, type StopCtx } from '../../src/ui/proto/stops';
 import { cell, dayNote, noteToast, type MinBar } from '../../src/ui/proto/daynote';
 import { pushDayPrice, dayBars, resetDay, setDayHistory } from '../../src/ui/dayHistory';
 import { STORY } from '../../src/ui/proto/text';
-import { ctxOfPosition } from '../../src/ui/proto/exitPlan';
-import { MAP_SPOTS, RETIRE_PHOTO, sprite } from '../../src/ui/proto/sprites';
-import { specialEndings } from '../../src/engine/act1';
+import { sprite } from '../../src/ui/proto/sprites';
 import type { GameState, Position } from '../../src/engine/types';
 
 const T = balance.trading;
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => act1(false));
 const ctxOf = (p: Position): StopCtx => ({ notional: p.notional, lev: p.lev, margin: p.margin, feesIn: p.feesPaid, feeOut: exitFee(p), feeOutSl: exitFee(p), maint: T.maintenanceRate });
 function trader(cash = 1_000_000): GameState {
   const g = bare();
@@ -55,10 +51,10 @@ describe('출구를 도토리로 (U-41)', () => {
   });
   it('진짜 엔진에 걸면 그 돈에서 닫힌다: 익절 = +15,500(수수료 포함), 손절 = −15,500', () => {
     for (const fee of [true, false]) {
-      act1(!fee); // act1 = 오픈 기념(수수료 0), 아니면 0.04%
       for (const dir of [1, -1] as const) {
         for (const hit of ['tp', 'sl'] as const) {
           const g = trader();
+          if (fee) g.run.stats.freeTradesUsed = 10; // 무료 거래를 다 쓴 판은 수수료 0.01%(trading.openingEvent.afterFeeRate), 아니면 첫 거래라 0
           const cash0 = g.run.cash;
           expect(A(g, { type: 'open', market: 'DTC', dir, lev: 100, margin: 50_000 }).ok).toBe(true);
           const p = g.run.positions.DTC;
@@ -99,16 +95,7 @@ describe('출구를 도토리로 (U-41)', () => {
     expect(swingText(up, 0.3)).toBe('지난 2분에 3번');
     expect(swingText(up, 5)).toBe('지난 2분엔 없었다');
   });
-  it('주문 줄: 익절 · 손절의 도토리와 시세 폭, 지난 몇 분에 몇 번. 손절을 못 걸면 까닭', () => {
-    const hist = Array.from({ length: 600 }, (_, i) => 100 * (1 + Math.sin(i / 30) * 0.002));
-    const c = orderCtx({ margin: 50_000, lev: 200, feeRate: 0, maint: 0.001 });
-    const line = planLine({ tpNet: 15_500, slNet: 15_500, st: acornStops(c, 15_500, 15_500), hist })!;
-    expect(line).toMatch(/^익절 \(유리한 쪽 0\.1[56]%, 지난 10분에 \d+번\), 손절 \(반대쪽 0\.1[56]%\)$/);
-    const small = orderCtx({ margin: 10_000, lev: 200, feeRate: 0, maint: 0.001 });
-    expect(planLine({ tpNet: 15_500, slNet: 15_500, st: acornStops(small, 15_500, 15_500), hist })).toContain('손절 −15,500보다 청산이 먼저다');
-    expect(planLine({ tpNet: null, slNet: null, st: acornStops(c, null, null), hist })).toBeNull();
-  });
-  it('조용한 장: 익절 폭이 한 번도 안 나왔으면 절반 폭은 몇 번 나왔는지 덧붙인다. 칩마다 횟수', () => {
+  it('조용한 장: 익절 폭이 한 번도 안 나왔으면 절반 폭은 몇 번 나왔는지 덧붙인다', () => {
     // 10분 동안 ±0.06% 안에서만 출렁인 장(회차 4 의 새벽): 0.17% 는 0번, 0.085% 는 여러 번
     const quiet = Array.from({ length: 600 }, (_, i) => 100 * (1 + Math.sin(i / 25) * 0.0006));
     expect(halfHint(quiet, 0.17)).toMatch(/^반 번 폭은 \d+번$/);
@@ -116,28 +103,11 @@ describe('출구를 도토리로 (U-41)', () => {
     expect(halfHint(quiet, 5)).toBeNull(); //    절반 폭도 안 나왔으면 말하지 않는다
     expect(halfHint(quiet.slice(0, 30), 0.17)).toBeNull();
     expect(halfHint(quiet, null)).toBeNull();
-    const c = orderCtx({ margin: 45_000, lev: 200, feeRate: 0, maint: 0.001 });
-    const st = acornStops(c, 15_500, 15_500);
-    expect(planLine({ tpNet: 15_500, slNet: 15_500, st, hist: quiet, hint: halfHint(quiet, st.tpMove) })).toMatch(/^익절 \(유리한 쪽 0\.17%, 지난 10분엔 없었다\), 손절 \(반대쪽 0\.17%\)$/); // U-44: 반 번 폭의 덧말은 뺐다(halfHint 셈은 남는다)
-    expect(chipCount(quiet, 0.05)).toMatch(/^\d+번$/);
-    expect(chipCount(quiet, -0.17)).toBe('0번');
-    expect(chipCount(quiet.slice(0, 30), 0.05)).toBeNull();
-    expect(chipCount(quiet, null)).toBeNull();
   });
 });
 
 describe('정산을 넘겨 들고 있기 (U-41)', () => {
-  it('손에 낼 돈이 있으면: 손에서 나가는 돈 · 포지션은 그대로 · 펀딩비 · 남는 돈', () => {
-    const c = carryOf({ cash: 56_800, income: 0, due: 19_100, settleIn: 20, notional: 10_000_000, fundingRate: 0.00001 })!;
-    expect(c).toMatchObject({ due: 19_100, left: 37_700, funding: 100 });
-    expect(c.text).toBe('포지션은 그대로, 37,700 남음');
-  });
-  it('손에 낼 돈이 모자라면 null(붉은 줄이 대신 말한다) · 낼 돈이 없으면 null', () => {
-    expect(carryOf({ cash: 5_000, income: 0, due: 19_100, settleIn: 20, notional: 1e7, fundingRate: 1e-5 })).toBeNull();
-    expect(carryOf({ cash: 5_000, income: 0, due: 0, settleIn: 20, notional: 1e7, fundingRate: 1e-5 })).toBeNull();
-  });
-  it('엔진: 포지션을 든 채 정산을 넘기면 증거금에서 펀딩비만 빠지고 포지션은 그대로다', () => {
-    act1(true);
+  it('엔진: 포지션을 든 채 정산을 넘기면 포지션도 증거금도 그대로다(펀딩비가 없다)', () => {
     const g = trader(200_000);
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
     const before = { ...g.run.positions.DTC };
@@ -146,60 +116,19 @@ describe('정산을 넘겨 들고 있기 (U-41)', () => {
     expect(p).toBeDefined();
     expect(p.notional).toBe(before.notional);
     expect(p.entry).toBe(before.entry);
-    expect(before.margin - p.margin).toBe(0); // U-46: 1막은 펀딩비가 없다(사용자: 펀딩비까지 하면 어렵고, 대신 거래세를 낮추는 방안)
-    act1(false);
-    const h = trader(200_000);
-    A(h, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
-    const m0 = h.run.positions.DTC.margin; tickN(h, h.run.settleIn);
-    expect(m0 - h.run.positions.DTC.margin).toBe(33); // 1막 밖(엔진 기본): 명목 1,000만의 0.00033%(U-47: 정산 60초)
+    expect(before.margin - p.margin).toBe(0); // U-46: 펀딩비가 없다(사용자: 펀딩비까지 하면 어렵고, 대신 거래세를 낮추는 방안)
     expect(STORY.carried({ paid: 6_100 })).toBe('현금에서 6,100 납부. 포지션 유지.');
   });
 });
 
-describe('펀딩비까지 넣은 출구 (U-41: 실시간 판에서 +7,750 익절이 +7,563 으로 닫혔다)', () => {
-  it('정산을 두 번 넘긴 뒤 다시 건 익절은 펀딩비를 빼고도 그 돈이 된다. 다시 걸지 않으면 펀딩비만큼 모자란다', () => {
-    act1(false); // U-46: 1막은 펀딩비가 없다 — 이 셈은 엔진 기본(1막 밖)에서 본다
-    const fee0 = (balance.trading as { feeRate: number }).feeRate; (balance.trading as { feeRate: number }).feeRate = 0; // 예전 판(오픈 기념 중 수수료 0)과 같게
-    for (const redo of [true, false]) {
-      const g = trader(400_000);
-      const cash0 = g.run.cash;
-      A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
-      let p = g.run.positions.DTC;
-      const st0 = acornStops(ctxOfPosition(g.run, p), 15_500, 15_500);
-      A(g, { type: 'stops', market: 'DTC', sl: st0.sl, tp: st0.tp });
-      tickN(g, g.run.settleIn); tickN(g, g.run.settleIn); // 정산 두 번: 펀딩비 33 × 2
-      p = g.run.positions.DTC;
-      expect(p.fundingPaid).toBe(66);
-      const paid = cash0 - 50_000 - g.run.cash; // 그 사이 정산이 걷어 간 돈(이자는 0 으로 두었지만 생활비가 있다)
-      const st1 = acornStops(ctxOfPosition(g.run, p), 15_500, 15_500);
-      expect(st1.tp!).toBeGreaterThan(st0.tp!); // 펀딩비만큼 더 가야 한다
-      if (redo) A(g, { type: 'stops', market: 'DTC', sl: st1.sl, tp: st1.tp });
-      const tp = g.run.positions.DTC.tpRoe!;
-      tickN(g, 1, { DTC: stopPrice(p, tp) * 1.00001 });
-      expect(g.run.positions.DTC).toBeUndefined();
-      const net = g.run.cash - cash0 + paid;
-      if (redo) { expect(net).toBeGreaterThanOrEqual(15_500); expect(net).toBeLessThan(15_506); }
-      else { expect(net).toBeLessThan(15_500); expect(net).toBeGreaterThan(15_290); }
-    }
-    (balance.trading as { feeRate: number }).feeRate = fee0;
-  });
-});
-
 describe('이번 생의 길 (U-41)', () => {
-  it('거래가 벌어 온 돈을 돈으로만 읽는다(U-67: 「이자 n번 치」는 뺐다)', () => {
-    const j = journeyOf({ tradeNet: 31_000, claim: 15_500, settles: 14, paid: 85_400, claimWins: 1 });
-    expect(j.share).toBe(2);
-    expect(j.text).toBe('이번 생 낸 돈 85,400, 거래로 +31,000');
-    expect(journeyOf({ tradeNet: -8_000, claim: 15_500, settles: 3, paid: 18_300, claimWins: 0 }).text).toBe('이번 생 낸 돈 18,300, 거래로 −8,000');
-    expect(journeyOf({ tradeNet: 500, claim: 15_500, settles: 3, paid: 18_300, claimWins: 0 }).short).toBe('거래 +500');
-  });
   it('넣은 돈만큼 넘게 딴 판(이번 생 처음)의 장면: 추심원 → 주인공, 숫자는 받은 것 그대로', () => {
     const L = STORY.winClaim({ first: '15,500은 따로 두세요. 그럼 이번 이자랑 생활비는 돼요.', pnl: 15_812, spins: 3, stampLeft: 50_000, momLeft: 300_000 });
     expect(L.map((l) => l.who)).toEqual(['collector', 'hero', 'hero', 'hero']); // 개정 대본 장면 20: 추심원 → 다로미
     expect(L[0].text).toContain('15,500');
     expect(L[1].text).toContain('15,812');
-    expect(L[3].text).toContain('황금 도토코인까지 50,000');
-    // 오소리 빚을 다 갚았으면 「지금 갚으면…」도 도토코인 줄도 없다(고르기도 없다)
+    expect(L[3].text).toBe('오소리 빚 300,000 남았다.'); // 금박 도장은 없다(U-62): 남은 오소리 빚을 그대로
+    // 오소리 빚을 다 갚았으면 「지금 갚으면…」도 남은 빚 줄도 없다(고르기도 없다)
     const paid = STORY.winClaim({ first: 'x', pnl: 15_812, spins: null, stampLeft: null, momLeft: 0 });
     expect(paid).toHaveLength(2);
     expect(paid.map((l) => l.text).join(' ')).not.toMatch(/갚/);
@@ -263,16 +192,5 @@ describe('도토리일보 시세면 (U-41)', () => {
 describe('새 그림 8장 (U-41)', () => {
   it('빈손으로 걷는 주인공 · 굳은 주인공 · 은퇴 사진 넷 · 누를 수 있는 지도가 등록돼 있다', () => {
     for (const id of ['heroWalkEmpty', 'heroFrozen', 'endRetire1', 'endRetire2', 'endRetire', 'endRetire4', 'village2'] as const) expect(sprite(id)).not.toBeNull();
-  });
-  it('은퇴 엔딩 넷(END-R01~R04)마다 사진이 하나씩 — 데이터의 은퇴 엔딩과 빠짐없이 맞는다', () => {
-    const ids = (specialEndings as unknown as { id: string }[]).filter((e) => e.id.startsWith('END-R')).map((e) => e.id);
-    expect(ids.sort()).toEqual(Object.keys(RETIRE_PHOTO).sort());
-    expect(new Set(Object.values(RETIRE_PHOTO)).size).toBe(4);
-  });
-  it('지도의 빈터 다섯: 가게 넷 + 내 집, 전부 그림 안에 있고 서로 떨어져 있다', () => {
-    expect(Object.keys(MAP_SPOTS).sort()).toEqual(['bank', 'capital', 'home', 'shark1', 'shark2']);
-    const pts = Object.values(MAP_SPOTS);
-    for (const p of pts) { expect(p.x).toBeGreaterThan(0.05); expect(p.x).toBeLessThan(0.95); expect(p.y).toBeGreaterThan(0.05); expect(p.y).toBeLessThan(0.88); }
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i].x - pts[j].x, (pts[i].y - pts[j].y) * 1.77)).toBeGreaterThan(0.25);
   });
 });

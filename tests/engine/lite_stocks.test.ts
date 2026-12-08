@@ -3,19 +3,16 @@
 // 선물 시세와 판의 난수는 건드리지 않는다. 주식으로 번 돈은 전광판 자산에서 빠진다(stockGain).
 import { afterEach, describe, expect, it } from 'vitest';
 import { A, settleOnce, tickN } from './helpers';
-import { balance } from '../../src/engine/data';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { interestDue, livingDue, netWorth } from '../../src/engine/selectors';
 import { settlementShort } from '../../src/engine/settlement';
-import { migrate, serialize } from '../../src/engine/save';
+import { migrate } from '../../src/engine/save';
 import { STOCK_RETURNS, sampleReturn, seated, stockDivRate, stockGain, stockValue } from '../../src/engine/stockFx';
 import { STOCKS, STOCK_RULES, stockById, stockState, stockSummary, stockViews, stocksRoll } from '../../src/engine/stocks';
 import type { GameState } from '../../src/engine/types';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
 const DEFS0 = JSON.stringify(STOCKS);
 afterEach(() => {
-  act1(false);
   // 시험이 바꾼 확률을 되돌린다
   const back = JSON.parse(DEFS0) as typeof STOCKS;
   back.forEach((d, i) => Object.assign(STOCKS[i], d));
@@ -23,7 +20,6 @@ afterEach(() => {
 
 /** 빚을 다 갚은 부자 살림(주식 탭이 열릴 만한): 빚 0, 손에 cash */
 function rich(cash = 3_000_000, seed = 3, gen = 1): GameState {
-  act1(true);
   const g = createLiteGame({ seed });
   g.family.generation += gen - 1;
   liteAfterLoan(g);
@@ -521,7 +517,6 @@ describe('전광판과 저장', () => {
   });
 
   it('주식을 한 번도 안 만진 생은 stockGain 이 0, 평가액도 0', () => {
-    act1(true);
     const g = createLiteGame({ seed: 3 });
     liteAfterLoan(g);
     expect(g.run.stocks).toBeUndefined();
@@ -538,7 +533,7 @@ describe('전광판과 저장', () => {
     buy(g, 'BDR', 51);
     buy(g, 'NUT', 3);
     settleOnce(g, 3);
-    const back = migrate(JSON.parse(serialize(g, 0)))!;
+    const back = migrate(JSON.parse(JSON.stringify(g)))!;
     expect(back.run.stocks).toEqual(g.run.stocks);
     expect(back.family.stockBadges).toEqual(g.family.stockBadges);
     settleOnce(g);

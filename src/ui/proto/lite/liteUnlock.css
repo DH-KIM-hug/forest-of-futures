@@ -1,5 +1,5 @@
 /* 라이트 첫 경험(U-68): 잠긴 종목 칩, 열림 도장 */
-.pr .pt .pt-ct.locked, .pr .mga .pt .pt-ct.locked { opacity: .55; filter: grayscale(.75); background: #EFE6D6; color: #6E6253; }
+.pr .pt .pt-ct.locked { opacity: .55; filter: grayscale(.75); background: #EFE6D6; color: #6E6253; }
 .pr .pt .pt-ct.locked:active { transform: scale(.96); }
 .pt-ct.locked small.lk { gap: 1px; color: #6E6253; }
 .pt-ct.locked small.lk img.gi { width: 14px; height: 14px; }

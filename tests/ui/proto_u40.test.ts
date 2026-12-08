@@ -1,13 +1,13 @@
 // U-40(회차 3) 화면 쪽: 본장 시간과 "장 마감 · 조용함", 종목마다 출렁임, 코인 로고, 오픈 기념 딱지(첫 10거래 무료), 돌려 쓰는 줄.
 import { describe, expect, it } from 'vitest';
 import { allQuiet, FEE_EVENT_WARN_LEFT, feeEventChip, feeSaved, liveliest, LIVELY_PCT, QUIET_PCT, sessionHoursKst, sessionOf, sessionOpen, SESSIONS, swingOf, swingText } from '../../src/ui/proto/market';
-import { COIN_LOGO, coinImgHtml, coinLogo } from '../../src/ui/proto/coins';
+import { COIN_LOGO, coinLogo } from '../../src/ui/proto/coins';
 import { marketDefs } from '../../src/engine/data';
 import { holdBeat, recentRange, type HoldSnap } from '../../src/ui/proto/tension';
 import { settleRemark, tradeReaction } from '../../src/ui/proto/react';
-import { STORY } from '../../src/ui/proto/text';
+import { STORY, savingsLines } from '../../src/ui/proto/text';
 import { liveHistoryOf, historyOf, prependHistory, pushPrices, resetHistory } from '../../src/ui/priceHistory';
-import { SAVINGS_STEPS, savingsStep } from '../../src/ui/proto/watch';
+import { SAVINGS } from '../../src/engine/liteFruit';
 import sources from '../../server/config/sources.json';
 
 /** 한국 시간으로 적은 때 */
@@ -94,10 +94,9 @@ describe('코인 로고', () => {
   it('거래되는 종목 여섯에 전부 로고가 있다(도토코인, 밤더리움, 삼솔전자, 멍도토, 잣스닥, 날다람쥐코인)', () => {
     const ids = marketDefs.filter((m) => m.tradable).map((m) => m.id);
     expect(ids.sort()).toEqual(['BTH', 'DTC', 'FLY', 'JQQ', 'MDT', 'SMS']);
-    for (const id of ids) { expect(coinLogo(id), id).toMatch(/\.webp/); expect(coinImgHtml(id, 20)).toContain('width="20"'); }
+    for (const id of ids) expect(coinLogo(id), id).toMatch(/\.webp/);
     expect(new Set(Object.values(COIN_LOGO)).size).toBe(6); // 여섯이 서로 다른 그림이다
     expect(coinLogo('NOPE')).toBeNull();
-    expect(coinImgHtml('NOPE')).toBeNull();
   });
 });
 
@@ -160,12 +159,9 @@ describe('되풀이되지 않는 줄', () => {
   });
 });
 
-describe('빚 없는 생의 모은 돈 고비', () => {
-  it('10만 → 30만 → 100만, 본 것은 건너뛴다', () => {
-    expect(SAVINGS_STEPS).toEqual([100_000, 300_000, 1_000_000]);
-    expect(savingsStep({})).toBe(0);
-    expect(savingsStep({ savings0: true })).toBe(1);
-    expect(savingsStep({ savings0: true, savings1: true, savings2: true })).toBe(3);
-    for (const k of [0, 1, 2]) expect(STORY.savings(k).length).toBeGreaterThan(0);
+describe('다 갚은 뒤 모은 돈 고비', () => {
+  it('10만 → 30만 → 100만, 고비마다 영수증 한 줄(data/endings_lite.json fruit.savings)', () => {
+    expect(SAVINGS.map((s) => s.at)).toEqual([100_000, 300_000, 1_000_000]);
+    for (const k of [0, 1, 2]) expect(savingsLines(k).map((l) => l.text)).toEqual([`영수증에 도장. ${SAVINGS[k].name}.`]);
   });
 });

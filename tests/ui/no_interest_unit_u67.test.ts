@@ -5,10 +5,10 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FT_STEPS, FT_TP_K, FT_SL_K, ftActDone, FT_LEV, FT_PCT, type FtCtx } from '../../src/ui/proto/lite/flyTutSteps';
-import { EXIT_PRESETS, journeyOf } from '../../src/ui/proto/stops';
+import { EXIT_PRESETS } from '../../src/ui/proto/stops';
 import { burstTier, holdBeat } from '../../src/ui/proto/tension';
 import { tradeReaction } from '../../src/ui/proto/react';
-import { LITE_STORY } from '../../src/ui/proto/lite/liteText';
+import { STORY } from '../../src/ui/proto/text';
 
 /** 「이자 한 번」, 「이자 두 번」, 「이자 n번 치」, 「이자 벌었다」, 「이자의 ±N%」, 「이자 벌기」 */
 const BAD = /이자 ?(한|두|세|반|몇|\d+(\.\d+)?|\$\{[^}]*\}) ?번|이자 ?벌었|이자의 |이자 벌기|(이자|생활비) 한 번 치/;
@@ -39,10 +39,9 @@ describe('이자 한 번 치를 버는 목표로 쓰지 않는다 (U-67)', () =>
     const lines = [base, ...kinds.map((kind) => ({ ...base, closed: { kind, pnl: kind === 'tp' ? 6000 : -3000 } }))].flatMap((c) => FT_STEPS.map((s) => s.line(c)));
     expect(lines.filter((l) => BAD.test(l))).toEqual([]);
   });
-  it('「이자 벌었다」 등급, 팝, 반응, 속마음, 장부 한 줄에 이자 단위가 없다', () => {
+  it('「이자 벌었다」 등급, 팝, 반응, 속마음에 이자 단위가 없다', () => {
     expect(burstTier(12, 1000)).toBeNull();
     expect(burstTier(600, 1000)!.word).not.toMatch(/이자/);
-    expect(journeyOf({ tradeNet: 31_000, claim: 15_500, settles: 14, paid: 85_400, claimWins: 1 }).text).not.toMatch(BAD);
     const ctx = { cashAfter: 50_000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {} };
     const end = { margin: 9000, lev: 50, liq: false, heldSec: 30, fundedBy: null, allIn: false };
     const said = [20_000, -20_000, 60_000].flatMap((pnl) => [1, 2, 3, 4].map((k) => tradeReaction({ ...end, pnl }, { ...ctx, bigWins: k, seen: k > 1 ? { winClaim1: true, bigWin: true } : {} })?.lines.join(' ') ?? ''));
@@ -50,7 +49,7 @@ describe('이자 한 번 치를 버는 목표로 쓰지 않는다 (U-67)', () =>
     const hb = holdBeat({ pnl: 16000, roe: 64, peakPnl: 16000, peakRoe: 64, lowRoe: 0, claim: 15500, reach: 'far', heldSec: 10, settles: 0 }, {});
     expect(hb?.key).toBe('big');
     expect(hb!.text).not.toMatch(/이자/);
-    const win = LITE_STORY.winClaim!({ first: '거신 돈만큼 버셨네요.', pnl: 16_000, spins: null, stampLeft: null, momLeft: 0 });
+    const win = STORY.winClaim({ first: '거신 돈만큼 버셨네요.', pnl: 16_000, spins: null, stampLeft: null, momLeft: 0 });
     expect(win.map((l) => l.text).filter((t) => BAD.test(t) || /1분 이자를/.test(t))).toEqual([]);
   });
 });

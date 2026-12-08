@@ -80,18 +80,6 @@ export function swingText(hist: number[], pct: number): string | null {
   return k > 0 ? `지난 ${mins}분에 ${k}번` : `지난 ${mins}분엔 없었다`;
 }
 
-/** 주문 판의 한 줄(출구를 도토리로 걸었을 때): "익절 +15,500 = 시세 0.16% · 지난 10분에 4번 · 손절 −15,500 = 0.16%" */
-export function planLine(o: { tpNet: number | null; slNet: number | null; st: AcornStops; hist: number[]; /** 익절 폭이 한 번도 안 나온 조용한 장: 더 작은 출구(이자 반 번 치)의 폭은 몇 번 나왔는지 덧붙인다 */ hint?: string | null }): string | null {
-  const parts: string[] = [];
-  const pc = (x: number) => (Math.abs(x) >= 1 ? Math.abs(x).toFixed(1) : Math.abs(x).toFixed(2));
-  if (o.tpNet !== null && o.st.tpMove !== null) { const s = swingText(o.hist, o.st.tpMove); parts.push(`익절 (유리한 쪽 ${pc(o.st.tpMove)}%${s ? `, ${s}` : ''})`); }
-  if (o.slNet !== null) parts.push(o.st.slMove !== null ? `손절 (반대쪽 ${pc(o.st.slMove)}%)` : o.st.slWhy === 'liq' ? `손절 −${n(o.slNet)}보다 청산이 먼저다` : `수수료만으로 −${n(o.slNet)}를 넘는다`);
-  // 수수료가 승률을 기울였으면 그 기울기를 적는다(U-42 ④): 익절은 멀고 손절은 가깝다
-  const od = o.tpNet !== null && o.slNet !== null ? oddsText(fairOdds(o.st)) : null;
-  if (od) parts.push(`수수료까지 치면 ${od}`);
-  return parts.length ? parts.join(', ') : null;
-}
-
 /** 조용한 장에서 고를 거리(회차 4 의 실시간 판에서 본 것: 새벽의 조용한 장에서는 200배 · 이자 한 번 치의 폭 0.17% 가 9분 동안 한 번도 안 나왔다).
  *  익절 폭이 지난 기록에 한 번도 없으면, 절반 폭은 몇 번 나왔는지 센다. 있으면 "반 번 폭은 3번", 그것도 없으면 null */
 export function halfHint(hist: number[], tpMove: number | null): string | null {
@@ -99,8 +87,6 @@ export function halfHint(hist: number[], tpMove: number | null): string | null {
   const k = swingCount(hist, tpMove / 2);
   return k > 0 ? `반 번 폭은 ${k}번` : null;
 }
-/** 시트의 칩 아래에 적는 횟수: "3번"(그 폭이 지난 기록에 나온 횟수). 기록이 1분이 안 되면 null */
-export const chipCount = (hist: number[], move: number | null): string | null => (move === null || hist.length < 60 ? null : `${swingCount(hist, Math.abs(move))}번`);
 
 /** 출구의 도토리 금액 한 값: 건 ROE 를 이 거래의 셈(netForRoe)으로 되읽어 반올림한다. 칩, 계획 줄, 포지션 카드가 모두 이 식을 쓴다(한 칸이 1 도토리 어긋나지 않게) */
 export const exitAmount = (roe: number, c: StopCtx, kind: 'tp' | 'sl'): number => Math.round(Math.abs(netForRoe(roe, c, kind)));
@@ -115,28 +101,9 @@ export function stopLabel(roe: number | null, c: StopCtx | null, kind: 'tp' | 's
 
 /** 정산을 넘겨 들고 있으면(포지션 카드의 한 줄): 추심원은 손에 든 돈에서만 걷는다. 포지션은 그대로 간다. 펀딩비만 증거금에서 빠진다. */
 export interface CarryInfo { /** 정산 때 손에서 나가는 돈 */ due: number; /** 그 뒤 손에 남는 돈(알바 수입 포함) */ left: number; /** 증거금에서 빠지는 펀딩비 */ funding: number; text: string }
-export function carryOf(o: { cash: number; income: number; due: number; settleIn: number; notional: number; fundingRate: number }): CarryInfo | null {
-  if (!(o.due > 0)) return null;
-  const left = Math.floor(o.cash + o.income - o.due);
-  if (left < 0) return null; // 모자라면 "청산해야 낸다"는 붉은 줄(tension.ts squeezeOf)이 대신 말한다
-  const funding = Math.ceil(o.notional * o.fundingRate - 1e-9);
-  return { due: Math.round(o.due), left, funding, text: `포지션은 그대로, ${n(left)} 남음` };
-}
 
 /** 출구 칩(U-67, 사용자: "이자 한 번 치는 빼 걍"): 넣은 돈의 몇 배를 벌면 익절, 잃으면 손절. 0.5 = +50%. 1~200배 어디서나 같은 뜻이다 */
 export const EXIT_PRESETS: Record<'tp' | 'sl', number[]> = { tp: [0.2, 0.5, 1, 2], sl: [0.1, 0.25, 0.5] };
-
-/** 이번 생에 거래가 벌어 온 돈(집 판 · 장부의 한 줄)(집 판 · 장부의 한 줄). claim = 지금 정산 한 번에 걷어 가는 돈 */
-export function journeyOf(o: { tradeNet: number; claim: number; settles: number; paid: number; claimWins: number }): { share: number; text: string; short: string } {
-  const share = o.claim > 0 ? o.tradeNet / o.claim : 0;
-  const sign = o.tradeNet >= 0 ? '+' : '−';
-  return {
-    share,
-    // U-67(사용자: "이자 한 번 버는 거 의미 없어"): 「이자 n번 치」로 읽어 주던 꼬리를 뺐다. 돈만 적는다
-    short: `거래 ${sign}${n(o.tradeNet)}`,
-    text: `이번 생 낸 돈 ${n(o.paid)}, 거래로 ${sign}${n(o.tradeNet)}`,
-  };
-}
 
 // ── U-42(회차 5): 장에 맞춘 출구 · 수수료가 기울인 승률 · 정산 빼고 전부 ─────────────────────────────
 // 「이자 한 번 걸기」의 장에 맞춘 크기(maxSwing · autoExit, U-42 ①)는 뺐다(U-46 사용자: "이자 한 번 걸기는 제외").

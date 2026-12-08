@@ -1,14 +1,14 @@
 // 시제품 화면의 읽기 모델(순수 함수). 엔진 값을 그대로 읽고 새 규칙은 만들지 않는다.
 import { balance, lenderById } from '../../engine/data';
 import { forecast } from '../../engine/settlement';
-import { fixedInterest, interestDue, lenderLimit, totalDebt } from '../../engine/selectors';
-import type { CoinId, GameState } from '../../engine/types';
+import { fixedInterest, interestDue, lenderLimit, lenderRate, totalDebt } from '../../engine/selectors';
+import type { GameState } from '../../engine/types';
 import type { TipArgs } from './guide';
 
 /** 몇 번째 생인가(1부터). 엔진의 세대 번호는 2에서 시작한다. */
 export const lifeNo = (g: GameState): number => g.family.generation - balance.start.generation + 1;
 
-/** 첫 생의 첫 추심원이 오기까지(초)의 상한(U-39 ⑤). U-47: 튜토리얼 동안 정산은 20초라 실제로는 20초다. */
+/** 첫 생의 첫 추심원이 오기까지(초)의 상한(U-39 ⑤) */
 export const FIRST_VISIT_SEC = 60;
 export const firstVisitSec = (interval: number): number => Math.min(interval, FIRST_VISIT_SEC);
 
@@ -16,11 +16,11 @@ export const firstVisitSec = (interval: number): number => Math.min(interval, FI
 export function claim(g: GameState, f = forecast(g)): { interest: number; living: number; total: number } {
   return { interest: Math.round(f.interest), living: Math.round(f.living), total: Math.round(f.interest + f.living) };
 }
-/** 오소리 사무소에서 한 번 빌리면: 받는 돈, 빌린 뒤 빚과 이자(엔진 값) */
+/** 오소리 사무소에서 한 번 빌리면: 받는 돈, 금리(엔진이 매기는 값. 옛 값은 lenders.json 의 1.3%를 읽었다, U-75 고침 F3) */
 export function officeOffer(g: GameState): { lend: number; ratePct: number; room: number } {
   const l = lenderById.shark1;
   const room = Math.max(0, lenderLimit(g, 'shark1') - g.run.debts.shark1.principal);
-  return { lend: Math.min(l.borrowUnit!, room), ratePct: ratePct(l.rate), room };
+  return { lend: Math.min(l.borrowUnit!, room), ratePct: ratePct(lenderRate(g, 'shark1')), room };
 }
 /** 정산당 금리 → 화면의 % 숫자(소수 둘째 자리까지, 끝의 0 은 뺀다): 0.013 → 1.3, 0.02 → 2, 0.0033 → 0.33 */
 export const ratePct = (rate: number): number => Math.round(rate * 10000) / 100;
@@ -36,7 +36,6 @@ export function currentGoal(g: GameState, from: number, everOpened: boolean): nu
   return i;
 }
 
-export const debtLine = (g: GameState): number => totalDebt(g.run);
 export const interestNow = (g: GameState): number => (['bank', 'capital', 'shark1', 'shark2'] as const).reduce((a, id) => a + interestDue(g, id), 0);
 /** 고정금리 몫(엄마 빚)의 이자: 금리 인상 사건에도 그대로다 */
 export const fixedInterestNow = (g: GameState): number => Math.round((['bank', 'capital', 'shark1', 'shark2'] as const).reduce((a, id) => a + fixedInterest(g, id), 0));
@@ -48,32 +47,14 @@ export function isNearLiq(p: { liqDistPct: number; lev: number }): boolean {
   return p.liqDistPct < Math.min(5, 30 / Math.max(1, p.lev));
 }
 
-// ── 튜토리얼 거래(U-31): 오소리 대부가 시키는 첫 거래. 실시간 시세가 아니라 짜 둔 길을 간다 ──────────
-/** 거는 돈(증거금)과 배율. 첫 대출에서 이자를 떼고 남은 돈의 일부만 건다. */
-export const TUT = { market: 'DTC' as CoinId, margin: 30000, lev: 10, stepMs: 260, stepPct: 0.75, maxSteps: 24 };
-/** 짜 둔 시세의 k 번째 값: 고른 쪽의 반대로만 간다(롱이면 내리고 숏이면 오른다). 살짝 흔들리며 걸음마다 stepPct%. */
-export function tutorialPrice(real: number, dir: 1 | -1, k: number): number {
-  const wig = k % 3 === 2 ? -0.35 : 0; // 세 걸음에 한 번 살짝 되돌아갔다가 더 간다
-  return real * (1 - dir * ((TUT.stepPct * k + wig) / 100));
-}
+/** 길잡이 대사(guide.ts 「배율은 10배로 걸려 있어요」)에 끼우는 배율. 옛 첫 주문 튜토리얼(U-31)의 배율 그대로다 */
+const TIP_LEV = 10;
 
 /** 튜토리얼 대사(guide.ts)에 끼우는 숫자. 전부 엔진 값이다. */
 export function tipArgs(g: GameState): TipArgs {
   const c = claim(g);
   return {
     claim: c.total, living: c.living,
-    lend: officeOffer(g).lend || (lenderById.shark1.borrowUnit ?? 0), rate: officeOffer(g).ratePct, debt: totalDebt(g.run), lev: TUT.lev,
+    lend: officeOffer(g).lend || (lenderById.shark1.borrowUnit ?? 0), rate: officeOffer(g).ratePct, debt: totalDebt(g.run), lev: TIP_LEV,
   };
-}
-
-// ── 정산 막대(U-47): 집 판의 한 줄 ─────────────────────────────────────────
-export function settleBar(g: GameState) {
-  const { interest, living } = claim(g);
-  const due = interest + living;
-  const cash = Math.max(0, g.run.cash);
-  const left = cash - due;
-  const scale = Math.max(1, due * 1.5);
-  const ok = left >= 0;
-  const text = ok ? `이대로면 ${Math.round(left).toLocaleString('ko-KR')} 남아요` : `이대로면 ${Math.round(-left).toLocaleString('ko-KR')} 모자라요`;
-  return { cash, due, interest, living, left, ok, over: cash > scale + 0.5, text, pct: (x: number) => Math.max(0, Math.min(100, (x / scale) * 100)) };
 }

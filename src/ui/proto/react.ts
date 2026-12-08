@@ -102,9 +102,6 @@ export function closeScene(re: Reaction | null, run: { bigWin: boolean; bigLoss:
 /** [갚으러 간다] [쥐고 있는다]는 오소리 빚이 남았을 때만. 다 갚았으면 장면은 줄만 보인다 */
 export const offersRepay = (debt: number): boolean => debt > 0;
 
-/** 수익 인증서를 물어볼 만한 이익인가: 넣은 돈의 절반 이상을 땄을 때만(ROE +50%, 잔돈 이익마다 묻지 않는다. 11-28 결정: 청구액 갈래는 뺐다) */
-export const worthCertificate = (pnl: number, margin: number): boolean => pnl > 0 && pnl >= Math.max(1, margin) * (REACT_ROE.cert / 100);
-
 /** 정산 한 번 */
 export interface SettleCtx {
   /** 오소리 대부 이자(추심원이 걷는 돈) */ interest: number;

@@ -1,10 +1,10 @@
-// U-47: 정산 한 번 = 60초(첫 생의 튜토리얼 동안은 20초), 정산당 돈은 1/3(초당 흐름은 그대로).
+// U-47: 정산 한 번 = 60초, 정산당 돈은 1/3(초당 흐름은 그대로).
 // 배율은 처음부터 50배, 위험 고지 확인서에 발도장을 찍는 순간 200배. B1 = 한 번 버티기, B3a = 고배율 축하금.
 // 날다람쥐코인(FLY)이 여섯째 종목으로 들어오고, 포지션은 종목마다 하나씩 거래할 수 있는 종목 수(6)만큼.
 import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures, settleOnce, tickN } from './helpers';
 import { balance, marketDefs } from '../../src/engine/data';
-import { endIntro, settleSec } from '../../src/engine/pace';
+import { settleSec } from '../../src/engine/pace';
 import { MAX_POSITIONS, levCapNow, liqPrice, waiverAvailable } from '../../src/engine/futures';
 import { holdBuffer } from '../../src/engine/skilltree';
 import { SimFeed, SIM_FLY_EPOCH } from '../../src/engine/feed/simFeed';
@@ -21,46 +21,16 @@ function trader(): GameState {
 }
 
 describe('정산 간격 (U-47)', () => {
-  it('보통은 60초, 튜토리얼(run.intro) 동안은 20초', () => {
+  it('정산은 60초마다', () => {
     const g = bare();
     expect(balance.settlement.intervalSec).toBe(60);
-    expect(balance.settlement.introSec).toBe(20);
-    expect(g.run.intro).toBeFalsy(); // createGame 은 튜토리얼 표시를 켜지 않는다
     expect(settleSec(g.run)).toBe(60);
-    g.run.intro = true;
-    expect(settleSec(g.run)).toBe(20);
-  });
-
-  it('튜토리얼 동안은 20틱마다 정산, endIntro 뒤에는 60틱마다', () => {
-    const g = bare();
-    g.run.intro = true;
-    g.run.settleIn = 20;
-    tickN(g, 20);
-    expect(g.run.settleNo).toBe(1);
-    expect(g.run.settleIn).toBe(20);
-    A(g, { type: 'endIntro' });
-    expect(g.run.intro).toBe(false);
-    expect(g.run.settleIn).toBe(60);
     tickN(g, 59);
-    expect(g.run.settleNo).toBe(1);
+    expect(g.run.settleNo).toBe(0);
     tickN(g, 1);
-    expect(g.run.settleNo).toBe(2);
+    expect(g.run.settleNo).toBe(1);
     expect(g.run.settleIn).toBe(60);
   });
-
-  it('endIntro 는 이번 구간에서 지난 몫을 지키며 남은 시간을 3배로 늘린다', () => {
-    const g = bare();
-    g.run.intro = true;
-    g.run.settleIn = 20;
-    tickN(g, 5); // 20초 중 5초가 지났다(1/4)
-    expect(g.run.settleIn).toBe(15);
-    endIntro(g);
-    expect(g.run.settleIn).toBe(45);
-    // 한 번 더 불러도 아무 일 없다
-    expect(endIntro(g).ok).toBe(true);
-    expect(g.run.settleIn).toBe(45);
-  });
-
 });
 
 describe('배율 (U-47): 처음 50배, 확인서 발도장으로 바로 200배', () => {

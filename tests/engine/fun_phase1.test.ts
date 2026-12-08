@@ -6,20 +6,18 @@ import { balance, eventsMeta } from '../../src/engine/data';
 import { dangerOf, liqDistPct, liqPrice, processBar, RAMEN_LIQS } from '../../src/engine/futures';
 import { forecast } from '../../src/engine/settlement';
 import { livingDue } from '../../src/engine/selectors';
-import { quietSettlements, rollEvent } from '../../src/engine/events';
+import { rollEvent } from '../../src/engine/events';
 import { createLiteGame } from '../../src/engine/lite';
 import { createGame } from '../../src/engine/game';
 import { migrate } from '../../src/engine/save';
 import { dangerOf as uiDanger } from '../../src/ui/proto/tension';
 import type { GameState } from '../../src/engine/types';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => { act1(false); eventsMeta.rollProbPerSettlement = 0; });
+afterEach(() => { eventsMeta.rollProbPerSettlement = 0; });
 const MR = balance.trading.maintenanceRate as number;
 
 /** 수수료 없는 판(첫 10거래 무료)을 하는 생: 손에 100만, 빚 없음 */
 function trader(): GameState {
-  act1(true);
   const g = bare();
   openFutures(g);
   g.run.cash = 1_000_000;
@@ -137,7 +135,6 @@ describe('기사회생: 청산가 코앞까지 갔다가 따고 나온 판 (4번
     for (const g of [far, lost, tiny, dead]) { expect(g.run.stats.comebacks ?? 0).toBe(0); expect(g.family.bestSave).toBeUndefined(); }
   });
   it('수수료를 내는 판은 수수료를 빼고 1%를 넘겨야 한다', () => {
-    act1(true);
     const g = bare();
     openFutures(g);
     g.run.cash = 1_000_000;
@@ -296,7 +293,6 @@ describe('연승과 연속 청산 (4번 ②)', () => {
 describe('세 번째 연속 청산: 오소리 대부의 라면값 (4번 ②)', () => {
   /** 빚을 지고 손에 돈이 넉넉한 라이트 생 */
   function lite(): GameState {
-    act1(true);
     const g = createLiteGame({ seed: 5 });
     openFutures(g);
     g.run.cash = 1_000_000;
@@ -339,18 +335,6 @@ describe('세 번째 연속 청산: 오소리 대부의 라면값 (4번 ②)', (
     liq(g); liq(g); liq(g);
     expect(g.run.livingWaiveNext).toBe(true);
   });
-  it('본편(집이 있는 생)에는 없다: 생활비가 커서 가장 작은 판으로 일부러 세 번 청산당하는 편이 남는다', () => {
-    const g = trader();
-    g.run.house = 4;
-    const living = livingDue(g);
-    expect(living).toBeGreaterThan(3 * (balance.trading.minMargin as number)); // 가장 작은 판 세 개보다 크다
-    liq(g); liq(g); liq(g);
-    expect(g.run.liqStreak).toBe(3); // 셈은 그대로 한다
-    expect(g.run.livingWaiveNext).toBeUndefined();
-    expect(livingDue(g)).toBe(living);
-    settleOnce(g);
-    expect(g.run.lastSettlement!.livingWaived).toBeUndefined();
-  });
   it('라이트의 생활비는 가장 작은 판 세 개보다 작다(일부러 청산당해도 남지 않는다)', () => {
     const g = lite();
     expect(livingDue(g)).toBeLessThan(3 * (balance.trading.minMargin as number));
@@ -358,9 +342,8 @@ describe('세 번째 연속 청산: 오소리 대부의 라면값 (4번 ②)', (
 });
 
 describe('라이트의 조용한 정산은 5번 (선행 작업)', () => {
-  it('숫자: 라이트 5번, 본편 9번', () => {
-    expect(quietSettlements(createLiteGame().run)).toBe(5);
-    expect(quietSettlements(createGame().run)).toBe(9);
+  it('숫자: 생의 처음 5번의 정산은 조용하다', () => {
+    expect(eventsMeta.quietSettlements).toBe(5);
   });
   it('라이트는 다섯 번째 정산부터 사건이 굴러간다(네 번째까지는 조용하다)', () => {
     eventsMeta.rollProbPerSettlement = 1;
@@ -375,7 +358,6 @@ describe('라이트의 조용한 정산은 5번 (선행 작업)', () => {
     expect(fired(5)).toBe(true);
   });
   it('무료 거래를 다 쓰고 다섯 번의 정산이 지난 라이트 생에는 금리 인상이 뽑힌다. 무료 거래가 남았으면 안 뽑힌다', () => {
-    act1(true);
     eventsMeta.rollProbPerSettlement = 1;
     const hikes = (used: number): number => {
       let k = 0;

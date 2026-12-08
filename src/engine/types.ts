@@ -2,12 +2,12 @@
 import type { TradeFinish, TradeTrace } from './tradeReplay';
 
 export type LenderId = 'bank' | 'capital' | 'shark1' | 'shark2';
-export type DebtId = LenderId | 'tax';
+/** 빚이 있는 곳 = 돈줄 */
+export type DebtId = LenderId;
 export type PayId = DebtId | 'upkeep';
 export type CoinId = 'DTC' | 'BTH' | 'SMS' | 'MDT';
 export type MarketId = CoinId | 'JQQ';
 export type Dir = 1 | -1;
-export type Branch = 'forced' | 'simple' | 'limited' | 'renounce' | 'gift';
 export type MarketStatus = 'open' | 'delayed' | 'halted';
 export type DayTime = 0 | 1 | 2 | 3; // 아침 낮 저녁 밤
 
@@ -27,50 +27,9 @@ export interface Notice {
 
 export interface DebtState {
   principal: number;
-  inherited: number; // 승계 빚(원금 중 물려받은 몫). 통계 `inheritedDebt.*`
+  inherited: number; // 처음 코인 빚의 몫(원금 가운데). 금리 상한 rateCap 이 이 몫에만 붙는다(고정금리)
   overdue: number;
-  graceLeft: number; // 남은 이자 유예 정산 수
-  rateCap?: number | null; // 승계 몫(inherited)에만 적용되는 금리 상한(단순승인 4%)
-  /** 원금 가운데 따로 정한 금리가 붙는 몫(U-31: 오소리 대부의 두 번째 대출부터). 갚을 때는 이 몫부터 줄어든다 */
-  tranches?: { amount: number; rate: number }[];
-}
-
-export interface FriendState {
-  trust: number;
-  debt: number;
-  broken: boolean;
-  dueAt: number | null; // 갚기로 한 날(run.settleNo 기준)
-  everBorrowed: boolean;
-  maxedOut: boolean;
-}
-
-export interface CoinWheelState {
-  on: boolean;
-  autoSell: boolean;
-  tagBy: LenderId | 'tax' | null;
-  /** 알바 햄스터가 이 쳇바퀴를 돌린다(U-30). 없으면 주인공이 탭할 때만 돈다 */
-  staffed?: boolean;
-}
-
-export interface EquipmentUnit {
-  uid: string;
-  tier: string;
-  coin: CoinId;
-  on: boolean;
-  cost: number; // 낸 값(구매가). 평가·공매·가압류 계산의 기준
-  tagBy: LenderId | 'tax' | null;
-  boughtWithLoan: boolean;
-  inheritedSign: boolean;
-  boughtTick: number;
-  /** 알바가 붙어 있다(일당이 있는 설비만 뜻이 있다, U-30) */
-  staffed?: boolean;
-}
-
-export interface UpgradeState {
-  body: Record<string, number>;
-  run: Record<string, number>;
-  coinWheel: Record<string, Record<string, number>>; // 종목 id -> { oil, spokes, power }
-  tier: Record<string, number>; // 설비 단계 id -> 단계
+  rateCap?: number | null; // inherited 몫의 금리 상한
 }
 
 export interface Position {
@@ -81,7 +40,7 @@ export interface Position {
   tut?: boolean;
   dir: Dir;
   lev: number;
-  margin: number; // 지금 증거금(펀딩비 차감 후)
+  margin: number; // 지금 증거금
   margin0: number; // 넣은 증거금 합
   notional: number;
   entry: number;
@@ -94,17 +53,12 @@ export interface Position {
   adds: number;
   marginPct: number; // 진입 때 현금 대비 증거금(%)
   feesPaid: number;
-  fundingPaid: number;
   peakRoe: number; // %
   roeLowSec: number; // ROE -80% 아래에 머문 초
   marginCalled: boolean;
   fundedBy: string | null;
-  tipSource: string | null;
-  tipAgree: number;
   entryAtHigh: boolean;
   entryAtLow: boolean;
-  fadedWire: boolean;
-  newsAfterEntry: 'up' | 'down' | null;
   closeReserved: boolean; // 시장 지연 중 예약된 정리
   reservedStops: { sl: number | null; tp: number | null } | null;
   revenge: { dir: 'same' | 'opposite'; within: number } | null; // 청산 뒤 다시 들어간 포지션
@@ -147,36 +101,16 @@ export interface LastPos {
   tpRoe: number | null;
   adds: number;
   viaJump: boolean;
-  viaFunding: boolean;
   fundedBy: string | null;
-  tipSource: string | null;
-  tipWasRight: boolean;
-  tipAgree: number;
   revenge: { dir: 'same' | 'opposite'; within: number } | null;
   entryAtHigh: boolean;
   entryAtLow: boolean;
-  fadedWire: boolean;
-  newsAfterEntry: 'up' | 'down' | null;
   maxRoe: number;
   roeLowMin: number;
-  fundingPaid: number;
   pnl: number; // 실현 손익(수수료 포함, 청산이면 -증거금)
   ended: 'liq' | 'sl' | 'tp' | 'close';
   settleNo: number;
   tick: number;
-}
-
-export interface TipRecord {
-  id: string;
-  source: string;
-  market: string;
-  dir: 0 | 1 | -1;
-  tick: number;
-  settleNo: number;
-  base: number; // 말한 때의 가격
-  counted: boolean;
-  fact: boolean;
-  result: 'hit' | 'miss' | null;
 }
 
 export interface SettleBar {
@@ -218,7 +152,7 @@ export interface AwayReport {
 
 export interface ActiveEffect {
   id: string;
-  type: 'rateMultiplier' | 'appraisalMultiplier';
+  type: 'rateMultiplier';
   multiplier: number;
   remaining: number; // 남은 정산 회차
 }
@@ -228,26 +162,14 @@ export interface PendingEvent {
   startsIn: number; // 이 값이 0 이 되는 정산에서 효과가 시작
 }
 
-export interface OfferState {
-  id: string; // offers.list 의 id
-  from: number; // 생긴 정산 번호
-  by: string;
-}
-
-export interface PromoLoan {
-  amount: number;
-  n: number; // 대출 뒤 지난 정산 수
-}
-
 export interface RecentBorrow {
   src: string;
-  kind: 'lender' | 'friend';
   tick: number;
   counted: boolean;
 }
 
 export interface Bankruptcy {
-  cause: string; // LIQ TIP SHARK BANK UPKEEP SEIZE FRIEND LEGACY
+  cause: string; // LIQ SHARK BANK UPKEEP
   lastLender: PayId | null;
   shortfall: number;
   tick: number;
@@ -258,37 +180,16 @@ export interface Bankruptcy {
 
 export interface FamilyState {
   generation: number;
-  han: number; // 영구 재화(legacyPoints). 표시 이름은 data/legacy.json
-  hanSpent: number;
-  tree: Record<string, number>;
-  pending: { peakNetWorth: number; minedValue: number; endingPoints: number; simpleStreak: number };
-  ledger: Record<string, { count: number; holders: { gen: number; name: string }[]; firstAt: number; scenes: EventLogItem[] }>;
-  peakNetWorth: number;
-  barehandPeak: number;
-  tipBook: Record<string, { said: number; hit: number }>;
-  heirlooms: Record<string, { level: number; pawnedTo: string | null; lostCount?: number }>;
-  traits: string[]; // 최대 2 (기질 id)
-  deepBlood: boolean;
-  lenderRelations: Record<string, 'tie' | 'grudge' | null>;
-  traces: string[];
-  lineage: { gen: number; name: string; endedBy: string; branch: string; peak: number }[];
-  stats: Record<string, number>;
-  retireStreak: number;
-  chainBroken: boolean;
-  /** 황금 실물 도토코인: 영구 스킬트리(거래 한 갈래)의 재화. han 과 따로 센다 */
-  gold: number;
-  /** 지금까지 받은 황금 도토코인 합 */
-  goldEarned: number;
   /** 스킬트리 노드 레벨(가진 것). 그 생에 켜진 것은 run.skill */
   skill: Record<string, number>;
   /** 길마다 3단계 둘 중 이번에 켤 것 */
   skillPick: Partial<Record<'A' | 'B' | 'C', string>>;
-  /** 라이트 엔딩 도감(engine/liteEndings.ts): 엔딩 id → 본 횟수, 처음 본 세대. 생과 저장을 넘어 남는다 */
+  /** 엔딩 도감(engine/liteEndings.ts): 엔딩 id → 본 횟수, 처음 본 세대. 생과 저장을 넘어 남는다 */
   liteBook?: Record<string, { count: number; firstAt: number }>;
   /** 완납 영수증을 처음 받은 세대와 빚 없는 현금으로 찍은 최고 도장 단계 */
   liteClearGen?: number;
   liteSavings?: number;
-  /** 라이트 나무의 재화 열매(U-62, engine/liteFruit.ts): 처음 보는 엔딩마다 1개. 황금 도토코인 대신 */
+  /** 나무의 재화 열매(U-62, engine/liteFruit.ts): 처음 보는 엔딩마다 1개 */
   fruit?: number;
   /** 지금까지 받은 열매 합 */
   fruitEarned?: number;
@@ -296,14 +197,17 @@ export interface FamilyState {
   bestSave?: { pct: number; market: string; lev: number; roe: number; at: number };
   /** 숲속 증권의 훈장(재미 확장 3번): 대주주로 앉아 본 종목, 받은 휴지조각 증서 수, 신문에 싣는 한 줄. 생과 저장을 넘어 남는다 */
   stockBadges?: { takeover: string[]; delistedCount: number; paperAd?: string };
+  /** 옛 저장에만 있는 칸(U-75 앞의 판이 적었다. 읽기만 하고 새로 적지 않는다): 은퇴 수(retires), 가장 큰 손실(maxLoss) */
+  stats?: Record<string, number>;
+  /** 옛 저장에만 있는 칸: 지난 생들(은퇴한 세대를 찾는다) */
+  lineage?: { gen: number; endedBy: string }[];
+  /** 옛 저장에만 있는 칸: 남은 황금 도토코인(열매로 옮긴다, liteFruit.ts migrateLiteFruit) */
+  gold?: number;
 }
 
 export interface FuturesState {
   open: boolean;
-  edu: number; // 본 사전교육 장 수
-  mock: boolean; // 모의거래를 마쳤는가
   defaultLev: number;
-  openedAtSettle: number | null;
   levCap: number;
   closedTrades: number;
   waiver: boolean;
@@ -311,17 +215,12 @@ export interface FuturesState {
 
 export interface SettlementReport {
   settleNo: number;
-  mined: number; // 캔 값(시가 도토리)
-  power: number; // 전기세
   interest: number;
   living: number;
-  tax: number;
   paid: number;
   unpaid: number;
+  /** 모자라 급매한 주식 값(숲속 증권) */
   forcedSold: number;
-  /** 낸 알바 일당 합과 일당을 못 받아 나간 알바 수(U-30) */
-  wages: number;
-  quit: number;
   /** 라이트의 소개(U-65): 이 정산에 못 낸 돈을 다음 돈줄이 빌려 대신 냈다. paid = 대신 낸 돈, signed = 그 돈줄 장부에 적힌 돈(선이자 포함) */
   refer?: { from: 'shark1' | 'capital'; to: 'capital' | 'shark2'; paid: number; signed: number; first: boolean }[];
   /** 이 정산의 생활비를 오소리 대부가 냈다(연속 청산 세 번째의 라면값, 재미 확장 4번). living 은 0 */
@@ -335,61 +234,28 @@ export interface RunState {
   refPrice: Record<string, number>; // 세대 시작가(종목별, 고정)
   prices: Record<string, number>; // 지금 가격(틱마다 갱신, 런타임에서 들어옴)
   marketStatus: MarketStatus;
-  branch: Branch;
   tick: number;
   settleIn: number;
   settleNo: number;
   cash: number;
-  cashLocked: 0;
-  wallet: Record<string, { qty: number; locked: 0 }>;
-  walletTagBy: LenderId | 'tax' | null;
-  walletPeakValue: number;
-  coinWheels: Record<string, CoinWheelState>; // 키 = 종목 id (DTC ...)
-  equipment: EquipmentUnit[];
-  upgrades: UpgradeState;
-  riding: CoinId | null;
-  /** 캐는 즉시 팔 때 1도토리에 못 미친 나머지(다음 판매에 얹는다) */
-  sellFrac: number;
-  minedValue: number; // 이번 세대 누적 채굴(세대 시작가 기준 도토리어치)
   futures: FuturesState;
   debts: Record<DebtId, DebtState>;
-  taxDueIn: number | null;
-  upkeepArrears: number;
-  upkeepOverdue: number;
-  friends: Record<string, FriendState>;
-  house: number;
   positions: Record<string, Position>;
   recentFinishes?: Record<string, TradeFinish>;
   effects: ActiveEffect[];
   pendingEvents: PendingEvent[];
-  offers: OfferState[];
-  offerSeen: Record<string, number>; // 제안 id -> 마지막으로 나온 정산 번호(쿨다운)
   shark2Open: boolean;
   eventLog: EventLogItem[];
   tradeLog: unknown[];
-  recentTips: TipRecord[];
   mkt: { cur: Record<string, SettleBar & { ticks: number }>; bars: Record<string, SettleBar[]>; avg: Record<string, MarketAvg>; avgFromServer: boolean };
   lastPos: LastPos | null;
   lastClose: { market: string; dir: Dir; settleNo: number; tick: number; liq: boolean } | null;
-  tipCooldown: Record<string, number>;
-  reserved: { kind: 'close'; market: string }[];
-  view: { tab: 'village' | 'trade' };
   report: AwayEntry[] | null;
   recentBorrows: RecentBorrow[];
   stats: Record<string, any>;
   peakNetWorth: number;
   lastSeenTick: number;
   over: boolean;
-  // 엔진 내부 상태
-  uidSeq: number;
-  tapsThisTick: number;
-  garnishAcc: Record<string, number>; // 가압류로 모은 소수(채권처별)
-  rolloverPending: Record<string, boolean>;
-  waivePending: Record<string, boolean>;
-  promos: Record<string, PromoLoan[]>;
-  subsidyUsed: boolean;
-  surplusAnnounced: boolean;
-  firstWheelHintShown: boolean;
   notices: Notice[];
   bankruptcy: Bankruptcy | null;
   lastSettlement: SettlementReport | null;
@@ -399,8 +265,6 @@ export interface RunState {
   marginCall: { market: string; tick: number } | null;
   /** 하루 손실 한도(C3b). null = 없음 */
   dayLossLimit: number | null;
-  /** 첫 생의 튜토리얼 동안: 정산 간격이 balance.settlement.introSec(U-47). 끝나면 false(pace.ts endIntro) */
-  intro?: boolean;
   /** 튜토리얼 판(길잡이, 짜 둔 시세)을 여는 동안 true. 여기서 연 판은 tut 표시를 달고 거래액과 승급 셈에서 빠진다(frxRank.ts). 화면이 켜고 끈다(tutTrade.ts) */
   tutTrade?: boolean;
   /** FRX 회원 등급(U-56 ③, 사용자 결정): 새싹 0, 단골 1 … 등급마다 수수료가 조금 준다(skilltree.ts baseFeeRate). 화면이 도장으로 셈해 넣는다(setFeeTier) */
@@ -572,23 +436,14 @@ export interface LiteReward {
 }
 
 export interface PendingEnding {
-  id: string; // END-xxx
+  id: string;
   cause: string;
   isNew: boolean;
-  via: 'normal' | 'repeat';
   nth: number; // 이 엔딩을 얻은 횟수(이번 포함)
   title: string;
-  line: string; // {laborTaps} 등을 채운 대사
-  lastThree: EventLogItem[];
-  nearMisses: { id: string; hint: string; missing: string }[]; // 한 끗 차이(최대 2)
-  nextGen: { trait: string | null; trace: string; heirloom: string | null };
-  collected: number; // 장부에 모은 수(이번 포함)
+  collected: number; // 도감에 모은 수(이번 포함)
   peakNetWorth: number;
-  settleNo: number;
-  offline: boolean;
-  awayHours: number | null;
-  snapshot: Record<string, any>;
-  /** 라이트 엔딩(engine/liteEndings.ts): 글 줄, 모은 수와 전체, 고를 때 본 꼬리표 */
+  /** 엔딩(engine/liteEndings.ts): 글 줄, 모은 수와 전체, 고를 때 본 꼬리표 */
   lite?: { lines: string[]; total: number; tags: string[]; death: boolean;
     /** 이 엔딩이 준 것(U-62): 열매, 공짜 가지, 도감 보상. 다시 본 엔딩은 열매 0 */
     reward?: LiteReward;
@@ -604,23 +459,10 @@ export interface Settings {
   guides: Record<string, boolean>;
 }
 
-/** 세대가 끝난 뒤 엔딩 카드 -> 재산 명세서 -> 가문 특성 트리 -> 다음 세대 시작. 저장되므로 어디서 꺼도 이어진다(AC-v2-148). */
-export interface HanCalc {
-  peak: number; mined: number; endingPoints: number; peakTerm: number; minedTerm: number; score: number;
-  ledgerMul: number; repeatMul: number; crestMul: number; branchMul: number; award: number;
-}
+/** 생이 끝난 뒤: 엔딩 카드 -> 재산 명세서(상속포기) -> 나무 -> 다음 생. 저장되므로 어디서 꺼도 이어진다(AC-v2-148). */
 export interface Estate {
-  kind: 'bankrupt' | 'retire';
   step: 'card' | 'statement' | 'tree';
-  chosen: Branch | null;
-  award: number;
-  calc: HanCalc | null;
-  maxim: string | null;
-  simpleStreakBefore: number;
-  cause: string;
-  surplus: number; // 상속 개시 때 경매 잉여금(한정승인 현금)
-  /** 이 생이 받은 황금 실물 도토코인(스킬트리 재화). 한 번만 준다 */
-  gold?: number;
+  chosen: 'renounce' | null;
 }
 
 export interface GameState {
@@ -653,4 +495,8 @@ export interface Res {
   paid?: number;
   cleared?: boolean;
   amount?: number;
+  /** 마진콜 전화로 넣을 때 오소리가 얹어 준 돈(나무 B2 꼬리). 정리할 때 먼저 돌려준다 */
+  lent?: number;
+  /** 갚을 때 오소리가 장부에서 더 지운 돈(나무 C4 장부 정리). 갚은 돈(paid)에는 들지 않는다 */
+  writeOff?: number;
 }

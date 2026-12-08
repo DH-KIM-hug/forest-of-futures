@@ -1,18 +1,16 @@
 // U-40(회차 3): FRX 숲거래소 오픈 기념 — 수수료 무료. 끝나면 0.01%(U-46: 0.02% → 0.01%). 시세·청산 공식은 그대로.
 // 2026-12-08(재미 확장 선행 작업): 정산 60번 무료 → 「첫 10거래 무료」. 생마다 처음 열 번의 거래(새로 연 판)는 들어갈 때도 나올 때도 무료다.
 // 길잡이 판과 추가 진입은 세지 않고, 무료로 연 판은 무료 거래를 다 쓴 뒤에도 추가 진입과 출구가 무료다.
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures, settleOnce, tickN } from './helpers';
 import { balance } from '../../src/engine/data';
-import { applyBirth, baseFeeRate, feeEventLeft, feeRate, freeTradesUsed, openingEvent, paidFeeRate } from '../../src/engine/skilltree';
+import { applyBirth, feeEventLeft, feeRate, freeTradesUsed, openingEvent, paidFeeRate } from '../../src/engine/skilltree';
 import { exitFee, liqPrice } from '../../src/engine/futures';
 import { createGame } from '../../src/engine/game';
 import { migrate } from '../../src/engine/save';
 import type { GameState } from '../../src/engine/types';
 
 const T = balance.trading as typeof balance.trading & { openingEvent: { freeTrades: number; afterFeeRate: number } };
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => act1(false));
 function trader(levels: Record<string, number> = {}): GameState {
   const g = bare();
   openFutures(g);
@@ -30,21 +28,16 @@ function roundTrip(g: GameState, margin = 10_000, lev = 10): void {
 }
 
 describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () => {
-  it('숫자: 첫 10거래 무료, 다 쓰면 0.01%(U-46, 옛 0.04% · 0.02%보다 싸다). 1막 시제품에서만 켜진다', () => {
+  it('숫자: 첫 10거래 무료, 다 쓰면 0.01%(U-46, 옛 0.04%, 0.02%보다 싸다). 오픈 기념은 늘 켜져 있다(U-75)', () => {
     expect(T.openingEvent).toMatchObject({ freeTrades: 10, afterFeeRate: 0.0001 });
     expect((T.openingEvent as { freeSettlements?: number }).freeSettlements).toBeUndefined();
     expect(T.openingEvent.afterFeeRate).toBeLessThan(T.feeRate);
-    expect(openingEvent()).toBeNull();
     const g = trader();
-    expect(feeEventLeft(g.run)).toBe(0);
-    expect(baseFeeRate(g.run)).toBe(T.feeRate); // 이벤트가 없는 판은 그대로 0.04%
-    act1(true);
     expect(openingEvent()).not.toBeNull();
     expect(feeEventLeft(g.run)).toBe(10);
     expect(feeRate(g, 200)).toBe(0);
   });
   it('남은 횟수는 새 판을 열 때마다 하나씩 준다. 정산이 지나가도 줄지 않는다', () => {
-    act1(true);
     const g = trader();
     settleOnce(g, 5);
     expect(g.run.settleNo).toBe(5);
@@ -66,12 +59,12 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     settleOnce(g, 3);
     expect(feeRate(g, 50)).toBeCloseTo(0.0001, 12); // 다시 무료가 되지 않는다
   });
-  it('무료인 동안: 들어갈 때·나올 때 한 푼도 안 낸다. 청산가는 수수료가 있을 때와 같다(시세·청산 공식은 건드리지 않는다)', () => {
+  it('무료인 동안: 들어갈 때, 나올 때 한 푼도 안 낸다. 청산가는 수수료가 있을 때와 같다(시세와 청산 공식은 건드리지 않는다)', () => {
     const paid = trader();
+    paid.run.stats.freeTradesUsed = 10; // 무료 거래를 다 쓴 판: 수수료를 낸다
     A(paid, { type: 'open', market: 'DTC', dir: 1, lev: 50, margin: 50_000 });
     const liqPaid = liqPrice(paid.run.positions.DTC);
     expect(paid.run.positions.DTC.feeFree).toBeUndefined();
-    act1(true);
     const g = trader();
     const cash0 = g.run.cash;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 50, margin: 50_000 }).ok).toBe(true);
@@ -87,7 +80,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(g.run.cash).toBe(cash0); // 시세가 그대로면 본전: 수수료가 없다
   });
   it('전부 걸기: 수수료 몫을 떼지 않고 가진 돈 전부가 증거금이 된다', () => {
-    act1(true);
     const g = trader();
     g.run.cash = 80_000;
     A(g, { type: 'open', market: 'DTC', dir: -1, lev: 200, marginPct: 100 });
@@ -95,7 +87,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(g.run.cash).toBe(0);
   });
   it('다 쓴 뒤: 0.01%를 내고, 나무의 할인(A1·A4)은 거기서부터 붙는다. 0 이 되지는 않는다', () => {
-    act1(true);
     const g = trader({ R: 1, A1: 30, A2: 1, A3a: 1, A4: 30 });
     g.run.stats.freeTradesUsed = 10;
     const r = feeRate(g, 25);
@@ -111,7 +102,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(plain.run.stats.eventNotional ?? 0).toBe(0);
   });
   it('다 쓴 뒤 등급 할인(FRX 회원 등급)이 곧바로 붙는다', () => {
-    act1(true);
     const g = trader();
     g.run.feeTier = 3;
     expect(feeRate(g, 50)).toBe(0); // 무료 거래가 남은 동안에는 등급과 상관없이 0
@@ -119,7 +109,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(feeRate(g, 50)).toBeCloseTo(0.00007, 12);
   });
   it('열 번째 판: 무료 거래를 다 쓴 뒤에 들고만 있으면 출구도 무료다. 그다음에 여는 판부터 낸다', () => {
-    act1(true);
     const g = trader();
     g.run.stats.freeTradesUsed = 9;
     const cash0 = g.run.cash;
@@ -139,7 +128,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(g.run.positions.DTC.feeFree).toBeUndefined();
   });
   it('무료 거래가 남아 있는 동안의 추가 진입은 무료고, 무료 거래를 더 쓰지 않는다', () => {
-    act1(true);
     const g = trader();
     g.run.stats.freeTradesUsed = 4;
     const cash0 = g.run.cash;
@@ -152,7 +140,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(g.run.stats.eventNotional).toBe(1_000_000); // 무료로 오간 크기에는 무료 추가 진입도 들어간다
   });
   it('무료로 연 판은 무료 거래를 다 쓴 뒤에도 추가 진입이 무료다(쪼개 넣기의 둘째, 셋째 몫도 같은 주문이다)', () => {
-    act1(true);
     const g = trader();
     g.run.stats.freeTradesUsed = 9;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 50_000 }).ok).toBe(true);
@@ -168,7 +155,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(g.run.stats.eventNotional).toBe(1_500_000);
   });
   it('반 익절을 한 판의 추가 진입은 수수료를 낸다, 무료 거래가 남아 있어도(판 하나를 넣었다 뺐다 하며 끝없이 무료로 거래할 수 없다)', () => {
-    act1(true);
     const g = trader({ R: 1, A1: 1 });
     g.run.stats.freeTradesUsed = 8;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true);
@@ -202,7 +188,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(fees).toBe(5 * fee);
   });
   it('수수료를 내고 연 판의 추가 진입은 그 판을 열 때의 수수료율로 낸다', () => {
-    act1(true);
     const g = trader();
     g.run.stats.freeTradesUsed = 10;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 50_000 });
@@ -213,7 +198,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(exitFee(g.run.positions.DTC)).toBe(100); // 100만 × 0.01%
   });
   it('길잡이 판(튜토리얼)은 무료이지만 무료 거래를 쓰지 않는다', () => {
-    act1(true);
     const g = trader();
     g.run.tutTrade = true;
     const cash0 = g.run.cash;
@@ -225,12 +209,10 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(feeEventLeft(g.run)).toBe(10);
   });
   it('비상금 주머니(C2)의 보험료는 무료 거래에도 낸다(무료는 거래소 수수료만)', () => {
-    act1(true);
     const g = trader({ R: 1, C1: 1, C2: 1 });
     expect(feeRate(g, 10)).toBeCloseTo(0.0001, 12);
   });
   it('생마다 다시 시작한다: 새 생은 쓴 무료 거래가 0 이다', () => {
-    act1(true);
     const g = trader();
     g.run.stats.freeTradesUsed = 12;
     expect(feeEventLeft(g.run)).toBe(0);
@@ -239,7 +221,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(feeEventLeft(next.run)).toBe(10);
   });
   it('옛 저장(무료 거래 셈이 없다): 쓴 수를 끝난 거래 수로 어림한다(많아야 10). 새로 열면 거기서부터 센다', () => {
-    act1(true);
     const g = trader();
     delete g.run.stats.freeTradesUsed;
     g.run.settleNo = 30; // 예전 규칙으로는 무료 기간 한가운데
@@ -256,7 +237,6 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(feeRate(old, 50)).toBeCloseTo(0.0001, 12);
   });
   it('저장을 읽을 때: 셈이 없던 저장에는 0 을 채우지 않고, 셈이 있는 저장은 그대로 읽는다', () => {
-    act1(true);
     const old = JSON.parse(JSON.stringify(createGame({ seed: 3 })));
     delete old.run.stats.freeTradesUsed;
     old.run.futures.closedTrades = 7;

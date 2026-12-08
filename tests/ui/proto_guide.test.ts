@@ -2,16 +2,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { fresh, A } from '../engine/helpers';
-import { HL, MOMENT, T, TIPS, TIP_IDS, hlSel, markTip, resetGuide, setGuideOff, tipSeen, tips, tipsLeft, tipsOf, type Moment, type TipArgs } from '../../src/ui/proto/guide';
-import { WHO_NAME, prologueTalk } from '../../src/ui/proto/text';
+import { A } from '../engine/helpers';
+import { createLiteGame } from '../../src/engine/lite';
+import { HL, T, TIP_IDS, hlSel, markTip, resetGuide, setGuideOff, tipSeen, tips, tipsLeft, tipsOf, type Moment, type TipArgs } from '../../src/ui/proto/guide';
+import { WHO_NAME } from '../../src/ui/proto/text';
 import { tipArgs } from '../../src/ui/proto/model';
 import { useProto } from '../../src/ui/proto/protoStore';
 
 const DIR = join(__dirname, '../../src/ui/proto');
 /** 화면 코드: 거래 화면(proto)과 그 안의 라이트 조각(proto/lite) */
 const SRC = [DIR, join(DIR, 'lite')].flatMap((d) => readdirSync(d).filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(join(d, f), 'utf8'))).join('\n');
-const ARGS: TipArgs = tipArgs(fresh());
+const ARGS: TipArgs = tipArgs(createLiteGame());
 const P = () => useProto.getState();
 /** 화면이 하는 대로: 맨 앞 장면의 줄을 전부 띄워(= 봤다고 적고) 닫는다 */
 function playFront(): string[] {
@@ -24,8 +25,9 @@ function playFront(): string[] {
 beforeEach(() => { resetGuide(); setGuideOff(false); P().resetLife(2); P().patch({ seen: {} }); });
 
 describe('튜토리얼 대사 (U-32): 모든 줄이 풀린다', () => {
-  it('엔진 값이 그대로 끼워진다(첫 청구 1,830, 대출 10만 1.3%, 빚 30만)', () => {
-    expect(ARGS).toEqual({ claim: 1830, living: 330, lend: 100000, rate: 1.3, debt: 300000, lev: 10 });
+  it('엔진 값이 그대로 끼워진다(첫 청구 3,400, 대출 10만, 빚 30만)', () => {
+    // 새 생: 코인 빚 30만에 오소리 금리 0.8%(2,400) + 생활비 1,000(data/lite.json)
+    expect(ARGS).toMatchObject({ claim: 3400, living: 1000, lend: 100000, rate: 0.8, debt: 300000, lev: 10 }); // 금리는 엔진이 매기는 오소리 금리(lite.json 0.8%)
   });
   it('줄마다: 아는 사람이 말하고, 글이 비어 있지 않고, 숫자가 빠지지 않고, 폰 화면 두 줄(34자) 안에 든다', () => {
     expect(TIP_IDS.length).toBe(10); // 개정 대본(2026-11-28): 설명 줄을 장면 대사로 덜어 냈다. 집과 지도 화면의 네 줄은 그 화면과 함께 없앴다(U-75)
@@ -36,7 +38,6 @@ describe('튜토리얼 대사 (U-32): 모든 줄이 풀린다', () => {
       expect(l.text.trim().length, id).toBeGreaterThan(5);
       expect(l.text, id).not.toMatch(/undefined|NaN|null|Infinity/);
       expect(l.text.length, `${id}: ${l.text}`).toBeLessThanOrEqual(42);
-      expect(Object.keys(MOMENT), id).toContain(TIPS[id].moment);
     }
   });
   it('비추는 화면 조각은 전부 화면 코드에 data-hl 로 붙어 있고, 쓰이지 않는 조각이 없다', () => {
@@ -48,21 +49,18 @@ describe('튜토리얼 대사 (U-32): 모든 줄이 풀린다', () => {
     }
     for (const k of used) expect(Object.keys(HL)).toContain(k);
   });
-  it('말투(개정 대본): 늘이는 "~요오"와 물결은 없고, 가운데점도 없다. 프롤로그는 추심원과 다로미가 주고받는다', () => {
+  it('말투(개정 대본): 늘이는 "~요오"와 물결은 없고, 가운데점도 없다', () => {
     for (const id of TIP_IDS) {
       const l = T(id, ARGS);
       expect(l.text, id).not.toMatch(/요오|~|·/);
     }
-    const p = prologueTalk({ debt: 300000, interest: 4500 });
-    expect(p.some((t) => t.who === 'collector') && p.some((t) => t.who === 'hero')).toBe(true);
-    expect(p.every((t) => !/요오|·/.test(t.text))).toBe(true);
   });
 });
 
 describe('튜토리얼 대사 (U-32): 한 줄은 평생 한 번', () => {
   it('설명 장면: 처음엔 전부 나오고 시계를 멈춘다. 본 뒤에는 다시 넣어도 나오지 않는다(다음 생에도)', () => {
     // 라이트에 남은 설명은 포지션 두 줄뿐이다(U-75)
-    for (const m of (Object.keys(MOMENT) as Moment[]).filter((x) => tipsOf(x).length > 0)) {
+    for (const m of (['hud', 'exchange', 'goal', 'position'] as Moment[]).filter((x) => tipsOf(x).length > 0)) {
       const ids = tipsOf(m);
       expect(m).toBe('position');
       expect(tipsLeft(m), m).toBe(true);
@@ -96,10 +94,10 @@ describe('튜토리얼 대사 (U-32): 한 줄은 평생 한 번', () => {
     P().pushScene({ id: 'guide_position', again: true, lines: tips('position', ARGS) });
     expect(P().scenes.length).toBe(0);
   });
-  it('빌린 뒤의 숫자도 풀린다(빚 40만, 청구 3,130)', () => {
-    const g = fresh();
+  it('빌린 뒤의 숫자도 풀린다(빚 40만, 청구 4,200)', () => {
+    const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    expect(tipArgs(g)).toMatchObject({ debt: 400000, claim: 3130, lend: 100000 });
+    expect(tipArgs(g)).toMatchObject({ debt: 400000, claim: 4200, lend: 100000 }); // 40만 × 0.8% = 3,200 + 생활비 1,000
     expect(T('hud.debt', tipArgs(g)).text).toContain('40만');
   });
 });

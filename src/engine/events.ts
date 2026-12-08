@@ -1,7 +1,7 @@
 // 게임 안 사건(GDD_v2 3.12). 시세를 움직이는 사건은 없다.
 import { eventDefs, eventsMeta, eventById, type EventDef } from './data';
 import { nextRandom } from './rng';
-import { netWorth, totalDebt } from './selectors';
+import { totalDebt } from './selectors';
 import { feeEventLeft } from './skilltree';
 import { notify } from './util';
 import type { GameState, RunState } from './types';
@@ -26,37 +26,21 @@ export function decayEffects(g: GameState): void {
   const due = run.pendingEvents.filter((p) => p.startsIn <= 0);
   run.pendingEvents = run.pendingEvents.filter((p) => p.startsIn > 0);
   for (const p of due) startEffect(g, p.id);
-  const cur = run.effects[run.effects.length - 1];
-  run.stats.event = cur ? cur.id : null;
 }
 
 function startEffect(g: GameState, id: string): void {
-  const def = eventById[id];
-  const eff = def.effect;
-  if (eff.type === 'cash') return;
-  g.run.effects.push({ id, type: eff.type, multiplier: eff.value, remaining: (g.run.lite ? eff.liteSettlements : undefined) ?? eff.settlements });
-  g.run.stats.event = id;
-}
-
-/** 생의 첫 몇 번 정산은 사건을 굴리지 않는다. 라이트는 따로 짧다(liteQuietSettlements, 없으면 본편 값) */
-export function quietSettlements(run: RunState): number {
-  const m = eventsMeta as unknown as { quietSettlements?: number; liteQuietSettlements?: number };
-  return (run.lite ? m.liteQuietSettlements : undefined) ?? m.quietSettlements ?? 0;
+  const eff = eventById[id].effect;
+  g.run.effects.push({ id, type: eff.type, multiplier: eff.value, remaining: eff.settlements });
 }
 
 /** 새 사건 추첨. 35% 로 하나. */
 export function rollEvent(g: GameState): void {
   const run = g.run;
   // 세대의 첫 몇 번 정산은 조용하다(첫 이자·첫 대출의 숫자가 지원금·금리 인상에 흔들리지 않게)
-  if (run.settleNo < quietSettlements(run)) return;
+  if (run.settleNo < (eventsMeta.quietSettlements ?? 0)) return;
   if (nextRandom(run) >= eventsMeta.rollProbPerSettlement) return;
   const pool = eventDefs.filter((e) => {
     if (isRateHike(e) && totalDebt(run) === 0) return false;
-    if (e.oncePerRun && run.subsidyUsed) return false;
-    if (e.cond && e.cond.stat === 'netWorth' && !(netWorth(run) < e.cond.value)) return false;
-    // 라이트에는 집과 물려받은 돈이 없다(집 시세, 지원금은 뽑지 않는다). 라이트 전용 사건은 라이트에서만
-    if (run.lite && e.notInLite) return false;
-    if (!run.lite && e.liteOnly) return false;
     // 같은 종류가 진행 중이거나 예고 중이면 겹치지 않는다
     if (run.effects.some((x) => x.id === e.id) || run.pendingEvents.some((x) => x.id === e.id)) return false;
     // 쉬는 기간(U-41): 금리 인상은 지난번에 뽑힌 뒤 cooldownSettlements 번의 정산이 지나기 전에는 다시 뽑히지 않는다
@@ -78,14 +62,8 @@ export function rollEvent(g: GameState): void {
       break;
     }
   }
-  notify(run, run.lite && pick.liteText ? pick.liteText : pick.text, 'wire', `event:${pick.id}`);
+  notify(run, pick.text, 'wire', `event:${pick.id}`);
   run.stats[`eventAt.${pick.id}`] = run.settleNo;
-  if (pick.effect.type === 'cash') {
-    run.cash += pick.effect.value;
-    run.subsidyUsed = true;
-    run.stats.subsidyTaken = true;
-    return;
-  }
   if (pick.announceBefore) run.pendingEvents.push({ id: pick.id, startsIn: pick.announceBefore });
   else startEffect(g, pick.id);
 }

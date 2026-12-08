@@ -35,14 +35,13 @@ export function EndingFlow() {
   }
   if (e.step === 'statement') return <div className="pr-end"><p className="sub">…</p></div>;
   const run = g.run;
-  const retired = g.pendingEnding?.cause === 'RETIRE';
   return (
     <div className="pr-end re tree" role="dialog" aria-label="환생">
       <div className="re-top">
         <img src={sprite('hero')!.src} alt="" width={42} height={56} />
         <div>
           <h2>다시 눈을 뜬다</h2>
-          <p>{retired ? '완납 영수증을 액자에 넣었는데, 눈을 뜨니 손에 오소리의 봉투가 있다. 폰에는 FRX. 장부에 다시 40만.' : '폰 화면이 꺼졌다가 켜진다. 손에 오소리의 봉투, 장부에 40만. 또 그 아침이다.'}</p>
+          <p>폰 화면이 꺼졌다가 켜진다. 손에 오소리의 봉투, 장부에 40만. 또 그 아침이다.</p>
         </div>
       </div>
       {(() => {
@@ -80,7 +79,7 @@ const posOf = (v: NodeView): { x: number; y: number } => {
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 /** 켜고 끄는 노드의 숫자 꼬리 표기(U-39 ⑨) */
 const tailFmt = (id: string, x: number): string =>
-  id === 'A3a' ? `+${Math.round(x)}초` : id === 'B2' ? `−${(x * 100).toFixed(2)}%p` : id === 'B3b' || id === 'B3a' ? `${(x * 100).toFixed(1)}%` : id === 'C4' ? `+${(x * 100).toFixed(1)}%p` : `−${(x * 100).toFixed(1)}%`;
+  id === 'A3a' ? `+${Math.round(x)}초` : id === 'B3b' || id === 'B3a' || id === 'B2' ? `${(x * 100).toFixed(1)}%` : id === 'C4' ? `+${(x * 100).toFixed(1)}%p` : `−${(x * 100).toFixed(1)}%`;
 /** 노드 효과 한 줄: 지금 → 다음 */
 function effectText(v: NodeView): string {
   // 뿌리(U-50): 고비 보상이 먼저(판에서 보이는 것), 수수료 꼬리는 뒤에

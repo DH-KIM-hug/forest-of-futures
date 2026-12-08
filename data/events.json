@@ -1,68 +1,25 @@
 {
   "version": 2,
-  "_doc": "게임 안 사건. 금리 인상은 금리 상한이 붙은 물려받은 빚(고정금리: 엄마 빚 1.5%)에는 붙지 않는다(U-39). 시세를 움직이는 사건은 없다(시세는 실제 시장). announceBefore 는 효과가 시작되기 전 예고하는 정산 수. 시스템 문구는 사실만(권유 표현 금지). GDD_v2 3.12·4.7 quietSettlements = 세대의 첫 n번 정산에는 사건을 굴리지 않는다(U-29: 첫 이자·첫 대출의 숫자가 사건에 흔들리지 않게). cooldownSettlements = 지난번에 뽑힌 뒤 n번의 정산 동안 다시 뽑히지 않는다(U-42: 금리 인상 60번). liteQuietSettlements = 라이트 생의 조용한 정산 수(2026-12-08: 9 → 5, 첫 10거래 무료로 바뀌어 금리 인상이 더 일찍 올 수 있다). notDuringFeeEvent = FRX 오픈 기념 무료 거래가 남아 있는 동안에는 뽑히지 않는다(U-42, 2026-12-08: 정산 수가 아니라 남은 무료 거래 수로 본다). U-47: 정산이 60초가 되어 굴리는 확률 0.35 → 0.13, 쉬는 기간 · 효과 길이는 3배. 라이트(run.lite): notInLite 는 뽑지 않는다(집 시세, 물려받은 돈 지원금: 라이트에는 없다), liteOnly 는 라이트에서만 뽑는다, liteText 는 라이트에서 쓰는 글.",
+  "_doc": "게임 안 사건. 금리 인상은 금리 상한이 붙은 처음 코인 빚(고정금리)에는 붙지 않는다(U-39). 시세를 움직이는 사건은 없다(시세는 실제 시장). announceBefore 는 효과가 시작되기 전 예고하는 정산 수. settlements 는 효과가 가는 정산 수(금리 인상 장면의 「그다음 N번」도 이 값, U-75). 시스템 문구는 사실만(권유 표현 금지). quietSettlements = 생의 첫 n번 정산에는 사건을 굴리지 않는다(2026-12-08: 9 → 5, 첫 10거래 무료로 바뀌어 금리 인상이 더 일찍 올 수 있다). cooldownSettlements = 지난번에 뽑힌 뒤 n번의 정산 동안 다시 뽑히지 않는다. notDuringFeeEvent = FRX 오픈 기념 무료 거래가 남아 있는 동안에는 뽑히지 않는다(U-42, 2026-12-08: 남은 무료 거래 수로 본다). U-47: 정산이 60초가 되어 굴리는 확률 0.13.",
   "rollProbPerSettlement": 0.13,
-  "quietSettlements": 9,
-  "liteQuietSettlements": 5,
+  "quietSettlements": 5,
   "events": [
     {
       "id": "rate_hike",
       "weight": 10,
-      "text": "숲속중앙조합, 기준금리 인상. 다음 정산이 지나면 이자율이 두 배입니다. 고정금리 빚은 그대로입니다.",
-      "liteText": "숲 대부들이 이자를 올렸습니다. 다음 정산이 지나면 이자가 두 배입니다.",
+      "text": "숲 대부들이 이자를 올렸습니다. 다음 정산이 지나면 이자가 두 배입니다.",
       "announceBefore": 1,
       "cooldownSettlements": 60,
       "notDuringFeeEvent": true,
       "effect": {
         "type": "rateMultiplier",
         "value": 2,
-        "settlements": 6,
-        "liteSettlements": 3
-      }
-    },
-    {
-      "id": "housing_slump",
-      "weight": 8,
-      "notInLite": true,
-      "text": "숲속 부동산 시세 하락. 집 평가액이 70%로 떨어집니다.",
-      "effect": {
-        "type": "appraisalMultiplier",
-        "value": 0.7,
-        "settlements": 15
-      }
-    },
-    {
-      "id": "housing_crash",
-      "weight": 2,
-      "notInLite": true,
-      "text": "부동산 거품 붕괴. 집 평가액이 50%로 떨어집니다.",
-      "effect": {
-        "type": "appraisalMultiplier",
-        "value": 0.5,
-        "settlements": 9
-      }
-    },
-    {
-      "id": "subsidy",
-      "weight": 4,
-      "notInLite": true,
-      "text": "서민금융 지원금 30,000 도토리가 들어왔습니다.",
-      "cond": {
-        "stat": "netWorth",
-        "op": "<",
-        "value": 0
-      },
-      "oncePerRun": true,
-      "effect": {
-        "type": "cash",
-        "value": 30000,
-        "settlements": 0
+        "settlements": 3
       }
     },
     {
       "id": "rate_cut",
       "weight": 6,
-      "liteOnly": true,
       "cooldownSettlements": 30,
       "text": "오소리 사무소가 이자를 절반으로 내렸습니다. 정산 세 번 뒤에는 원래대로입니다.",
       "effect": {

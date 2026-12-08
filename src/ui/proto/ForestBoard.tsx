@@ -1,16 +1,12 @@
 // 숲 게시판의 회원 등급과 지금 판을 든 단타방 손님들.
-import { useEffect } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto, type Who } from './protoStore';
-import { positionHolders, rivalById } from './rivals';
+import { positionHolders } from './rivals';
 import { useLiteOpen } from './lite/liteUnlock';
 import { rankOfRun, tierTable } from './frxRank';
 import { marketById } from '../../engine/data';
 import { sprite, type SpriteId } from './sprites';
 import { play } from './audio';
-import { useUI } from '../uiStore';
-import { bustHeadline, refreshBusts, useBust } from './bustNews';
-import { openBoard } from './ranking';
 
 const FACE: Partial<Record<Who, SpriteId>> = { hero: 'heroHappy', raccoon: 'cRaccoon', weasel: 'cWeasel', owl: 'cOwl', viper: 'cViper', boss: 'cBoss', collector: 'cCollector' };
 export function Face({ who, size = 34 }: { who: Who; size?: number }) {
@@ -79,34 +75,6 @@ export function ForestBoard() {
         )}
         <button className="buy on wide" data-forest-ok onClick={close}><span>닫기</span></button>
       </div>
-    </div>
-  );
-}
-
-/** 거래소의 한 줄: 방금 라이벌의 일과 단타방 입구 */
-export function ForestLine() {
-  const rivals = useProto((s) => s.rivals);
-  const log = useProto((s) => s.rivalLog);
-  const tick = useGame((s) => s.g.run.tick);
-  const ui = useUI((s) => s.trade.market);
-  const busts = useBust((st) => st.rows);
-  // U-59 「오늘 망한 자들」: 2분에 한 번 받아 두고, 1분에 9초쯤 진짜 사람의 파산 소식을 띄운다
-  useEffect(() => { void refreshBusts(); }, [Math.floor(tick / 120)]);
-  if (!rivals) return null;
-  const bustNow = busts.length && tick % 60 < 9 ? busts[Math.floor(tick / 60) % busts.length] : null;
-  const fresh = log.find((e) => tick - e.at <= 8 && e.kind !== 'open' && (e.market === ui || e.kind === 'bust'));
-  return (
-    <div className="pt-forest" data-forestline>
-      {bustNow && !log.find((e) => tick - e.at <= 8 && e.kind !== 'open') ? (
-        <button className="fq ev bust" data-fl-bust onClick={() => { play('ui_tap'); openBoard(); }}>
-          <Face who="news" size={20} /><span><em>오늘 망한 자들</em>{bustHeadline(bustNow)}</span>
-        </button>
-      ) : fresh ? (
-        <button className={'fq ev ' + fresh.kind} data-fl-ev={fresh.kind} onClick={() => forestOpen('rival')}>
-          <Face who={rivalById[fresh.id].who} size={20} /><span><b>{rivalById[fresh.id].name}</b> {fresh.kind === 'liq' ? `${fresh.lev}배 청산` : fresh.kind === 'bust' ? '파산' : fresh.pnl >= 0 ? `${fresh.lev}배 익절` : `${fresh.lev}배 손절`} 「{fresh.line}」</span>
-        </button>
-      ) : null}
-      <button className="fr" onClick={() => forestOpen('rival')}>단타방</button>
     </div>
   );
 }

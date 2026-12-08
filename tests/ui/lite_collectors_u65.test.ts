@@ -5,7 +5,7 @@ import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { act } from '../../src/engine/actions';
 import { settle } from '../../src/engine/settlement';
 import { COLLECTOR_OF, doorLine, owedLenders } from '../../src/ui/proto/lite/Collectors';
-import { LITE_STORY } from '../../src/ui/proto/lite/liteText';
+import { STORY } from '../../src/ui/proto/text';
 import endings from '../../data/endings_lite.json';
 
 const fresh = () => { const g = createLiteGame({ seed: 7 }); liteAfterLoan(g); return g; };
@@ -30,7 +30,7 @@ describe('추심원 수 = 빚진 돈줄 수', () => {
     for (const id of ['shark1', 'capital', 'shark2'] as const) expect(doorLine(id, 1234, 1000)).not.toMatch(/·/);
   });
   it('캐피탈이 까마귀를 소개하는 장면에 독사 추심원이 한 줄', () => {
-    const lines = LITE_STORY.refer!({ from: 'capital', to: 'shark2', paid: 1500, signed: 2500, first: true });
+    const lines = STORY.refer({ from: 'capital', to: 'shark2', paid: 1500, signed: 2500, first: true });
     expect(lines.map((l) => l.who)).toEqual(['raccoon', 'viper', 'snake', 'note']);
   });
 });

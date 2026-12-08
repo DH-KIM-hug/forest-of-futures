@@ -1,5 +1,5 @@
 // 틱에서 정산 봉을 쌓는다(정보 규칙·급변 판정용). 저장하는 쪽은 최근 `barsKept` 개만(결정적 재현을 위해 상태에 둔다).
-import { balance, marketDefs, tipsData } from './data';
+import { balance, barsCfg, marketDefs } from './data';
 import type { RunState, SettleBar } from './types';
 import type { Tick } from './feed/types';
 
@@ -34,7 +34,7 @@ export function closeBars(run: RunState): void {
     };
     const arr = (run.mkt.bars[m.id] ??= []);
     arr.push(bar);
-    while (arr.length > tipsData.barsKept) arr.shift();
+    while (arr.length > barsCfg.barsKept) arr.shift();
     run.mkt.cur[m.id] = { n: c.n + c.ticks, o: c.c, h: c.c, l: c.c, c: c.c, vol: 0, buy: 0, jump: false, ticks: 0 };
   }
 }

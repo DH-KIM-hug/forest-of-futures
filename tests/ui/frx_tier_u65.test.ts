@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as frx from '../../src/ui/proto/frxRank';
-import { barOf, bigWord, depositOf, goalShort, goalText, rankName, rankOf, rankOfRun, tierBy, volumeOf, whyOf, whyText, RANK_BARS } from '../../src/ui/proto/frxRank';
+import { barOf, bigWord, depositOf, rankName, rankOf, rankOfRun, tierBy, volumeOf, whyOf, whyText, RANK_BARS } from '../../src/ui/proto/frxRank';
 import { bare, openFutures } from '../engine/helpers';
 import { act } from '../../src/engine/actions';
 import { pack, pickProto, unpack } from '../../src/ui/proto/protoSave';
@@ -52,21 +52,6 @@ describe('등급 문턱', () => {
     expect(whyText(whyOf(3, 2e6, 1e9))).toBe('거래액 10억 돌파');
     expect(whyText(whyOf(5, 0, 1e11))).toBe('거래액 1천억 돌파');
     expect(['2천억', '200만', '1억', '1조', '50만'].join()).toBe([bigWord(2e11), bigWord(2e6), bigWord(1e8), bigWord(1e12), bigWord(5e5)].join());
-  });
-});
-
-describe('다음 목표의 말', () => {
-  it('둘 다: 「단골까지 거래액 6,200,000 더, 또는 예탁금 80,000 더」', () => {
-    const k = rankOf(120_000, 3_800_000);
-    expect(goalText(k)).toBe('단골까지 거래액 6,200,000 더, 또는 예탁금 80,000 더');
-  });
-  it('짧게: 더 가까운 쪽 하나', () => {
-    expect(goalShort(rankOf(120_000, 3_800_000))).toBe('단골까지 예탁금 8만'); // 60% 대 38%
-    expect(goalShort(rankOf(100_000, 9_000_000))).toBe('단골까지 거래액 100만');
-    expect(goalShort(rankOf(0, 0, 2))).toBe('고래까지 거래액 10억');
-  });
-  it('가운데점이 없다', () => {
-    expect(goalText(rankOf(120_000, 3_800_000))).not.toContain('·');
   });
 });
 

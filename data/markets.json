@@ -8,7 +8,6 @@
       "startPrice": 68000,
       "decimals": 0,
       "tradable": true,
-      "minable": true,
       "color": "#8B5E3C"
     },
     {
@@ -17,7 +16,6 @@
       "startPrice": 3400.0,
       "decimals": 1,
       "tradable": true,
-      "minable": true,
       "color": "#7A5BB5"
     },
     {
@@ -26,7 +24,6 @@
       "startPrice": 210.0,
       "decimals": 2,
       "tradable": true,
-      "minable": true,
       "color": "#E0B52E"
     },
     {
@@ -35,7 +32,6 @@
       "startPrice": 78.5,
       "decimals": 2,
       "tradable": true,
-      "minable": true,
       "color": "#3F7CC4"
     },
     {
@@ -44,7 +40,6 @@
       "startPrice": 520.0,
       "decimals": 2,
       "tradable": true,
-      "minable": false,
       "index": true,
       "color": "#4FA37A"
     },
@@ -54,7 +49,6 @@
       "startPrice": 100.0,
       "decimals": 2,
       "tradable": true,
-      "minable": false,
       "synthetic": true,
       "color": "#8E3FE0",
       "short": "날다람쥐"
@@ -137,5 +131,42 @@
       "C4",
       "C5"
     ]
+  },
+  "bars": {
+    "_doc": "정산 봉: 종목마다 남기는 봉 수(barsKept), 서버 hello 의 평소 값이 없을 때(가짜 시세, 시험) 쓰는 평소 값(defaultAvg: σ√n×1.6, 고가-저가 폭), 진입이 최근 5봉의 고가·저가에 가까운가를 보는 폭(entryNearHighLowPct, %). 옛 data/tips.json 에서 옮겼다(U-75).",
+    "barsKept": 120,
+    "defaultAvg": {
+      "DTC": {
+        "vol180": 1.0,
+        "range180": 0.021466,
+        "range300s": 0.027713
+      },
+      "BTH": {
+        "vol180": 1.0,
+        "range180": 0.027906,
+        "range300s": 0.036027
+      },
+      "SMS": {
+        "vol180": 1.0,
+        "range180": 0.010733,
+        "range300s": 0.013856
+      },
+      "MDT": {
+        "vol180": 1.0,
+        "range180": 0.017173,
+        "range300s": 0.02217
+      },
+      "JQQ": {
+        "vol180": 1.0,
+        "range180": 0.008587,
+        "range300s": 0.011085
+      },
+      "FLY": {
+        "vol180": 1.0,
+        "range180": 0.0225,
+        "range300s": 0.0317
+      }
+    },
+    "entryNearHighLowPct": 0.1
   }
 }

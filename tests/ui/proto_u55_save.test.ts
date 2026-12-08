@@ -81,9 +81,9 @@ describe('U-55 봉투', () => {
   it('엔진 상태의 모자란 칸은 기본값으로 채운다(engine/save.ts migrate)', () => {
     const { g } = midGame();
     const x = JSON.parse(pack({ g, p: {}, trade: null, feed: { kind: 'sim', n: 1, mids: {} }, now: 1 }));
-    delete x.g.run.view;
+    delete x.g.run.mkt;
     const u = unpack(JSON.stringify(x));
-    expect(u.ok && u.env.g.run.view).toBeTruthy();
+    expect(u.ok && u.env.g.run.mkt).toMatchObject({ bars: {}, avgFromServer: false });
   });
 });
 

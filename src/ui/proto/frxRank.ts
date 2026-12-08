@@ -5,7 +5,7 @@
 //   등급 r 은 거래액이 V(r) 넘거나 예탁금이 D(r) 넘으면 된다(둘 중 하나). 이번 생에 오른 가장 높은 등급은 그대로 지킨다(예탁금이 줄어도 안 내려간다)
 //   생마다 새싹부터(환생과 같은 결)
 import type { RunState } from '../../engine/types';
-import { comma, abbrev } from '../../engine/util';
+import { comma } from '../../engine/util';
 
 export const RANK_NAMES = ['새싹', '단골', '큰손', '고래', '숲의 고래', '전설'];
 export const rankName = (r: number): string => (r < RANK_NAMES.length ? RANK_NAMES[r] : `전설 ${r - RANK_NAMES.length + 2}`);
@@ -91,10 +91,6 @@ export function bigWord(n: number): string {
   return comma(n);
 }
 const word = (by: 'vol' | 'dep') => (by === 'vol' ? '거래액' : '예탁금');
-/** 다음 목표(둘 다): 「단골까지 거래액 6,200,000 더, 또는 예탁금 80,000 더」 */
-export const goalText = (k: Rank): string => `${k.next}까지 거래액 ${comma(k.needVol)} 더, 또는 예탁금 ${comma(k.needDep)} 더`;
-/** 다음 목표(가까운 쪽 하나, 짧게): 「단골까지 거래액 620만」 */
-export const goalShort = (k: Rank): string => `${k.next}까지 ${word(k.closer)} ${abbrev(k.closer === 'vol' ? k.needVol : k.needDep)}`;
 /** 승급의 까닭: 「거래액 1천만 돌파」 */
 export const whyText = (w: { by: 'vol' | 'dep'; at: number }): string => `${word(w.by)} ${bigWord(w.at)} 돌파`;
 
@@ -114,8 +110,6 @@ export function lookOf(r: number): RankLook {
   const odd = (r - RANK_LOOKS.length) % 2 === 0;
   return { ...RANK_LOOKS[RANK_LOOKS.length - 1], bow: odd ? '#E8B93A' : '#C2413B', bowName: odd ? '금빛 리본' : '붉은 리본', gift: odd ? '금빛 리본 고리' : '붉은 리본 고리' };
 }
-/** 케이스 색(폰 테두리). teal 은 원래 색(var(--teal)) */
-export const CASE_COL: Record<string, string> = { teal: '#3E9A9C', leaf: '#5C9A5A', night: '#3E5C8A', plum: '#7A5AA8', gold: '#C9962E', ink: '#2B2622' };
 
 /** 등급의 수수료(U-56 ③, 사용자 결정): 오픈 기념이 끝난 뒤의 수수료율에서 한 등급마다 0.001%p, 절반까지. "0.009%" */
 import { tierFee, openingEvent } from '../../engine/skilltree';
@@ -124,7 +118,6 @@ export function rankFeePct(r: number): number {
   const ev = openingEvent();
   return tierFee(ev ? ev.afterFeeRate : (balance.trading.feeRate as number), r) * 100;
 }
-export const rankFeeText = (r: number): string => `수수료 ${+rankFeePct(r).toFixed(4)}%`;
 
 /** 등급 표(숲 게시판의 등급 탭, 새싹을 누르면 열린다): 등급마다 조건(거래액 또는 예탁금)과 수수료, 새싹보다 얼마나 싸진 몫 */
 export interface TierRow { r: number; name: string; cond: string; fee: string; save: string | null }

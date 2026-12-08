@@ -1,22 +1,21 @@
 // 거래 탭·시간표의 읽기 모델. 화면은 이것만 읽는다(시험: tests/ui/m8_trade.test.ts).
-import { balance, marketById, marketDefs, tipsData } from '../../engine/data';
+import { balance, marketById, marketDefs } from '../../engine/data';
 import {
-  closeBackNow, entryFee, freeAddOn, levCapNow, liqPrice, marginFromPct, MAX_POSITIONS, pnlOf, roePct, shortInsurance, stopPrice, waiverAvailable,
+  closeBackNow, entryFee, freeAddOn, levCapNow, liqPrice, marginFromPct, MAX_POSITIONS, pnlOf, roePct, stopPrice, waiverAvailable,
 } from '../../engine/futures';
 import { dealLevCap } from '../../engine/dealFx';
 import { traitLevLocked, traitLockText, traitMarketLocked } from '../../engine/liteTraits';
-import { futuresGate, tradeGate } from '../../engine/progression';
-import { addFeeMul, effectiveLevCaps, feeRate, openingEvent, paidFeeRate } from '../../engine/skilltree';
+import { addFeeMul, effectiveLevCaps, feeRate, hasRun, longChartSec, openingEvent, paidFeeRate } from '../../engine/skilltree';
 import { price, refPrice } from '../../engine/selectors';
 import { comma } from '../../engine/util';
-import type { AwayReport, GameState, Position } from '../../engine/types';
+import type { GameState, Position } from '../../engine/types';
 
 const T = balance.trading;
 export const LEV_OPTIONS = T.leverageOptions as number[];
 export const MARGIN_PCTS = T.marginPctOptions as number[];
-export const SL_OPTIONS = T.slRoeOptions as (number | null)[];
-export const TP_OPTIONS = T.tpRoeOptions as (number | null)[];
 export const CHART_SECONDS = 120;
+/** 차트에 보이는 시간(초)의 차례: 늘 2분. 나무의 초봉 차트(A3a)가 있으면 누를 때마다 2분 → 30초 → 긴 창(2분 + 꼬리) */
+export const chartWins = (g: GameState): number[] => (hasRun(g.run, 'A3a') ? [CHART_SECONDS, 30, longChartSec(g.run)] : [CHART_SECONDS]);
 
 export const fmtPrice = (market: string, p: number): string => {
   const d = marketById[market]?.decimals ?? 0;
@@ -51,18 +50,6 @@ export function chartModel(prices: number[], span = CHART_SECONDS): ChartModel {
   const hi = dHi + pad;
   const spanPct = ((hi - lo) / ((hi + lo) / 2)) * 100;
   return { lo, hi, dataLo: dLo, dataHi: dHi, spanPct, label: `차트 세로 폭 ${spanPct.toFixed(2)}%`, n: data.length };
-}
-
-/** 지금 장: 최근 60초의 움직임을 '평소'(정산 봉 폭)와 비교. */
-export function marketMood(g: GameState, market: string, hist: number[]): '잔잔함' | '보통' | '격동' {
-  const h = hist.slice(-60);
-  if (h.length < 10) return '보통';
-  const mean = h.reduce((a, b) => a + b, 0) / h.length;
-  const range = (Math.max(...h) - Math.min(...h)) / mean;
-  const avg = g.run.mkt.avg[market]?.range180 ?? tipsData.defaultAvg[market]?.range180 ?? 0.0021;
-  const usual = avg * Math.sqrt(60 / 180);
-  const r = range / usual;
-  return r < 0.7 ? '잔잔함' : r > 1.6 ? '격동' : '보통';
 }
 
 // ── 종목 꼬리표 ─────────────────────────────────────────────────────────
@@ -137,11 +124,7 @@ export function levRuler(g: GameState): Notch[] {
 }
 
 // ── 포지션 줄 ───────────────────────────────────────────────────────────
-const TIP_LABEL: Record<string, string> = {
-  wire_break: '속보', wire_flow: '속보', wire_vol: '속보', weasel: '창구 너구리', bear: '곰 형', viper: '독사 대부', leadroom: '리딩방 전단지',
-  'friend:fox': '여우 선배', 'friend:raccoon': '절친 너구리', 'friend:bear': '곰 형', 'friend:rabbit': '이웃 토끼', 'friend:squirrel': '단짝 다람쥐',
-};
-const FUND_LABEL: Record<string, string> = { bank: '조합', capital: '캐피탈', shark1: '오소리', shark2: '독사', friend: '친구', tax: '세무서' };
+const FUND_LABEL: Record<string, string> = { bank: '조합', capital: '캐피탈', shark1: '오소리', shark2: '독사' };
 export interface PositionView {
   market: string; name: string; dir: 1 | -1; dirText: string; lev: number; roe: number; pnl: number; margin: number;
   entry: number; liq: number; sl: number | null; tp: number | null; slRoe: number | null; tpRoe: number | null;
@@ -153,7 +136,6 @@ export function positionView(g: GameState, market: string): PositionView | null 
   if (!p) return null;
   const px = price(run, market);
   const tags: string[] = [];
-  if (p.tipSource) tags.push(`출처 ${TIP_LABEL[p.tipSource] ?? p.tipSource}`);
   if (p.fundedBy) tags.push(`${FUND_LABEL[p.fundedBy] ?? p.fundedBy}에서 빌린 돈`);
   return {
     market, name: marketById[market].name, dir: p.dir, dirText: p.dir === 1 ? '롱' : '숏', lev: p.lev, roe: roePct(p, px), pnl: pnlOf(p, px), margin: p.margin,
@@ -161,40 +143,6 @@ export function positionView(g: GameState, market: string): PositionView | null 
     slRoe: p.slRoe, tpRoe: p.tpRoe, tags, liqDistPct: (Math.abs(px - liqPrice(p)) / px) * 100, back: closeBackNow(run, p, px), reserved: p.closeReserved,
   };
 }
-
-/** `지갑 도토코인 12,400어치 — 숏으로 지킨 비율 0%` (채굴 종목만). */
-export function shortLine(g: GameState, market: string): string | null {
-  if (!marketById[market]?.minable) return null;
-  const s = shortInsurance(g.run, market);
-  if (s.walletValue <= 0 && s.shortNotional <= 0) return null;
-  return `지갑 ${marketById[market].name} ${comma(Math.floor(s.walletValue))}어치 — 숏으로 지킨 비율 ${s.ratioPct}%`;
-}
-
-// ── 잠금 3단계 (AC-v2-24) ───────────────────────────────────────────────
-export interface GateLine { id: string; ok: boolean; text: string }
-export function gateLines(g: GameState): GateLine[] {
-  const gate = futuresGate(g);
-  const t = (id: string) => gate.conditions.find((c) => c.id === id)!;
-  const d = t('deposit');
-  const e = t('edu');
-  return [
-    { id: 'edu', ok: e.met, text: `캐피탈에서 사전교육·모의거래${e.met ? '' : ` (${e.current}/${e.need})`}` },
-    { id: 'deposit', ok: d.met, text: `예탁금 ${comma(d.need)} 확인` },
-  ];
-}
-export function tradeMode(g: GameState) {
-  const gate = tradeGate(g);
-  const lines = gate.mode === 'readonly' ? gateLines(g) : [];
-  return { mode: gate.mode, text: gate.text, lines, ready: lines.length > 0 && lines.every((l) => l.ok), cap: levCapNow(g.run), waiver: waiverAvailable(g.run) };
-}
-
-// ── 처음 세 번의 거래 설명(차트 밖 다로미 말) ───────────────────────────
-const TUT = [
-  '배율을 올리면 이길 때도 질 때도 그만큼 커집니다.',
-  '청산가에 닿으면 증거금을 전부 잃습니다. 손절은 그 앞에 걸어 두는 선입니다.',
-  '숏은 내릴 때 버는 거래입니다. 오르면 같은 만큼 잃습니다.',
-];
-export const tutorialLine = (g: GameState): string | null => (g.run.futures.open && g.run.futures.closedTrades < 3 ? TUT[g.run.futures.closedTrades] : null);
 
 // ── 자리를 비운 사이 (8.6) ──────────────────────────────────────────────
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -216,28 +164,4 @@ export interface AwayModel {
   bankrupt: boolean;
   closes: number[];
   marks: number[]; // 차트 위 사건 위치(0~1)
-}
-export function awayModel(r: AwayReport, nowMs: number, closes: number[] = []): AwayModel {
-  const leave = nowMs - r.awaySec * 1000;
-  const entries = (r.entries ?? []).filter((e) => !['away', 'back', 'bankrupt'].includes(e.kind));
-  const rows = entries.map((e): AwayRow => {
-    const t = leave + (e.tick - r.fromTick) * 1000;
-    const since = e.tick - r.fromTick;
-    const isEnd = /liq|sl|tp|close/.test(e.kind);
-    return {
-      time: clock(t), text: e.text, amount: e.amount ?? null, sinceLeave: isEnd ? `나간 지 ${awayDuration(Math.max(0, since))}` : null,
-      tone: e.kind.includes('liq') || (e.amount !== undefined && e.amount < 0) ? 'loss' : e.kind.includes('tp') && (e.amount ?? 0) > 0 ? 'gain' : 'plain',
-    };
-  });
-  const s = r.settlementSummary;
-  const footer = r.economySettlements > 0
-    ? `정산은 ${r.economySettlements}회 진행됐습니다. 이자 −${comma(s.interest)}`
-    : null;
-  const span = Math.max(1, r.toTick - r.fromTick);
-  return {
-    title: `자리를 비운 사이 — ${awayDuration(r.awaySec)}`, rows, footer,
-    openAtLeave: r.openAtLeave.map((p) => `${marketById[p.market]?.name ?? p.market} ${p.dir === 1 ? '롱' : '숏'} ${p.lev}배 (증거금 ${comma(p.margin)})`),
-    bankrupt: r.bankrupt, closes,
-    marks: entries.map((e) => Math.min(1, Math.max(0, (e.tick - r.fromTick) / span))),
-  };
 }

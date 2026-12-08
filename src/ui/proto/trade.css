@@ -24,15 +24,6 @@
 .pr .pt button:disabled { filter: none; opacity: 1; cursor: not-allowed; }
 .pr .pt button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 
-/* 폰 고리 리본 */
-.pt-charm { position: absolute; top: -9px; right: 20px; z-index: 5; transform-origin: 50% 0; pointer-events: none; filter: drop-shadow(0 2px 0 rgba(74, 70, 64, .18)); }
-
-/* 앱 머리 */
-.pt-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; margin: 0 -12px; padding: 7px 60px 6px 12px; background: #CFE6DA; border-bottom: 2.5px solid var(--o); border-radius: 20px 20px 0 0; }
-.pt-bar .logo { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: #FFF8E4; border: 2px solid var(--o); }
-.pt-bar b { font-family: var(--font-display); font-weight: 400; font-size: 17px; line-height: 1; }
-.pt-bar em { font-style: normal; font-family: var(--font-display); font-size: 12.5px; line-height: 1; padding: 3px 7px; border-radius: 8px; background: var(--teal); color: #fff; }
-
 /* 종목 */
 .pt-coins { flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding-top: 2px; }
 .pr .pt .pt-ct { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 0 4px; border-radius: 13px; background: var(--well); border: 2.5px solid transparent; }
@@ -51,7 +42,6 @@
 .pt-quote .mood { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 9px; border-radius: 13px; background: var(--well); border: 2px solid var(--o); font-family: var(--font-display); font-size: 15px; line-height: 1.2; }
 .pt-quote .mood span { font-family: var(--font-body); font-size: 12px; font-weight: 700; color: var(--sub); }
 .pt-quote .mood.m-calm { background: #D5EADF; } .pt-quote .mood.m-wild { background: var(--orange); }
-.pt-quote .st-bad { flex: 1; min-width: 0; text-align: right; font-size: 13px; font-weight: 800; color: var(--red-ink); line-height: 1.25; }
 
 /* 차트: 깨끗한 사각형 + 바깥 축 띠 */
 .pt-chart { --lc: #3A4A63; /* 시세 선은 늘 한 색(짙은 남색). 오르내림 색은 숫자에만 쓴다 */ flex: 1 1 0; min-height: 60px; display: grid; grid-template-columns: minmax(0, 1fr) 88px; }
@@ -78,19 +68,17 @@
 .pt-chart .tag.now { background: var(--o); color: #fff; }
 .pt-chart .tag.liq { background: var(--red-ink); color: #fff; }
 .pt-chart .tag.sl { background: #FBE7C8; } .pt-chart .tag.tp { background: #DDEFD9; }
-.pt-meta { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; margin-top: -4px; padding: 0 2px; font-size: 12px; font-weight: 600; color: var(--sub); line-height: 1.3; white-space: nowrap; }
 
 /* 손익 줄: 화면에서 가장 큰 글자 */
 .pt-pl { flex: 0 0 auto; position: relative; display: flex; flex-direction: column; gap: 7px; padding: 9px 11px 9px; background: var(--card); border: 3px solid var(--o); border-radius: 16px; box-shadow: var(--drop); }
 .pt-pl.in { animation: popIn .34s cubic-bezier(.34, 1.56, .64, 1); }
-.pt-pl .pl-top, .pt-pl.empty, .pt-pl.res { display: flex; align-items: center; gap: 9px; }
+.pt-pl.empty, .pt-pl.res { display: flex; align-items: center; gap: 9px; }
 .pt-pl.empty, .pt-pl.res { flex-direction: row; }
 .pt-pl .me { flex: 0 0 auto; width: 48px; height: auto; transform-origin: 50% 100%; }
 .pt-pl .me.shake { animation: ptFret 1s ease-in-out infinite; }
 .pt-pl .big { flex: 1; min-width: 0; }
 .pt-pl .roe { display: flex; align-items: center; gap: 5px; font-family: var(--font-display); font-size: 44px; line-height: .95; letter-spacing: -.5px; white-space: nowrap; }
-.pt-pl.plus .roe { color: var(--up); } .pt-pl.minus .roe { color: var(--down); }
-.pt-pl.res .sub { white-space: nowrap; } .pt-pl.res .xtra { display: block; }
+.pt-pl.res .sub { white-space: nowrap; }
 .pt-pl .sub { margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--sub); line-height: 1.3; }
 .pt-pl .sub b { font-family: var(--font-display); font-weight: 400; font-size: 17px; color: var(--o); }
 .pt-pl .liq { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; padding: 4px 9px 3px; border-radius: 12px; background: #FBE3DC; border: 2px solid var(--red); color: var(--red-ink); }
@@ -102,15 +90,9 @@
 .pt-pl .gauge .end { flex: 0 0 auto; font-style: normal; font-family: var(--font-display); font-size: 12.5px; line-height: 1; padding: 2px 5px; border-radius: 6px; border: 2px solid var(--red); color: var(--red-ink); transform: rotate(-5deg); }
 .pt-pl .track { position: relative; flex: 1; height: 12px; border-radius: 6px; background: #fff; border: 2px solid var(--o); }
 .pt-pl .track .fill { position: absolute; top: 0; bottom: 0; background: var(--down-f); transition: left .4s cubic-bezier(.22, 1, .36, 1), width .4s cubic-bezier(.22, 1, .36, 1); }
-.pt-pl.plus .track .fill { background: var(--up-f); }
 .pt-pl .track .mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--o); }
-.pt-pl .track .tk { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; border-radius: 2px; background: #B8782A; }
-.pt-pl .track .tk.tp { background: var(--good); }
-.pt-pl .track .knob { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--down); border: 2.5px solid var(--o); transition: left .4s cubic-bezier(.22, 1, .36, 1); }
-.pt-pl.plus .track .knob { background: var(--up); }
 .pt-pl .fact { display: flex; align-items: center; flex-wrap: wrap; gap: 0 5px; font-size: 13px; font-weight: 700; line-height: 1.3; }
 .pt-pl .fact span { margin-left: auto; font-weight: 600; color: var(--sub); }
-.pt-pl .fact .tg { flex-basis: 100%; margin: 0; }
 .pt-pl.empty { background: var(--well); border: 2.5px dashed rgba(74, 70, 64, .45); box-shadow: none; }
 .pt-pl .none { font-family: var(--font-display); font-size: 21px; line-height: 1.1; }
 .pt-pl.res { cursor: pointer; animation: popIn .36s cubic-bezier(.34, 1.56, .64, 1); }
@@ -119,13 +101,6 @@
 .pt-pl.res .roe { font-size: 40px; }
 .pt-pl .stamp { flex: 0 0 auto; padding: 3px 9px 2px; font-family: var(--font-display); font-size: 19px; line-height: 1.1; border: 3.5px solid currentColor; border-radius: 9px; color: var(--up); background: rgba(255, 253, 246, .7); transform: rotate(-8deg); animation: ptStamp .3s .16s cubic-bezier(.5, 0, .75, 0) both; }
 .pt-pl.lose .stamp { color: var(--down); } .pt-pl.lose.k-liq .stamp { color: var(--red); }
-
-/* 조건 한 줄 */
-.pr .pt .pt-cond { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 8px 0 10px; border-radius: 11px; background: var(--well); border: 2px solid var(--hair); text-align: left; }
-.pt-cond .vals { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 700; white-space: nowrap; }
-.pt-cond .vals span + span { margin-left: 7px; padding-left: 7px; border-left: 2px solid var(--hair); }
-.pt-cond .vals .set { color: var(--teal-ink); }
-.pt-cond .more { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; font-family: var(--font-display); font-size: 15px; color: var(--teal-ink); }
 
 /* 주문 단추: 엄지 자리 */
 .pt-orders { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 3px 3px 2px; }
@@ -139,35 +114,24 @@
 .pt-pl.res .sub b.up { color: var(--up); } .pt-pl.res .sub b.down { color: var(--down); }
 .pr .pt .pt-btn.long { --bg: var(--up-f); --lo: var(--up-lo); }
 .pr .pt .pt-btn.short { --bg: var(--down-f); --lo: var(--down-lo); }
-.pr .pt .pt-btn.close, .pr .pt .pt-btn.cta { --bg: var(--orange); --lo: var(--orange-lo); }
+.pr .pt .pt-btn.close { --bg: var(--orange); --lo: var(--orange-lo); }
 .pr .pt .pt-btn.close.gain { --bg: var(--mint); --lo: var(--mint-lo); }
 .pr .pt .pt-btn.close.arm { --bg: var(--red); --lo: var(--red-ink); color: #fff; animation: buyPop .3s cubic-bezier(.34, 1.56, .64, 1); }
 .pr .pt .pt-btn.close.arm span { font-size: 18px; }
 .pr .pt .pt-btn:disabled { --bg: var(--idle); --lo: var(--idle); border-color: var(--o55); color: var(--sub); --sh: 0 0 0 3px #fff, 0 3px 7px 3px rgba(74, 70, 64, .12); }
-.pt-note { flex: 0 0 auto; padding: 7px 11px; border-radius: 11px; background: #DCEEE2; border: 2px solid var(--o); font-size: 13px; font-weight: 700; line-height: 1.35; animation: popIn .25s cubic-bezier(.34, 1.56, .64, 1); }
-.pt-note.bad { background: #FBE3DC; color: var(--red-ink); }
 
 /* 늘 펼쳐진 주문 조건: 배율 눈금자 + 증거금 칩 + 위험 한 줄. 롱·숏 한 번에 들어간다 */
 .pt-order { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; }
-.pt-risk { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 3px; font-size: 12.5px; font-weight: 700; color: var(--sub); line-height: 1.25; white-space: nowrap; }
-.pt-risk b { font-family: var(--font-display); font-weight: 400; font-size: 15px; color: var(--red-ink); }
-.pt-risk.bad { color: var(--red-ink); font-weight: 800; }
 .pt-tut { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 10px; border-radius: 13px; background: var(--well); border: 2px dashed rgba(74, 70, 64, .4); font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--sub); }
 .pt-tut img { flex: 0 0 auto; width: 34px; height: auto; }
 
 /* 손절·익절 시트: 폰 안에서 올라온다 */
 .pt-sheet { flex: 0 0 auto; display: flex; flex-direction: column; gap: 10px; margin: 0 -12px -10px; padding: 11px 12px 12px; background: var(--card); border-top: 3px solid var(--o); border-radius: 20px 20px 0 0; box-shadow: 0 -5px 12px rgba(74, 70, 64, .16); animation: ptSheet .3s cubic-bezier(.16, 1, .3, 1) both; }
-.pt-sheet .sh-top { display: flex; align-items: center; gap: 8px; }
-.pt-sheet .sh-title { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; }
-.pt-sheet .sh-title { align-items: baseline; }
-.pt-sheet .sh-title b { font-family: var(--font-display); font-weight: 400; font-size: 20px; }
-.pt-sheet .sh-title span { font-size: 12.5px; font-weight: 700; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 15px; background: #EDE3C6; }
 .pr .pt .pt-seg button { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; border: 2.5px solid transparent; font-family: var(--font-display); font-size: 19px; color: var(--sub); }
 .pt-seg small { font-family: var(--font-body); font-size: 12.5px; font-weight: 700; }
 .pr .pt .pt-seg .on { border-color: var(--o); color: var(--o); --sh: 0 2px 0 rgba(74, 70, 64, .25); }
 .pr .pt .pt-seg .long.on { background: var(--up-f); } .pr .pt .pt-seg .short.on { background: var(--down-f); }
-.pr .pt .pt-x { flex: 0 0 auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #EDE3C6; border: 2.5px solid var(--o); }
 .pt-sheet .sh-row { display: flex; flex-direction: column; gap: 5px; }
 .pt-sheet .sh-lb { display: flex; align-items: baseline; gap: 7px; padding: 0 2px; line-height: 1.2; }
 .pt-sheet .sh-lb span { font-size: 13px; font-weight: 800; color: var(--sub); }
@@ -196,63 +160,31 @@
 .pt-chip small { font-size: 12px; font-weight: 600; color: var(--sub); line-height: 1.2; }
 .pr .pt .pt-chip.on { background: var(--mint); border: 2.5px solid var(--o); --sh: inset 0 -3px 0 var(--mint-lo); }
 .pt-chip.on small { color: var(--o); }
-/* 손절·익절 */
-.pt-stops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pt-step { display: flex; align-items: center; min-height: 46px; border-radius: 13px; background: var(--well); border: 2px solid var(--hair); }
-.pr .pt .pt-step button { flex: 0 0 44px; align-self: stretch; display: flex; align-items: center; justify-content: center; color: var(--o); }
-.pt-step .v { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
-.pt-step .v small { font-size: 12px; font-weight: 800; color: var(--sub); }
-.pt-step .v b { font-family: var(--font-display); font-weight: 400; font-size: 17px; }
-.pt-step.set { background: #fff; border: 2.5px solid var(--o); }
-.pt-step.sl.set .v b { color: #9A5F14; } .pt-step.tp.set .v b { color: var(--good); }
-
-/* 잠김·개설 전 */
-.pt-lockbox { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; font-size: 14px; font-weight: 700; color: var(--sub); }
-.pt-lockbox p { margin: 0; max-width: 24ch; }
-/* 잠긴 거래 화면의 열린 판(회차 14) */
-.pt-lockpos { display: flex; flex-direction: column; gap: 6px; width: min(300px, 92%); margin-top: 6px; }
-.pt-lockpos small { font-size: 12px; color: var(--sub); }
-.pt-lockpos .lp { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: 14px; border: 2.5px solid var(--o); background: var(--card); font-family: inherit; font-size: 14px; font-weight: 800; color: var(--ink, #3a352f); }
-.pt-lockpos .lp span { flex: 1; text-align: left; }
-.pt-lockpos .lp.up b { color: var(--up); } .pt-lockpos .lp.dn b { color: var(--down); }
-.pt-lockpos .lp em { font-style: normal; padding: 3px 10px; border-radius: 10px; background: #9AD0C2; border: 2px solid var(--o); }
-.pt-gate { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--card); border: 3px solid var(--o); border-radius: 16px; box-shadow: var(--drop); }
-.pt-gate > b { font-family: var(--font-display); font-weight: 400; font-size: 19px; }
-.pt-gate .gl { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--sub); }
-.pt-gate .gl i { flex: 0 0 auto; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid var(--o); background: #fff; }
-.pt-gate .gl.ok { color: var(--good); } .pt-gate .gl.ok i { background: var(--good); }
-.pr .pt .pt-gate .pt-btn { margin-top: 6px; min-height: 54px; }
 
 /* 시트가 열리면 차트에 자리를 내준다 */
-.pt.sheet-open .pt-meta { display: none; }
 .pt.near .pt-chart .plot { border-color: var(--red); }
 
 /* 낮은 화면(360×640 등) */
 @media (max-height: 720px) {
   .pt { gap: 6px; padding-bottom: 8px; }
-  .pt-bar { padding-top: 5px; padding-bottom: 4px; }
-  .pt-bar .logo { width: 22px; height: 22px; }
   .pt-coins .pt-coin { display: none; }
   .pr .pt .pt-ct { padding: 4px 0 3px; }
   .pt-quote { min-height: 28px; } .pt-quote .px b { font-size: 26px; }
   .pt-chart { min-height: 36px; }
   .pt-ct small { display: none; } .pr .pt .pt-ct { padding: 5px 0 4px; }
-  .pt-chip small { display: none; } .pt-risk.add:not(.bad) { display: none; }
+  .pt-chip small { display: none; }
   .pt-pl { padding: 6px 10px; gap: 5px; } .pt-pl .roe { font-size: 36px; } .pt-pl .me { width: 40px; }
-  .pt-pl .gauge { display: none; }
-  .pr .pt .pt-cond { min-height: 30px; }
-  .pt-bar, .pt-charm { display: none; } .pt { padding-top: 8px; }
+  .pt-pl .gauge { display: none; } .pt { padding-top: 8px; }
   .pr .pt .pt-btn { min-height: 46px; padding-bottom: 6px; } .pt-btn span { font-size: 19px; }
   .pt-sheet { gap: 7px; padding-top: 8px; padding-bottom: 18px; margin-bottom: -8px; }
-  .pr .pt .pt-seg button { min-height: 36px; } .pr .pt .pt-x { width: 40px; height: 40px; }
+  .pr .pt .pt-seg button { min-height: 36px; }
   .pr .pt .pt-ruler .nt { min-height: 42px; padding-bottom: 1px; }
-  .pt-order { gap: 4px; } .pt-tut { display: none; } .pt-meta { display: none; }
-  .pr .pt .pt-chip { min-height: 32px; } .pt-step { min-height: 36px; }
-  .pt-step .v { flex-direction: row; align-items: baseline; justify-content: center; gap: 5px; }
+  .pt-order { gap: 4px; } .pt-tut { display: none; }
+  .pr .pt .pt-chip { min-height: 32px; }
 }
 
-@media (max-height: 899px) { .pt-pl .gauge { display: none; } .pt { gap: 7px; } .pt-pl.res .xtra { display: none; } .pt-pl.res { padding-top: 6px; padding-bottom: 6px; } }
-@media (max-width: 372px) { .pt-pl .xtra { display: none; } .pt-pl .stamp { font-size: 17px; padding: 3px 7px 2px; } }
+@media (max-height: 899px) { .pt-pl .gauge { display: none; } .pt { gap: 7px; } .pt-pl.res { padding-top: 6px; padding-bottom: 6px; } }
+@media (max-width: 372px) { .pt-pl .stamp { font-size: 17px; padding: 3px 7px 2px; } }
 
 @keyframes ptRise { from { transform: translateY(26px); opacity: .4; } }
 @keyframes ptSheet { from { transform: translateY(100%); } }
@@ -266,9 +198,6 @@
   .pt, .pt-sheet, .pt-pl.res, .pt-pl.in, .pt-pl .stamp { animation-name: fadeIn !important; }
 }
 
-/* 폰 탭 안에서는 탭 스티커의 손익·청산 배지를 감춘다(같은 숫자가 화면에서 가장 크게 보인다. 주문 단추를 가리지 않게). */
-.pr.tab-phone .pr-tabs .st.on .bdg { display: none; }
-
 /* 고위험 거래 확인서(끝난 거래 10건 뒤): 도장을 찍어야 200배가 열린다 */
 .pr .pt .pt-waiver { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 5px 8px 5px 11px; border-radius: 12px; background: #FBE3DC; border: 2.5px solid var(--red); text-align: left; }
 .pt-waiver span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
@@ -276,63 +205,32 @@
 .pt-waiver small { font-size: 12px; font-weight: 700; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-waiver i { flex: 0 0 auto; padding: 3px 10px; border-radius: 9px; border: 3px solid var(--red); color: var(--red-ink); font-style: normal; font-family: var(--font-display); font-size: 16px; transform: rotate(-6deg); background: rgba(255, 253, 246, .8); }
 
-/* 튜토리얼 거래 띠(U-31) */
-.pt-tutb { margin: 6px 10px 0; padding: 6px 10px; border-radius: 10px; background: #FFF3C4; border: 2px solid #4A4640; font-size: 13px; font-weight: 800; line-height: 1.35; }
-.pt-tutb b { font-family: var(--dsp, inherit); font-weight: 400; font-size: 15px; white-space: nowrap; }
-
 /* U-38 결과 카드: 왜 그 숫자인지(시세 · 수수료) */
-.pt-pl.res .worth { margin-top: 3px; display: inline-block; padding: 1px 8px; border-radius: 8px; background: rgba(74, 70, 64, .1); font-size: 12px; font-weight: 800; color: var(--o); white-space: nowrap; }
 .pt-pl.res .sub b { font-size: 15px; }
 
 /* U-38 거래의 나무가 켜 준 도구 */
-.pt-bar .pt-perk { margin-left: auto; margin-right: 46px; padding: 2px 8px; border-radius: 9px; border: 2px solid var(--o); background: radial-gradient(circle at 35% 30%, #FFF2B0, #E8B93A 75%); font-family: var(--font-display); font-size: 12px; color: #6B4A10; }
-.pt-perks { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 10px; background: #FFF8DC; border-bottom: 2px solid var(--o); }
-.pt-perks span { padding: 1px 7px; border-radius: 8px; background: #fff; border: 1.5px solid rgba(74, 70, 64, .4); font-size: 11.5px; font-weight: 800; }
-.pt-water { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 5px; padding: 5px 10px; border-radius: 10px; border: 2px solid var(--o); background: #FDEEE9; color: var(--o); text-align: left; }
-.pt-water b { font-family: var(--font-display); font-weight: 400; font-size: 14px; white-space: nowrap; } .pt-water span { font-size: 11.5px; font-weight: 700; color: var(--sub); }
-.pt-water.split { background: #EEF3DF; } .pt-water.split.on { background: #CFE0A8; }
-.pt-water:disabled { opacity: .5; }
 .pt-orders:has(.flip) { grid-template-columns: 1fr 60px 1fr; gap: 8px; }
 .pt-orders .pt-btn.flip { min-width: 0; padding-left: 0; padding-right: 0; background: #E9E2F4; } .pt-orders .pt-btn.flip span { font-size: 20px; }
-.pt-stops.day { display: block; } .pt-stops.day p { margin: 4px 2px 0; font-size: 11.5px; font-weight: 700; color: var(--sub); }
 .pt-pl.res.legend { border-color: #C59A2A; box-shadow: 0 0 0 3px #F3D774 inset; }
 .pr .pr-tree .nd { background: none; box-shadow: none; border: 0; min-height: 0; }
 
 /* ── U-39 ①: 포지션을 들고 있는 동안의 긴장 ── */
 /* 청산까지의 거리를 지난 1분 폭에 견준 한 줄: 점 다섯(가까울수록 찬다) + 글 */
-.pt-tense { display: flex; align-items: center; gap: 7px; min-height: 18px; font-size: 12.5px; font-weight: 800; line-height: 1.2; color: var(--sub); }
-.pt-tense .dots { flex: 0 0 auto; display: flex; gap: 3px; }
-.pt-tense .dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.8px solid rgba(74, 70, 64, .45); background: transparent; }
-.pt-tense .dots i.on { background: var(--red); border-color: var(--o); }
-.pt-tense .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pt-tense.r-seen { color: #8A5A16; } .pt-tense.r-seen .dots i.on { background: #E0A63C; }
-.pt-tense.r-tight { color: var(--red-ink); }
-.pt-tense.r-edge { color: var(--red-ink); animation: tick .7s steps(1) infinite; }
 .pt-pl .sub .shr { font-style: normal; font-size: 12px; font-weight: 800; color: var(--sub); }
-/* 정산 때 낼 돈이 포지션에 묶여 있다 */
-.pt-squeeze { padding: 3px 8px; border-radius: 9px; background: #FBE3DC; border: 2px solid var(--red); font-size: 12px; font-weight: 800; line-height: 1.3; color: var(--red-ink); }
-/* 들어가기 전의 셈: 이자 한 번 치까지 시세가 얼마나 가야 하는가 */
-.pt-odds { padding: 0 3px; font-size: 12px; font-weight: 800; line-height: 1.3; color: var(--teal-ink); }
-.pt-odds.no { color: var(--sub); }
-.pt-odds.warn { color: var(--red-ink); }
 /* 지난 1분 폭 띠(차트): 지금 값에서 잃는 쪽으로 그 폭만큼 */
 .pt-chart .band { fill: #E0A63C; opacity: .2; }
 /* 주인공의 속마음(포지션 카드 위에 잠깐) */
 .pr-thinkbox.fx { position: absolute; left: 8px; right: 8px; top: -30px; z-index: 3; display: flex; pointer-events: none; }
-@media (max-height: 720px) { .pt-odds { display: none; } .pt-tense { min-height: 15px; font-size: 11.5px; } }
 
 .pt-pl .why { margin-top: 1px; font-size: 11.5px; font-weight: 700; color: var(--sub); line-height: 1.25; white-space: nowrap; }
 .pt-pl .why b { font-weight: 800; }
-.pt-ct .wild { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); padding: 0 5px; border-radius: 7px; background: #FFF3C4; border: 1.6px solid var(--o); font-style: normal; font-size: 9.5px; font-weight: 800; line-height: 13px; color: #8A5A16; white-space: nowrap; }
-@media (max-height: 720px) { .pt-pl .why { display: none; } .pt-ct .wild { display: none; } }
+@media (max-height: 720px) { .pt-pl .why { display: none; } }
 
 /* 포지션 카드가 길어져 주문 단추를 밀어내지 않게: 들고 있는 카드는 한 줄씩, 촘촘하게(U-39) */
 .pt-pl:not(.res) { gap: 5px; padding: 7px 11px; }
 .pt-pl:not(.res) .roe { font-size: 38px; }
 .pt-pl:not(.res) .sub { white-space: nowrap; margin-top: 2px; }
 .pt-pl:not(.res) .sub .shr { font-size: 11.5px; }
-.pt-squeeze { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
-.pt-order .pt-squeeze { white-space: normal; }
 .pt-pl:not(.res) { padding: 6px 11px; } .pt-pl:not(.res) .roe { font-size: 36px; }
 @media (max-height: 720px) {
   .pt-pl:not(.res) { padding: 5px 10px; gap: 3px; }
@@ -340,91 +238,47 @@
   .pt-pl:not(.res) .me { width: 34px; }
   .pt-pl .fact { display: none; }
   .pt-pl .liq { padding: 2px 7px; } .pt-pl .liq b { font-size: 17px; }
-  .pt-pl:has(.pt-squeeze) .pt-tense { display: none; }
-  .pt-tense { min-height: 14px; font-size: 11px; }
-  .pt-squeeze { padding: 1px 7px; }
 }
-@media (max-height: 720px) { .pt-pl:not(.res) { padding: 4px 10px; } .pt-pl .pt-squeeze { padding: 0 7px; font-size: 11px; line-height: 1.25; border-width: 1.5px; } .pt-pl:has(.pt-squeeze) .roe { font-size: 27px; } }
+@media (max-height: 720px) { .pt-pl:not(.res) { padding: 4px 10px; } }
 .pt-pl:not(.res) .big { overflow: hidden; } .pt-pl:not(.res) .sub { overflow: hidden; text-overflow: ellipsis; }
-.pt-tense .tx { font-size: 12px; letter-spacing: -.2px; }
 
 /* ── U-40: 코인 로고 · 종목마다 출렁임 · 장 마감 · 오픈 기념 수수료 ───────────── */
 .pt-coin.logo { display: block; border-radius: 50%; object-fit: contain; flex: 0 0 auto; }
-.pt-ct small.swg { gap: 3px; font-size: 10.5px; font-weight: 800; color: var(--sub); white-space: nowrap; letter-spacing: -.2px; }
-.pt-ct .swg .bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 9px; }
-.pt-ct .swg .bars u { width: 3px; border-radius: 1px; background: rgba(74, 70, 64, .22); text-decoration: none; }
-.pt-ct .swg .bars u:nth-child(1) { height: 4px; } .pt-ct .swg .bars u:nth-child(2) { height: 6.5px; } .pt-ct .swg .bars u:nth-child(3) { height: 9px; }
-.pt-ct .swg.calm .bars u:nth-child(1), .pt-ct .swg.lively .bars u { background: #C98A2B; }
-.pt-ct .swg.calm .bars u:nth-child(2) { background: #C98A2B; }
-.pt-ct .swg.lively { color: #8A5A16; }
-.pt-ct .swg.still, .pt-ct .swg.wait { color: rgba(74, 70, 64, .55); }
 .pr .pt .pt-ct.shut:not(.on) { background: repeating-linear-gradient(135deg, var(--well) 0 6px, #EAE2CB 6px 12px); }
 .pt-ct.shut .pt-coin.logo { filter: grayscale(.75) opacity(.75); }
 .pt-ct.sw-still:not(.shut) .pt-coin.logo { filter: grayscale(.35); }
-.pt-quote .mood.m-sess { flex-direction: column; align-items: flex-end; gap: 0; padding: 2px 9px; background: #E7E2D3; font-family: var(--font-body); }
-.pt-quote .mood.m-sess b { font-size: 12.5px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
-.pt-quote .mood.m-sess small { font-size: 10.5px; font-weight: 700; color: var(--sub); line-height: 1.2; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.pt-quote .mood.m-sess.s-after { background: #FFF3C4; }
-.pt-bar .pt-fee { margin-left: auto; padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 800; line-height: 16px; color: var(--sub); white-space: nowrap; background: rgba(255, 255, 255, .5); }
-.pt-bar .pt-fee.on { background: #FFF3C4; border: 1.8px dashed #C98A2B; color: #8A5A16; }
-.pt-bar .pt-fee.on.last { background: #FBE3DC; border-color: var(--red); color: var(--red-ink); }
-.pt-risk b.free { font-family: inherit; font-size: inherit; font-weight: 800; color: #8A5A16; }
-.pt-quiet { padding: 0 3px; font-size: 11.5px; font-weight: 700; line-height: 1.3; color: var(--sub); }
-.pt-pl.res .tags { display: flex; gap: 5px; margin-top: 3px; white-space: nowrap; overflow: hidden; } .pt-pl.res .tags .worth { margin-top: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.pt-pl.res .tags { display: flex; gap: 5px; margin-top: 3px; white-space: nowrap; overflow: hidden; }
 .pt-pl.res .saved { flex: 0 0 auto; padding: 1px 8px; border-radius: 8px; background: #FFF3C4; font-size: 12px; font-weight: 800; color: #8A5A16; }
 @media (max-height: 720px) {
-  .pt-quiet { display: none; }
   /* 낮은 화면: 종목 꼬리표의 글이 숨는 대신 아래 테두리 색으로 출렁임을 보인다 */
   .pr .pt .pt-ct.sw-lively { border-bottom-color: #C98A2B; } .pr .pt .pt-ct.shut:not(.on) { opacity: .7; }
 }
 /* 주인공 그림은 키로 맞춘다(그림마다 가로세로 비가 달라도 카드 높이가 늘지 않게) */
 .pt-pl .me, .pt-pl.res .me { width: auto; height: 46px; } .pt-tut img { width: auto; height: 34px; }
 @media (max-height: 720px) { .pt-pl .me, .pt-pl.res .me { height: 38px; } }
-.pt-bar b { white-space: nowrap; } .pt-bar .pt-fee { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; }
 
 /* ── 회차 4(U-41): 출구를 도토리로 · 정산을 넘겨 들고 있기 · 시세면 ── */
-.pt-condrow { flex: 0 0 auto; display: flex; gap: 6px; align-items: stretch; }
-.pt-condrow .pt-cond { flex: 1 1 0; min-width: 0; }
 .pr .pt .pt-ac { flex: 0 1 auto; min-width: 0; max-width: 68%; display: flex; flex-direction: row; align-items: center; gap: 5px; min-height: 34px; padding: 0 9px; border-radius: 11px; background: #FFF3C4; border: 2px dashed #C98A2B; text-align: left; }
 .pt-ac b { flex: 0 0 auto; font-family: var(--font-display); font-weight: 400; font-size: 14px; line-height: 1.15; color: #7A4E12; white-space: nowrap; }
 .pt-ac small { flex: 0 1 auto; min-width: 0; font-size: 11px; font-weight: 800; line-height: 1.15; color: #8A5A16; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr .pt .pt-ac.on { background: var(--mint); border: 2.5px solid var(--o); --sh: inset 0 -3px 0 var(--mint-lo); }
 .pt-ac.on b, .pt-ac.on small { color: var(--o); }
 /* U-67: 칩은 넣은 돈의 %. 익절 없음 + 넷, 손절 없음 + 셋이 같은 다섯 칸에 선다 */
-.pt-acrow { display: grid; grid-template-columns: 52px repeat(5, 1fr); gap: 4px; align-items: stretch; }
-.pt-acrow .lb { display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-size: 15px; line-height: 1.1; }
-.pt-acrow .lb small { font-family: inherit; font-size: 11px; font-weight: 800; color: var(--sub); white-space: nowrap; }
-.pt-acrow.tp .lb small { color: var(--good); } .pt-acrow.sl .lb small { color: #9A5F14; }
-.pr .pt .pt-acrow .pt-chip { min-height: 40px; padding: 0 2px; }
-.pt-acrow .pt-chip b { font-size: 13.5px; white-space: nowrap; }
-.pt-acrow .pt-chip small { display: block; font-size: 11px; font-weight: 800; }
-.pt-acnote { margin: -3px 2px 0; font-size: 11.5px; font-weight: 700; line-height: 1.3; color: var(--sub); }
-.pt-odds.plan { color: #7A4E12; }
-.pt-carry { padding: 2px 8px; border-radius: 9px; background: #EEF4EA; border: 1.5px solid #B9CDB4; font-size: 11.5px; font-weight: 800; line-height: 1.3; color: #3F5A3A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pr .pt .pt-bar .pt-news { padding: 2px 8px; border-radius: 9px; border: 2px solid var(--o); background: #FFF8E4; font-family: var(--font-display); font-size: 12px; line-height: 1.2; color: var(--o); white-space: nowrap; }
 .pr .pt button.mood { cursor: pointer; }
 .pt-quote .mood .nw { margin-left: -1px; font-style: normal; font-family: var(--font-display); font-size: 15px; line-height: 1; color: var(--teal-ink); }
 .pt-quote .mood[data-daynote-mood] { cursor: pointer; }
 @media (max-height: 720px) {
   .pr .pt .pt-ac { min-height: 30px; }
-  .pt-acnote { display: none; } .pr .pt .pt-acrow .pt-chip { min-height: 32px; } .pt-acrow .pt-chip small { display: none; }
-  .pt-carry { padding: 0 7px; font-size: 11px; }
 }
-
-.pt-acrow .pt-chip small i { font-style: normal; color: var(--teal-ink); }
-.pt-acrow .pt-chip small { white-space: nowrap; font-size: 10.5px; letter-spacing: -.2px; }
 /* 낮은 화면(360×640): 결과 카드의 꼬리표 줄은 접는다. 차트는 그대로 둔다(주문 조건을 한 줄씩으로 줄여 자리가 난다 — 아래 "차트가 주인공") */
 @media (max-height: 720px) {
   .pt-pl.res .tags { display: none; }
   .pr .pt .pt-btn { min-height: 43px; }
 }
 @media (max-height: 720px) {
-  .pt-pl:has(.pt-carry) .pt-tense { display: none; }
   .pr .pt .pt-ct { padding: 3px 0 2px; }
   .pt-pl:not(.res) { padding-top: 3px; padding-bottom: 3px; }
 }
-@media (max-height: 720px) { .pt-risk.add.bad { display: none; } }
-.pt-stops > .pt-step { min-width: 0; } .pt-step .v b { white-space: nowrap; }
 
 /* ── U-42(회차 5): 정산 빼고 전부 · 장에 맞춘 출구 단추 ── */
 .pt-mg.k6 { grid-template-columns: repeat(4, 1fr) 1.25fr 1fr; gap: 4px; }
@@ -436,34 +290,18 @@
 .pr .pt .pt-ac { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 2px 9px; max-width: 72%; }
 .pt-ac small { max-width: 100%; }
 .pt-ac small i { font-style: normal; font-weight: 700; opacity: .85; }
-@media (max-width: 372px) { .pt-risk { font-size: 12px; letter-spacing: -.3px; } .pt-risk b { white-space: nowrap; } }
 
 /* ── 차트가 주인공(주인 요청: "선물 차트가 너무 작다") ─────────────────────────
    차트 밖의 것을 전부 한 줄씩으로 줄이고, 남는 높이는 모두 차트가 가진다(.pt-chart 만 flex: 1).
    앱 머리는 폰 위 테두리 안으로 들어간다. 계좌 개설 앱(.pt.pa)은 예전 틀 그대로 둔다. */
 .pt-wrap:has(> .pt:not(.pa)) { padding-top: 3px; }
 .pt:not(.pa) { gap: 3px; padding: 0 10px 4px; border-top-width: 19px; }
-.pt:not(.pa) > .pt-bar { position: absolute; left: 0; right: 0; top: -19px; height: 19px; margin: 0; padding: 0 58px 0 10px; gap: 5px; background: none; border: 0; border-radius: 0; color: #fff; }
-.pt:not(.pa) > .pt-bar .logo { width: 16px; height: 16px; border-radius: 6px; border-width: 1.5px; }
-.pt:not(.pa) > .pt-bar .logo svg { width: 11px; height: 11px; }
-.pt:not(.pa) > .pt-bar b { font-size: 13.5px; color: #fff; }
-.pt:not(.pa) > .pt-bar em { font-size: 10.5px; padding: 2px 5px; border-radius: 6px; background: #FFF8E4; color: var(--teal-ink); }
-.pt:not(.pa) > .pt-bar .pt-fee { line-height: 14px; background: #FFF8E4; }
-.pt:not(.pa) > .pt-bar .pt-fee.on { background: #FFF3C4; }
-.pr .pt:not(.pa) > .pt-bar .pt-perk { margin-right: 0; padding: 0 7px; font-size: 11px; line-height: 14px; }
-.pt:not(.pa) > .pt-charm { top: -24px; right: 26px; width: 23px; height: 30px; }
-.pt:not(.pa) > .pt-perks { margin: 0 -10px; padding: 4px 10px; }
 
 /* 종목: 한 줄(로고 + 이름) 아래에 출렁임 한 줄. 가장 출렁이는 종목은 그 자리에 "출렁"이 온다 */
 .pt-coins { gap: 4px; padding-top: 2px; }
 .pr .pt .pt-ct { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 2px; padding: 1px 0; border-radius: 10px; border-width: 2px; }
 .pt-ct .pt-coin { width: 14px; height: 14px; }
 .pt-ct .nm { font-size: 12px; line-height: 14px; letter-spacing: -.3px; }
-.pt-ct small.swg, .pt-ct .wild { grid-column: 1 / -1; justify-self: center; }
-.pt-ct small.swg { font-size: 9.5px; line-height: 10px; }
-.pt-ct .swg .bars { height: 8px; }
-.pt-ct .wild { position: static; transform: none; padding: 0 5px; font-size: 9px; line-height: 10px; border-width: 1.2px; }
-.pt-ct:has(.wild) small.swg { display: none; }
 .pr .pt .pt-ct.on { transform: none; --sh: 0 2px 0 rgba(74, 70, 64, .22); }
 .pr .pt .pt-ct.on:active { transform: scale(.96); }
 .pt-ct .pd { top: -5px; right: -3px; width: 11px; height: 11px; }
@@ -475,27 +313,10 @@
 .pt-quote .px span { font-size: 14px; }
 .pt-quote .mood { padding: 1px 8px; border-radius: 10px; font-size: 13.5px; }
 .pt-quote .mood span { font-size: 11px; }
-.pt-quote .mood.m-sess { padding: 1px 8px; }
-.pt-quote .mood.m-sess b { font-size: 11.5px; line-height: 1.15; } .pt-quote .mood.m-sess small { font-size: 10px; line-height: 1.15; }
-.pt-quote .st-bad { font-size: 12px; line-height: 1.15; }
 
 /* 차트: 축 띠 맨 아래에 창 고르기(2분 · 5분 · 10분). 차트 안에는 아무것도 넣지 않는다 */
 .pt-chart { position: relative; grid-template-columns: minmax(0, 1fr) 86px; }
 .pt-chart .foot { position: absolute; right: 0; bottom: 0; width: 86px; padding-left: 6px; }
-.pt-chart .scr { position: absolute; left: 7px; right: 0; font-size: 10.5px; font-weight: 600; line-height: 13px; letter-spacing: -.3px; color: var(--sub); white-space: nowrap; overflow: hidden; }
-.pt-win { display: flex; flex-direction: column; gap: 2px; }
-.pt-win .seg { display: grid; grid-template-columns: repeat(3, 1fr); height: 24px; border-radius: 8px; border: 2px solid var(--o); background: #fff; overflow: hidden; }
-.pr .pt .pt-win .seg button { font-size: 11.5px; font-weight: 800; letter-spacing: -.3px; color: var(--sub); }
-.pr .pt .pt-win .seg button + button { border-left: 1.5px solid var(--hair); }
-/* 날다람쥐코인은 30분 창까지 넷(U-57): 두 줄 두 칸 */
-.pt-win .seg.four { grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr 1fr; height: 42px; }
-.pr .pt .pt-win .seg.four button { height: auto; min-height: 0; padding: 0; line-height: 1; }
-.pr .pt .pt-win .seg.four button:nth-child(3) { border-left: 0; }
-.pr .pt .pt-win .seg.four button:nth-child(n+3) { border-top: 1.5px solid var(--hair); }
-.pr .pt .pt-win .seg button.thin { color: rgba(74, 70, 64, .42); }
-.pr .pt .pt-win .seg button.on { background: var(--o); color: #fff; }
-.pr .pt .pt-win .pt-zoom { height: 22px; padding: 0 4px; border-radius: 8px; border: 2px solid var(--o); background: #fff; font-size: 11px; font-weight: 800; letter-spacing: -.3px; color: var(--o); white-space: nowrap; }
-.pt-meta { margin-top: -2px; font-size: 11px; }
 
 /* 배율: 눈금자를 알약 한 줄로 */
 .pt-ruler { display: flex; gap: 3px; padding: 0; background: none; border-radius: 0; }
@@ -519,22 +340,9 @@
 .pt-mg .pt-chip small { font-size: 10px; line-height: 1.1; letter-spacing: -.2px; }
 .pt-mg .pt-chip.keep b { font-size: 12.5px; }
 
-/* 증거금 · 수수료 줄 + "이자까지" 줄: 한 덩이. 수수료가 없는 동안에는 접혀서 한 줄이고, 누르면 펼쳐진다 */
-.pt-info { position: relative; display: flex; flex-direction: column; gap: 1px; }
-.pt-info.tap { padding-right: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pt-info.tap::after { content: ''; position: absolute; right: 4px; top: 1px; width: 6px; height: 6px; border-right: 2px solid var(--sub); border-bottom: 2px solid var(--sub); transform: rotate(45deg); transform-origin: 70% 70%; }
-.pt-info.tap[data-more='open']::after { transform: rotate(-135deg); }
-.pt-info.fold .pt-risk { display: none; }
-.pt-info.nofee:has(> .pt-risk.add:not(.bad)) { display: none; }
-.pt-risk { font-size: 11.5px; line-height: 1.2; }
-.pt-risk b { font-size: 13px; }
-.pt-odds, .pt-quiet { font-size: 11.5px; line-height: 1.25; letter-spacing: -.2px; }
-
 /* 출구 줄 · 주문 단추 */
-.pr .pt .pt-cond { min-height: 30px; }
 .pr .pt .pt-ac { min-height: 30px; padding: 1px 8px; }
 .pt-ac b { font-size: 13px; line-height: 1.1; } .pt-ac small { font-size: 10.5px; line-height: 1.1; }
-.pt-cond .vals { font-size: 12.5px; } .pt-cond .more { font-size: 14px; }
 .pr .pt .pt-waiver { min-height: 34px; padding: 2px 8px 2px 10px; }
 .pt-orders { gap: 10px; padding: 3px 3px 1px; }
 .pr .pt .pt-orders .pt-btn { min-height: 46px; padding: 2px 6px 6px; border-radius: 15px; }
@@ -547,7 +355,6 @@
 .pt-pl:not(.res) .roe { font-size: 32px; }
 .pt-pl .me, .pt-pl.res .me { height: 42px; }
 .pt-pl.res { padding-top: 4px; padding-bottom: 4px; } .pt-pl.res .roe { font-size: 32px; }
-.pt-note { padding: 4px 10px; font-size: 12px; line-height: 1.3; }
 
 @media (max-width: 372px) { .pt-coins .pt-coin { display: none; } .pt-chart { grid-template-columns: minmax(0, 1fr) 82px; } .pt-chart .foot { width: 82px; } }
 /* 낮은 화면(360×640): 머리는 없고(위 테두리만), 한 줄씩을 더 줄인다. "이자까지" 줄은 이제 여기서도 보인다(증거금 · 수수료 줄이 그 뒤에 접혀 있다) */
@@ -555,14 +362,10 @@
   .pt:not(.pa) { gap: 3px; padding: 4px 10px 3px; border-top-width: 8px; }
   .pr .pt .pt-ct { padding: 1px 0; }
   .pt-quote { min-height: 22px; } .pt-quote .px b { font-size: 22px; }
-  .pt-chart .scr { display: none; }
   .pr .pt .pt-ruler .nt { min-height: 26px; }
   .pt-order { gap: 3px; }
   .pr .pt .pt-mg .pt-chip { min-height: 26px; }
-  .pt-odds { display: block; }
-  .pt-info.fold:not(:has(.pt-odds)) .pt-risk { display: flex; }
-  .pt-info.tap:not(:has(.pt-odds))::after { display: none; }
-  .pr .pt .pt-cond, .pr .pt .pt-ac { min-height: 28px; }
+  .pr .pt .pt-ac { min-height: 28px; }
   .pr .pt .pt-orders .pt-btn { min-height: 43px; padding-bottom: 5px; } .pt-orders .pt-btn span { font-size: 19px; }
   .pr .pt .pt-orders[data-hl='orders'] .pt-btn { min-height: 40px; padding-bottom: 4px; }
   .pt-pl:not(.res) { padding: 3px 10px; } .pt-pl:not(.res) .roe { font-size: 28px; }
@@ -574,17 +377,10 @@
    차트가 거래소에서 가장 큰 것이다(390×844 에서 화면 높이의 45% 이상, 360×640 에서도 가장 큰 덩이). 위의 줄은 얇게, 아래의 주문은 한 덩이로:
    종목 줄 = 로고 + 출렁임 칩 한 줄(이름은 시세 줄에) · 거래소 머리 얇게 · 포지션 카드는 눈금 막대 없이(청산까지 칸이 대신한다) · 단추 낮게.
    앞의 여러 규칙(회차 1~5)이 겹쳐 있어 여기서 마지막으로 정한다. */
-.pr .pt .pt-bar { padding-top: 3px; padding-bottom: 3px; }
-.pr .pt .pt-bar .logo { width: 20px; height: 20px; border-radius: 7px; }
-.pr .pt .pt-bar b { font-size: 14.5px; }
-.pr .pt .pt-bar em { font-size: 11px; padding: 2px 6px; }
 .pr .pt .pt-coins { padding-top: 3px; gap: 4px; }
 .pr .pt .pt-ct { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 3px; min-height: 28px; padding: 2px 0; border-radius: 10px; border-width: 2px; }
 .pr .pt .pt-ct .pt-coin { display: block; width: 18px; height: 18px; }
 .pr .pt .pt-ct .nm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.pr .pt .pt-ct small.swg { display: flex; grid-column: auto; font-size: 10.5px; line-height: 12px; }
-.pr .pt .pt-ct small.swg .bars { display: none; }
-.pr .pt .pt-ct .wild { bottom: -8px; }
 .pr .pt .pt-quote { min-height: 28px; }
 .pr .pt .pt-quote .px { gap: 6px; }
 .pr .pt .pt-quote .px b { font-size: 25px; }
@@ -602,14 +398,9 @@
 .pr .pt .pt-orders .pt-btn { min-height: 44px; padding-top: 2px; padding-bottom: 4px; }
 .pr .pt .pt-orders .pt-btn span { font-size: 19px; }
 /* 차트를 누르면 크게(아래 덩이를 접는다) · 위의 단추로 돌아온다 */
-.pr .pt .pl-row2 { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; min-width: 0; }
-.pr .pt .pl-row2 .pt-tense { flex: 1 1 auto; min-width: 0; }
-.pr .pt .pl-row2 .fact { flex: 0 1 auto; margin-left: auto; font-size: 12px; gap: 0 4px; }
-.pr .pt .pl-row2 .fact span { margin-left: 4px; }
-.pr .pt .pl-row2 .pt-squeeze, .pr .pt .pl-row2 .pt-carry { flex: 1 1 100%; }
 .pr .pt .pt-pl:not(.res) .big:not(.more) .why { display: none; }
 .pr .pt { gap: 5px; }
-.pt.big .pt-order, .pt.big .pt-condrow, .pt.big .pt-pl .pt-tense, .pt.big .pt-pl .fact, .pt.big .pt-pl .why, .pt.big .pt-pl .pt-squeeze, .pt.big .pt-pl .pt-carry, .pt.big .pt-tut { display: none; }
+.pt.big .pt-order, .pt.big .pt-pl .fact, .pt.big .pt-pl .why, .pt.big .pt-tut { display: none; }
 @media (max-height: 720px) {
   .pr .pt .pt-quote { min-height: 24px; }
   .pr .pt .pt-quote .px b { font-size: 21px; }
@@ -618,8 +409,7 @@
   .pr .pt .pt-pl .me { height: 34px; }
   .pr .pt .pt-orders .pt-btn { min-height: 40px; }
 }
-@media (max-width: 372px) { .pr .pt .pt-ct small.swg { font-size: 9.5px; letter-spacing: -.4px; } .pr .pt .pt-quote .px .qn { font-size: 12.5px; } }
-.pt-unbig { flex: 0 0 auto; align-self: center; margin: 2px 0; padding: 6px 14px; border-radius: 12px; border: 2px solid var(--o); background: var(--card); font-family: var(--font-display); font-size: 14px; color: var(--o); }
+@media (max-width: 372px) { .pr .pt .pt-quote .px .qn { font-size: 12.5px; } }
 .pt .plot { cursor: zoom-in; } .pt.big .plot { cursor: zoom-out; }
 /* U-46 거래소의 말 자리: 차트 안쪽 왼쪽 위 한 줄(두 줄까지). 누름은 통과, 하나만 */
 .pt-chart .plot .pr-lane { position: absolute; left: 6px; right: 6px; top: 6px; z-index: 2; pointer-events: none; display: block; width: fit-content; max-width: calc(100% - 12px); padding: 3px 9px 4px; border-radius: 10px; font-family: var(--font-display); font-size: 12.5px; line-height: 1.28; color: var(--o); background: rgba(255, 253, 246, .94); border: 2px solid var(--o); box-shadow: 0 2px 0 rgba(0, 0, 0, .12); overflow: visible; animation: fadeIn .18s ease-out; }
@@ -629,17 +419,10 @@
 /* U-47: 종목 여섯(날다람쥐코인), 여러 종목을 함께 든다, 처음부터 200배(발도장 한 번) */
 .pt-coins { grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .pt-ct .nm { font-size: 12.5px; letter-spacing: -.3px; }
-.pt-ct small.swg { font-size: 10px; letter-spacing: -.4px; }
 .pt-ct .pd { top: -6px; right: -4px; width: auto; height: auto; min-width: 17px; padding: 0 3px; border-radius: 8px; font-style: normal; font-size: 10px; line-height: 14px; color: #fff; text-align: center; }
-.pt-bar .pt-sum { display: inline-flex; align-items: baseline; gap: 3px; padding: 2px 8px; border-radius: 9px; border: 2px solid currentColor; background: #FFFDF6; font-family: var(--font-display); font-size: 14px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pt-bar .pt-sum small { font-size: 11px; color: var(--sub); }
-.pt-bar .pt-sum.up { color: var(--up); }
-.pt-bar .pt-sum.down { color: var(--down); }
 .pt-ruler .nt.seal b { color: var(--red-ink); }
 .pt-ruler .nt.seal i::before { width: 22px; height: 22px; margin: -11px 0 0 -11px; background: #FBE3DC; border: 2px dashed var(--red); }
 .pt-pl .tags .bonus { color: #7A4E12; background: linear-gradient(90deg, #FFF2B0, #F3C94A); border: 1.5px solid #B8862A; border-radius: 8px; padding: 0 6px; }
-/* 좁은 폰에서 포지션 합계가 머리에 있으면 오픈 기념 칩은 뺀다(주문 줄에 같은 말이 있다) */
-@media (max-width: 380px) { .pt-bar .pt-sum ~ .pt-fee { display: none; } }
 
 /* ── U-48(회차 7) ── */
 /* 말 자리: 차트를 덜 덮게 작게(글자 크기, 폭 70%), 나온 글자만큼 자란다 */
@@ -647,19 +430,11 @@
 /* 종목 줄: 로고 위, 출렁임 숫자 아래(여섯 칸이 한 줄에 들어가게). "1분"은 머리 글로 빼고 숫자만 */
 .pr .pt .pt-ct { flex-direction: column; gap: 0; min-height: 34px; padding: 2px 0 1px; }
 .pr .pt .pt-ct .pt-coin { width: 17px; height: 17px; }
-.pr .pt .pt-ct small.swg { font-size: 10px; line-height: 11px; letter-spacing: -.3px; }
-.pr .pt .pt-ct .wild { position: static; transform: none; padding: 0 4px; font-size: 9.5px; line-height: 11px; border-width: 1.2px; }
-.pr .pt .pt-ct:has(.wild) small.swg { display: none; }
-@media (max-height: 720px) { .pr .pt .pt-ct { min-height: 26px; } .pr .pt .pt-ct small.swg { display: flex; } .pr .pt .pt-ct .wild { display: none; } .pr .pt .pt-ct:has(.wild) small.swg { display: flex; } }
+@media (max-height: 720px) { .pr .pt .pt-ct { min-height: 26px; } }
 /* 시세 줄: 등락 %가 장 분위기 칩에 잘리지 않게 칩이 줄어든다 */
 .pr .pt .pt-quote .px { flex: 0 0 auto; }
 .pr .pt .pt-quote .mood { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
 .pr .pt .pt-quote .mood span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* 손익 숫자: 틱마다 오른 쪽(붉게) 내린 쪽(푸르게)으로 번쩍 + 살짝 튄다 */
-.pt-pl .roe.fl-up { animation: plUp .42s ease-out; }
-.pt-pl .roe.fl-dn { animation: plDn .42s ease-out; }
-@keyframes plUp { 0% { transform: scale(1.09); text-shadow: 0 0 14px rgba(232, 194, 74, .95); } 100% { transform: none; text-shadow: none; } }
-@keyframes plDn { 0% { transform: translateY(2px) scale(.96); filter: brightness(.8); } 100% { transform: none; filter: none; } }
 /* 고비 팝: 숫자 옆에서 떠올랐다 사라진다 */
 .pt-pops { position: absolute; left: 62px; top: -14px; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; pointer-events: none; }
 .pt-pops .pop { padding: 1px 9px 2px; border-radius: 10px; border: 2.5px solid var(--o); background: #FFFDF6; font-family: var(--font-display); font-size: 17px; line-height: 1.15; white-space: nowrap; box-shadow: 0 3px 0 rgba(74, 70, 64, .25); animation: popRise 1.7s cubic-bezier(.2, 1.4, .4, 1) forwards; }
@@ -672,7 +447,6 @@
 .pt.edge .pt-pl:not(.res) { animation: edgeBeat .8s ease-in-out infinite; }
 @keyframes edgeBeat { 0%, 100% { box-shadow: 0 0 0 0 rgba(200, 85, 61, 0); } 18% { box-shadow: 0 0 0 4px rgba(200, 85, 61, .55); } 36% { box-shadow: 0 0 0 1px rgba(200, 85, 61, .2); } 52% { box-shadow: 0 0 0 3px rgba(200, 85, 61, .45); } }
 /* 결과 카드 오른쪽: 도장(U-56: 「한 판 더」는 뺐다, 사용자 결정) */
-.pt-pl.res .rs-end { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-left: auto; }
 .pt-pl.res.lose.k-liq { animation: liqSlam .5s cubic-bezier(.2, 1.6, .5, 1); }
 @keyframes liqSlam { 0% { transform: translateY(-26px) scale(1.08); opacity: 0; } 40% { transform: translateY(4px) scale(.98); opacity: 1; } 55% { transform: translateX(-6px); } 70% { transform: translateX(5px); } 85% { transform: translateX(-2px); } 100% { transform: none; } }
 
@@ -730,13 +504,6 @@
 .pt-pops .pop .psub { display: block; margin-top: 1px; padding: 0 6px; border-radius: 7px; background: #E9F3DF; border: 1.5px solid #3E5B2E; color: #2F4A22; font-family: var(--font-body); font-size: 11.5px; font-weight: 800; letter-spacing: 0; white-space: nowrap; line-height: 1.35; }
 .pt-pops.home-pops .pop.has-sub { flex-direction: column; gap: 2px; }
 .pt-pops.home-pops .pop .psub { font-size: 13px; }
-.pt-bar .pt-perk { position: relative; display: inline-flex; align-items: center; gap: 3px; }
-.pt-bar .pt-perk .leaf { flex: none; }
-.pt-bar .pt-perk.ping { animation: perkPing .9s cubic-bezier(.2, 1.5, .4, 1) 2; box-shadow: 0 0 0 3px #CFE8B8; }
-.pt-bar .pt-perk .pk-say { position: absolute; right: 0; top: calc(100% + 5px); z-index: 6; padding: 2px 8px; border-radius: 8px; background: #2F4A22; color: #fff; font-family: inherit; font-size: 11.5px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: fadeIn .2s both, pkSay 2.4s ease-in forwards; }
-.pt-perks .last { background: #E9F3DF !important; border-color: #3E5B2E !important; color: #2F4A22; }
-@keyframes perkPing { 0% { transform: scale(1); } 30% { transform: scale(1.22) rotate(-4deg); } 100% { transform: scale(1); } }
-@keyframes pkSay { 0%, 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px); } }
 .pr-wind { position: absolute; inset: 0; z-index: 26; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; animation: windFlash 2.2s ease-out forwards; }
 .pr-wind .ring { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 10px solid #F3D774; box-shadow: 0 0 40px #F3D774; animation: windRing 1.1s ease-out forwards; }
 .pr-wind .stamp { padding: 2px 22px; font-family: var(--font-display); font-size: 50px; color: #7A5410; border: 7px solid #C59A2A; border-radius: 14px; background: rgba(255, 250, 225, .95); box-shadow: 0 0 0 5px #F3D774; transform: rotate(-8deg); animation: stampBig .34s cubic-bezier(.5, 0, .75, 0) both; white-space: nowrap; }
@@ -744,7 +511,7 @@
 .pr-wind p { margin: 0 16px; padding: 6px 14px; border-radius: 12px; background: var(--o); color: #fff; font-size: 14px; font-weight: 700; text-align: center; animation: fadeIn .3s .45s both; }
 @keyframes windFlash { 0% { background: rgba(255, 236, 150, .7); } 25% { background: rgba(255, 236, 150, .3); } 85% { opacity: 1; } 100% { background: rgba(255, 236, 150, 0); opacity: 0; } }
 @keyframes windRing { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(5); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pr-wind, .pr-wind .stamp, .pr-wind .ring, .pt-bar .pt-perk.ping { animation-name: fadeIn !important; } .pr-wind .ring { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pr-wind, .pr-wind .stamp, .pr-wind .ring { animation-name: fadeIn !important; } .pr-wind .ring { display: none; } }
 
 /* U-51 반 익절(나무 A1): 추가 진입 · 반 익절 · 정리하기 세 칸. 이익일 때 금빛으로 깨어난다 */
 .pt-orders:has(.half) { grid-template-columns: 1fr 0.9fr 1fr; gap: 8px; }
@@ -761,20 +528,11 @@
 .pr .pt .pt-slow span { flex: 1 1 auto; min-width: 0; }
 .pr .pt .pt-slow.go { border: 2px solid #7A55B0; background: #F1EAFB; color: #4B3373; }
 .pr .pt .pt-slow b { flex: none; padding: 1px 8px; border-radius: 8px; background: #7A55B0; color: #fff; font-size: 12px; white-space: nowrap; }
-.pr .pt .pl-row2 .pt-slow { margin: 0; flex: 1 1 auto; }
 
 /* U-51 이번 생 신기록 · FRX 회원 등급 */
 .pr-burst .chips .rec { background: #2F4A22; color: #FFE27A; border-color: #2F4A22; animation: recIn .5s .35s cubic-bezier(.34, 1.7, .5, 1) both; }
 @keyframes recIn { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.pr .pt .pt-bar .pt-rank { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 1px 7px 3px; border-radius: 8px; border: 2px solid var(--o); background: #E8F1DC; color: #2F4A22; font-family: var(--font-body); font-weight: 800; font-style: normal; font-size: 12.5px; line-height: 1.05; white-space: nowrap; box-shadow: none; }
-.pr .pt .pt-bar .pt-rank i { display: block; width: 100%; height: 4px; margin-top: 2px; border-radius: 2px; background: rgba(47, 74, 34, .18); overflow: hidden; }
-.pr .pt .pt-bar .pt-rank i u { display: block; height: 100%; background: #4E8A3A; }
-.pr .pt .pt-bar .pt-rank.r2, .pr .pt .pt-bar .pt-rank.r3 { background: #FFF1C2; color: #7A4E12; }
-.pr .pt .pt-bar .pt-rank.r4, .pr .pt .pt-bar .pt-rank.r5, .pr .pt .pt-bar .pt-rank.rX { background: linear-gradient(180deg, #FFE98A, #F3C94A); color: #6B4510; }
-.pr .pt .pt-bar .pt-rank.up { animation: rankUp 1.1s cubic-bezier(.2, 1.6, .4, 1) 2; box-shadow: 0 0 0 4px rgba(255, 214, 90, .7); }
-@keyframes rankUp { 0% { transform: scale(1); } 25% { transform: scale(1.35) rotate(-4deg); } 55% { transform: scale(.95); } 100% { transform: none; } }
-.pr .pt .pt-bar .pt-rank .ru { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); z-index: 7; padding: 2px 9px; border-radius: 9px; background: #2F4A22; color: #FFE27A; font-size: 13px; white-space: nowrap; pointer-events: none; animation: fadeIn .2s both, pkSay 3s ease-in forwards; }
-@media (prefers-reduced-motion: reduce) { .pr .pt .pt-bar .pt-rank.up, .pr-burst .chips .rec { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pr-burst .chips .rec { animation: none; } }
 .pr-burst .chips .rec.rk { background: linear-gradient(180deg, #FFE98A, #F3C94A); color: #6B4510; border-color: var(--o); animation-delay: .6s; }
 .pr .pt .pl-row3 { display: flex; margin-top: 4px; } .pr .pt .pl-row3 .pt-slow { margin: 0; padding: 2px 8px; font-size: 11.5px; }
 
@@ -789,171 +547,46 @@
 .pt-wind.gusty .gw { background: #E6F0F4; border-color: #5E8FA8; color: #2F5C74; }
 .pt-wind.gusty .gw .bars u { background: #2F5C74; }
 .pt-wind .tl { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pt-wind .tl.dim { color: var(--sub); font-weight: 600; }
-.pt-wind .tl.dim small { margin-left: auto; padding-left: 6px; font-size: 11px; opacity: .85; }
 .pt-wind .tl b { font-family: var(--font-display); font-weight: 400; color: #6B4A10; }
 .pt-wind .tl em { font-style: normal; font-family: var(--font-display); font-size: 14px; }
 .pt-wind .tl em.up { color: var(--up); } .pt-wind .tl em.down { color: var(--down); }
 .pt-wind .cd { margin-left: auto; flex: 0 0 auto; padding: 0 7px; border-radius: 8px; font-style: normal; font-family: var(--font-display); font-size: 12px; line-height: 18px; color: #6B4A10; background: linear-gradient(90deg, #F3C94A calc(var(--p) * 100%), #FFF2B0 0); border: 1.5px solid #C98A2B; font-variant-numeric: tabular-nums; }
 .pr .pt .pt-wind.came { background: #F3F7EA; border-color: #7FA35A; }
 .pr .pt .pt-wind.came.fake { background: #FBEFE9; border-color: #C0715A; }
-@media (max-height: 720px) { .pt-wind .tl.dim small { display: none; } }
 
 /* ── U-53(회차 12) ── */
 /* 꼭 읽힐 알림(승급)은 말 자리에서 잘리지 않는다: 360 폭에서 세 줄로 넘쳐 끝이 잘리던 것 */
 /* 글은 잘리지 않는다: 줄 수 제한을 두지 않고 말풍선이 글만큼 자란다(사용자: 차트 위 글씨가 잘린다) */
 .pt-chart .plot .pr-lane.keep { max-width: calc(100% - 12px); }
-/* 높이 제한은 두지 않는다(글이 잘리던 원인). 말 자리는 글 줄 수만큼 자란다 */
-/* 끝난 차트 모양(U-57): 끝난 뒤에만, 그 모양이 걸친 자리 위에 작은 이름표와 옅은 괄호. 생기는 중에는 아무것도 없다 */
-.pt-chart .plot .pt-pat { position: absolute; top: 2px; height: 7px; border: 1.4px solid rgba(74, 70, 64, .32); border-bottom: 0; border-radius: 4px 4px 0 0; pointer-events: none; z-index: 1; }
-.pt-chart .plot .pt-pat b { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); padding: 0 5px; border-radius: 6px; font-family: var(--font-display); font-size: 10px; line-height: 14px; font-weight: 400; white-space: nowrap; background: rgba(238, 245, 228, .94); color: #3E5B2E; border: 1.2px solid #8DAA6A; }
-.pt-chart .plot .pt-pat.fake { border-color: rgba(176, 80, 58, .35); }
-.pt-chart .plot .pt-pat.fake b { background: rgba(251, 236, 230, .94); color: #8A2A1E; border-color: #C98872; }
-.pt-chart .plot .pt-pat.lf b { left: auto; right: 0; transform: none; }
-.pt-chart .plot .pt-pat.rt b { left: 0; transform: none; }
-.pt-chart svg .pat-sk { fill: none; stroke: rgba(74, 70, 64, .38); stroke-width: 1.1; stroke-dasharray: 2.5 2.5; vector-effect: non-scaling-stroke; }
 /* 지금 출렁이는 곳(U-53): 시세 줄 밑 한 줄. 이름을 누르면 그 종목으로 */
 .pr .pt .pt-hot { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 11.5px; }
 .pr .pt .pt-hot button { flex: 0 1 auto; min-width: 0; min-height: 26px; display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 13px; border: 1.6px solid rgba(74, 70, 64, .35); background: #FFFDF6; color: var(--o); font: inherit; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.pr .pt .pt-hot .hd { border: 0; background: none; padding: 0 2px 0 0; color: #8A5A16; font-weight: 800; flex: 0 0 auto; }
 .pr .pt .pt-hot .it i { font-style: normal; font-size: 10px; width: 14px; height: 14px; line-height: 14px; text-align: center; border-radius: 7px; background: #FFE58A; color: #6B4A10; flex: 0 0 auto; }
 .pr .pt .pt-hot .it b { color: #B8432C; font-weight: 800; }
 .pr .pt .pt-hot .it.on { border-color: var(--o); background: #FFF3C4; }
 @media (max-width: 380px) { .pr .pt .pt-hot { font-size: 10.5px; gap: 3px; } .pr .pt .pt-hot button { padding: 0 5px; } }
-/* 출구 시트 밑의 주문 줄(U-53): 시트를 닫지 않고 바로 롱 · 숏 */
-.pr .pt .pt-sheet:has(+ .pt-sheetgo) { margin-bottom: 0; padding-bottom: 6px; }
-.pr .pt .pt-sheetgo { flex: 0 0 auto; margin: 0 -12px -10px; padding: 4px 12px 10px; background: var(--card); }
 /* 누르는 자리(U-53): 배율 칸, 증거금 칩, 차트 창 고르기가 엄지에 맞게 조금 크게(390 폭 28 → 34, 낮은 폰 26 → 32) */
 .pr .pt .pt-ruler .nt { min-height: 34px; }
 .pr .pt .pt-mg .pt-chip { min-height: 36px; }
-.pr .pt .pt-win .seg { height: 28px; }
 @media (max-height: 720px) { .pr .pt .pt-ruler .nt { min-height: 32px; } .pr .pt .pt-mg .pt-chip { min-height: 32px; } }
-/* 포지션 한곳 정리(U-53): 머리의 합계 칩을 누르면 열린다 */
-.pr .pt .pt-bar .pt-sum { cursor: pointer; align-items: center; min-height: 0; font-size: 13px; line-height: 14px; border-radius: 8px; }
-.pr .pt .pt-bar .pt-sum svg { margin-left: 1px; transform: rotate(90deg); transition: transform .18s; }
-.pr .pt .pt-bar .pt-sum.open svg { transform: rotate(-90deg); }
-.pr .pt:not(.pa) > .pt-tray { margin: 0 -10px; }
-.pr .pt .pt-tray { display: flex; flex-direction: column; gap: 4px; padding: 6px 10px 8px; background: #FFF8DC; border-bottom: 2px solid var(--o); animation: fadeIn .15s ease-out; }
-.pr .pt .pt-tray .tr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; align-items: center; gap: 6px; }
-.pr .pt .pt-tray .tr-go { display: flex; align-items: center; gap: 5px; min-height: 36px; min-width: 0; padding: 0 4px; border-radius: 10px; background: none; border: 0; font: inherit; font-weight: 800; font-size: 13px; color: var(--o); text-align: left; }
-.pr .pt .pt-tray .tr-go span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pr .pt .pt-tray .tr-go small { font-size: 11.5px; font-weight: 800; white-space: nowrap; }
-.pr .pt .pt-tray .tr-go small.up, .pt-tray .tr-row.up .tr-net { color: var(--up); }
-.pr .pt .pt-tray .tr-go small.down, .pt-tray .tr-row.down .tr-net { color: var(--down); }
-.pr .pt .pt-tray .tr-net { font-family: var(--font-display); font-weight: 400; font-size: 16px; font-variant-numeric: tabular-nums; }
-.pr .pt .pt-tray .tr-close { min-height: 36px; border-radius: 11px; border: 2px solid var(--o); background: var(--well); font: inherit; font-weight: 800; font-size: 13.5px; color: var(--o); box-shadow: inset 0 -3px 0 rgba(74, 70, 64, .14); }
-.pr .pt .pt-tray .tr-close.gain { background: #FFE58A; }
-.pr .pt .pt-tray .tr-close.arm { background: var(--red); color: #fff; }
-.pr .pt .pt-tray .tr-all { min-height: 40px; margin-top: 2px; border-radius: 12px; border: 2.5px solid var(--o); background: linear-gradient(180deg, #FFE58A, #F3C94A); font: inherit; font-weight: 800; font-size: 14px; color: #5A3A10; box-shadow: inset 0 -3px 0 rgba(138, 90, 22, .35); }
-.pr .pt .pt-tray .tr-all b { color: var(--up); margin-left: 4px; }
-/* 합계 칩의 테두리 · 바탕(단추가 되면서 전역 단추 초기화에 지워지던 것) */
-.pr .pt .pt-bar .pt-sum { border: 2px solid currentColor; background: #FFFDF6; padding: 0 7px; }
-/* 라이트: 포지션 요약 칩(「1개 +3,322」)은 글자이므로 본문 글꼴(굵게). 제목 글꼴은 숫자 큰 칸에만 */
-.pr.lite .pt .pt-bar .pt-sum { font-family: var(--font-body); font-weight: 800; }
-.pr .pt .pt-bar .pt-sum.up { color: var(--up); } .pr .pt .pt-bar .pt-sum.down { color: var(--down); }
-/* 포지션이 있으면 머리가 붐빈다: 오픈 기념 칩과 등급의 다음 목표 글은 접는다(주문 줄과 등급 칩을 누르면 같은 말이 있다) */
-.pr .pt .pt-bar:has(.pt-sum) .pt-fee, .pr .pt .pt-bar:has(.pt-sum) .pt-rank .rn small[data-rank-next] { display: none; }
-/* 등급 칩의 다음 목표(U-53): "새싹 단골까지 2" */
-.pr .pt .pt-bar .pt-rank .rn { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.pr .pt .pt-bar .pt-rank .rn small { font-family: var(--font-body); font-size: 10.5px; font-weight: 800; opacity: .9; letter-spacing: -.2px; }
 /* 등급의 폰 케이스(U-53): 테두리 색은 그 자리에서 바뀐다. 황금 케이스는 빛이 한 번씩 흐른다 */
 .pr .pt { transition: border-color .6s ease; }
 .pr .pt.case-gold { box-shadow: 0 0 0 2.5px var(--o), inset 0 0 0 2px var(--o), 0 0 14px 2px rgba(232, 185, 58, .45); }
 /* 낮은 폰(360×640)에도 얇은 머리: 등급, 포지션 합계, 나무 칩, 폰 고리(거래소 이름과 오픈 기념 칩은 뺀다) */
 @media (max-height: 720px) {
   .pr .pt:not(.pa) { border-top-width: 17px; }
-  .pr .pt:not(.pa) > .pt-bar { display: flex; top: -17px; height: 17px; }
-  .pr .pt:not(.pa) > .pt-bar > b, .pr .pt:not(.pa) > .pt-bar .pt-fee { display: none; }
-  .pr .pt:not(.pa) > .pt-charm { display: block; top: -21px; right: 22px; width: 19px; height: 25px; }
-  .pr .pt .pt-bar .pt-rank { padding-top: 0; padding-bottom: 1px; line-height: 12px; font-size: 11.5px; }
-  .pr .pt .pt-bar .pt-rank i { margin-top: 1px; height: 3px; }
-  .pr .pt .pt-bar .pt-sum { min-height: 0; padding: 0 6px; font-size: 12px; line-height: 14px; }
 }
-/* 승급 축하(U-53): 폰 화면 가운데 카드. 새 케이스와 고리가 흔들리며 들어온다 */
-.pt-rankcard { position: absolute; inset: 0; z-index: 30; cursor: pointer; display: flex; align-items: center; justify-content: center; background: rgba(40, 46, 30, .38); animation: fadeIn .2s ease-out; }
-.pt-rankcard .rc-in { width: min(290px, 86%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 14px 12px; border-radius: 20px; background: #FFFBEF; border: 3px solid var(--o); box-shadow: 0 6px 0 rgba(74, 70, 64, .25); text-align: center; animation: rcPop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
-.pt-rankcard small { font-size: 11.5px; font-weight: 800; color: var(--sub); }
-.pt-rankcard b { font-family: var(--font-display); font-weight: 400; font-size: 27px; line-height: 1.1; color: #6B4510; }
-.pt-rankcard .rc-phone { position: relative; width: 70px; height: 92px; margin: 4px 0 2px; }
-.pt-rankcard .rc-phone .ph { position: absolute; inset: 6px 8px 0 8px; border-radius: 13px; border: 6px solid var(--case); background: #FFFBEF; box-shadow: 0 0 0 2px var(--o), inset 0 0 0 2px var(--o); animation: rcCase .7s ease-out both; }
-.pt-rankcard .rc-phone .ph u { position: absolute; left: 50%; top: 4px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: rgba(74, 70, 64, .3); }
-.pt-rankcard .rc-phone .ph.gold { background: linear-gradient(120deg, #FFFBEF 30%, #FFF1B8 50%, #FFFBEF 70%) 0 0 / 300% 100%; animation: rcCase .7s ease-out both, rcShine 1.8s linear .7s infinite; }
-.pt-rankcard .rc-bow { position: absolute; top: -6px; right: 0; transform-origin: 50% 0; animation: rcSwing 1.4s ease-out .2s both; }
-.pt-rankcard .gift { margin: 0; font-size: 14px; font-weight: 800; color: var(--o); }
-.pt-rankcard .gift em { font-style: normal; padding: 1px 7px; border-radius: 8px; background: #FFE58A; color: #6B4A10; }
 /* U-65: 승급의 까닭(「거래액 1천만 돌파」)과 두 잣대 */
-.pt-rankcard .why { margin: 0; padding: 1px 9px; border-radius: 8px; background: #6B4510; color: #FFE58A; }
-.pt-rankcard .ms { margin: 2px 0 0; line-height: 1.35; color: var(--o); }
-.pt-rankcard .nx { margin: 2px 0 0; font-size: 11.5px; font-weight: 700; color: var(--sub); }
-@keyframes rcPop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
-@keyframes rcCase { 0% { border-color: #3E9A9C; } 100% { border-color: var(--case); } }
-@keyframes rcShine { to { background-position: -300% 0; } }
-@keyframes rcSwing { 0% { transform: rotate(28deg); } 30% { transform: rotate(-18deg); } 55% { transform: rotate(10deg); } 80% { transform: rotate(-4deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pt-rankcard .rc-in, .pt-rankcard .rc-bow, .pt-rankcard .rc-phone .ph, .pt-rankcard .rc-phone .ph.gold { animation: none; } .pt-rankcard { animation: none; } .pr .pt { transition: none; } }
-.pr .pt .pt-sheetgo { margin-top: -3px; }
-@media (max-width: 380px) { .pr .pt .pt-hot .it i { display: none; } .pr .pt .pt-hot { gap: 3px; } .pr .pt .pt-hot .hd { padding-right: 0; letter-spacing: -.4px; } .pr .pt .pt-hot button { padding: 0 5px; gap: 2px; letter-spacing: -.3px; } }
+@media (prefers-reduced-motion: reduce) { .pr .pt { transition: none; } }
+@media (max-width: 380px) { .pr .pt .pt-hot .it i { display: none; } .pr .pt .pt-hot { gap: 3px; } .pr .pt .pt-hot button { padding: 0 5px; gap: 2px; letter-spacing: -.3px; } }
 /* 자리가 모자라 숫자가 잘리던 것: 순위 동그라미는 빼고(왼쪽부터 순서), 칸은 줄지 않는다 */
 .pr .pt .pt-hot .it i { display: none; }
 .pr .pt .pt-hot button.it { flex: 0 0 auto; }
-.pr .pt .pt-hot .hd + .it { border-color: #C98A2B; background: #FFF3C4; }
-
-/* 회차 13: 머리의 합계 칩은 보이는 키(19px)를 그대로 두고 누르는 자리만 위아래로 넓힌다(엄지 36px 남짓). 아래 종목 칸이 겹치는 몇 px 은 종목 칸이 먼저 받는다 */
-.pr .pt .pt-bar .pt-sum { position: relative; font-size: 14px; padding: 0 8px; }
-.pr .pt .pt-bar .pt-sum::after { content: ''; position: absolute; inset: -14px -6px -8px; }
-/* 포지션 카드에서 한곳 정리로(둘 넘게 들었을 때) */
-.pr .pt .pt-pl .pl-all { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; margin-top: 4px; padding: 0 10px; border-radius: 11px; border: 2px solid var(--o); background: #FFF8DC; font: inherit; font-size: 13px; font-weight: 800; color: var(--o); box-shadow: inset 0 -3px 0 rgba(74, 70, 64, .12); }
-.pr .pt .pt-pl .pl-all b { font-family: var(--font-display); font-weight: 400; font-size: 15px; font-variant-numeric: tabular-nums; }
-.pr .pt .pt-pl .pl-all.up b { color: var(--up); } .pr .pt .pt-pl .pl-all.down b { color: var(--down); }
-.pr .pt .pt-pl .pl-all em { display: inline-flex; align-items: center; gap: 2px; font-style: normal; white-space: nowrap; }
-.pr .pt .pt-pl .pl-all em svg { transform: rotate(-90deg); }
-@media (max-height: 720px) { .pr .pt .pt-pl .pl-all { min-height: 32px; margin-top: 3px; } }
-
-/* ── U-56 회차 15 ── */
-/* 등급 칩의 수수료: "0.009%" */
-.pr .pt .pt-bar .pt-rank .rn small.fee { padding: 0 4px; border-radius: 5px; background: rgba(255, 255, 255, .7); color: #2F4A22; opacity: 1; font-variant-numeric: tabular-nums; }
-/* 낮은 폰의 얇은 머리에도 거래소 이름은 짧게 남긴다(회차 14: 이름이 사라져 어디인지 몰랐다) */
-@media (max-height: 720px) {
-  .pr .pt:not(.pa) > .pt-bar > b { display: inline-block; font-size: 0; }
-  .pr .pt:not(.pa) > .pt-bar > b::before { content: attr(data-short); font-size: 12px; color: #fff; }
-  .pr .pt .pt-bar .pt-rank .rn small.fee { font-size: 9px; padding: 0 3px; }
-}
-/* 숲 한 줄(의뢰판 · 단타방): 차트 위에 한 줄. 누르면 숲 게시판 */
-.pt-forest { flex: 0 0 auto; display: flex; gap: 6px; align-items: stretch; margin: 2px 0 4px; min-width: 0; }
-.pt-forest button { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 8px 2px 4px; border-radius: 10px; border: 2px solid var(--o); background: #FFF8E4; font-size: 12.5px; font-weight: 800; color: var(--o); cursor: pointer; }
-.pt-forest .fq { flex: 1 1 auto; min-width: 0; text-align: left; }
-.pt-forest .fq > span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pt-forest .fq em { font-style: normal; margin-right: 5px; padding: 0 5px; border-radius: 6px; background: #E9D9B4; color: #6B4A10; font-size: 11px; }
-.pt-forest .fq .pg { flex: none; font-family: var(--font-display); font-weight: 400; font-size: 14px; color: #2F4A22; font-variant-numeric: tabular-nums; }
-.pt-forest .fq.gust { background: #FFF1C2; border-color: #C98A2B; }
-.pt-forest .fq.gust em { background: #C98A2B; color: #fff; }
-.pt-forest .fq.ev { background: #F4EFE6; }
-.pt-forest .fq.ev.liq, .pt-forest .fq.ev.bust { background: #FBE3DC; color: var(--red-ink); }
-.pt-forest .fq.ev.win { background: #E8F1DC; color: #2F4A22; }
-.pt-forest .fr { flex: none; font-size: 11.5px; color: var(--sub); }
-.pt-forest .fr b { margin-left: 3px; font-family: var(--font-display); font-weight: 400; font-size: 15px; color: var(--o); }
-.pt-forest .fb-face { flex: none; }
-@media (max-height: 720px) { .pt-forest button { min-height: 26px; font-size: 11.5px; } .pt.edge .pt-forest, .pt:has(.pt-pl:not(.res)) .pt-forest { display: none; } }
 /* 결과 카드의 의뢰 꼬리표 */
 .pt-pl .tags .quest { color: #2F4A22; background: #E8F1DC; }
 .pt-pl .tags .quest.done { color: #6B4A10; background: #FFE58A; }
 /* 승급 카드의 수수료 */
-.pt-rankcard .fee { margin: 2px 0 0; font-size: 13.5px; font-weight: 800; color: #2F4A22; }
-.pt-rankcard .fee small { font-size: 11.5px; color: var(--sub); }
 .pt-pl .liq b .ar { font-style: normal; font-size: .72em; margin-right: 1px; vertical-align: .08em; }
-/* 증거금 · 수수료 줄이 한 줄을 넘으면 접어 내린다(회차 15: 390 폭에서 「반대 방향 약 9.9%에 청산」이 잘렸다) */
-.pt-risk { flex-wrap: wrap; row-gap: 0; } .pt-risk > * { white-space: nowrap; }
 /* 결과 카드 꼬리표는 넘치면 둘째 줄로(회차 15: 셋째 꼬리표가 잘렸다). 낮은 화면은 의뢰 꼬리표만 */
 .pt-pl.res .tags { flex-wrap: wrap; row-gap: 3px; }
 @media (max-height: 720px) { .pt-pl.res .tags:has(.quest) { display: flex; } .pt-pl.res .tags > :not(.quest) { display: none; } }
-/* 회차 15 새 사람: 들고 있는 동안의 정산 경고가 잘려 「판에 건 돈은 …」이 안 보였다 → 두 줄까지 */
-.pt-pl .pt-squeeze { white-space: normal; overflow: visible; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-/* 머리가 붐비면(나무 칩, 오픈 기념 칩) 등급 칩의 다음 목표 글을 접는다(390 에서도 겹쳤다) */
-.pr .pt .pt-bar:has(.pt-perk) .pt-rank .rn small[data-rank-next], .pr .pt .pt-bar:has(.pt-fee.on) .pt-rank .rn small[data-rank-next] { display: none; }
-.pt-bar .pt-perk { white-space: nowrap; }
-/* ── 회차 16: 360 폭 ── */
-/* 의뢰 글은 좁은 폭에서 두 줄까지(끝이 잘려 무슨 의뢰인지 모르던 것), 단타방 순위는 두 줄로 세워 자리를 내준다 */
-.pt-forest .fq > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }
-@media (max-width: 380px) {
-  .pt-forest .fr { flex-direction: column; justify-content: center; gap: 0; padding: 1px 6px; font-size: 10px; line-height: 1.1; }
-  .pt-forest .fr b { margin-left: 0; font-size: 14px; }
-}

@@ -79,25 +79,6 @@ export interface Odds {
   text: string;
   /** 청산이 평소 1분 폭 안이면 한 줄 경고(U-49) */ tight: string | null;
 }
-/** 들어가기 전의 셈: 이 증거금 · 이 배율이면 claim(목표 돈: 익절, 없으면 넣은 돈의 반, U-67)까지 시세가 얼마나 가야 하는가. 거짓 약속이 아니라 나눗셈이다. */
-export function orderOdds(o: { margin: number; lev: number; claim: number; feeRate: number; maintenanceRate: number; hist: number[] }): Odds | null {
-  const notional = o.margin * o.lev;
-  if (!(notional > 0) || !(o.claim > 0)) return null;
-  const needPct = (o.claim / notional) * 100 + o.feeRate * 2 * 100; // 들어갈 때·나올 때 수수료만큼 더 가야 한다
-  const liqPct = (1 / o.lev - o.maintenanceRate) * 100;
-  const r = typicalRange(o.hist);
-  const needSteps = stepsOf(needPct, r), liqSteps = stepsOf(liqPct, r);
-  const liqFirst = needPct >= liqPct;
-  const pc = (x: number) => (x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2));
-  const text = liqFirst
-    ? `+${n(o.claim)} 벌려면 유리한 쪽으로 ${pc(needPct)}%, 반대쪽 ${pc(liqPct)}%에 청산`
-    : `+${n(o.claim)} 벌려면 유리한 쪽으로 ${pc(needPct)}%${needSteps !== null ? ` (최근 1분 폭의 ${times(needSteps)})` : ''}, 청산까지 ${pc(liqPct)}%`;
-  // 청산 거리가 평소 1분 폭보다 좁다(U-49: 200배 날다람쥐): 배율 상한은 그대로 두고, 들어가기 전에 있는 그대로 말한다
-  const tight = liqSteps !== null && liqSteps < 1
-    ? `청산 ${pc(liqPct)}%가 평소 1분 폭(${pc(r!)}%) 안이다, ${soonText(reachSecOf(liqSteps))}. +${n(o.claim)}까지는 ${pc(needPct)}%`
-    : null;
-  return { needPct, liqPct, needSteps, liqSteps, liqFirst, text, tight };
-}
 
 // 「이자의 ±N%」(claimShare, 포지션 카드의 한 줄)는 뺐다(U-67, 사용자: "이자 한 번 버는 거 의미 없어")
 
@@ -106,14 +87,6 @@ export function orderOdds(o: { margin: number; lev: number; claim: number; feeRa
 export type HeroMood = 'idle' | 'phone' | 'pace' | 'hop' | 'frozen';
 /** 크게 따는 중, 크게 잃는 중: 넣은 돈의 25%(11-28 결정: 정산 청구액에 견주던 갈래는 뺐다) */
 export const MOOD_BIG_ROE = 25;
-export function heroMood(o: { hasPos: boolean; roe: number; pnl: number; reach: Reach; nearLiq: boolean }): HeroMood {
-  if (!o.hasPos) return 'idle';
-  if (o.nearLiq || o.reach === 'edge') return 'frozen';
-  const big = Math.abs(o.roe) >= MOOD_BIG_ROE;
-  if (big && o.pnl < 0) return 'pace';
-  if (big && o.pnl > 0) return 'hop';
-  return o.reach === 'tight' ? 'pace' : 'phone';
-}
 
 // ── 들고 있는 동안의 속마음(포지션마다 한 번씩) ──────────────────────────
 export interface HoldSnap {
@@ -147,20 +120,6 @@ export function holdBeat(s: HoldSnap, seen: Record<string, boolean>, nth = 0): H
     ?? (s.heldSec >= 75 && Math.abs(s.roe) < 4 && s.lowRoe > -8 && s.peakRoe < HOLD_ROE.flatPeak
       ? (free ? B('flat', '폰 멈췄나?', '딴 종목도 이런가.')
         : B('flat', '값은 그대론데 수수료만 나갔다.', '들어온 값이랑 똑같네. 들어온 돈은 아니고.')) : null);
-}
-
-// ── 정산 때 낼 돈이 포지션에 묶여 있는가 ───────────────────────────────
-// 회차 2 에서 실제로 겪은 일: 가진 돈을 전부 걸고 3분을 들고 있었더니 정산 때 이자를 낼 돈이 없어 연체가 됐다(돈은 포지션 안에 있었다).
-// 규칙은 그대로 두고(추심원은 거래소 안의 돈을 못 걷는다), 들어가기 전과 들고 있는 동안에 그 사실을 숫자로 말해 준다.
-export interface Squeeze { /** 정산 때 낼 돈(이자 + 생활비 + 일당) */ due: number; /** 그때 손에 있을 돈(지금 가진 돈 + 알바가 캐서 판 값) */ have: number; short: number; text: string }
-/** cash = 주문을 넣고 난 뒤(또는 지금) 손에 남는 돈, income = 정산 때 알바가 캐서 팔리는 값, due = 이자 + 생활비 + 일당. 모자라지 않으면 null */
-export function squeezeOf(o: { cash: number; income: number; due: number; settleIn: number; holding: boolean }): Squeeze | null {
-  const have = Math.floor(o.cash + o.income);
-  if (!(o.due > 0) || have >= o.due) return null;
-  const text = o.holding
-    ? `정산에 낼 돈 ${n(o.due)}, 손에 ${n(have)}. 청산해야 낼 수 있다`
-    : `걸고 나면 손에 ${n(have)}. 정산에 낼 돈 ${n(o.due)}, 모자라면 연체`;
-  return { due: Math.round(o.due), have, short: Math.round(o.due - have), text };
 }
 
 // ── 손맛(회차 7, U-48): 청산까지 얼마나 왔나, 들고 있는 동안의 고비, 이긴 판의 등급 ─────────────

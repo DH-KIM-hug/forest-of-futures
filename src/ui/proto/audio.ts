@@ -106,14 +106,6 @@ export function play(id: SoundId, o: PlayOpts = {}): void {
     s.start(c.currentTime + (o.delay ?? 0));
   });
 }
-/** 탭 소리: 3가지 중 하나 + 살짝 다른 음높이(반복 피로 줄이기). */
-let lastTap = -1;
-export function playTap(): void {
-  let i = Math.floor(Math.random() * 3);
-  if (i === lastTap) i = (i + 1) % 3;
-  lastTap = i;
-  play(['tap_gather_a', 'tap_gather_b', 'tap_gather_c'][i], { rate: 0.93 + Math.random() * 0.16 });
-}
 export const later = (ms: number, f: () => void): number => window.setTimeout(f, ms);
 
 // ---- 배경음 ----

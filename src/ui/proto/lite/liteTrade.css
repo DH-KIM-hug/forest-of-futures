@@ -78,6 +78,14 @@
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 38%, transparent 78%);
 }
 .pr.lite .lt-market .plot { flex: 1; border: 0; background: transparent; border-radius: 0; }
+/* 초봉 차트(나무 A3a)의 창 단추: 차트 칸 왼쪽 아래 귀퉁이에 얹는다(차트 크기는 그대로, U-76). 누르는 자리는 보이는 칩보다 넓다 */
+.pr.lite .lt-market .plot .pt-zoom {
+  position: absolute; left: 0; bottom: 4px; z-index: 2; height: 26px; padding: 0 10px;
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); color: var(--ink);
+  font: 400 12px/24px var(--font-body); white-space: nowrap; cursor: pointer;
+}
+.pr.lite .lt-market .plot .pt-zoom::before { content: ''; position: absolute; inset: -9px -6px; }
+.pr.lite .lt-market .plot .pt-zoom:active { transform: translateY(1px); }
 .pr.lite .lt-market .px { stroke-width: 1.7; }
 .pr.lite .lt-market .grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 6; }
 .pr.lite .lt-market .area, .pr.lite .lt-market .dz, .pr.lite .lt-market .dot::after { display: none; }
@@ -240,7 +248,7 @@
   background: transparent; box-shadow: none; color: var(--ink);
 }
 .pr.lite .pt .lt-settings .pt-chip b { font: 400 13px/18px var(--font-body); color: inherit; }
-.pr.lite .lt-settings .pt-chip small, .pr.lite .lt-settings .pt-acrow .lb small { display: none; }
+.pr.lite .lt-settings .pt-chip small { display: none; }
 .pr.lite .lt-settings .pt-chip.on::after, .pr.lite .lt-directions [aria-pressed=true]::after {
   content: ''; position: absolute; bottom: 4px; left: 24%; right: 24%; height: 2px; background: var(--action);
 }

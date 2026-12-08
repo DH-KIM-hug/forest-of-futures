@@ -3,16 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { A, bare, fresh, openFutures, settleOnce, tickN } from './helpers';
 import { balance, skillById, skillMeta, skillNodes } from '../../src/engine/data';
 import {
-  activeLevels, applyBirth, buyNode, canBuy, costAt, defaultSl, effectAt, effectiveLevCaps, feeRate, grantAward, has, nextCost,
-  nodeEffect, nodeLevel, pickNode, treeAward, treeView,
+  activeLevels, applyBirth, buyNode, canBuy, costAt, defaultSl, effectAt, effectiveLevCaps, effectRun, feeRate, has, nextCost,
+  nodeLevel, pickNode, treeView,
 } from '../../src/engine/skilltree';
 import { closeBack, entryFee, levCapNow, liqPrice, marginFromPct, waiverAvailable } from '../../src/engine/futures';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
-import { migrate, serialize } from '../../src/engine/save';
+import { migrate } from '../../src/engine/save';
 import { orderPreview } from '../../src/ui/vm/trade';
 import type { GameState } from '../../src/engine/types';
 
 const T = balance.trading;
+/** 오픈 기념 무료 거래(첫 10거래)를 다 쓴 뒤의 기본 수수료율(0.01%). 나무의 할인은 여기서부터 붙는다 */
+const BASE = T.openingEvent.afterFeeRate;
 const ref = 68000;
 /** 이번 생에 켜진 노드를 바로 정한다(가문 값도 같이). */
 function on(g: GameState, levels: Record<string, number>): void {
@@ -23,6 +25,7 @@ function trader(levels: Record<string, number> = {}): GameState {
   const g = bare();
   openFutures(g);
   on(g, levels);
+  g.run.stats.freeTradesUsed = 10; // 무료 거래를 다 쓴 판
   return g;
 }
 
@@ -49,20 +52,20 @@ describe('스킬트리 데이터', () => {
     }
     expect(skillMeta.levelMul).toBe(1.6);
     expect(skillMeta.decay).toBe(0.85);
-    expect(skillMeta.award).toEqual({ per: 50000, clearBonus: 2 });
+    expect(skillMeta.lite).toMatchObject({ openCost: [1, 1, 2, 3, 5], levelMul: 1.6 }); // 재화가 열매라 값이 따로 있다(U-62)
   });
-  it('길 하나를 여는 데 10개, 세 길을 다 여는 데 31개', () => {
-    const open = (ids: string[]) => ids.reduce((a, id) => a + skillById[id].openCost, 0);
-    expect(open(['A1', 'A2', 'A3a', 'A4'])).toBe(10);
-    expect(open(['R', 'A1', 'A2', 'A3a', 'A4', 'B1', 'B2', 'B3a', 'B4', 'C1', 'C2', 'C3a', 'C4'])).toBe(31);
+  it('길 하나를 여는 데 열매 11개, 세 길을 다 여는 데 34개', () => {
+    const open = (ids: string[]) => ids.reduce((a, id) => a + costAt(skillById[id], 0), 0);
+    expect(open(['A1', 'A2', 'A3a', 'A4'])).toBe(11);
+    expect(open(['R', 'A1', 'A2', 'A3a', 'A4', 'B1', 'B2', 'B3a', 'B4', 'C1', 'C2', 'C3a', 'C4'])).toBe(34);
   });
 });
 
 describe('값과 효과', () => {
-  it('열기 = openCost, 레벨 n→n+1 = ceil(openCost × 1.6^n)', () => {
+  it('열기 = 단계별 열기 값(lite.openCost), 레벨 n→n+1 = ceil(열기 × 1.6^n)', () => {
     const a1 = skillById.A1, a4 = skillById.A4;
     expect([0, 1, 2, 3, 4].map((l) => costAt(a1, l))).toEqual([1, 2, 3, 5, 7]);
-    expect([0, 1, 2, 3].map((l) => costAt(a4, l))).toEqual([4, 7, 11, 17]);
+    expect([0, 1, 2, 3].map((l) => costAt(a4, l))).toEqual([5, 8, 13, 21]); // 4단계 열기 5
     expect(costAt(a1, 10)).toBe(Math.ceil(1.6 ** 10));
   });
   it('효과 = 상한 × (1 − 0.85^레벨): 다가갈 뿐 닿지 않는다', () => {
@@ -79,28 +82,28 @@ describe('값과 효과', () => {
 });
 
 describe('사기·고르기', () => {
-  it('앞 노드가 있어야 하고, 황금 도토코인이 있어야 한다', () => {
+  it('앞 노드가 있어야 하고, 열매가 있어야 한다', () => {
     const g = fresh();
     expect(canBuy(g, 'R').ok).toBe(false); // 재화 0
-    g.family.gold = 3;
+    g.family.fruit = 3;
     expect(canBuy(g, 'A1').ok).toBe(false); // 뿌리 먼저
     expect(buyNode(g, 'R').ok).toBe(true);
-    expect(g.family.gold).toBe(2);
+    expect(g.family.fruit).toBe(2);
     expect(nextCost(g, 'R')).toBe(2); // 켜고 끄는 노드도 레벨이 이어진다(U-39 ⑨): 1 × 1.6 올림
-    g.family.gold = 0;
+    g.family.fruit = 0;
     expect(buyNode(g, 'R').ok).toBe(false); // 재화가 모자라다
-    g.family.gold = 2;
+    g.family.fruit = 2;
     expect(buyNode(g, 'A2').ok).toBe(false); // A1 먼저
     expect(buyNode(g, 'A1').ok).toBe(true);
     expect(nodeLevel(g, 'A1')).toBe(1);
     expect(nextCost(g, 'A1')).toBe(2);
     expect(buyNode(g, 'A1').ok).toBe(false); // 1개 남음, 값 2
-    expect(g.family.gold).toBe(1);
+    expect(g.family.fruit).toBe(1);
     expect(buyNode(g, 'nope').ok).toBe(false);
   });
   it('scaled 노드는 끝없이 오른다', () => {
     const g = fresh();
-    g.family.gold = 1e9;
+    g.family.fruit = 1e9;
     buyNode(g, 'R');
     for (let i = 0; i < 40; i++) expect(buyNode(g, 'A1').ok).toBe(true);
     expect(nodeLevel(g, 'A1')).toBe(40);
@@ -108,7 +111,7 @@ describe('사기·고르기', () => {
   });
   it('3단계는 둘 다 살 수 있지만 한 생에 하나만 켜진다. 4단계는 둘 중 하나만 있으면 열린다', () => {
     const g = fresh();
-    g.family.gold = 100;
+    g.family.fruit = 100;
     for (const id of ['R', 'A1', 'A2']) buyNode(g, id);
     expect(canBuy(g, 'A4').ok).toBe(false);
     expect(pickNode(g, 'A3a').ok).toBe(false); // 아직 없음
@@ -130,27 +133,29 @@ describe('사기·고르기', () => {
   });
   it('그 생에 산 노드는 다음 생부터 켜진다(has 는 이번 생에 켜진 것만)', () => {
     const g = fresh();
-    g.family.gold = 10;
+    g.family.fruit = 10;
     buyNode(g, 'R');
     buyNode(g, 'A1');
     expect(nodeLevel(g, 'A1')).toBe(1);
     expect(has(g, 'A1')).toBe(false);
-    expect(nodeEffect(g, 'A1')).toBe(0);
-    expect(feeRate(g, 10)).toBe(T.feeRate);
+    expect(effectRun(g.run, 'A1')).toBe(0);
+    g.run.stats.freeTradesUsed = 10;
+    expect(feeRate(g, 10)).toBe(BASE);
     applyBirth(g);
     expect(has(g, 'A1')).toBe(true);
-    expect(nodeEffect(g, 'A1')).toBeCloseTo(0.075, 6);
+    expect(effectRun(g.run, 'A1')).toBeCloseTo(0.075, 6);
   });
   it('treeBuy · treePick 행동은 환생 화면(estate)에서만', () => {
     const g = bare();
-    g.family.gold = 5;
+    g.family.fruit = 5;
     expect(A(g, { type: 'treeBuy', id: 'R' }).ok).toBe(false);
-    expect(g.family.gold).toBe(5);
+    expect(g.family.fruit).toBe(5);
     declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
     expect(g.estate).not.toBeNull();
+    g.family.fruit = 5; g.family.skill = {}; g.family.skillPick = {}; // 처음 본 엔딩의 상(열매, 공짜 가지)은 빼고 센다
     expect(A(g, { type: 'treeBuy', id: 'R' }).ok).toBe(true);
     for (const id of ['B1', 'B2', 'B3a']) expect(A(g, { type: 'treeBuy', id }).ok).toBe(id !== 'B3a'); // 5 − 1 − 1 − 2 = 1 < 3
-    g.family.gold = 6;
+    g.family.fruit = 6;
     expect(A(g, { type: 'treeBuy', id: 'B3a' }).ok).toBe(true);
     expect(A(g, { type: 'treeBuy', id: 'B3b' }).ok).toBe(true);
     expect(A(g, { type: 'treePick', id: 'B3a' }).ok).toBe(true);
@@ -158,52 +163,21 @@ describe('사기·고르기', () => {
   });
 });
 
-describe('재화: 갚은 원금 5만당 1개', () => {
-  it('오소리에게 갚은 원금만 센다. 다 갚으면 +2', () => {
-    const g = fresh();
-    expect(treeAward(g.run)).toBe(0);
-    g.run.stats['repaid.shark1'] = 49999;
-    expect(treeAward(g.run)).toBe(0);
-    g.run.stats['repaid.shark1'] = 50000;
-    expect(treeAward(g.run)).toBe(1);
-    g.run.stats['repaid.shark1'] = 120000;
-    expect(treeAward(g.run)).toBe(2);
-    g.run.stats['repaid.capital'] = 900000; // 다른 곳은 세지 않는다
-    expect(treeAward(g.run)).toBe(2);
-    g.run.stats['repaid.shark1'] = 300000;
-    g.run.debts.shark1.principal = 0;
-    expect(treeAward(g.run)).toBe(8);
-    g.run.stats['repaid.shark1'] = 0; // 갚은 적 없이 0(시험용 판)은 보너스 없음
-    expect(treeAward(g.run)).toBe(0);
-  });
-  it('파산해도 그 생에 갚은 만큼은 남고, 한 번만 준다', () => {
+describe('다음 생으로 넘어가는 나무', () => {
+  it('다음 생으로 넘어가도 나무와 열매는 그대로, 산 가지가 새 생에 켜진다', () => {
     const g = bare();
-    g.run.stats['repaid.shark1'] = 50000;
     declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
-    expect(g.family.gold).toBe(1);
-    expect(g.family.goldEarned).toBe(1);
-    expect(g.estate!.gold).toBe(1);
-    expect(grantAward(g)).toBe(0);
-    expect(g.family.gold).toBe(1);
-  });
-  it('다음 생으로 넘어가도 나무와 재화는 그대로, 뿌리가 있으면 앱이 처음부터 열려 있다', () => {
-    const g = bare();
-    g.run.stats['repaid.shark1'] = 150000;
-    declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
-    expect(g.family.gold).toBe(3);
+    g.family.fruit = 3; g.family.skill = {}; g.family.skillPick = {}; // 처음 본 엔딩의 상(열매, 공짜 가지)은 빼고 센다
     expect(A(g, { type: 'treeBuy', id: 'R' }).ok).toBe(true);
     expect(A(g, { type: 'treeBuy', id: 'C1' }).ok).toBe(true);
     expect(A(g, { type: 'estateNext' }).ok).toBe(true);
     expect(A(g, { type: 'inherit', branch: 'renounce' }).ok).toBe(true);
     expect(A(g, { type: 'nextGeneration' }).ok).toBe(true);
-    expect(g.family.gold).toBe(1);
-    expect(g.family.goldEarned).toBe(3);
+    expect(g.family.fruit).toBe(1);
     expect(g.family.skill).toEqual({ R: 1, C1: 1 });
     expect(g.run.skill).toEqual({ R: 1, C1: 1 });
-    expect(g.run.futures.open).toBe(true);
-    expect(levCapNow(g.run)).toBe(50); // 계좌를 열면 50배(U-47), 확인서는 생마다 새로
     expect(defaultSl(g)).toBe(-50);
-    expect(g.run.stats.goldGranted).toBeUndefined(); // 새 생은 다시 받을 수 있다
+    expect(g.run.futures.open).toBe(false); // 뿌리(R)는 계좌를 열지 않는다(U-46). 새 생의 계좌는 첫 대출 자리에서 열린다(lite.ts liteAfterLoan)
   });
   it('뿌리가 없으면 새 생의 계좌는 닫혀 있다', () => {
     const g = fresh();
@@ -217,18 +191,18 @@ describe('재화: 갚은 원금 5만당 1개', () => {
 describe('수수료', () => {
   it('나무가 없으면 기본 수수료율 그대로', () => {
     const g = trader();
-    expect(feeRate(g, 10)).toBe(T.feeRate);
-    expect(feeRate(g, 200)).toBe(T.feeRate);
+    expect(feeRate(g, 10)).toBe(BASE);
+    expect(feeRate(g, 200)).toBe(BASE);
   });
   it('A1 × A4, C2 는 보험료 +0.01%p. B1 · B3a 는 수수료를 건드리지 않는다(U-47)', () => {
     const g = trader({ A1: 5, A4: 2, B1: 3, B2: 1, B3a: 4 });
     const a1 = 1 - 0.5 * (1 - 0.85 ** 5), a4 = 1 - 0.3 * (1 - 0.85 ** 2);
-    expect(feeRate(g, 10)).toBeCloseTo(T.feeRate * a1 * a4, 12);
-    expect(feeRate(g, 25)).toBeCloseTo(T.feeRate * a1 * a4, 12);
-    expect(feeRate(g, 50)).toBeCloseTo(T.feeRate * a1 * a4, 12);
-    expect(feeRate(g, 200)).toBeCloseTo(T.feeRate * a1 * a4, 12);
+    expect(feeRate(g, 10)).toBeCloseTo(BASE * a1 * a4, 12);
+    expect(feeRate(g, 25)).toBeCloseTo(BASE * a1 * a4, 12);
+    expect(feeRate(g, 50)).toBeCloseTo(BASE * a1 * a4, 12);
+    expect(feeRate(g, 200)).toBeCloseTo(BASE * a1 * a4, 12);
     const c = trader({ C2: 1 });
-    expect(feeRate(c, 10)).toBeCloseTo(T.feeRate + 0.0001, 12);
+    expect(feeRate(c, 10)).toBeCloseTo(BASE + 0.0001, 12);
   });
   it('진입·정리·미리보기가 같은 수수료율을 쓴다', () => {
     const g = trader({ A1: 10 });
@@ -238,7 +212,7 @@ describe('수수료', () => {
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, marginPct: 25 }).ok).toBe(true);
     const p = g.run.positions.DTC;
     const fee = entryFee(p.notional, rate);
-    expect(fee).toBeLessThan(entryFee(p.notional));
+    expect(fee).toBeLessThan(entryFee(p.notional, BASE));
     expect(p.feesPaid).toBe(fee);
     expect(pv.fee).toBe(fee);
     expect(g.run.cash).toBe(cash0 - p.margin0 - fee);
@@ -255,7 +229,7 @@ describe('수수료', () => {
     expect(r.ok).toBe(true);
     expect(g.run.cash).toBeGreaterThanOrEqual(0);
     expect(g.run.cash).toBeLessThan(200);
-    expect(marginFromPct(100000, 200, 100, feeRate(g, 200))).toBeLessThan(marginFromPct(100000, 200, 100));
+    expect(marginFromPct(100000, 200, 100, feeRate(g, 200))).toBeLessThan(marginFromPct(100000, 200, 100, BASE));
   });
 });
 
@@ -556,15 +530,15 @@ describe('C3b 하루 한도', () => {
 describe('저장', () => {
   it('새 칸이 그대로 돌아온다', () => {
     const g = trader({ R: 1, B1: 2, B2: 1, B3b: 1 });
-    g.family.gold = 7;
-    g.family.goldEarned = 12;
+    g.family.fruit = 7;
+    g.family.fruitEarned = 12;
     g.family.skillPick = { B: 'B3b' };
     g.run.dayLossLimit = 3000;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.925 });
-    const back = migrate(JSON.parse(serialize(g, 1)))!;
-    expect(back.family.gold).toBe(7);
-    expect(back.family.goldEarned).toBe(12);
+    const back = migrate(JSON.parse(JSON.stringify(g)))!;
+    expect(back.family.fruit).toBe(7);
+    expect(back.family.fruitEarned).toBe(12);
     expect(back.family.skill).toEqual({ R: 1, B1: 2, B2: 1, B3b: 1 });
     expect(back.family.skillPick).toEqual({ B: 'B3b' });
     expect(back.run.skill).toEqual({ R: 1, B1: 2, B2: 1, B3b: 1 });
@@ -574,17 +548,17 @@ describe('저장', () => {
   });
   it('옛 저장(새 칸 없음)은 기본값으로 채워진다', () => {
     const g = bare();
-    const raw = JSON.parse(serialize(g, 1));
-    delete raw.family.gold; delete raw.family.goldEarned; delete raw.family.skill; delete raw.family.skillPick;
+    const raw = JSON.parse(JSON.stringify(g));
+    delete raw.family.fruit; delete raw.family.fruitEarned; delete raw.family.skill; delete raw.family.skillPick;
     delete raw.run.skill; delete raw.run.marginCall; delete raw.run.dayLossLimit;
     const back = migrate(raw)!;
-    expect(back.family.gold).toBe(0);
-    expect(back.family.goldEarned).toBe(0);
+    expect(back.family.fruit).toBe(0);
+    expect(back.family.fruitEarned).toBe(0);
     expect(back.family.skill).toEqual({});
     expect(back.family.skillPick).toEqual({});
     expect(back.run.skill).toEqual({});
     expect(back.run.marginCall).toBeNull();
     expect(back.run.dayLossLimit).toBeNull();
-    expect(feeRate(back, 10)).toBe(T.feeRate);
+    expect(feeRate(back, 10)).toBe(feeRate(g, 10)); // 나무가 없는 판의 수수료율 그대로
   });
 });

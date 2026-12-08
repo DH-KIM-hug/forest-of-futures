@@ -1,10 +1,9 @@
 // 라이트 모드의 만화 시퀀스를 거는 곳: 대부에게 처음 빌리는 순간(빚의 유혹), 파산(엔딩 카드 뒤 절망의 표제지). 숫자는 엔진 값 그대로.
 import { useGame } from '../../../store/gameStore';
 import { lenderById } from '../../../engine/data';
-import { lenderRate, nextBorrowRate, lenderLimit, totalDebt } from '../../../engine/selectors';
+import { lenderRate, lenderLimit, totalDebt, upfrontBase } from '../../../engine/selectors';
 import { comma } from '../../../engine/util';
 import { forecast } from '../../../engine/settlement';
-import { RETIRE_CAUSE } from '../../../engine/act1';
 import { lifeNo } from '../model';
 import { pushSeq } from './liteStore';
 import { releaseTraitDeck } from './traitDeck';
@@ -19,8 +18,8 @@ export function temptOnBorrow(before: GameState, id: LenderId, got: number): voi
   if (!first) return;
   const l = lenderById[id];
   const unit = Math.min(l.borrowUnit!, Math.max(0, lenderLimit(before, id) - before.run.debts[id].principal));
-  const rate = nextBorrowRate(before, id);
-  pushSeq({ id: 'tempt_' + id, label: '빚의 유혹', panels: temptPanels({ lender: id, unit, got: got || Math.floor(unit * (1 - (l.upfront ?? 0))), perSettle: Math.ceil(unit * rate - 1e-9), ratePct: Math.round(rate * 1000) / 10 }) });
+  const rate = lenderRate(before, id); // 돈줄마다 금리 하나(U-65)
+  pushSeq({ id: 'tempt_' + id, label: '빚의 유혹', panels: temptPanels({ lender: id, unit, got: got || Math.floor(unit * (1 - upfrontBase(before, id))), perSettle: Math.ceil(unit * rate - 1e-9), ratePct: Math.round(rate * 1000) / 10 }) });
 }
 
 /** 소개로 처음 빌린 곳(U-65): 캐피탈이면 너구리의 유혹, 까마귀면 인증 사진. 숫자는 소개 장부 그대로 */
@@ -30,10 +29,10 @@ export function temptOnRefer(g: GameState, ref: NonNullable<SettlementReport['re
   pushSeq({ id: 'tempt_' + ref.to, label: ref.to === 'shark2' ? '인증 사진' : '빚의 유혹', panels: temptPanels({ lender: ref.to, unit: ref.signed, got: ref.paid, perSettle: Math.ceil(ref.signed * rate - 1e-9), ratePct: Math.round(rate * 1000) / 10 }) });
 }
 
-/** 파산한 생(사용자 결정 2026-11-28): 엔딩 카드를 먼저 보이고, 그다음 절망의 표제지(진짜 숫자)에서 [환생하기]. 은퇴는 표제지 없이 바로 */
+/** 파산한 생(사용자 결정 2026-11-28): 엔딩 카드를 먼저 보이고, 그다음 절망의 표제지(진짜 숫자)에서 [환생하기] */
 export function despairThenRebirth(g: GameState, rebirth: () => void): void {
   const run = g.run;
-  if (!run.bankruptcy || g.pendingEnding?.cause === RETIRE_CAUSE) { rebirth(); return; }
+  if (!run.bankruptcy) { rebirth(); return; }
   // 장면 D: 프롤로그 4쪽(절망의 표제지)을 진짜 숫자와 함께. 숫자 상자 = 빚(지금 빚 전부) / 남은 돈(손의 돈)
   const nar: [string, string] = [`빚 ${comma(Math.round(totalDebt(run)))}`, `남은 돈 ${comma(Math.max(0, Math.floor(run.cash)))}`];
   pushSeq({ id: 'broke', label: '파산', panels: [despairPanel({ sub: `제${lifeNo(g)}화 파산`, nar })], endBtn: '환생하기', onEnd: rebirth });

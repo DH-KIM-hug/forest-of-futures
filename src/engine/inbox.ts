@@ -99,7 +99,7 @@ function terms(g: GameState, d: DealDef): number | null {
 /** 새 문자가 올 수 있는 때인가: 라이트 생, 와 있는 문자가 없다, 첫 조용한 정산이 지났다, 지난 문자가 끝난 뒤의 빈 정산이 지났다 */
 function quietNow(g: GameState): boolean {
   const run = g.run;
-  if (!run.lite || run.over) return true;
+  if (run.over) return true;
   const b = run.inbox;
   if (b?.deal) return true;
   if (run.settleNo < DEAL_META.quietSettlements) return true;
@@ -165,7 +165,6 @@ function apply(g: GameState, cur: InboxDeal): void {
       if (debt.inherited > 0) debt.inherited = Math.min(debt.inherited, debt.principal);
       bump(run, 'repaid.shark1', x);
       bump(run, 'repaidGross.shark1', x);
-      run.stats.stampedCycle = 1;
       (run.lenderLimitCut ??= {}).shark1 = (run.lenderLimitCut.shark1 ?? 0) + x;
       addRate(g, 'shark1', 0, p.freeSettles, cur.id);
       break;
@@ -210,7 +209,7 @@ export function answerDeal(g: GameState, id: string, accept: boolean): Res {
 /** 틱마다(game.ts): 시간이 다 된 문자를 지우고, 조건이 맞는 순간 오는 딜을 본다. 정산 시계가 멈춘 틱(frozen)에는 문자의 시간도 멈춘다 */
 export function inboxTick(g: GameState, frozen = false): void {
   const run = g.run;
-  if (!run.lite || run.over) return;
+  if (run.over) return;
   const cur = run.inbox?.deal;
   if (frozen) {
     if (cur) { cur.at += 1; cur.until += 1; }
@@ -225,7 +224,6 @@ export function inboxTick(g: GameState, frozen = false): void {
 /** 정산이 끝난 자리(settlement.ts): 딜이 건 것들의 남은 정산을 하나 줄이고, rollProb 로 무작위 딜을 뽑는다 */
 export function inboxSettle(g: GameState): void {
   const run = g.run;
-  if (!run.lite) return;
   const b = run.inbox;
   if (b?.rates) {
     for (const e of b.rates) e.left -= 1;

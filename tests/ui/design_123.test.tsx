@@ -168,6 +168,7 @@ describe('Part 2 & Part 3: 목도장 세트, 심박 그림자, 확장 비주얼 
     );
 
     expect(host.querySelector('.exp-vip-signal')?.getAttribute('data-locked')).toBe('true');
+    expect(host.querySelector('.exp-vip-sub')?.textContent).toBe('방장 뱀박사, 실시간 비밀 신호'); // 화면 글에 가운데점이 없다
     expect(host.querySelector('.exp-cert-seal')?.textContent).toContain('대주주');
     expect(host.querySelector('.exp-cert-plaque')?.textContent).toContain('다로미 산하');
     expect(host.querySelectorAll('.exp-postage[data-stamped="true"]').length).toBe(3);

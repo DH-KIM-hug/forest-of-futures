@@ -1,16 +1,12 @@
 // 게임 생성과 step(state, input) -> state (GDD_v2 5.4). 순수: 시계·네트워크·DOM 을 모른다. 난수는 저장된 시드.
-import { balance, COINS, marketDefs, friendDefs, tipsData } from './data';
-import { createFriends } from './friends';
+import { balance, marketDefs, defaultMarketAvg } from './data';
 import { initialRunStats } from './stats';
-import { settle, forecast } from './settlement';
+import { settle } from './settlement';
 import { discardPaidOffHikes } from './events';
-import { netWorth, walletValue } from './selectors';
+import { netWorth } from './selectors';
 import { refreshShark2Open } from './loans';
-import { notify } from './util';
 import { updateBars, setAvg } from './market';
 import { processPrice } from './futures';
-import { resolveTips } from './tips';
-import { bump } from './stats';
 import { act, type Action } from './actions';
 import { checkLitePayoff } from './liteFruit';
 import { inboxTick } from './inbox';
@@ -29,11 +25,7 @@ export type Input =
 
 export function newFamily(): FamilyState {
   return {
-    generation: balance.start.generation, han: 0, hanSpent: 0, tree: {},
-    pending: { peakNetWorth: 0, minedValue: 0, endingPoints: 0, simpleStreak: 0 },
-    ledger: {}, peakNetWorth: 0, barehandPeak: 0, tipBook: {}, heirlooms: {}, traits: [], deepBlood: false,
-    lenderRelations: {}, traces: [], lineage: [], stats: {}, retireStreak: 0, chainBroken: false,
-    gold: 0, goldEarned: 0, skill: {}, skillPick: {}, liteBook: {}, fruit: 0, fruitEarned: 0,
+    generation: balance.start.generation, skill: {}, skillPick: {}, liteBook: {}, fruit: 0, fruitEarned: 0,
   };
 }
 
@@ -45,27 +37,23 @@ export function newRun(seed: number, prices?: Record<string, number>): RunState 
   const ref: Record<string, number> = {};
   for (const m of marketDefs) ref[m.id] = prices?.[m.id] ?? m.startPrice;
   const debts: any = {};
-  for (const id of ['bank', 'capital', 'shark1', 'shark2', 'tax'])
-    debts[id] = { principal: balance.start.debts[id] ?? 0, inherited: 0, overdue: 0, graceLeft: 0 };
-  // 엄마 빚: 물려받은 몫에는 옛 이자(금리 상한)가 그대로 붙는다. 새로 빌린 돈은 그 채권처 금리.
+  for (const id of ['bank', 'capital', 'shark1', 'shark2'])
+    debts[id] = { principal: balance.start.debts[id] ?? 0, inherited: 0, overdue: 0 };
+  // 처음 코인 빚: 그 몫에는 처음 이자(금리 상한)가 그대로 붙는다. 새로 빌린 돈은 그 채권처 금리.
   const caps = (balance.start as unknown as { inheritedRateCap?: Record<string, number> }).inheritedRateCap ?? {};
   for (const [id, cap] of Object.entries(caps)) if (debts[id]?.principal > 0) { debts[id].inherited = debts[id].principal; debts[id].rateCap = cap; }
   return {
-    seed, rng: seed | 0, startTick: 0, refPrice: ref, prices: { ...ref }, marketStatus: 'open', branch: 'forced',
+    seed, rng: seed | 0, startTick: 0, refPrice: ref, prices: { ...ref }, marketStatus: 'open',
     tick: 0, settleIn: balance.settlement.intervalSec, settleNo: 0,
-    cash: balance.start.cash, cashLocked: 0, wallet: {}, walletTagBy: null, walletPeakValue: 0,
-    coinWheels: {}, equipment: [], upgrades: { body: {}, run: {}, coinWheel: {}, tier: {} }, riding: null,
-    sellFrac: 0, minedValue: 0,
-    futures: { open: false, edu: 0, mock: false, defaultLev: balance.trading.defaultLeverage, openedAtSettle: null, levCap: 10, closedTrades: 0, waiver: false },
-    debts, taxDueIn: null, upkeepArrears: 0, upkeepOverdue: 0,
-    friends: createFriends(), house: balance.start.house, positions: {},
-    effects: [], pendingEvents: [], offers: [], offerSeen: {}, shark2Open: false,
-    eventLog: [], tradeLog: [], recentTips: [], recentBorrows: [],
-    mkt: { cur: {}, bars: {}, avg: JSON.parse(JSON.stringify(tipsData.defaultAvg)), avgFromServer: false },
-    lastPos: null, lastClose: null, tipCooldown: {}, reserved: [], view: { tab: 'village' }, report: null, stats: initialRunStats(),
+    cash: balance.start.cash,
+    futures: { open: false, defaultLev: balance.trading.defaultLeverage, levCap: 10, closedTrades: 0, waiver: false },
+    debts, positions: {},
+    effects: [], pendingEvents: [], shark2Open: false,
+    eventLog: [], tradeLog: [], recentBorrows: [],
+    mkt: { cur: {}, bars: {}, avg: JSON.parse(JSON.stringify(defaultMarketAvg)), avgFromServer: false },
+    lastPos: null, lastClose: null, report: null, stats: initialRunStats(),
     peakNetWorth: 0, lastSeenTick: 0, over: false,
-    uidSeq: 0, tapsThisTick: 0, garnishAcc: {}, rolloverPending: {}, waivePending: {}, promos: {},
-    subsidyUsed: false, surplusAnnounced: false, firstWheelHintShown: false, notices: [], bankruptcy: null, lastSettlement: null,
+    notices: [], bankruptcy: null, lastSettlement: null,
     skill: {}, marginCall: null, dayLossLimit: null,
   };
 }
@@ -83,7 +71,6 @@ export function createGame(opts: NewGameOpts = {}): GameState {
     run: newRun(seed, opts.prices), settings: defaultSettings(), pendingEnding: null, estate: null,
   };
   g.run.peakNetWorth = netWorth(g.run);
-  void friendDefs;
   return g;
 }
 
@@ -95,7 +82,6 @@ function tickMut(g: GameState, t: Tick, frozen = false): void {
   if (run.over) return;
   run.tick += 1;
   run.lastSeenTick = t.n;
-  run.tapsThisTick = 0;
   run.marketStatus = t.st;
   for (const [id, cell] of Object.entries(t.p)) run.prices[id] = cell[0];
   updateBars(run, t);
@@ -103,26 +89,11 @@ function tickMut(g: GameState, t: Tick, frozen = false): void {
     processPrice(g, m, run.prices[m]);
     if (run.over) return;
   }
-  resolveTips(g);
-  if (run.view.tab === 'trade' && Object.keys(run.positions).length) bump(run, 'watchSec', 1);
-  const wv = walletValue(run);
-  if (wv > run.walletPeakValue) run.walletPeakValue = wv;
-  if (frozen) return; // U-58: 정산 시계가 멈춘 동안은 캐지도 걷지도 않는다. 남은 초가 그대로 남는다
+  if (frozen) return; // U-58: 정산 시계가 멈춘 동안은 걷지 않는다. 남은 초가 그대로 남는다
   run.settleIn -= 1;
   if (run.settleIn <= 0) {
     run.settleIn = settleSec(run);
     settle(g);
-  }
-}
-
-/** 흑자 전환(다음 정산 수지가 0 이상이 되는 순간) 속보. 세대당 한 번. */
-function checkSurplus(g: GameState): void {
-  const run = g.run;
-  if (run.surplusAnnounced || run.over) return;
-  if (run.equipment.length === 0 && !COINS.some((c) => run.coinWheels[c])) return;
-  if (forecast(g).net >= 0) {
-    run.surplusAnnounced = true;
-    notify(run, '흑자 전환. 다음 정산 수지가 0 이상입니다.', 'wire', 'wire:surplus');
   }
 }
 
@@ -136,14 +107,12 @@ export function stepMut(g: GameState, input: Input) {
     tickMut(g, input.tick, !!input.frozen);
     inboxTick(g, !!input.frozen); // 폰 문자함: 시간이 다 된 문자를 지우고, 조건이 맞는 순간 오는 딜을 본다
     leadroomTick(g, !!input.frozen); // 리딩방: 픽의 시간, 쫓겨남과 방폭이 풀리는 때
-    checkSurplus(g);
     checkLitePayoff(g);
     return { ok: true };
   }
   const r = act(g, input.action);
   discardPaidOffHikes(g.run);
   refreshShark2Open(g);
-  checkSurplus(g);
   checkLitePayoff(g);
   return r;
 }

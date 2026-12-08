@@ -4,7 +4,7 @@
 import liteJson from '../../data/lite.json';
 import { lenderById } from './data';
 import { ceilS } from './rng';
-import { lenderLimit } from './selectors';
+import { lenderLimit, upfrontBase } from './selectors';
 import { bump } from './stats';
 import { logEvent } from './util';
 import type { GameState, SettlementReport } from './types';
@@ -18,14 +18,13 @@ function cover(g: GameState, rep: SettlementReport, from: From, need: number): b
   const run = g.run;
   const to = REFERRAL[from];
   if (!to || need <= 0) return false;
-  const up = lenderById[to].upfront ?? 0;
+  const up = upfrontBase(g, to); // 빌리러 가서 빌릴 때와 같은 선이자(까마귀 20%, U-71)
   const signed = ceilS(need / (1 - up));
   if (signed > lenderLimit(g, to) - run.debts[to].principal) return false;
   const first = ((run.stats[`borrow.${to}`] as number | undefined) ?? 0) === 0;
   run.debts[to].principal += signed;
   bump(run, `borrow.${to}`, 1);
   bump(run, `refer.${to}`, 1);
-  bump(run, 'upfrontPaid', signed - need);
   if (to === 'shark2') { bump(run, 'sharkBorrowed', signed); run.shark2Open = true; }
   logEvent(run, `refer:${from}`, `${lenderById[to].name}에서 빌려 ${lenderById[from].name}에 냄`, need);
   (rep.refer ??= []).push({ from, to, paid: need, signed, first });
@@ -36,7 +35,6 @@ function cover(g: GameState, rep: SettlementReport, from: From, need: number): b
 /** settle 이 낸 뒤 못 낸 돈(unpaid)을 소개로 메운다. 메운 몫은 unpaid 에서 0 이 된다. rep.unpaid(모자랐던 돈)는 그대로 둔다.
  *  돌려주는 값: 소개로도 못 메운 돈줄(있으면 그 정산에 파산), 없으면 null */
 export function liteRefer(g: GameState, unpaid: Record<string, number>, rep: SettlementReport): { lastLender: 'shark1' | 'capital' | 'shark2'; shortfall: number } | null {
-  if (!g.run.lite) return null;
   // 오소리 추심원은 이자와 생활비를 같이 걷는다
   const badger = (unpaid.shark1 ?? 0) + (unpaid.upkeep ?? 0);
   if (cover(g, rep, 'shark1', badger)) { unpaid.shark1 = 0; unpaid.upkeep = 0; }

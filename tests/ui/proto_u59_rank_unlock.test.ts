@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { __readUnlockRec, __setUnlockForTest, UNLOCK_KEY, choicesShown, endCheer, isRankUnlocked, rankCleared, rankGrandfather, useUnlock } from '../../src/ui/proto/rankUnlock';
 import { __rankState, __resetRankingForTest, __setEventSenderForTest, observe, rankNetWorth } from '../../src/ui/proto/ranking';
 import { BOARDS, BOARD_LABEL } from '../../src/ui/proto/rankingCore';
-import { bustCause, bustFromGame, bustHeadline, bustNewsItems, dailyRivalHeadlines, rivalHeadline, type BustRow } from '../../src/ui/proto/bustNews';
+import { bustCause, bustFromGame, dailyRivalHeadlines, rivalHeadline } from '../../src/ui/proto/bustNews';
 import { createGame, clone, stepMut } from '../../src/engine/game';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { useProto } from '../../src/ui/proto/protoStore';
@@ -150,39 +150,20 @@ describe('U-59 파산 소식', () => {
     const g = base(); g.run.over = true;
     const set = (cause: string, immediate = false) => { g.run.bankruptcy = { cause, lastLender: null, shortfall: 0, tick: 0, settleNo: 0, immediate, offline: false }; return bustCause(g); };
     expect(set('SHARK', true)).toBe('liq');
-    expect(set('TIP')).toBe('liq');
+    expect(set('LIQ')).toBe('liq');
     expect(set('UPKEEP')).toBe('interest');
-    expect(set('SHARK')).toBe('overdue');
-    expect(set('FRIEND')).toBe('noLender');
+    expect(set('SHARK')).toBe('overdue'); // 오소리 한도 50만 가운데 40만만 썼다
+    g.run.debts.shark1.principal = 500_000; // 오소리 한도(lenders.json limitByHouse[0])를 다 쓰고 연체로 끝났다
+    expect(set('SHARK')).toBe('noLender');
     expect(bustFromGame(g, null, null, 'fof_x')).toBeNull();
     expect(bustFromGame(g, { market: 'FLY', dir: 1, lev: 200, pnl: -84_000, liq: true }, '토끼', 'fof_x', T0)).toMatchObject({ coin: 'FLY', dir: 1, lev: 200, loss: 84_000 });
   });
 });
 
 describe('U-59 신문 제목', () => {
-  const row = (o: Partial<BustRow> = {}): BustRow => ({ name: '다람쥐 IN7Y', cause: 'liq', coin: 'FLY', dir: 1, lev: 200, loss: 84_000, peak: 50_000, ending: null, lite: true, at: T0, ...o });
-  it('진짜 사람의 이름과 판이 제목에 들어간다(가운데점 없음)', () => {
-    for (let i = 0; i < 12; i++) {
-      const t = bustHeadline(row({ at: T0 + i }));
-      expect(t).toContain('다람쥐 IN7Y');
-      expect(t).not.toContain('·');
-    }
-    expect(bustHeadline(row({ cause: 'interest', coin: null, lev: null, dir: null }))).toMatch(/오소리 이자 못 내고 드럼통 대기 번호 \d+번/);
-  });
-  it('라이트 엔딩 제목을 섞는다', () => {
-    const ts = Array.from({ length: 12 }, (_, i) => bustHeadline(row({ at: T0 + i, ending: '대부의 빨대 담당' })));
-    expect(ts.every((t) => t.includes('대부의 빨대 담당'))).toBe(true);
-  });
-  it('진짜 소식이 없으면 숲 단타방 마을 사람들로 채워 비지 않는다(사람 이름을 지어내지 않는다)', () => {
-    const xs = bustNewsItems([], [], 20000);
-    expect(xs.length).toBe(3);
-    expect(xs.every((x) => !x.real && x.text.startsWith('[숲 단타방]'))).toBe(true);
+  it('숲 단타방 마을 사람들의 소식(사람 이름을 지어내지 않는다)', () => {
     expect(dailyRivalHeadlines(20000)).toEqual(dailyRivalHeadlines(20000)); // 같은 날은 같은 이야기
     const ev = { id: 'raccoon', kind: 'liq' as const, market: 'FLY', dir: 1 as const, lev: 200, pnl: -30_000, roe: -100, at: 5, line: '점심값이었는데.' };
     expect(rivalHeadline(ev)).toBe('[숲 단타방] 창구 너구리, 날다람쥐 200배 롱 청산. 「점심값이었는데.」');
-    const mixed = bustNewsItems([row()], [ev], 20000);
-    expect(mixed[0].real).toBe(true);
-    expect(mixed[1].text).toBe(rivalHeadline(ev));
-    expect(mixed.length).toBe(3);
   });
 });

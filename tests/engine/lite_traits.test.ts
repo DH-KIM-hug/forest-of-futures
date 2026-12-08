@@ -3,7 +3,6 @@
 // 시세와 청산 공식은 어떤 카드도 건드리지 않고, 고른다고 재산이 늘지도 않는다(전광판 검증 ranking/src/verify.ts 의 시작 재산 그대로).
 import { afterEach, describe, expect, it } from 'vitest';
 import { A, settleOnce, tickN } from './helpers';
-import { balance } from '../../src/engine/data';
 import { closeBackNow, exitFee, exitMulKept, exitMulOf, feesIfClosed, liqPrice } from '../../src/engine/futures';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { LITE_TRAITS, PLAIN_TRAIT, TRAIT_FEATURES, drawTraitOffer, liteTraitById, traitAllFree, traitOf, traitPending } from '../../src/engine/liteTraits';
@@ -13,12 +12,10 @@ import { forecast } from '../../src/engine/settlement';
 import { exitFeeMul, feeEventLeft, feeRate, paidFeeRate, popBonusRate, popRateCap } from '../../src/engine/skilltree';
 import type { GameState } from '../../src/engine/types';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => { act1(false); TRAIT_FEATURES.leadroom = true; });
+afterEach(() => { TRAIT_FEATURES.leadroom = true; });
 
 /** 라이트의 n 번째 생: 첫 대출을 받은 자리(빚 40만, 손에 10만, FRX 열림). 시제품처럼 첫 10거래 무료가 켜져 있다 */
 function life(n: number, seed = 3): GameState {
-  act1(true);
   const g = createLiteGame({ seed });
   g.family.generation += n - 1;
   liteAfterLoan(g);
@@ -107,14 +104,11 @@ describe('카드 세 장을 받고 하나를 고른다', () => {
     const back = migrate(JSON.parse(JSON.stringify(g)))!;
     expect(back.run.traitId).toBe(a);
   });
-  it('라이트가 아닌 생에는 카드가 통하지 않는다. 카드 칸이 없는 옛 저장은 평범한 생이다', () => {
+  it('카드 칸이 없는 옛 저장과 없어진 카드의 저장은 평범한 생이다', () => {
     const g = life(2);
     const base = { fee: feeRate(g, 200), living: livingDue(g), limit: lenderLimit(g, 'shark1'), rate: lenderRate(g, 'shark1') };
     g.run.traitId = 'no_ramen';
     expect(livingDue(g)).toBe(0);
-    g.run.lite = false;
-    expect(traitOf(g.run)).toBeNull();
-    g.run.lite = true;
     delete g.run.traitId; delete g.run.traitOffer;
     expect(traitOf(g.run)).toBeNull();
     expect({ fee: feeRate(g, 200), living: livingDue(g), limit: lenderLimit(g, 'shark1'), rate: lenderRate(g, 'shark1') }).toEqual(base);

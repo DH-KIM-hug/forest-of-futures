@@ -42,6 +42,9 @@ export type ProtoKept = Partial<Record<(typeof PROTO_KEEP)[number], unknown>>;
 /** 옛 빌드가 읽던 칸(U-75 앞: 옛 튜토리얼이 끝났나, 첫 대출을 받았나, 열린 탭). 라이트에서는 늘 이 값이라 화면 상태에서 뺐다.
  *  옛 빌드는 저장을 읽은 그대로 판을 깔기 때문에, 그 빌드로 되돌려도 하던 생이 열리게 저장에는 고정값으로 계속 적는다. 읽을 때는 버린다(PROTO_KEEP 에 없다) */
 export const LEGACY_KEPT = { tutorial: 'done', loanTaken: true, everUnlocked: { lot: true, map: true, phone: true }, visited: { lot: true, map: true, phone: true } } as const;
+/** 옛 빌드(U-75 앞)의 저장 읽기(engine/save.ts valid())가 객체이기를 요구하는 판의 칸(친구 다섯, 엔딩 장부). 라이트에는 없는 칸이라 판에서 지웠지만,
+ *  그 빌드로 되돌려도 하던 생이 열리게 저장에는 빈 객체로 적는다. 나머지 없어진 칸은 그 빌드가 기본값으로 채운다 */
+export const LEGACY_SAVE_STUBS = { run: { friends: {} }, family: { ledger: {} } } as const;
 
 /** 시세 출처가 이어 붙일 값: 마지막 틱 번호, 그때의 실제 값(실시간 시세만), 그때 쓰던 출처 */
 export interface FeedMark { kind: 'hl' | 'sim' | 'server' | 'replay'; n: number; mids: Record<string, number>; /** 연습 시세의 날다람쥐 기준 시각(U-56 ②) */ fly?: number }
@@ -72,7 +75,8 @@ export function canSaveNow(g: GameState, P: { prologue: boolean; scenes: { choic
 }
 
 export function pack(o: { g: GameState; p: ProtoKept; trade: Record<string, unknown> | null; feed: FeedMark; now: number; hist?: Record<string, number[]> }): string {
-  const env: ProtoEnvelope = { v: PROTO_SAVE_VERSION, at: o.now, feed: o.feed, g: { ...o.g, savedAt: o.now }, p: { ...o.p, ...LEGACY_KEPT }, trade: o.trade };
+  const g = { ...o.g, savedAt: o.now, run: { ...LEGACY_SAVE_STUBS.run, ...o.g.run }, family: { ...LEGACY_SAVE_STUBS.family, ...o.g.family } };
+  const env: ProtoEnvelope = { v: PROTO_SAVE_VERSION, at: o.now, feed: o.feed, g, p: { ...o.p, ...LEGACY_KEPT }, trade: o.trade };
   if (o.hist) env.hist = Object.fromEntries(Object.entries(o.hist).map(([k, v]) => [k, v.slice(-HIST_KEEP)]));
   return JSON.stringify(env);
 }

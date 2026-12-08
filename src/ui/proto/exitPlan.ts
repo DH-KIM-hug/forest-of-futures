@@ -13,7 +13,7 @@ export const plans: Record<string, { tp: number | null; sl: number | null }> = {
  *  (회차 4 의 실시간 판에서 본 것: 펀딩비를 빼지 않으면 정산을 두 번 넘긴 "+7,750" 익절이 +7,563 으로 닫혔다) */
 export function ctxOfPosition(run: RunState, p: Position): StopCtx {
   return {
-    notional: p.notional, lev: p.lev, margin: p.margin, feesIn: p.feesPaid + (p.fundingPaid ?? 0),
+    notional: p.notional, lev: p.lev, margin: p.margin, feesIn: p.feesPaid,
     // 나올 때 수수료: 나무의 할인, 그리고 이번 생의 사정(야수의 심장)이 없앤 판이면 0(futures.ts exitMulKept)
     feeOut: exitFee(p, exitMulKept(run, p)), feeOutSl: exitFee(p, exitMulKept(run, p, 'sl')), maint: balance.trading.maintenanceRate as number,
   };

@@ -1,30 +1,8 @@
 // M8 화면(거래 탭·선물 계좌 개설·시간표)의 읽기 모델 시험.
 import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures, settleOnce } from '../engine/helpers';
-import { chartModel, awayModel, awayDuration, gateLines, levRuler, orderPreview, positionView, shortLine, tradeMode, tutorialLine, fmtPrice } from '../../src/ui/vm/trade';
+import { chartModel, awayDuration, levRuler, orderPreview, positionView, fmtPrice } from '../../src/ui/vm/trade';
 import { onBackground } from '../../src/engine/offline';
-import type { AwayReport } from '../../src/engine/types';
-
-describe('AC-v2-24 거래 탭 잠금 3단계', () => {
-  it('단계 1: 읽기 전용 + 조건 2줄과 현재 값', () => {
-    const g = bare();
-    const m = tradeMode(g);
-    expect(m.mode).toBe('readonly');
-    expect(m.lines.map((l) => l.id)).toEqual(['edu', 'deposit']);
-    expect(m.lines[0].text).toContain('사전교육·모의거래');
-    expect(m.lines[1]).toMatchObject({ ok: true, text: '예탁금 30,000 확인' });
-    expect(m.ready).toBe(false);
-  });
-  it('조건이 다 차면 창구에서 열 수 있다는 안내, 계좌가 열리면 주문 단계', () => {
-    const g = bare();
-    for (let i = 0; i < 3; i++) A(g, { type: 'eduPage' });
-    A(g, { type: 'mockTrade' });
-    expect(tradeMode(g).ready).toBe(true);
-    expect(gateLines(g).every((l) => l.ok)).toBe(true);
-    expect(A(g, { type: 'openAccount' }).ok).toBe(true);
-    expect(tradeMode(g).mode).toBe('orders');
-  });
-});
 
 describe('AC-v2-145 차트 세로축', () => {
   it('68,000 ~ 68,040 이면 그 범위(여백 포함)에 맞추고 "화면 전체 0.06%"', () => {
@@ -58,16 +36,21 @@ describe('배율 눈금자와 주문 미리보기', () => {
     g.run.futures.waiver = true;
     expect(levRuler(g).filter((n) => n.locked)).toEqual([]);
   });
-  it('안내 한 줄: 증거금 · 수수료 · 청산가(%)', () => {
+  it('안내 한 줄: 증거금, 수수료(첫 10거래는 0, 그 뒤 0.01%), 청산가(%)', () => {
     const g = bare();
     openFutures(g, 50);
     g.run.cash = 100_000;
     const p = orderPreview(g, 'DTC', 1, 25, 25);
     expect(p.margin).toBe(25_000);
-    expect(p.fee).toBe(250);
-    expect(p.info).toBe('증거금 25,000 · 수수료 250 · 청산가 65,348(−3.9%)'.replace('65,348', fmtPrice('DTC', p.liq)));
+    expect(p.fee).toBe(0); // 오픈 기념: 생마다 처음 10거래는 수수료가 없다(balance.json trading.openingEvent)
+    expect(p.info).toBe('증거금 25,000 · 수수료 0 · 청산가 65,348(−3.9%)'.replace('65,348', fmtPrice('DTC', p.liq)));
     expect(p.info).toMatch(/청산가 65,3\d\d\(−3\.9%\)/);
     expect(p.reason).toBeNull();
+    g.run.stats.freeTradesUsed = 10; // 무료 거래를 다 쓴 뒤: afterFeeRate 0.01%, 명목 625,000 이면 62.5 를 올려 63
+    const q = orderPreview(g, 'DTC', 1, 25, 25);
+    expect(q.margin).toBe(25_000);
+    expect(q.fee).toBe(63);
+    expect(q.liq).toBe(p.liq);
   });
   it('지연·정지·현금 부족이면 이유가 나온다', () => {
     const g = bare();
@@ -82,60 +65,24 @@ describe('배율 눈금자와 주문 미리보기', () => {
   });
 });
 
-describe('포지션 줄·숏 보험 줄·처음 세 번 설명', () => {
-  it('ROE·꼬리표(출처·빌린 돈)', () => {
+describe('포지션 줄', () => {
+  it('ROE와 꼬리표(빌린 돈)', () => {
     const g = bare();
     openFutures(g, 50);
     g.run.cash = 100_000;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 25, marginPct: 25 }).ok).toBe(true);
     const p = g.run.positions.DTC;
-    p.tipSource = 'friend:fox';
     p.fundedBy = 'capital';
     const v = positionView(g, 'DTC')!;
     expect(v.dirText).toBe('롱');
     expect(v.lev).toBe(25);
-    expect(v.tags).toEqual(['출처 여우 선배', '캐피탈에서 빌린 돈']);
+    expect(v.tags).toEqual(['캐피탈에서 빌린 돈']);
     expect(v.liq).toBeLessThan(v.entry);
     expect(positionView(g, 'BTH')).toBeNull();
-  });
-  it('지갑 도토코인 N어치 — 숏으로 지킨 비율 N%', () => {
-    const g = bare();
-    openFutures(g, 50);
-    g.run.wallet.DTC = { qty: 12_400 / g.run.prices.DTC, locked: 0 };
-    expect(shortLine(g, 'DTC')).toBe('지갑 도토코인 12,400어치 — 숏으로 지킨 비율 0%');
-    expect(shortLine(g, 'JQQ')).toBeNull();
-  });
-  it('끝난 거래가 3건이 되기 전까지만 다로미 설명', () => {
-    const g = bare();
-    expect(tutorialLine(g)).toBeNull();
-    openFutures(g, 10);
-    expect(tutorialLine(g)).toContain('배율');
-    g.run.futures.closedTrades = 3;
-    expect(tutorialLine(g)).toBeNull();
   });
 });
 
 describe('자리를 비운 사이 시간표', () => {
-  const rep: AwayReport = {
-    awayHours: 7.87, awaySec: 7 * 3600 + 52 * 60, fromTick: 100, toTick: 100 + 28320, economySettlements: 2,
-    openAtLeave: [{ market: 'BTH', dir: 1, lev: 200, margin: 42000 }],
-    entries: [
-      { tick: 100 + 7980, kind: 'liq', text: '밤더리움 강제 청산', amount: -42000, market: 'BTH' },
-      { tick: 100 + 7980, kind: 'tp', text: '도토코인 숏 100배 익절', amount: 18600 },
-    ],
-    bankrupt: false, settlementSummary: { mined: 11400, power: 7980, interest: 18000 },
-  };
-  it('제목·나간 지 N시간·정산 한 줄', () => {
-    const m = awayModel(rep, Date.UTC(2026, 10, 25, 12, 0, 0));
-    expect(m.title).toBe('자리를 비운 사이 — 7시간 52분');
-    expect(m.rows).toHaveLength(2);
-    expect(m.rows[0].sinceLeave).toBe('나간 지 2시간 13분');
-    expect(m.rows[0].tone).toBe('loss');
-    expect(m.rows[1].tone).toBe('gain');
-    expect(m.footer).toBe('정산은 2회 진행됐습니다. 이자 −18,000');
-    expect(m.openAtLeave[0]).toBe('밤더리움 롱 200배 (증거금 42,000)');
-    expect(m.marks).toHaveLength(2);
-  });
   it('시간 표기', () => {
     expect(awayDuration(45 * 60)).toBe('45분');
     expect(awayDuration(26 * 3600)).toBe('1일 2시간');

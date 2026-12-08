@@ -15,7 +15,6 @@ import { LiteLoan } from '../../src/ui/proto/lite/LiteLoan';
 import { LiteSeqHost } from '../../src/ui/proto/lite/LiteManga';
 import { endSeq, useLite } from '../../src/ui/proto/lite/liteStore';
 import { rebirthSeq } from '../../src/ui/proto/lite/liteBeats';
-import { applyLiteText } from '../../src/ui/proto/lite/liteText';
 import { TRAIT_ICON, holdTraitDeck, traitCards, useTraitDeck } from '../../src/ui/proto/lite/traitDeck';
 import { setGuideOff } from '../../src/ui/proto/guide';
 import { useLiteUnlock } from '../../src/ui/proto/lite/liteUnlock';
@@ -55,7 +54,6 @@ beforeEach(() => {
   act1(true);
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  applyLiteText();
   useProto.getState().patch({ prologue: false, seen: {}, scenes: [], tab: 'phone' });
   useLite.setState({ seq: null, queue: [], speedBefore: null });
   useTraitDeck.setState({ hold: false });

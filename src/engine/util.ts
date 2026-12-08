@@ -23,22 +23,7 @@ export function logEvent(run: RunState, kind: string, text: string, amount?: num
   if (run.report) run.report.push({ tick: run.tick, kind, text, ...(amount !== undefined ? { amount } : {}) });
 }
 
-export function lastLogKinds(run: RunState, n: number): string[] {
-  return run.eventLog.slice(-n).map((e) => e.kind);
-}
 export type { GameState };
-
-/** 좁은 곳용 큰 수 줄임(내림). 9,500 / 1.2만 / 3,400만 / 1.5억 */
-export function abbrev(n: number): string {
-  const x = Math.floor(n + 1e-9);
-  if (x < 10000) return x.toLocaleString('ko-KR');
-  const fmt = (v: number, unit: string) => {
-    if (v >= 100) return Math.floor(v).toLocaleString('ko-KR') + unit;
-    const f = Math.floor(v * 10 + 1e-9) / 10;
-    return (Number.isInteger(f) ? String(f) : f.toFixed(1)) + unit;
-  };
-  return x < 100000000 ? fmt(x / 10000, '만') : fmt(x / 100000000, '억');
-}
 
 /** 받침에 맞는 조사를 붙인다: josa('쳇바퀴', '이', '가') → '쳇바퀴가', josa('지갑', '이', '가') → '지갑이'. 한글로 끝나지 않으면(숫자 등) 읽는 소리로 가린다. */
 export function josa(word: string, withBatchim: string, without: string): string {

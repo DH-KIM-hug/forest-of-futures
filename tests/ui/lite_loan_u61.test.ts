@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { clone } from '../../src/engine/game';
 import { lenderById } from '../../src/engine/data';
-import { nextBorrowRate } from '../../src/engine/selectors';
+import { lenderRate } from '../../src/engine/selectors';
 import { useGame } from '../../src/store/gameStore';
 import { useProto } from '../../src/ui/proto/protoStore';
-import { borrowAt, borrowRoom, cheapestOpen, knownLenders, payAllWarn, payAt, quickBorrowWhy } from '../../src/ui/proto/loanActs';
+import { borrowAt, borrowRoom, cheapestOpen, knownLenders, payAt, quickBorrowWhy } from '../../src/ui/proto/loanActs';
 import { FT_STEPS } from '../../src/ui/proto/lite/flyTutSteps';
 import { openLoan } from '../../src/ui/proto/lite/LiteLoan';
 
@@ -20,14 +20,14 @@ describe('U-61 아는 돈줄과 가장 싼 열린 곳', () => {
     g.run.shark2Open = true;
     expect(knownLenders(g, { capitalKnown: true, viperKnown: true })).toEqual(['shark1', 'capital', 'shark2']);
   });
-  it('조합은 집이 없으면 닫혀 있고, 가장 싼 곳은 남은 한도가 있는 곳 가운데 다음 금리가 낮은 곳', () => {
+  it('조합은 닫혀 있고, 가장 싼 곳은 남은 한도가 있는 곳 가운데 금리가 낮은 곳', () => {
     const g = fresh();
-    if (g.run.house <= 0) expect(borrowRoom(g, 'bank').open).toBe(false);
+    expect(borrowRoom(g, 'bank').open).toBe(false);
     const ids = ['shark1', 'capital'] as const;
     const c = cheapestOpen(g, ids)!;
     const open = ids.filter((id) => borrowRoom(g, id).amt > 0);
-    const min = Math.min(...open.map((id) => nextBorrowRate(g, id)));
-    expect(nextBorrowRate(g, c.id)).toBe(min);
+    const min = Math.min(...open.map((id) => lenderRate(g, id)));
+    expect(lenderRate(g, c.id)).toBe(min);
     expect(c.amt).toBe(Math.min(lenderById[c.id].borrowUnit!, borrowRoom(g, c.id).room));
     // 한도를 다 쓰면 그곳은 빠지고, 전부 막히면 없다
     const g2 = clone(g);
@@ -68,25 +68,31 @@ describe('U-61 대출 판의 빌리기와 갚기(지도와 같은 엔진 행동)
       expect(msg).toMatch(/오소리 사무소: 빚 \+.*, 받는 돈 .*정산마다 이자/); // 빚(늘어난 몫)과 받는 돈을 함께 적는다(빌리기 단추와 같은 뜻)
     } else expect(msg.length).toBeGreaterThan(0);
   });
-  it('[갚기]와 [전부 갚기]는 원금을 줄인다, 전부 갚아 정산에 모자라면 경고', () => {
+  it('[갚기]와 [전부 갚기]는 원금을 줄인다', () => {
     const g0 = useGame.getState().g;
     const d0 = g0.run.debts.shark1.principal;
     payAt('shark1', 1, () => {});
     const d1 = useGame.getState().g.run.debts.shark1.principal;
     expect(d1).toBe(d0 - Math.min(lenderById.shark1.stampUnit, d0));
-    // 손의 돈이 원금보다 적으면 전부 갚기는 손을 비우고 다음 정산에 모자란다
-    const w = payAllWarn(useGame.getState().g, 'shark1');
-    expect(w === null || (w.short > 0 && w.left >= 0)).toBe(true);
     payAt('shark1', 'all', () => {});
     const g2 = useGame.getState().g;
     expect(g2.run.debts.shark1.principal).toBeLessThan(d1);
   });
-  it('뒷골목의 처음은 독사가 조건부터 말한다(빌리지 않고 장면)', () => {
+  it('반짝 전당포의 처음은 까마귀가 조건부터 말한다(빌리지 않고 장면)', () => {
     const g = clone(useGame.getState().g); g.run.shark2Open = true; useGame.getState().setGame(g);
     const d0 = g.run.debts.shark2.principal;
     borrowAt('shark2', () => {});
     expect(useGame.getState().g.run.debts.shark2.principal).toBe(d0);
     expect(useProto.getState().scenes.some((s) => s.id === 'viperOffer')).toBe(true);
+  });
+  it('까마귀의 제안을 물리면 반짝 전당포 이름으로 한 줄(옛 이름 「뒷골목」이 아니다, U-75)', () => {
+    const g = clone(useGame.getState().g); g.run.shark2Open = true; useGame.getState().setGame(g);
+    useProto.getState().patch({ scenes: [] });
+    const msgs: string[] = [];
+    borrowAt('shark2', (m) => msgs.push(m));
+    const sc = useProto.getState().scenes.find((s) => s.id === 'viperOffer')!;
+    sc.choices!.find((c) => c.id === 'leave')!.run();
+    expect(msgs).toEqual(['반짝 전당포: 등 뒤로 문고리가 제자리로 돌아간다.']);
   });
 });
 

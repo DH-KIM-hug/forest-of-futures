@@ -4,20 +4,19 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { A, settleOnce } from './helpers';
-import { balance, skillById, skillNodes } from '../../src/engine/data';
+import { skillById, skillNodes } from '../../src/engine/data';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { createGame } from '../../src/engine/game';
-import { migrate, serialize } from '../../src/engine/save';
+import { migrate } from '../../src/engine/save';
 import { liteDevPick, liteEndings, LITE_ENDING_TOTAL } from '../../src/engine/liteEndings';
 import { CLEAR_ID, COMPLETE_ID, GIFT_PAIRS, MILESTONES, liteSeenCount, litePerks, nextMilestone, recordLiteReward } from '../../src/engine/liteFruit';
-import { buyNode, canBuy, costAt, nextCost, treeAward, treeWallet } from '../../src/engine/skilltree';
+import { buyNode, canBuy, costAt, nextCost, treeWallet } from '../../src/engine/skilltree';
 import { totalDebt, interestDue } from '../../src/engine/selectors';
 import { giftText, nextText, rebirthFruit } from '../../src/ui/proto/lite/fruitText';
 import { repayBuys } from '../../src/ui/proto/ledger';
 import type { GameState } from '../../src/engine/types';
 
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => { act1(false); liteDevPick.id = null; });
+afterEach(() => { liteDevPick.id = null; });
 
 /** 연체 파산 한 번(엔딩을 고를 수 있다) */
 function dieLite(g: GameState, pick?: string): void {
@@ -33,7 +32,6 @@ function preseed(g: GameState, n: number, except: string[] = []): void {
 
 describe('열매: 새 엔딩만', () => {
   it('처음 보는 엔딩은 열매 1개, 같은 엔딩을 다시 보면 0', () => {
-    act1(true);
     const g = createLiteGame({ seed: 9 });
     dieLite(g, 'LE40');
     const p = g.pendingEnding!;
@@ -41,7 +39,7 @@ describe('열매: 새 엔딩만', () => {
     expect(p.lite!.reward!.fruit).toBe(1);
     expect(p.lite!.reward!.newCount).toBe(1);
     expect(g.family.fruit).toBe(1);
-    expect(g.family.gold).toBe(0); // 황금은 주지 않는다
+    expect(g.family.gold ?? 0).toBe(0); // 황금은 주지 않는다
     // 같은 엔딩 다시
     const g2 = createLiteGame({ seed: 9 });
     g2.family = g.family;
@@ -52,23 +50,15 @@ describe('열매: 새 엔딩만', () => {
     expect(rebirthFruit(g2.pendingEnding).main).toBe('새 엔딩 없음');
     expect(rebirthFruit(g.pendingEnding).main).toBe('이번 생에 새 엔딩 1개');
   });
-  it('라이트 생은 황금을 받지 않는다(갚은 원금이 있어도)', () => {
-    const g = createLiteGame();
-    g.run.stats['repaid.shark1'] = 250_000;
-    expect(treeAward(g.run)).toBe(0);
-    const m = createGame();
-    m.run.stats['repaid.shark1'] = 250_000;
-    expect(treeAward(m.run)).toBeGreaterThan(0); // 본편은 그대로
-  });
 });
 
 describe('열매로 나무를 산다(라이트 값)', () => {
   it('뿌리와 첫 가지는 1개, 2단계 2, 3단계 3, 4단계 5. 레벨마다 1.6배로 끝없이', () => {
     const want = [1, 1, 2, 3, 5];
-    for (const d of skillNodes) expect(costAt(d, 0, true)).toBe(want[d.tier]);
+    for (const d of skillNodes) expect(costAt(d, 0)).toBe(want[d.tier]);
     const a1 = skillById.A1;
-    expect([1, 2, 3, 4, 5].map((lv) => costAt(a1, lv, true))).toEqual([2, 3, 5, 7, 11]);
-    expect(costAt(a1, 30, true)).toBeGreaterThan(1000); // 다 차지 않는다
+    expect([1, 2, 3, 4, 5].map((lv) => costAt(a1, lv))).toEqual([2, 3, 5, 7, 11]);
+    expect(costAt(a1, 30)).toBeGreaterThan(1000); // 다 차지 않는다
   });
   it('엔딩 둘이면 뿌리와 첫 가지 하나, 열매가 모자라면 「열매가 모자랍니다」', () => {
     const g = createLiteGame();
@@ -79,14 +69,6 @@ describe('열매로 나무를 산다(라이트 값)', () => {
     expect(g.family.fruit).toBe(0);
     expect(canBuy(g, 'A1')).toEqual({ ok: false, reason: '열매가 모자랍니다.' });
     expect(nextCost(g, 'C1')).toBe(2);
-  });
-  it('본편은 황금 도토코인 그대로', () => {
-    const g = createGame();
-    g.family.gold = 1; g.family.fruit = 50;
-    expect(treeWallet(g)).toBe(1);
-    expect(buyNode(g, 'R').ok).toBe(true);
-    expect(g.family.gold).toBe(0);
-    expect(g.family.fruit).toBe(50);
   });
 });
 
@@ -101,7 +83,6 @@ describe('공짜 가지(죽은 모양에 맞는 노드)', () => {
     expect(of('LE33')).toBe('B2');
   });
   it('드럼통 엔딩을 처음 보면 「한 번 버티기」가 열리고 카드에 적힌다. 가졌으면 한 레벨', () => {
-    act1(true);
     const g = createLiteGame({ seed: 3 });
     dieLite(g, 'LE02');
     const r = g.pendingEnding!.lite!.reward!;
@@ -134,7 +115,6 @@ describe('도감 보상', () => {
     expect(nextMilestone(40)).toBeNull();
   });
   it('다섯 번째 새 엔딩: 열매 1 + 보상 1, 다음 생 손에 +1만', () => {
-    act1(true);
     const g = createLiteGame({ seed: 5 });
     preseed(g, 4, ['LE40']);
     dieLite(g, 'LE40');
@@ -187,22 +167,22 @@ describe('옛 라이트 저장 옮기기', () => {
     g.family.skill = { R: 1 };
     preseed(g, 5, []); // LE36~LE40
     g.family.liteBook!.LE02 = { count: 2, firstAt: 1 }; // 드럼통 = B1
-    const raw = JSON.parse(serialize(g, 1));
+    const raw = JSON.parse(JSON.stringify(g));
     delete raw.family.fruit; delete raw.family.fruitEarned;
     const back = migrate(raw)!;
     // 황금 3 + 본 엔딩 6 + 5개 보상 1
     expect(back.family.fruit).toBe(3 + 6 + 1);
-    expect(back.family.gold).toBe(0);
+    expect(back.family.gold).toBeUndefined(); // 옮긴 뒤 황금 칸은 지운다(liteFruit.ts migrateLiteFruit)
     expect(back.family.skill.B1).toBe(1);
     expect(back.family.skill.R).toBe(1);
-    const again = migrate(JSON.parse(serialize(back, 2)))!;
+    const again = migrate(JSON.parse(JSON.stringify(back)))!;
     expect(again.family.fruit).toBe(10);
     expect(again.family.skill.B1).toBe(1);
   });
   it('본편 저장은 건드리지 않는다', () => {
     const g = createGame();
     g.family.gold = 7;
-    const raw = JSON.parse(serialize(g, 1));
+    const raw = JSON.parse(JSON.stringify(g));
     delete raw.family.fruit;
     const back = migrate(raw)!;
     expect(back.family.gold).toBe(7);

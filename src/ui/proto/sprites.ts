@@ -15,12 +15,12 @@ import bWeasel from './img/v5/b_weasel.webp';
 import bRaccoon from './img/v5/b_raccoon.webp';
 import bOwl from './img/v5/b_owl.webp';
 import bSnake from './img/v5/b_snake.webp';
+import bCrow from './img/v5/b_crow.webp';
 import cCollector from './img/v5/c_collector.webp';
 import cBoss from './img/v5/c_boss.webp';
 import cWeasel from './img/v5/c_weasel.webp';
 import cRaccoon from './img/v5/c_raccoon.webp';
 import cOwl from './img/v5/c_owl.webp';
-import cSnake from './img/v5/c_snake.webp';
 import cHeroEmpty from './img/v6/hero/empty.webp';
 import cHeroWalk from './img/v6/hero/walk.webp';
 import cHeroSad from './img/v6/hero/wailing.webp';
@@ -88,14 +88,14 @@ export const SPRITES: Partial<Record<SpriteId, Sprite>> = {
   weasel: { src: bWeasel, w: 254, h: 420 },
   raccoon: { src: bRaccoon, w: 403, h: 420 },
   owl: { src: bOwl, w: 361, h: 420 },
-  viper: { src: bSnake, w: 387, h: 420 },
+  viper: { src: bCrow, w: 426, h: 420 }, // 불법 사채는 까마귀 사장(U-65): 엔진 자리는 viper 그대로
   snake: { src: bSnake, w: 387, h: 420 },
   cCollector: { src: cCollector, w: 269, h: 300 },
   cBoss: { src: cBoss, w: 267, h: 300 },
   cWeasel: { src: cWeasel, w: 160, h: 300 },
   cRaccoon: { src: cRaccoon, w: 249, h: 300 },
   cOwl: { src: cOwl, w: 227, h: 300 },
-  cViper: { src: cSnake, w: 223, h: 300 },
+  cViper: { src: bCrow, w: 426, h: 420 },
   heroEmpty: { src: cHeroEmpty, w: 226, h: 300 },
   heroWalk: { src: cHeroWalk, w: 233, h: 300 },
   heroSad: { src: cHeroSad, w: 233, h: 300 },
@@ -125,26 +125,10 @@ export const SPRITES: Partial<Record<SpriteId, Sprite>> = {
 };
 /** 컷인에 나오는 사람 → 반신 그림 */
 export const BUST_OF: Partial<Record<string, SpriteId>> = { collector: 'collector', boss: 'boss', weasel: 'weasel', raccoon: 'raccoon', owl: 'owl', viper: 'viper', snake: 'snake' };
-/** 지도의 가게(엔진 채권처 id) → 가게 안 그림과 거기 서 있는 사람 */
-export const PLACE_ART: Record<string, { scene: SpriteId; npc: SpriteId }> = {
-  shark1: { scene: 'pOffice', npc: 'cBoss' },
-  capital: { scene: 'pCapital', npc: 'cRaccoon' },
-  bank: { scene: 'pBank', npc: 'cOwl' },
-  shark2: { scene: 'pAlley', npc: 'cViper' },
-};
 /** 집 단계(run.house)별 집 그림. 지금은 전부 나무 밑동 집 하나. */
 export const HOME_BY_LEVEL: Sprite[] = [SPRITES.home!];
 
 export const sprite = (id: SpriteId): Sprite | null => SPRITES[id] ?? null;
-/** 그 이름의 그림이 없으면 대신 쓸 이름들을 차례로 본다(예: 굴리는 자세가 없으면 서 있는 자세) */
-export const spriteOr = (...ids: SpriteId[]): Sprite | null => { for (const id of ids) { const s = SPRITES[id]; if (s) return s; } return null; };
-
-/** 은퇴 엔딩(END-R01~R04)마다 사진 한 장(U-41). 없는 엔딩은 예전 사진(endRetire) */
-export const RETIRE_PHOTO: Record<string, SpriteId> = { 'END-R01': 'endRetire1', 'END-R02': 'endRetire2', 'END-R03': 'endRetire', 'END-R04': 'endRetire4' };
-/** 지도 그림(village2) 위의 빈터: 그림 너비 · 높이에 대한 비율. home = 내 집(집 탭으로), 나머지는 엔진 채권처 id */
-export const MAP_SPOTS: Record<string, { x: number; y: number }> = {
-  bank: { x: 0.47, y: 0.215 }, shark1: { x: 0.44, y: 0.455 }, capital: { x: 0.82, y: 0.575 }, home: { x: 0.19, y: 0.755 }, shark2: { x: 0.885, y: 0.105 },
-};
 
 // ── 눈 감은 그림(U-43): 눈 뜬 그림 위에 겹쳐 잠깐 보인다(눈 둘레만 든 그림이라 바꿔 껴도 테두리가 안 떤다). 파일이 있는 것만 깜빡인다 ──
 const BLINK_FILES = import.meta.glob('./img/v5/blink_*.webp', { eager: true, import: 'default' }) as Record<string, string>;
@@ -157,10 +141,6 @@ export const blinkOf = (id: SpriteId): string | null => {
   return stem ? BLINK_FILES[`./img/v5/blink_${stem}.webp`] ?? null : null;
 };
 
-/** 걷기 두 걸음(U-46 사용자: "걷는 거 또 한 발로 걷네…"): 첫 걸음 그림 → 반대 발 그림. 둘째 걸음이 없는 그림은 null(폰을 든 옆걸음) */
-export const WALK_PAIR: Partial<Record<SpriteId, SpriteId>> = { heroWalkBack: 'heroWalkBackB', heroWalkFront: 'heroWalkFrontB', heroWalkEmpty: 'heroWalkEmptyB' };
-/** 걸음 빠르기: 초당 걸음 수(5~6). 한 걸음에 미끄러지는 거리 = 키의 STRIDE 배 — 거리에 맞춰 걸음 수를 정해 발이 미끄러지지 않게 한다 */
-export const STEPS_PER_SEC = 5.5;
 export const STRIDE = 0.3;
 /** 글라이드(거리 dist, 키 h, 걸리는 초 dur)에 맞는 한 쌍(두 걸음)의 길이(초). 걸음 수는 거리 ÷ 보폭을 반올림(적어도 2), 빠르기는 4~7 걸음/초 안 */
 export function walkPeriod(dist: number, h: number, dur: number): number {

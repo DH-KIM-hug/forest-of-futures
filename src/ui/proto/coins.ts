@@ -10,8 +10,3 @@ import FLY from './img/coins/FLY.webp';
 export const COIN_LOGO: Record<string, string> = { DTC, BTH, SMS, MDT, JQQ, FLY };
 /** 그 종목의 로고 파일(없으면 null — 화면이 예전 SVG 동전으로 그린다) */
 export const coinLogo = (id: string): string | null => COIN_LOGO[id] ?? null;
-/** 날아가는 코인 · 지갑처럼 HTML 문자열로 넣는 자리용 */
-export const coinImgHtml = (id: string, size = 16): string | null => {
-  const src = coinLogo(id);
-  return src ? `<img src="${src}" width="${size}" height="${size}" alt="" draggable="false" style="display:block;border-radius:50%">` : null;
-};

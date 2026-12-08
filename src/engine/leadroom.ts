@@ -246,7 +246,7 @@ export function leadOnOpen(g: GameState, p: Position): void {
 /** 판이 끝났다(futures.ts finish). 방이 없으면 초대할 때인지 보고, 있으면 픽이 붙은 판에 방이 떠든다. pnl = 수수료를 내고 남은 손익 */
 export function leadOnFinish(g: GameState, p: Position, liq: boolean, pnl: number): void {
   const run = g.run;
-  if (!run.lite || p.tut) return;
+  if (p.tut) return;
   const r = run.leadroom;
   if (!r) {
     // 길잡이가 아닌 판을 trades 개 닫았거나, 처음 강제 청산당했다
@@ -297,7 +297,7 @@ export function leadOnFinish(g: GameState, p: Position, liq: boolean, pnl: numbe
 /** 틱마다(game.ts): 초대, 픽의 시간, 쫓겨남과 방폭과 삐짐이 풀리는 때, 청구서와 각서의 기한. 정산 시계가 멈춘 틱(frozen)에는 방의 시간도 멈춘다 */
 export function leadroomTick(g: GameState, frozen = false): void {
   const run = g.run;
-  if (!run.lite || run.over) return;
+  if (run.over) return;
   const r = run.leadroom;
   if (!r) {
     // 족제비 지인(이번 생의 사정): 생이 열리자마자 방에 있다

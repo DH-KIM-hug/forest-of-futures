@@ -1,10 +1,9 @@
 // 시제품 반응(juice) 한 곳: 사건 → 등급별 묶음. 시뮬레이션은 건드리지 않는다(game-feel).
-import { coinImgHtml } from './coins';
 //   소: 줍기 탭(눌림 + +n + 도토리 2~3알이 HUD 로 날아감), 숫자 굴러 오름
 //   중: 구입(새 물건 팝), 정산(막대 번쩍), 추심원 도착
 //   대: 강제 청산(장면 흔들림 + '청산' 도장), 파산
 import { useEffect, useRef, useState } from 'react';
-import { acornSvg, C, O } from './art';
+import { acornSvg } from './art';
 
 export type FxEvent =
   | { kind: 'tap'; gain: string; wheel?: boolean; sold?: boolean }
@@ -61,10 +60,6 @@ export function flyAcorns(from: DOMRect | null, n = 3): void {
   }
 }
 
-/** 날아가는 코인 · 지갑의 코인 그림: 로고 그림이 있으면 그것(U-40), 없으면 예전 SVG 동전 */
-export const coinSvg = (size = 16, id = 'DTC'): string => coinImgHtml(id, size) ??
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="${C.dtc}" stroke="${O}" stroke-width="2.2"/><circle cx="12" cy="12" r="5" fill="none" stroke="${O}" stroke-width="1.6" opacity=".55"/></svg>`;
-
 /** 작은 그림(코인 등)이 from 에서 to 로 날아간다. 동시에 16개까지. */
 export function flyIcons(html: string, from: DOMRect | null, to: DOMRect | null, n = 1, o: { delay?: number; size?: number; onEnd?: () => void } = {}): void {
   if (!from || !to || reduced()) { if (o.onEnd) o.onEnd(); return; }
@@ -92,47 +87,6 @@ export function flyIcons(html: string, from: DOMRect | null, to: DOMRect | null,
     );
     a.onfinish = () => { el.remove(); live--; if (i === n - 1 && o.onEnd) o.onEnd(); };
   }
-}
-
-/** 숫자가 목표로 굴러간다(ease-out 350ms). 동작 줄이기면 바로 바뀐다. */
-/** 그림이 마지막으로 그려진 때(requestAnimationFrame 심장 박동). 오래 안 그려졌으면 숫자는 굴리지 않고 바로 끝값 */
-let lastFrame = 0;
-let beating = false;
-function heartbeat(): void {
-  if (beating || typeof requestAnimationFrame === 'undefined') return;
-  beating = true;
-  const beat = () => { lastFrame = performance.now(); requestAnimationFrame(beat); };
-  requestAnimationFrame(beat);
-}
-export function useCountUp(v: number, ms = 380, snapKey: string | number = ''): number {
-  heartbeat();
-  const [d, setD] = useState(v);
-  const cur = useRef(v);
-  const key = useRef(snapKey);
-  // snapKey 가 바뀌면 굴리지 않고 바로 그 값(U-51: 반 익절로 판 크기가 반이 된 순간 — 굴러 내려가는 동안 비율이 엉뚱하게 보이던 것)
-  const snap = key.current !== snapKey;
-  key.current = snapKey;
-  if (snap && cur.current !== v) { cur.current = v; if (d !== v) setD(v); }
-  useEffect(() => {
-    const from = cur.current;
-    if (from === v) return;
-    if (reduced() || Math.abs(v - from) < 2 || performance.now() - lastFrame > 300) { cur.current = v; setD(v); return; }
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
-      const val = Math.round(from + (v - from) * (1 - Math.pow(1 - k, 3)));
-      cur.current = val;
-      setD(val);
-      if (k < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    // 그림이 그려지지 않는 동안(가려진 탭, 절전, 백그라운드)에는 requestAnimationFrame 이 오지 않는다: 굴리던 숫자가 그 자리에 멈춰
-    // 포지션 카드만 +0.0% 로 남고 머리 알약과 정리 단추는 +14,023 이던 것(회차 15 평가). 시간이 지나면 시계로 끝값에 닿는다
-    const done = window.setTimeout(() => { cancelAnimationFrame(raf); cur.current = v; setD(v); }, ms + 80);
-    return () => { cancelAnimationFrame(raf); window.clearTimeout(done); };
-  }, [v, ms]);
-  return d;
 }
 
 /** 실제 시계에 따른 시간대 색조(§10.3). */

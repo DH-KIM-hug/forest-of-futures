@@ -1,19 +1,14 @@
 // 라이트 배드 엔딩 40개(engine/liteEndings.ts, data/endings_lite.json, docs/gdd/LITE_ENDINGS.md): 가벼운 무게 뽑기, 도감, 금지어.
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { A, settleOnce } from './helpers';
-import { balance } from '../../src/engine/data';
 import { createLiteGame } from '../../src/engine/lite';
-import { createGame } from '../../src/engine/game';
-import { migrate, serialize } from '../../src/engine/save';
+import { migrate } from '../../src/engine/save';
 import { processPrice } from '../../src/engine/futures';
 import {
   liteEndings, liteEndingById, liteWeight, pickLite, factTags, liteFacts, recordLite, liteRoll, LITE_SEEN_MUL, LITE_ENDING_TOTAL,
   levBand, clockBand, lifeBand, type LiteFacts,
 } from '../../src/engine/liteEndings';
-
-const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
-afterEach(() => act1(false));
 
 const KNOWN = /^(mode:(liq|locked|overdue)|maxed|lender:(shark1|shark2|capital|bank|crow)|coin:(FLY|DTC|BTH|MDT|SMS|JQQ)|dir:(long|short)|lev:(low|mid|high)|life:(short|mid|long)|clock:(dawn|morning|day|night)|peak:high|leadroom:(scammed|followLiq|dineDash|fadeLiq))$/;
 
@@ -87,8 +82,7 @@ describe('무게 뽑기', () => {
 });
 
 describe('라이트 파산 → 엔딩 → 도감', () => {
-  it('연체 파산: 라이트 엔딩을 고르고 도감에 적고, 200개 장부는 건드리지 않는다', () => {
-    act1(true);
+  it('연체 파산: 라이트 엔딩을 고르고 도감에 적는다', () => {
     const g = createLiteGame({ seed: 9 });
     for (let i = 0; i < 6 && !g.run.over; i++) settleOnce(g); // 소개의 사다리(U-65): 캐피탈, 까마귀, 딱지, 파산
     expect(g.run.over).toBe(true);
@@ -100,15 +94,12 @@ describe('라이트 파산 → 엔딩 → 도감', () => {
     expect(p.lite!.total).toBe(LITE_ENDING_TOTAL);
     expect(p.lite!.tags).toContain('mode:overdue');
     expect(p.lite!.tags).toContain('lender:shark1');
-    expect(Object.keys(g.family.ledger)).toEqual([]);
     expect(g.family.liteBook![p.id].count).toBe(1);
-    expect(g.family.lineage.at(-1)!.endedBy).toBe(p.id);
   });
   it('한도까지 빌린 뒤 200배 몰빵 청산: mode:liq, lev:high, coin:FLY, dir:short, maxed', () => {
-    act1(true);
     const g = createLiteGame();
     while (A(g, { type: 'borrow', lender: 'shark1' }).ok) { /* 한도까지 */ }
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     A(g, { type: 'signWaiver' });
     expect(A(g, { type: 'open', market: 'FLY', dir: -1, lev: 200, marginPct: 100, sl: null, tp: null }).ok).toBe(true);
     const px = g.run.prices.FLY;
@@ -118,10 +109,9 @@ describe('라이트 파산 → 엔딩 → 도감', () => {
     for (const t of ['mode:liq', 'lev:high', 'coin:FLY', 'dir:short', 'maxed', 'life:short']) expect(tags).toContain(t);
   });
   it('판을 쥔 채 이자를 못 내면 mode:locked', () => {
-    act1(true);
     const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
+    A(g, { type: 'openAccount' });
     A(g, { type: 'signWaiver' });
     expect(A(g, { type: 'open', market: 'BTH', dir: 1, lev: 10, marginPct: 100, sl: null, tp: null }).ok).toBe(true);
     g.run.cash = 0;
@@ -132,15 +122,14 @@ describe('라이트 파산 → 엔딩 → 도감', () => {
     expect(f.clock).toBe('dawn');
   });
   it('도감은 생과 저장을 넘어 남는다', () => {
-    act1(true);
     const g = createLiteGame({ seed: 4 });
     for (let i = 0; i < 6 && !g.run.over; i++) settleOnce(g); // 소개의 사다리(U-65): 캐피탈, 까마귀, 딱지, 파산
     const id = g.pendingEnding!.id;
-    const back = migrate(JSON.parse(serialize(g, 1)))!;
+    const back = migrate(JSON.parse(JSON.stringify(g)))!;
     expect(back.family.liteBook![id]).toEqual({ count: 1, firstAt: g.family.generation });
     expect(back.pendingEnding?.lite?.lines.length).toBeGreaterThan(0);
     // 옛 저장(liteBook 없음)도 빈 도감으로 읽힌다
-    const old = JSON.parse(serialize(createGame(), 1));
+    const old = JSON.parse(JSON.stringify(createLiteGame()));
     delete old.family.liteBook;
     expect(migrate(old)!.family.liteBook).toEqual({});
   });
@@ -149,11 +138,5 @@ describe('라이트 파산 → 엔딩 → 도감', () => {
     expect(recordLite(b, 'LE01', 2)).toBe(true);
     expect(recordLite(b, 'LE01', 3)).toBe(false);
     expect(b.LE01).toEqual({ count: 2, firstAt: 2 });
-  });
-  it('라이트가 아닌 생은 예전 엔딩 그대로(라이트 꼬리 없음)', () => {
-    const g = createGame({ seed: 2 });
-    g.run.cash = 0;
-    for (let i = 0; i < 12 && !g.run.over; i++) settleOnce(g);
-    if (g.pendingEnding) { expect(g.pendingEnding.lite).toBeUndefined(); expect(liteEndingById[g.pendingEnding.id]).toBeUndefined(); }
   });
 });

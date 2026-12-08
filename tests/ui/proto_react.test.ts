@@ -1,15 +1,13 @@
-// U-38: 세상이 반응한다(react.ts) · 오소리 장부(ledger.ts) · 친구 규칙 끄기 · 조사.
-import { afterEach, describe, expect, it } from 'vitest';
-import { A, fresh, settleOnce } from '../engine/helpers';
-import { tradeReaction, settleRemark, worthCertificate, isTiny, type TradeCtx, type TradeEnd } from '../../src/ui/proto/react';
-import { ledgerRows, ledgerGoal, ledgerBeat, goldStamps, interestCut, repaidOffice, STAMP_STEP } from '../../src/ui/proto/ledger';
+// U-38: 세상이 반응한다(react.ts), 오소리 장부(ledger.ts), 조사.
+import { describe, expect, it } from 'vitest';
+import { A } from '../engine/helpers';
+import { createLiteGame } from '../../src/engine/lite';
+import { tradeReaction, settleRemark, isTiny, type TradeCtx, type TradeEnd } from '../../src/ui/proto/react';
+import { ledgerRows, ledgerBeat, interestCut, repaidOffice, STAMP_STEP } from '../../src/ui/proto/ledger';
 import { STORY, WHO_NAME } from '../../src/ui/proto/text';
 import { VOICES, voiceOf } from '../../src/ui/proto/babble';
-import { balance, endingById, endings, skillMeta } from '../../src/engine/data';
-import { act1Coherent, act1Unreachable } from '../../src/engine/endings';
 import { clone } from '../../src/engine/game';
 import { interestDue } from '../../src/engine/selectors';
-import { friendsOn } from '../../src/engine/friends';
 import { josa } from '../../src/engine/util';
 
 const T = (o: Partial<TradeEnd> = {}): TradeEnd => ({ pnl: 0, margin: 20000, lev: 10, liq: false, heldSec: 30, fundedBy: null, allIn: false, ...o });
@@ -69,12 +67,6 @@ describe('거래에 대한 반응 (tradeReaction)', () => {
     expect(tradeReaction(T({ pnl: 1000 }), C({ winStreak: 3, seen: { firstWin: true } }))!.who).toBe('hero');
     expect(tradeReaction(T({ pnl: -1000 }), C({ lossStreak: 3, seen: { firstLoss: true } }))!.who).toBe('hero');
   });
-  it('수익 인증서는 볼 만한 이익(넣은 돈의 절반 넘게)에만 묻는다', () => {
-    expect(worthCertificate(88, 11000)).toBe(false);
-    expect(worthCertificate(5000, 100000)).toBe(false); // 청구액보다 많아도 넣은 돈의 5%면 묻지 않는다
-    expect(worthCertificate(3000, 5000)).toBe(true);
-    expect(worthCertificate(-1, 5000)).toBe(false);
-  });
 });
 
 describe('정산 한 줄 (settleRemark)', () => {
@@ -100,58 +92,43 @@ describe('정산 한 줄 (settleRemark)', () => {
 
 describe('오소리 장부 (ledger.ts)', () => {
   const afterTutorial = () => {
-    const g = fresh();
+    const g = createLiteGame();
     A(g, { type: 'borrow', lender: 'shark1' });
     A(g, { type: 'borrow', lender: 'shark1' });
     g.run.cash = 600_000;
     return g;
   };
-  it('줄 셋: 더 빌린 돈 2%, 처음 빌린 돈 1.3%, 엄마 빚 0.5%(U-47). 줄의 이자를 더하면 엔진의 이자다', () => {
+  it('줄 둘: 처음 빌린 돈과 코인 빚, 둘 다 오소리 금리 0.8%(U-65). 줄의 이자를 더하면 엔진의 이자다', () => {
     const g = afterTutorial();
     const rows = ledgerRows(g);
-    expect(rows.map((r) => [r.key, r.ratePct, r.left, r.interest])).toEqual([['repeat', 2, 100000, 2000], ['first', 1.3, 100000, 1300], ['mom', 0.5, 300000, 1500]]);
+    expect(rows.map((r) => [r.key, r.ratePct, r.left, r.interest])).toEqual([['first', 0.8, 200000, 1600], ['mom', 0.8, 300000, 2400]]);
     expect(rows.reduce((a, r) => a + r.interest, 0)).toBe(interestDue(g, 'shark1'));
-    expect(ledgerRows(fresh()).map((r) => r.key)).toEqual(['mom']);
+    expect(ledgerRows(createLiteGame()).map((r) => r.key)).toEqual(['mom']);
   });
-  it('갚으면 위(비싼) 줄부터 지워지고, 5만마다 금박 도장 하나(스킬트리 재화의 기준과 같다)', () => {
+  it('갚으면 처음 빌린 돈 줄부터 지워지고, 5만마다 금박 도장 하나', () => {
     const g = afterTutorial();
-    expect(STAMP_STEP).toBe(skillMeta.award.per);
-    expect(ledgerGoal(g)).toMatchObject({ cur: 0, need: 50000, cut: 1000 });
+    expect(STAMP_STEP).toBe(50_000);
     for (let i = 0; i < 5; i++) A(g, { type: 'stamp', lender: 'shark1', mult: 1 });
     expect(repaidOffice(g)).toBe(50000);
-    expect(goldStamps(g)).toBe(1);
-    expect(ledgerRows(g)[0]).toMatchObject({ key: 'repeat', left: 50000, interest: 1000 });
-    expect(ledgerGoal(g)).toMatchObject({ cur: 0, need: 50000, cut: 1000 });
-    expect(interestCut(g, 100000)).toBe(1000 + 650); // U-47: 남은 2% 5만 + 1.3% 5만
+    expect(ledgerRows(g)[0]).toMatchObject({ key: 'first', left: 150000, interest: 1200 });
+    expect(interestCut(g, 100000)).toBe(800); // 처음 빌린 돈 줄 15만 가운데 10만 × 0.8%
   });
-  it('장부의 이야기: 6% 지움 → 빌린 돈 다 갚음 → 엄마 빚 20만 → 10만 → 완납', () => {
+  it('장부의 이야기: 빌린 돈 다 갚음 → 코인 빚 20만 → 10만 → 완납', () => {
     const g = afterTutorial();
     const pay = (amount: number) => { const before = clone(g); for (let i = 0; i < amount / 10000; i++) A(g, { type: 'stamp', lender: 'shark1', mult: 1 }); return ledgerBeat(before, g); };
     expect(pay(50000)).toBeNull();
-    expect(pay(50000)).toBe('repeatCleared');
+    expect(pay(50000)).toBeNull();
     expect(pay(100000)).toBe('firstCleared');
-    expect(ledgerGoal(g)!.label).toContain('엄마 빚 잔액 30만');
     expect(pay(50000)).toBeNull();
     expect(pay(50000)).toBe('mom20');
     expect(pay(100000)).toBe('mom10');
     expect(pay(100000)).toBe('momCleared');
-    expect(ledgerGoal(g)).toBeNull();
-    expect(goldStamps(g)).toBe(10);
-    for (const b of ['repeatCleared', 'firstCleared', 'mom20', 'mom10', 'momCleared']) expect(STORY.ledger(b, { cut: 6000, otherDebt: 0 }).length).toBeGreaterThanOrEqual(1); // 고비마다 한 줄 넘게(엄마 이야기의 단서는 없앴다, 2026-12-08)
-    expect(STORY.ledger('momCleared', { cut: 0, otherDebt: 50000 }).at(-1)!.who).toBe('hero');
-  });
-  it('남은 빚이 5만보다 적으면 목표는 남은 만큼', () => {
-    const g = fresh();
-    g.run.cash = 300_000;
-    for (let i = 0; i < 27; i++) A(g, { type: 'stamp', lender: 'shark1', mult: 1 });
-    expect(ledgerGoal(g)).toMatchObject({ cur: 20000, need: 50000 });
-    for (let i = 0; i < 2; i++) A(g, { type: 'stamp', lender: 'shark1', mult: 1 });
-    expect(ledgerGoal(g)).toMatchObject({ cur: 40000, need: 50000 });
+    for (const b of ['firstCleared', 'mom20', 'mom10', 'momCleared']) expect(STORY.ledger(b, { otherDebt: 0 }).length).toBeGreaterThanOrEqual(1); // 고비마다 한 줄 넘게(엄마 이야기의 단서는 없앴다, 2026-12-08)
+    expect(STORY.ledger('momCleared', { otherDebt: 50000 }).at(-1)!.who).toBe('hero');
   });
 });
 
 describe('새 인물과 규칙', () => {
-  afterEach(() => { delete (balance as { act1?: unknown }).act1; });
   it('너구리·독사·부엉이는 저마다 목소리가 있다(U-37). 속보는 소리가 없다', () => {
     for (const w of ['raccoon', 'viper', 'owl'] as const) { expect(WHO_NAME[w]).toBeTruthy(); expect(voiceOf(w)).toBe(VOICES[w]); }
     expect(VOICES.viper.rate).toBeLessThan(VOICES.boss.rate);
@@ -159,49 +136,13 @@ describe('새 인물과 규칙', () => {
   });
   it('새 장면의 줄은 전부 아는 사람이 말하고, 숫자가 들어간다', () => {
     const all = [
-      ...STORY.overdue({ interest: 14500, nth: 1, tagged: true, seized: false, nothingLeft: false }), ...STORY.seize({ what: 'wallet', off: 4000 }), ...STORY.seize({ what: 'equipment', off: 25000 }),
-      ...STORY.waiver(), ...STORY.rateHike({ text: '금리 인상', from: 14500, to: 29000, times: 2 }), ...STORY.capitalSms({ unit: 50000, perUnit: 1000 }), ...STORY.capitalIntro({ amount: 50000, ratePct: 2 }),
-      ...STORY.viperSms(), ...STORY.viperOffer({ unit: 200000, got: 120000, ratePct: 8 }), ...STORY.owlRefuse(), ...STORY.marginCall({ name: '도토코인', dir: 1, lev: 50, broke: false }),
+      ...STORY.overdue({ interest: 14500, nth: 1 }),
+      ...STORY.rateHike({ text: '금리 인상', from: 14500, to: 29000, times: 2 }), ...STORY.capitalIntro({ amount: 50000, ratePct: 2 }),
+      ...STORY.viperOffer({ unit: 200000, got: 120000, ratePct: 8 }), ...STORY.owlRefuse(), ...STORY.marginCall({ name: '도토코인', dir: 1, lev: 50, broke: false }),
     ];
     for (const l of all) { expect(Object.keys(WHO_NAME)).toContain(l.who); expect(l.text.length).toBeGreaterThan(3); }
-    expect(STORY.viperOffer({ unit: 200000, got: 120000, ratePct: 8 }).slice(2, 4).map((l) => l.text).join(' ')).toBe('잘 봤네. 20만에서 이자 8만을 먼저 떼. 정산 때 붙는 8%도 20만으로 치고.');
+    expect(STORY.viperOffer({ unit: 200000, got: 120000, ratePct: 8 }).slice(0, 3).map((l) => l.text).join(' ')).toBe('까악. 세 봐. 손에 쥐는 건 12만이야. 여기엔 20만이라고 적혔는데요. 반짝이 수수료 8만 먼저 떼. 이자는 1분마다 8%.');
     expect(STORY.rateHike({ text: 'x', from: 14500, to: 29000, times: 2 })[1].text).toContain('이번엔 14,500 그대로 준비하세요. 그다음 2번은 29,000') // U-46: 사건은 예고 다음 정산이 끝난 뒤부터;
-  });
-  it('1막 시제품은 친구 규칙을 끈다: 뒷골목 두 번째 대출에 연락처를 묻지 않고, 연체해도 절교가 없다', () => {
-    const g = fresh();
-    g.run.shark2Open = true;
-    expect(friendsOn()).toBe(true);
-    A(g, { type: 'borrow', lender: 'shark2' });
-    expect(A(g, { type: 'borrow', lender: 'shark2' }).code).toBe('consent');
-    (balance as { act1?: unknown }).act1 = { friends: false };
-    expect(friendsOn()).toBe(false);
-    expect(A(g, { type: 'borrow', lender: 'shark2' }).ok).toBe(true);
-    expect(g.run.stats.contacts).not.toBe(true);
-    g.run.cash = 0;
-    for (let i = 0; i < 2 && !g.run.over; i++) settleOnce(g);
-    expect(Object.values(g.run.friends).every((f) => !f.broken)).toBe(true);
-    if (g.run.bankruptcy) expect(g.run.bankruptcy.cause).not.toBe('FRIEND');
-  });
-  it('1막 시제품의 엔딩은 하지 않은 일을 말하지 않는다: 친구·독사·조합이 나오는 엔딩과 대물림 갈래를 거른다', () => {
-    (balance as { act1?: unknown }).act1 = { friends: false };
-    const g = fresh();
-    A(g, { type: 'borrow', lender: 'shark1' });
-    g.run.cash = 0;
-    for (let i = 0; i < 6 && !g.run.over; i++) settleOnce(g);
-    expect(g.run.over).toBe(true);
-    expect(g.run.bankruptcy!.cause).not.toBe('LEGACY');
-    expect(g.run.bankruptcy!.cause).not.toBe('FRIEND');
-    const e = endingById[g.pendingEnding!.id];
-    expect(act1Coherent(e, g)).toBe(true);
-    expect(e.title + e.line).not.toMatch(/친구|절교|조합|세무서/);
-    if (e.id !== 'END-092') expect(e.title + e.line).not.toMatch(/독사/);
-    // 독사에게 빌린 생에는 독사 엔딩이 다시 후보가 된다
-    g.run.stats['borrow.shark2'] = 1;
-    const viper = endings.find((x) => x.id !== 'END-092' && /독사/.test(x.title + x.line) && act1Coherent(x, g))!;
-    expect(viper).toBeDefined();
-    expect(act1Unreachable(viper)).toBe(false);
-    g.run.stats['borrow.shark2'] = 0;
-    expect(act1Coherent(viper, g)).toBe(false);
   });
   it('조사: 받침에 맞게 붙인다', () => {
     expect(josa('보조 쳇바퀴', '이', '가')).toBe('보조 쳇바퀴가');

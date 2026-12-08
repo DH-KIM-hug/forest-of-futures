@@ -139,7 +139,7 @@ export function liteScene(name: string, base: GameState): GameState {
       const g = ready(base);
       P.patch({ tab: 'map', mapFocus: 'shark1' });
       const d = g.run.debts.shark1;
-      d.principal = 10_000; d.inherited = 10_000; d.tranches = [];
+      d.principal = 10_000; d.inherited = 10_000;
       g.run.stats['repaid.shark1'] = 490_000;
       g.run.cash = 250_000;
       return g;

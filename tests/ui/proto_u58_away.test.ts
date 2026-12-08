@@ -13,7 +13,6 @@ const pricesOf = (t: Tick) => Object.fromEntries(Object.entries(t.p).map(([k, v]
 function game(): { g: GameState; feed: SimFeed } {
   const feed = new SimFeed(3);
   const g = createGame({ seed: 9, prices: pricesOf(feed.snapshot()) });
-  g.run.intro = false;
   g.run.cash = 50_000;
   g.run.futures.open = true;
   g.run.settleIn = 60;

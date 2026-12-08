@@ -1,5 +1,5 @@
 // 숲 단타방(U-56, 회차 15): 돈을 빌려준 마을 사람들도 몰래 선물을 한다. 같은 시세, 같은 순간에 그들의 판이 열리고 터진다.
-//   창구 너구리: 회사 돈 200배, 오른 쪽을 쫓는다. 족제비 상인: 숏만 50배. 부엉이 지점장: 롱만 5배, 손절은 칼같이. 독사 대부: 100배, 움직인 반대로.
+//   창구 너구리: 회사 돈 200배, 오른 쪽을 쫓는다. 족제비 상인: 숏만 50배. 까마귀 사장(반짝 전당포, U-65): 100배, 움직인 반대로.
 // 그들의 돈은 내 게임의 돈과 섞이지 않는다(경제 숫자, 전광판 그대로). 판을 열 때의 방향과 기다림은 틱 번호의 해시로 정한다(같은 시세면 같은 판).
 // 순수 함수만. 시험: tests/ui/proto_u56.test.ts
 import { roePct } from '../../engine/futures';
@@ -7,7 +7,7 @@ import type { Position } from '../../engine/types';
 import type { Who } from './protoStore';
 
 export interface RivalDef {
-  id: 'raccoon' | 'weasel' | 'owl' | 'viper'; who: Who; name: string;
+  id: 'raccoon' | 'weasel' | 'viper'; who: Who; name: string;
   lev: number; dir: 'chase' | 'fade' | 'long' | 'short'; marginPct: number;
   /** 익절 · 손절 ROE %(null = 없음) */ tp: number; sl: number | null;
   /** 이만큼 들면 그냥 닫는다(초) */ maxHold: number;
@@ -36,25 +36,15 @@ export const RIVALS: RivalDef[] = [
       vsWin: ['너 같은 놈이 오르면 내가 내려가.'],
       vsLoss: ['어이, 같이 울자. 아니, 너만 울어.'],
     } },
-  { id: 'owl', who: 'owl', name: '부엉이 지점장', lev: 5, dir: 'long', marginPct: 0.5, tp: 6, sl: -4, maxHold: 600, fly: 0.2,
+  { id: 'viper', who: 'viper', name: '까마귀 사장', lev: 100, dir: 'fade', marginPct: 0.4, tp: 100, sl: null, maxHold: 260, fly: 0.65,
     lines: {
-      open: ['조합 규정상 5배까지만 합니다. 규정은 제가 만들었죠.', '길게 봅니다. 아주 길게.'],
-      win: ['연 이자보다 낫군요. 손님들 이자보다는 못하지만.', '규정대로 익절했습니다.'],
-      liq: ['5배인데 이게 되나요?'],
-      sl: ['규정대로 손절. 감정은 없습니다.', '손절은 조합의 자랑입니다.'],
-      bust: ['예금 이자를 조금 덜 드리기로 했습니다.'],
-      vsWin: ['젊은 분은 배율이 높군요. 대출 한도도 높여 드릴까요?'],
-      vsLoss: ['그 배율이면 그렇게 됩니다. 상담은 창구로.'],
-    } },
-  { id: 'viper', who: 'viper', name: '독사 대부', lev: 100, dir: 'fade', marginPct: 0.4, tp: 100, sl: null, maxHold: 260, fly: 0.65,
-    lines: {
-      open: ['다들 오른다길래 반대로.', '군중이 가는 길 반대편에 돈이 떨어져 있지.', '100배. 그 아래는 저금이야.'],
-      win: ['봤어? 두 배. 남의 돈으로.', '이 숲의 돈은 결국 내게로 와.'],
-      liq: ['…아무도 못 봤지?', '오늘 일은 없던 일이다.'],
-      sl: ['칫.'],
-      bust: ['뒷골목 금고를 하나 더 열었다.', '빚진 놈들한테 이자를 올렸다. 밑천은 그렇게 생기는 거야.'],
-      vsWin: ['다람쥐가 이기는 날도 있군. 기억해 두지.'],
-      vsLoss: ['청산 맞았다며? 뒷골목은 늘 열려 있어.'],
+      open: ['까악. 다들 오른다길래 반대로.', '반짝이는 쪽 반대편에 돈이 떨어져 있지.', '100배. 그 아래는 저금이야.'],
+      win: ['봤어? 두 배. 반짝반짝.', '이 숲의 반짝이는 건 결국 내 둥지로 와.'],
+      liq: ['…아무도 못 봤지? 까악.', '오늘 일은 없던 일이다.'],
+      sl: ['까악.'],
+      bust: ['전당포 금고를 하나 더 열었다.', '맡긴 반지들 이자를 올렸다. 밑천은 그렇게 생기는 거야.'],
+      vsWin: ['다람쥐가 이기는 날도 있군. 사진은 찍어 뒀지.'],
+      vsLoss: ['청산 맞았다며? 전당포는 늘 열려 있어.'],
     } },
 ];
 export const rivalById: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
@@ -80,7 +70,7 @@ function mix(a: number, b: number, c = 0): number {
   return x >>> 0;
 }
 const u = (a: number, b: number, c = 0): number => (mix(a, b, c) + 0.5) / 4294967296;
-const RID: Record<string, number> = { raccoon: 1, weasel: 2, owl: 3, viper: 4 };
+const RID: Record<string, number> = { raccoon: 1, weasel: 2, viper: 4 };
 export const pickLine = (xs: string[], a: number, b: number): string => xs[mix(a, b, 9) % xs.length];
 
 export function newRivals(seed: number, t: number, traders = roomTraders): RivalState {

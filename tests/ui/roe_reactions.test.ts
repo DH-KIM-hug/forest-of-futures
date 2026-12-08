@@ -3,10 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { REACT_ROE, closeScene, isBigLoss, isBigWin, isTiny, madeTimes, nextBigRun, offersRepay, roeOf, settleRemark, tradeReaction, worthCertificate, type BigRun, type TradeCtx, type TradeEnd } from '../../src/ui/proto/react';
-import { burstTier, heroMood } from '../../src/ui/proto/tension';
+import { REACT_ROE, closeScene, isBigLoss, isBigWin, isTiny, madeTimes, nextBigRun, offersRepay, roeOf, settleRemark, tradeReaction, type BigRun, type TradeCtx, type TradeEnd } from '../../src/ui/proto/react';
+import { burstTier } from '../../src/ui/proto/tension';
 import { STORY } from '../../src/ui/proto/text';
-import { LITE_STORY } from '../../src/ui/proto/lite/liteText';
 
 const T = (o: Partial<TradeEnd> = {}): TradeEnd => ({ pnl: 0, margin: 25_000, lev: 200, liq: false, heldSec: 40, fundedBy: null, allIn: false, ...o });
 const C = (o: Partial<TradeCtx> = {}): TradeCtx => ({ cashAfter: 80_000, liqs: 0, winStreak: 0, lossStreak: 0, tinyStreak: 0, feesLife: 0, seen: {}, ...o });
@@ -27,7 +26,6 @@ describe('문턱은 넣은 돈에 견준 % (ROE)', () => {
   });
   it('반응 함수들은 정산 청구액을 받지 않는다', () => {
     expect(isTiny.length).toBe(1);
-    expect(worthCertificate.length).toBe(2);
     expect(burstTier.length).toBe(2);
     expect(Object.keys(C())).not.toContain('claim');
   });
@@ -91,11 +89,10 @@ describe('크게 딴 판의 장면(winClaim1)은 +100% 이상에서만', () => {
     r = nextBigRun(r, 30_000, 120);
     expect(closeScene(null, r, { winClaim1: true }, offersRepay(0))).toBeNull();
     expect(closeScene(null, r, { winClaim1: true }, offersRepay(1))).toBe('winRun');
-    for (const lines of [STORY.winClaim({ first: 'x', pnl: 25_000, spins: null, stampLeft: null, momLeft: 0 }), LITE_STORY.winClaim!({ first: 'x', pnl: 25_000, spins: null, stampLeft: null, momLeft: 0 })])
-      expect(lines.map((l) => l.text).join(' ')).not.toMatch(/갚|빚/);
+    expect(STORY.winClaim({ first: 'x', pnl: 25_000, spins: null, stampLeft: null, momLeft: 0 }).map((l) => l.text).join(' ')).not.toMatch(/갚|빚/);
   });
-  it('라이트에는 금박 도장이 없다: 남은 오소리 빚을 그대로 말한다', () => {
-    const t = LITE_STORY.winClaim!({ first: 'x', pnl: 25_000, spins: null, stampLeft: 20_000, momLeft: 300_000 }).map((l) => l.text);
+  it('금박 도장은 없다(U-62): 남은 오소리 빚을 그대로 말한다', () => {
+    const t = STORY.winClaim({ first: 'x', pnl: 25_000, spins: null, stampLeft: 20_000, momLeft: 300_000 }).map((l) => l.text);
     expect(t).toContain('오소리 빚 300,000 남았다.');
     expect(t.join(' ')).not.toMatch(/도장/);
   });
@@ -148,29 +145,15 @@ describe('크게 잃은 판, 본전치기, 연달아', () => {
   });
 });
 
-describe('인증서, 주인공의 몸', () => {
-  it('수익 인증서는 +50% 이상에서만(청구액 갈래 없음)', () => {
-    expect(worthCertificate(12_499, 25_000)).toBe(false);
-    expect(worthCertificate(12_500, 25_000)).toBe(true);
-    expect(worthCertificate(5_000, 100_000)).toBe(false);
-  });
-  it('주인공이 들썩이고 서성이는 것도 ROE ±25%', () => {
-    const o = { hasPos: true, pnl: 50_000, reach: 'far' as const, nearLiq: false };
-    expect(heroMood({ ...o, roe: 24 })).toBe('phone');
-    expect(heroMood({ ...o, roe: 25 })).toBe('hop');
-    expect(heroMood({ ...o, roe: -25, pnl: -50_000 })).toBe('pace');
-  });
-});
-
 describe('장면의 글에 이자 단위가 없다', () => {
   const BAD = /이자 ?(한|두|세|반|몇|\d+(\.\d+)?) ?번|이자 ?벌었|이자의 |이자 벌기|(이자|생활비) 한 번 치|이자와 생활비/;
-  it('winClaim, winRun, lossRun(보통, 라이트)', () => {
+  it('winClaim, winRun, lossRun', () => {
     const lines = [
       ...STORY.winClaim({ first: '거신 돈만큼 버셨네요. 종 칠 때 들를게요.', pnl: 25_000, spins: 3, stampLeft: 20_000, momLeft: 300_000 }),
-      ...LITE_STORY.winClaim!({ first: '거신 돈만큼 버셨네요. 종 칠 때 들를게요.', pnl: 25_000, spins: null, stampLeft: 20_000, momLeft: 300_000 }),
+      ...STORY.winClaim({ first: '거신 돈만큼 버셨네요. 종 칠 때 들를게요.', pnl: 25_000, spins: null, stampLeft: 20_000, momLeft: 0 }),
       ...STORY.winRun({ sum: 55_000, stampPct: null }),
       ...STORY.lossRun({ sum: 40_000, spins: null, cash: 2_000, due: 3_100 }),
-      ...LITE_STORY.lossRun!({ sum: 40_000, spins: null, cash: 9_000, due: 3_100 }),
+      ...STORY.lossRun({ sum: 40_000, spins: null, cash: 9_000, due: 3_100 }),
     ].map((l) => l.text);
     expect(lines.filter((t) => BAD.test(t) || /·/.test(t))).toEqual([]);
     expect(STORY.winRun({ sum: 55_000, stampPct: null }).map((l) => l.text)).toContain('첫 거래 끝났을 땐 갚으려고 했는데.');

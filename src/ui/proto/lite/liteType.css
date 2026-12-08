@@ -3,35 +3,18 @@
    tests/ui/lite_font_floor.test.ts 가 라이트 CSS 의 11px 미만 글자 크기를 잰다. */
 
 /* ── 거래소 ── */
-.pr.lite .pt .pt-ct small.swg { font-size: 13px; line-height: 18px; }
-.pr.lite .pt .pt-ct .wild { font-size: 13px; }
 .pr.lite .pt .pt-ct .inf, .pr.lite .pt .pt-quote .qn .inf { width: 15px; height: 15px; font-size: 13px; }
 .pr.lite .pt .pt-ct .pd { width: 15px; height: 15px; font-size: 13px; }
 .pr.lite .pt .pt-wind .gw small { font-size: 13px; }
-.pr.lite .pt .pt-bar .pt-fee { font-size: 13px; }
-.pr.lite .pt:not(.pa) > .pt-bar em { font-size: 13px; }
-.pr.lite .pt .pt-quote .mood.m-sess small { font-size: 13px; }
-.pr.lite .pt .pt-acrow .pt-chip small, .pr.lite .pt .pt-ac small, .pr.lite .pt .pt-roll small { font-size: 13px; }
+.pr.lite .pt .pt-ac small, .pr.lite .pt .pt-roll small { font-size: 13px; }
 .pr.lite .pt .pt-mg .pt-chip small { font-size: 13px; }
-.pr.lite .pt .pt-chart .scr { font-size: 13px; }
-.pr.lite .pt .pt-chart .plot .pt-pat b { font-size: 13px; }
 .pr.lite .pt .pt-hot, .pr.lite .pt .pt-hot .it i { font-size: 13px; }
-.pr.lite .pt .pt-bar .pt-rank .rn small, .pr.lite .pt .pt-bar .pt-rank .rn small.fee { font-size: 13px; }
-.pr.lite .pt .pt-forest .fr { font-size: 13px; }
 
 /* ── 대출·머리 빚 줄 ── */
 .pr.lite .pr-hud.tight .debt span { font-size: 13px; }
 
 /* ── 숲 게시판 ── */
 .pr.lite .fb-face.news b { font-size: 11px; }
-/* 「호외」가 11px 로 커져 20px 얼굴에 안 들어가니 라이트 숲 줄의 소식 얼굴만 키운다(인라인 크기를 이긴다) */
-.pr.lite .pt-forest .fb-face.news { width: 26px !important; height: 26px !important; }
-
-/* ── 도토리일보(시세면) ── */
-.pr.lite .pr-daynote .th { font-size: 11px; }
-.pr.lite .pr-daynote .tr .loud { font-size: 11px; }
-.pr.lite .pr-daynote .tr .loud i { font-size: 11px; }
-.pr.lite .pr-daynote .tr .now small { font-size: 11px; }
 
 /* ── 환생 나무 ── */
 .pr.lite .pr-tree .tr-paths small { font-size: 11px; line-height: 1.2; white-space: normal; }
@@ -41,13 +24,7 @@
 .pr.lite .pr-tree .tr-info .buy small { font-size: 11px; line-height: 1.2; }
 
 /* ── 지도 핀, 띠, 타일 글(라이트에서 보이는 자리) ── */
-.pr.lite .pr-vmap .pin small { font-size: 11px; }
-.pr.lite .pr-strip .cmp > .in small.x { font-size: 11px; }
 .pr.lite .pr-tile .cap u { font-size: 11px; }
-
-/* ── 전광판(순위) ── */
-.pr.lite .rk-sign .plank small { font-size: 11px; }
-.pr.lite .dn-bust .bn-mark { font-size: 11px; }
 
 /* ── 계좌 개설 신청서 ── */
 .pr.lite .pr-sign .sg-fine { font-size: 11px; }

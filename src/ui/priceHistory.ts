@@ -10,8 +10,6 @@ let lastTick = -1;
 let started = false;
 /** 짜 둔 시세가 도는 종목(튜토리얼): 그동안 틱이 와도 그 종목 값은 쌓지 않는다(틱의 값이 짜 둔 값이라, 끝나고 걷어 낼 때 남아 실제 차트 앞에 계단이 남았다 — 회차 15 평가) */
 const scripted = new Set<string>();
-export function beginScript(market: string): void { scripted.add(market); }
-export function endScript(market: string): void { scripted.delete(market); }
 export const isScripted = (market: string): boolean => scripted.has(market);
 
 export function pushPrices(prices: Record<string, number>, tick: number, seed = false): void {

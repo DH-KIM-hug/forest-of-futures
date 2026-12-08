@@ -4,7 +4,6 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
-import { lenderById } from '../../../engine/data';
 import { interestDue } from '../../../engine/selectors';
 import { traitOf } from '../../../engine/liteTraits';
 import { settleSec } from '../../../engine/pace';
@@ -13,7 +12,7 @@ import { comma } from '../../../engine/util';
 import { PLACE, STORY } from '../text';
 import { sprite, type SpriteId } from '../sprites';
 import { say } from '../watch';
-import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, cheapestOpen, knownLenders, manTxt, payAt, payOneShown, upfrontOf, type QuickWhy } from '../loanActs';
+import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, payAmounts, cheapestOpen, knownLenders, manTxt, payAt, payOneShown, upfrontOf, type QuickWhy } from '../loanActs';
 import './liteLoan.css';
 
 /** 대출 탭으로 간다. focus 가 있으면 그 돈줄의 칸으로 굴리고 잠깐 빛낸다(사무소로 간다, 갚으러 간다, 정산 추심원) */
@@ -85,7 +84,7 @@ export function LiteLoan() {
       {msg && <div className="ll-msg" role="status" data-loan-msg>{msg}</div>}
       <div className="ll-list">
         {LITE_IDS.map((id) => {
-          const l = lenderById[id], d = run.debts[id], pl = PLACE[id];
+          const d = run.debts[id], pl = PLACE[id];
           const face = sprite(LENDER_FACE[id]);
           const isKnown = known.includes(id);
           const b = borrowRoom(g, id);
@@ -99,9 +98,8 @@ export function LiteLoan() {
               </div>
             );
           }
-          const payAmt = Math.min(l.stampUnit, d.principal);
-          // 전부 갚기로 갚는 돈(손의 돈이 모자라면 있는 만큼). 갚기 칸은 그 돈과 다를 때만(payOneShown)
-          const payAll = Math.min(d.principal, Math.floor(run.cash));
+          // 도장 한 번의 돈과 전부 갚기로 갚는 돈(손의 돈이 모자라면 있는 만큼). 장부 정리(나무 C4)가 지워 줄 몫은 덜 낸다. 갚기 칸은 두 돈이 다를 때만(payOneShown)
+          const { one: payAmt, all: payAll } = payAmounts(g, id);
           const showPay = payOneShown(g, id);
           const more = borrowExtra(g, id);
           const up = upfrontOf(g, id);
