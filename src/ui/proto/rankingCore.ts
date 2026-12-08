@@ -25,7 +25,6 @@ export interface LifeDetail { lifeNo: number; settles: number; peak: number; tra
 export interface OpenMeta {
   /** 진입 때의 벽시계(ms) */ entryTs: number;
   /** 진입 때 실제 시세(실시간 직결)였나 */ real: boolean;
-  /** 튜토리얼 거래(짜 둔 시세)였나 */ tutorial: boolean;
 }
 /** 닫힌 거래 하나(엔진 · 화면에서 모은 값) */
 export interface ClosedTrade {
@@ -33,12 +32,11 @@ export interface ClosedTrade {
   open: OpenMeta | null;
   /** 정리 때의 벽시계(ms) */ exitTs: number;
   /** 정리 때 실제 시세였나 */ realAtExit: boolean;
-  /** 정리 때 튜토리얼 거래가 돌고 있었나 */ tutorialAtExit: boolean;
 }
 
-/** 이 거래를 전광판 셈에 넣어도 되나: 진입부터 정리까지 실제 시세, 튜토리얼 아님, 진입 시각을 안다. */
+/** 이 거래를 전광판 셈에 넣어도 되나: 진입부터 정리까지 실제 시세, 진입 시각을 안다. */
 export function eligible(c: ClosedTrade): boolean {
-  if (!c.open || !c.open.real || c.open.tutorial || !c.realAtExit || c.tutorialAtExit) return false;
+  if (!c.open || !c.open.real || !c.realAtExit) return false;
   if (!(RANK_MARKETS as readonly string[]).includes(c.market)) return false;
   if (!(c.margin0 > 0) || !(c.lev >= 1) || !Number.isFinite(c.pnl)) return false;
   return c.exitTs > c.open.entryTs;

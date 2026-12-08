@@ -77,7 +77,7 @@ export function LiteBook({ onClose, hi }: { onClose: () => void; hi?: string }) 
       <div className="le-grid">
         {liteEndings.map((e, i) => tile(e.id, e.title, `${i + 1}번`, i))}
         <div className="le-sph">특별한 결말</div>
-        {LITE_SPECIALS.map((e) => tile(e.id, e.title, e.id === CLEAR_ID ? '빚을 다 갚으면' : '마흔 가지를 다 보면'))}
+        {LITE_SPECIALS.map((e) => tile(e.id, e.title, e.id === CLEAR_ID ? '빚을 다 갚으면' : '마흔 가지를 보면'))}
       </div>
     </div>
   );

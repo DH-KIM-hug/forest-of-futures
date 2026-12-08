@@ -17,6 +17,9 @@ import { lendersMeta } from './data';
 import { onTaxPaid } from './generation';
 import { refreshShark2Open } from './loans';
 import { liteRefer } from './liteRefer';
+import { inboxSettle } from './inbox';
+import { stockCushion } from './stockFx';
+import { stockForcedSell, stocksPay, stocksRoll } from './stocks';
 import { comma, logEvent, notify } from './util';
 import type { DebtId, GameState, PayId, SettlementReport } from './types';
 
@@ -32,7 +35,8 @@ export function forecast(g: GameState) {
 }
 
 export function settlementShort(g: GameState, { interest, living } = forecast(g)): boolean {
-  return g.run.cash < Math.round(interest + living);
+  // 주식(숲속 증권)이 있으면 들어올 배당과 급매로 쥘 돈까지 친다
+  return g.run.cash + stockCushion(g.run) < Math.round(interest + living);
 }
 
 export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void {
@@ -44,6 +48,8 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   // 3. 펀딩비(열린 포지션마다 명목의 0.001%, 뺀 뒤 청산 검사). 오프라인에서는 봉 처리가 따로 붙인다.
   if (!opts.skipFunding) applyFunding(g);
   if (run.over) return;
+  // 숲속 증권(stocks.ts): 배당과 수수료 환급이 먼저 손에 들어온다(배당으로 생활비를 낼 수 있다)
+  stocksPay(g);
 
   // 4. 청구액
   const due: Record<string, number> = {};
@@ -71,12 +77,16 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   rep.living = livingDue(g);
   // 오소리 대부가 낸 라면값(연속 청산 세 번째, futures.ts)은 이번 한 번뿐이다
   if (run.livingWaiveNext) { delete run.livingWaiveNext; rep.livingWaived = true; }
+  // 오래 든 판의 생활비 곱(단타 중독, liteTraits.ts)도 이번 한 번뿐이다. 판을 계속 들고 있으면 다음 틱에 다시 붙는다
+  delete run.livingMulNext;
   due.upkeep = rep.living + run.upkeepArrears;
   const claim = Object.values(due).reduce((a, b) => a + b, 0);
   st.lastClaim = claim;
 
   // 5. 급매
   if (run.cash < claim) rep.forcedSold = forcedSell(g, claim - run.cash);
+  // 그래도 모자라면 주식을 급매한다(작전주, 배당주, 숲 기관의 차례)
+  if (run.cash < claim) rep.forcedSold += stockForcedSell(g, claim - run.cash);
 
   // 6. 납부: 독사 -> 오소리 -> 캐피탈 -> 조합 -> 세무서 -> 생활비·전기세
   const unpaid: Record<string, number> = {};
@@ -226,6 +236,10 @@ export function settle(g: GameState, opts: { skipFunding?: boolean } = {}): void
   run.lastSettlement = rep;
   if (!run.over)
     notify(run, `정산: 이자와 생활비 -${comma(rep.interest + rep.living)}`, 'settle');
+  // 숲속 증권(stocks.ts): 방금 산 주식이 자리를 잡고 값이 한 번 바뀐다
+  if (!run.over) stocksRoll(g);
+  // 폰 문자함(inbox.ts): 딜이 건 이자 배수와 배율 약속의 남은 정산을 줄이고, 돌발 딜을 뽑는다
+  if (!run.over) inboxSettle(g);
 }
 
 const tierRank = (tier: string): number => tierDefs.findIndex((x) => x.id === tier);

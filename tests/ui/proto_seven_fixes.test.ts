@@ -7,7 +7,7 @@ import { interestDue } from '../../src/engine/selectors';
 import { useGame } from '../../src/store/gameStore';
 import { useUI } from '../../src/ui/uiStore';
 import { borrowRoom, payOneShown, upfrontOf, payAllLabel } from '../../src/ui/proto/loanActs';
-import { clearTutorialStops, tutorialEnd } from '../../src/ui/proto/tutorial';
+import { clearTutorialStops } from '../../src/ui/proto/tutTrade';
 import { rebirthPanels } from '../../src/ui/proto/lite/manga';
 import { acornStops, exitAmount, orderCtx, stopLabel } from '../../src/ui/proto/stops';
 import { closedInThisLife } from '../../src/ui/proto/exitPlan';
@@ -57,22 +57,13 @@ describe('5. 갚기와 전부 갚기: 같은 돈이면 갚기 칸은 없다', ()
   });
 });
 
-describe('2. 튜토리얼 출구(익절 +50%, 손절 −25%)는 튜토리얼 뒤로 넘어가지 않는다', () => {
+describe('2. 길잡이 출구(익절 +50%, 손절 −25%)는 길잡이 뒤로 넘어가지 않는다', () => {
   beforeEach(() => { useGame.getState().setGame(fresh()); });
   it('clearTutorialStops 는 퍼센트와 넣은 돈의 몇 배 값을 모두 지운다', () => {
     useUI.getState().setTrade({ tp: 50, sl: -25, tpK: 0.5, slK: 0.25 });
     clearTutorialStops();
     const t = useUI.getState().trade;
     expect({ tp: t.tp, sl: t.sl, tpK: t.tpK, slK: t.slK }).toEqual({ tp: null, sl: null, tpK: null, slK: null });
-  });
-  it('튜토리얼이 끝나면(알림 닫기) 출구가 없는 상태로 첫 실전 거래를 시작한다', () => {
-    useUI.getState().setTrade({ tp: 50, sl: -25, tpK: 0.5, slK: 0.25 });
-    tutorialEnd();
-    const t = useUI.getState().trade;
-    expect(t.tpK ?? null).toBeNull();
-    expect(t.slK ?? null).toBeNull();
-    expect(t.tp).toBeNull();
-    expect(t.sl).toBeNull();
   });
 });
 

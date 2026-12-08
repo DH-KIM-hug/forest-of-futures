@@ -19,7 +19,6 @@ import { prependHistory } from '../ui/priceHistory';
 import { pushDayTick, setDayHistory } from '../ui/dayHistory';
 import { simCatchUp, SIM_AWAY_CAP, type FeedMark } from '../ui/proto/protoSave';
 import { awayClock, wireAwayClock } from '../net/awayClock';
-import { entry } from '../ui/proto/config';
 
 const adapter = localStorageAdapter();
 let lastSaved = 0;
@@ -50,9 +49,9 @@ function simResume(): void {
   const away = simCatchUp(g, () => simFeed.next(), (Date.now() - r.at) / 1000);
   useGame.setState((s) => ({ g, net: away ? { ...s.net, away } : s.net }));
 }
-// 시제품은 feed 옵션이 없으면 브라우저가 직접 받는 실시간 시세(hl)를 쓴다.
+// feed 옵션이 없으면 브라우저가 직접 받는 실시간 시세(hl)를 쓴다.
 export const feedMode: FeedMode = hasWindow
-  ? pickFeedMode(window.location.search, entry === 'proto' ? 'hl' : (import.meta as any).env?.VITE_FEED)
+  ? pickFeedMode(window.location.search, 'hl')
   : 'sim';
 
 // 화면 확인용(U-52): &pfly=초 → 연습 시세가 그 번호에서 시작한다(날다람쥐코인의 모양이 끝나는 때로 건너뛰기)

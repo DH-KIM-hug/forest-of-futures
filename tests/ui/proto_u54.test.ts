@@ -4,16 +4,25 @@ import { describe, expect, it } from 'vitest';
 import { barSwing, swingRank } from '../../src/ui/proto/market';
 
 describe('거래소 화면의 훅 순서', () => {
-  it('ProtoTrade 는 잠김, 계좌 없음 화면으로 일찍 돌아가기 전에 훅을 모두 부른다', () => {
-    const src = readFileSync(new URL('../../src/ui/proto/Trade.tsx', import.meta.url), 'utf8');
+  /** 함수 몸 안쪽 첫 단(두 칸 들여쓰기)의 줄만 본다: 일찍 돌아가는 줄(한 줄짜리 return, 첫 단의 if 덩이) 뒤에 훅이 있으면 화면이 넘어진다 */
+  const hooksAfterExit = (src: string): { returns: number; late: string[] } => {
     const start = src.indexOf('export function ProtoTrade()');
-    const body = src.slice(start);
-    const firstReturn = body.search(/\n  if \(mode\.mode === '(locked|readonly)'\) \{/);
-    expect(firstReturn).toBeGreaterThan(0);
-    // 함수 몸 안쪽 첫 단(두 칸 들여쓰기)의 훅 부름만 본다
-    const end = body.indexOf('\n}\n');
-    const after = body.slice(firstReturn, end).split('\n').filter((l) => /^ {2}(const|let)?.*\buse[A-Z]\w*\(/.test(l) && /^ {2}\S/.test(l));
-    expect(after).toEqual([]);
+    const top = src.slice(start, src.indexOf('\n}\n', start)).split('\n').filter((l) => /^ {2}\S/.test(l));
+    const exit = top.findIndex((l) => /^ {2}(if \(.*\) )?return\b/.test(l) || /^ {2}if \(.*\) \{$/.test(l));
+    return { returns: top.filter((l) => /^ {2}return\b/.test(l)).length, late: exit < 0 ? [] : top.slice(exit + 1).filter((l) => /\buse[A-Z]\w*\(/.test(l)) };
+  };
+  it('ProtoTrade 는 훅을 모두 부른 뒤 맨 끝에서 한 번만 그린다(일찍 돌아가는 길이 생겨도 그 뒤에 훅이 없다)', () => {
+    const src = readFileSync(new URL('../../src/ui/proto/Trade.tsx', import.meta.url), 'utf8');
+    expect(src).toContain('export function ProtoTrade()');
+    const r = hooksAfterExit(src);
+    expect(r.returns).toBe(1);
+    expect(r.late).toEqual([]);
+  });
+  it('이 검사는 일찍 돌아간 뒤의 훅을 잡는다', () => {
+    const bad = "export function ProtoTrade() {\n  const a = useGame((s) => s.g);\n  if (!a) return null;\n  const b = useProto((s) => s.tab);\n  return <i>{b}</i>;\n}\n";
+    expect(hooksAfterExit(bad).late).toEqual(['  const b = useProto((s) => s.tab);']);
+    const block = "export function ProtoTrade() {\n  if (x) {\n    return null;\n  }\n  useEffect(() => {}, []);\n  return null;\n}\n";
+    expect(hooksAfterExit(block).late).toEqual(['  useEffect(() => {}, []);']);
   });
 });
 

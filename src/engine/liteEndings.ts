@@ -32,6 +32,8 @@ export interface LiteFacts {
   life: 'short' | 'mid' | 'long';
   clock: 'dawn' | 'morning' | 'day' | 'night';
   peakHigh: boolean;
+  /** 리딩방에서 겪은 일(재미 확장 1번, engine/leadroom.ts): scammed 방이 터졌다, followLiq 따라 타다 청산, dineDash 성공 보수 먹튀, fadeLiq 반대로 타다 청산 */
+  leadroom?: string[];
 }
 
 const LENDERS: LenderId[] = ['shark1', 'shark2', 'capital', 'bank'];
@@ -61,8 +63,10 @@ export function liteFacts(g: GameState, now: Date = new Date()): LiteFacts {
   const maxed = met.length > 0 && met.every((id) => lenderLimit(g, id) - run.debts[id].principal <= 0);
   const t = lastTrade(g);
   const peak = Math.max(run.peakNetWorth, netWorth(run));
+  const st = run.stats as Record<string, unknown>;
+  const leadroom = [st.leadroomScammed ? 'scammed' : '', (st.leadroomFollowLiq as number | undefined) ? 'followLiq' : '', st.leadroomDineDash ? 'dineDash' : '', (st.leadroomFadeLiq as number | undefined) ? 'fadeLiq' : ''].filter(Boolean);
   return {
-    mode, maxed, lender,
+    mode, maxed, lender, ...(leadroom.length ? { leadroom } : {}),
     coin: t?.market ?? null, dir: t ? (t.dir === 1 ? 'long' : 'short') : null, lev: t ? levBand(t.lev) : null,
     life: lifeBand(run.tick - run.startTick), clock: clockBand(now.getHours()), peakHigh: peak - LITE_START_NW >= PEAK_HIGH_GAIN,
   };
@@ -78,6 +82,7 @@ export function factTags(f: LiteFacts): string[] {
   if (f.dir) t.push(`dir:${f.dir}`);
   if (f.lev) t.push(`lev:${f.lev}`);
   if (f.peakHigh) t.push('peak:high');
+  for (const k of f.leadroom ?? []) t.push(`leadroom:${k}`);
   return t;
 }
 

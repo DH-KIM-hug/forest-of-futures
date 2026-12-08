@@ -15,7 +15,7 @@ import {
 const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
 afterEach(() => act1(false));
 
-const KNOWN = /^(mode:(liq|locked|overdue)|maxed|lender:(shark1|shark2|capital|bank|crow)|coin:(FLY|DTC|BTH|MDT|SMS|JQQ)|dir:(long|short)|lev:(low|mid|high)|life:(short|mid|long)|clock:(dawn|morning|day|night)|peak:high)$/;
+const KNOWN = /^(mode:(liq|locked|overdue)|maxed|lender:(shark1|shark2|capital|bank|crow)|coin:(FLY|DTC|BTH|MDT|SMS|JQQ)|dir:(long|short)|lev:(low|mid|high)|life:(short|mid|long)|clock:(dawn|morning|day|night)|peak:high|leadroom:(scammed|followLiq|dineDash|fadeLiq))$/;
 
 describe('라이트 엔딩 데이터', () => {
   it('40개 안팎, id 가 겹치지 않고, 글은 1~3줄, 꼬리표는 아는 말뿐', () => {

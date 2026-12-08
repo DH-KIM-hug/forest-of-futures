@@ -1,0 +1,89 @@
+{
+  "version": 2,
+  "_doc": "라이트의 돌발 딜 6종(재미 확장 6번, docs/design/FUN_EXPANSION_PLAN_2026-12-08.md). 폰 문자함으로 한 통씩 온다: 발신자, 제목 한 줄, 대사 한두 줄, 단추 둘. 받아도 거절해도 무시해도 벌은 없다. 시세는 건드리지 않는다. quietSettlements = 생의 첫 n번 정산은 조용하다. rollProb = 그 뒤 정산마다 무작위 딜이 올 확률. gapSettlements = 지난 문자가 끝난 뒤 다음 문자까지 비우는 정산 수. expireSec = 온 뒤 이 초가 지나면 조용히 사라진다. cooldown = 같은 딜이 다시 오기까지의 정산 수. situational = 조건이 맞는 순간 바로 온다(정산 추첨을 기다리지 않는다). once = 생에 한 번. 글의 {x} 는 그 문자의 돈(쉼표 숫자). p 는 딜마다의 숫자(engine/inbox.ts 가 읽는다). 글은 세계 안의 말로 짧게, 가운데점과 괄호 없이.",
+  "quietSettlements": 3,
+  "rollProb": 0.28,
+  "gapSettlements": 3,
+  "expireSec": 60,
+  "senders": {
+    "boss": "오소리 대부",
+    "frx": "FRX 숲거래소",
+    "teller": "창구 너구리",
+    "crow": "까마귀 사장",
+    "collector": "추심원",
+    "unknown": "모르는 번호"
+  },
+  "deals": [
+    {
+      "id": "credit_trim",
+      "from": "boss",
+      "title": "목돈 정리",
+      "lines": ["지금 {x} 갚고, 한도도 {x} 반납해.", "그럼 정산 다섯 번은 이자 안 받는다."],
+      "yes": "갚는다",
+      "no": "됐어요",
+      "done": "오소리 이자 면제, 정산 다섯 번.",
+      "cooldown": 12,
+      "p": { "minDebt": 100000, "minCash": 150000, "cashPerDebt": 0.4, "keepLimit": 200000, "cashShare": 0.4, "minX": 100000, "freeSettles": 5 }
+    },
+    {
+      "id": "calm_oath",
+      "from": "boss",
+      "title": "얌전히 살기",
+      "lines": ["정산 세 번 동안 50배 아래로만 쳐라.", "약속하면 그동안 이자는 절반."],
+      "yes": "약속한다",
+      "no": "못 해요",
+      "done": "정산 세 번, 50배까지만. 오소리 이자 절반.",
+      "cooldown": 12,
+      "p": { "cap": 50, "settles": 3, "rateMul": 0.5, "lookback": 3, "lev": 100 }
+    },
+    {
+      "id": "happy_hour",
+      "from": "frx",
+      "title": "번개 해피아워",
+      "lines": ["지금부터 2분, 여는 판마다 수수료 0."],
+      "yes": "받는다",
+      "no": "닫기",
+      "done": "2분 동안 여는 판은 수수료 0.",
+      "cooldown": 13,
+      "p": { "sec": 120 }
+    },
+    {
+      "id": "raccoon_secret",
+      "from": "teller",
+      "title": "쉿",
+      "lines": ["지점장님 자리 비우셨어요. 한도 넘겨서 {x} 빼 드릴까요?", "대신 정산 세 번은 캐피탈 이자 두 배예요."],
+      "yes": "받는다",
+      "no": "괜찮아요",
+      "done": "캐피탈 이자 두 배, 정산 세 번.",
+      "situational": true,
+      "once": true,
+      "cooldown": 15,
+      "p": { "cashBelow": 30000, "amount": 100000, "rateMul": 2, "settles": 3 }
+    },
+    {
+      "id": "crow_delay",
+      "from": "crow",
+      "title": "시간 장사",
+      "lines": ["수고비 {x} 내면 이번 정산은 한 번 건너뛰어 주지."],
+      "yes": "낸다",
+      "no": "거절",
+      "done": "정산이 한 번 미뤄졌다.",
+      "situational": true,
+      "cooldown": 14,
+      "p": { "fee": 5000 }
+    },
+    {
+      "id": "high_lev_bet",
+      "from": "collector",
+      "title": "한 판 내기",
+      "lines": ["다음 판, 100배 이상 걸고 50% 넘게 먹고 나와 봐요.", "되면 빚 {x} 지워 드리고, 안 되면 정산 두 번 이자 1.5배."],
+      "yes": "건다",
+      "no": "안 해요",
+      "done": "다음 판이 내기다.",
+      "win": "내기 성공. 빚 {x} 지움.",
+      "lose": "내기 실패. 정산 두 번 이자 1.5배.",
+      "cooldown": 15,
+      "p": { "minDebt": 100000, "minCash": 30000, "lev": 100, "roe": 50, "forgive": 25000, "rateMul": 1.5, "settles": 2 }
+    }
+  ]
+}

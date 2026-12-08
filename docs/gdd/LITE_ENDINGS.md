@@ -44,56 +44,63 @@
 - 그림: sprite-gen codex, 컬러 만화(첫째 참고 `docs/art/v5/manga/p1_color.png`, 둘째 `docs/art/v5/golden/hero_phone.png`, 대부업자가 나오면 `docs/art/v5/raw/c_*.png`). 세로 4:5, 글씨 없음. 프롬프트 `docs/art/v5/prompts/endings_lite/LE*.txt`(만드는 스크립트 `make_prompts.py`, 이어 뽑기 `run_jobs.sh`, 웹 사본 `to_webp.py` 640×800, 연락 시트 `make_sheet.py`, 이 표 `make_doc.py`).
 - 오소리 대부 v2 (2026-11-28): 대부가 나오는 LE01, LE04, LE07, LE14, LE21, LE25, LE32, LE33 은 `docs/art/v5/golden/BOSS_V2.md` 의 생김새로 다시 그렸다(구도는 예전 그림을 첫째 참고로). 프롬프트 `docs/art/v5/prompts/boss_v2/LE*.txt`, 뽑기 `prompts/boss_v2/run.sh`, 예전 그림 `docs/art/v5/endings_lite/boss_v1/`.
 
-## 엔딩 40개
+## 엔딩 44개
+
+처음의 40개에 재미 확장 1번(불법 VIP 리딩방)의 LE41~LE44 가 붙었다(2026-12-08, U-78). 도감 완성은 그대로 마흔 개째다.
+LE41~LE44 는 아직 그림이 없다(먹색 빈 칸으로 나온다). 꼬리표 `leadroom:scammed|followLiq|dineDash|fadeLiq` 는 그 생에 리딩방에서 겪은 일이다.
 
 <!-- table -->
 | id | 제목 | 글 | 무게(1 + 맞는 꼬리표) | 그림 |
 |---|---|---|---|---|
-| LE01 | 부두의 시멘트 신발 | 밤 부두. 발이 굳는 데 십 분이면 된다고 했다.<br>추심원은 그동안 장부에 줄을 그었다. | lender:shark1 +3, clock:night +2, mode:overdue +1 | `src/ui/proto/img/endings/LE01.webp` (원본 `docs/art/v5/endings_lite/LE01.png`) |
-| LE02 | 딱 맞는 드럼통 | 독사가 줄자로 드럼통 안쪽을 재더니 고개를 끄덕였다.<br>"딱 맞네." | lender:shark2 +4, maxed +2 | `src/ui/proto/img/endings/LE02.webp` (원본 `docs/art/v5/endings_lite/LE02.png`) |
-| LE03 | 새벽 배의 바위 | 새벽 배는 조용했다. 바위 하나, 다로미 하나, 하품하는 독사 하나.<br>"수영은 할 줄 알아? 상관은 없는데." | lender:shark2 +2, clock:dawn +3, coin:FLY +1 | `src/ui/proto/img/endings/LE03.webp` (원본 `docs/art/v5/endings_lite/LE03.png`) |
+| LE01 | 십 분짜리 시멘트화 | 밤 부두. 발밑의 시멘트가 굳기를 기다렸다.<br>추심원이 장부에 한 줄 더 적었다. 「대기 이자 10분」 | lender:shark1 +3, lender:crow +3, clock:night +2, mode:overdue +1 | `src/ui/proto/img/endings/LE01.webp` (원본 `docs/art/v5/endings_lite/LE01.png`) |
+| LE02 | 딱 맞는 드럼통 | 까마귀 사장이 보낸 추심원 독사가 줄자로 드럼통 안쪽을 쟀다.<br>"딱 맞네." | lender:crow +4, maxed +2 | `src/ui/proto/img/endings/LE02.webp` (원본 `docs/art/v5/endings_lite/LE02.png`) |
+| LE03 | 새벽 배의 바위 | 새벽 배는 조용했다. 바위 하나, 다로미 하나, 하품하는 추심원 독사 하나.<br>"수영은 할 줄 알아? 상관은 없는데." | lender:crow +2, clock:dawn +3, coin:FLY +1 | `src/ui/proto/img/endings/LE03.webp` (원본 `docs/art/v5/endings_lite/LE03.png`) |
 | LE04 | 모이 분쇄기 위의 설명회 | 모이 분쇄기 위에 거꾸로 매달린 채, 다로미는 200배가 왜 좋은지 설명했다.<br>대부는 빨대로 음료를 끝까지 빨았다. | lev:high +3, lender:shark1 +2 | `src/ui/proto/img/endings/LE04.webp` (원본 `docs/art/v5/endings_lite/LE04.png`) |
-| LE05 | 뒷산 구덩이 | 뒷산 구덩이는 생각보다 깊었다. 삽은 다로미에게 쥐여 줬다.<br>추심원이 손전등을 비췄다. "조금만 더." | life:long +2, lender:shark1 +1, clock:night +1 | `src/ui/proto/img/endings/LE05.webp` (원본 `docs/art/v5/endings_lite/LE05.png`) |
-| LE06 (죽음 암시) | 빨간 리본 | 부두에 뚜껑 닫힌 드럼통 하나와 빨간 리본만 남았다.<br>그 뒤로 다로미를 본 이는 없다. | mode:liq +2, lev:high +2, maxed +1 | `src/ui/proto/img/endings/LE06.webp` (원본 `docs/art/v5/endings_lite/LE06.png`) |
-| LE07 (죽음 암시) | 돌아오지 않은 숲속 7호 | 원양어선 숲속 7호는 그해 겨울 돌아오지 않았다.<br>대부는 장부의 이름 옆에 작게 '정리'라고 적었다. | lender:shark1 +2, life:long +1, mode:overdue +1 | `src/ui/proto/img/endings/LE07.webp` (원본 `docs/art/v5/endings_lite/LE07.png`) |
-| LE08 (죽음 암시) | 뒷산의 새싹 | 봄이 되자 뒷산 그 자리에 도토리 싹이 하나 났다.<br>독사는 그 옆에서 시가를 껐다. | lender:shark2 +3, clock:dawn +1 | `src/ui/proto/img/endings/LE08.webp` (원본 `docs/art/v5/endings_lite/LE08.png`) |
-| LE09 | 쳇바퀴 공장 17번 | 대부의 쳇바퀴 공장 17번 바퀴. 돌리는 만큼 이자가 깎인다.<br>계산해 보니 2,340년 남았다. | lender:shark1 +2, life:long +1, mode:overdue +1 | `src/ui/proto/img/endings/LE09.webp` (원본 `docs/art/v5/endings_lite/LE09.png`) |
-| LE10 | 원양어선의 안테나 | 원양어선에 실렸다. 그물을 당기다 말고 폰을 하늘로 든다.<br>바다 한가운데선 시세가 안 잡힌다. | mode:locked +2, clock:dawn +1 | `src/ui/proto/img/endings/LE10.webp` (원본 `docs/art/v5/endings_lite/LE10.png`) |
-| LE11 | 밤시장 설거지 | 숲 밤시장 국밥집 설거지. 그릇 하나에 빚이 1원 준다.<br>손님이 말했다. "그 코인, 나도 탔었는데." | clock:night +3, life:mid +1 | `src/ui/proto/img/endings/LE11.webp` (원본 `docs/art/v5/endings_lite/LE11.png`) |
-| LE12 | 꼬리털 한 근 | 꼬리털은 근으로 달아 팔았다.<br>독사가 저울 눈금을 꼬리 끝으로 슬쩍 눌렀다. | lender:shark2 +2, mode:overdue +1 | `src/ui/proto/img/endings/LE12.webp` (원본 `docs/art/v5/endings_lite/LE12.png`) |
-| LE13 | 거래소 앞 상자집 | FRX 거래소 입구 앞 상자집. 금 간 폰으로 차트를 새로고침한다.<br>"이번엔 진짜 오른다니까." | coin:FLY +2, peak:high +2, mode:locked +2 | `src/ui/proto/img/endings/LE13.webp` (원본 `docs/art/v5/endings_lite/LE13.png`) |
+| LE05 | 삽은 유료입니다 | 뒷산 구덩이는 생각보다 깊었다. 삽은 다로미에게 쥐여 줬다.<br>추심원이 손전등을 비췄다. "조금만 더. 삽은 시간당 천 원이야." | life:long +2, lender:shark1 +1, clock:night +1 | `src/ui/proto/img/endings/LE05.webp` (원본 `docs/art/v5/endings_lite/LE05.png`) |
+| LE06 (죽음 암시) | 빨간 리본 | 부두에 뚜껑 닫힌 드럼통 하나와 빨간 리본만 남았다.<br>리본값은 별도였다. | mode:liq +2, lev:high +2, maxed +1 | `src/ui/proto/img/endings/LE06.webp` (원본 `docs/art/v5/endings_lite/LE06.png`) |
+| LE07 (죽음 암시) | 돌아오지 않은 숲속 7호 | 원양어선 숲속 7호는 그해 겨울 돌아오지 않았다.<br>대부는 장부의 이름 옆에 작게 '정리'라고 적었다. | lender:shark1 +2, lender:crow +2, life:long +1, mode:overdue +1 | `src/ui/proto/img/endings/LE07.webp` (원본 `docs/art/v5/endings_lite/LE07.png`) |
+| LE08 (죽음 암시) | 새싹에 붙은 이자 | 봄이 되자 뒷산 그 자리에 도토리 싹이 하나 났다.<br>싹을 본 추심원 독사가 시가를 물었다. "가을 이자는 나오겠네." | lender:crow +3, clock:dawn +1 | `src/ui/proto/img/endings/LE08.webp` (원본 `docs/art/v5/endings_lite/LE08.png`) |
+| LE09 | 포장실 17번 자리 | 대부의 포장실 17번 자리. 상자 하나를 접을 때마다 이자가 깎인다.<br>계산해 보니 2,340년 남았다. | lender:shark1 +2, life:long +1, mode:overdue +1 | `src/ui/proto/img/endings/LE09.webp` (원본 `docs/art/v5/endings_lite/LE09.png`) |
+| LE10 | 연체 전용 안테나 | 바다 한가운데. 원양어선 그물에 걸린 채 폰을 치켜들었다.<br>연체 알림이 뜰 때만 안테나가 한 칸 섰다. | mode:locked +2, lender:crow +3, clock:dawn +1 | `src/ui/proto/img/endings/LE10.webp` (원본 `docs/art/v5/endings_lite/LE10.png`) |
+| LE11 | 한 그릇만 더 | 밤시장 국밥집에서 빚을 갚는다. 설거지 한 그릇에 일 원.<br>손님이 빈 그릇을 돌려줬다. "일 원 더 갚으세요." | clock:night +3, life:mid +1 | `src/ui/proto/img/endings/LE11.webp` (원본 `docs/art/v5/endings_lite/LE11.png`) |
+| LE12 | 꼬리털 한 근 | 꼬리털은 근으로 달아 팔았다.<br>전당포 추심원 독사가 저울 눈금을 꼬리 끝으로 슬쩍 눌렀다. | lender:crow +2, mode:overdue +1 | `src/ui/proto/img/endings/LE12.webp` (원본 `docs/art/v5/endings_lite/LE12.png`) |
+| LE13 | 거래소 앞 한 칸 | 거래소 앞 상자집에서 다로미가 차트를 새로고침했다.<br>이번엔 올랐다. 상자 자리 월세가. | coin:FLY +2, peak:high +2, mode:locked +2 | `src/ui/proto/img/endings/LE13.webp` (원본 `docs/art/v5/endings_lite/LE13.png`) |
 | LE14 | 대부의 빨대 담당 | 오소리 대부의 음료 심부름꾼이 됐다.<br>빨대 각도가 틀리면 이자가 붙는다. | lender:shark1 +3, mode:overdue +1 | `src/ui/proto/img/endings/LE14.webp` (원본 `docs/art/v5/endings_lite/LE14.png`) |
 | LE15 | 시청자 세 명 | "200배 트레이딩 비법" 생방송. 시청자 3명.<br>그중 둘은 추심원이다. | lev:high +3, peak:high +1, clock:night +1 | `src/ui/proto/img/endings/LE15.webp` (원본 `docs/art/v5/endings_lite/LE15.png`) |
-| LE16 | 햄스터 노조 막내 | 햄스터 노조가 받아 줬다. 막내라서 바퀴 기름칠과 회의록과 커피.<br>위원장이 말했다. "빚은 개인 사정이고." | life:long +2, mode:overdue +1, lev:low +1 | `src/ui/proto/img/endings/LE16.webp` (원본 `docs/art/v5/endings_lite/LE16.png`) |
+| LE16 | 노조 막내의 열두 잔 | 햄스터 노조 첫 회의. 막내 다로미가 빚 얘기를 꺼냈다.<br>위원장이 말했다. "막내 빚은 개인 사정. 커피 열두 잔은 단체 주문." | life:long +2, mode:overdue +1, lev:low +1 | `src/ui/proto/img/endings/LE16.webp` (원본 `docs/art/v5/endings_lite/LE16.png`) |
 | LE17 | 지장 열두 번 | 너구리가 서류 열두 장을 내밀었다. "여기, 여기, 여기 지장이요 ♥"<br>꼬리 항목에도 찍었다. | lender:capital +4 | `src/ui/proto/img/endings/LE17.webp` (원본 `docs/art/v5/endings_lite/LE17.png`) |
 | LE18 | 최저 기록 축하 | 조합 회의실. 부엉이 지점장이 다로미의 신용 점수를 소리 내어 읽었다.<br>직원들이 박수를 쳤다. 개점 이래 최저였다. | lender:bank +5 | `src/ui/proto/img/endings/LE18.webp` (원본 `docs/art/v5/endings_lite/LE18.png`) |
 | LE19 | 날다람쥐 탈 | FRX 앞에서 날다람쥐코인 인형 탈을 쓰고 전단을 돌린다.<br>탈 속에서 운다. 탈은 웃고 있다. | coin:FLY +4 | `src/ui/proto/img/endings/LE19.webp` (원본 `docs/art/v5/endings_lite/LE19.png`) |
 | LE20 | 뒷산 짐꾼 | 뒷산 짐꾼이 됐다. 하루에 오르막 아홉 번.<br>오르막만 보면 입에서 "롱… 롱…" 소리가 난다. | dir:long +3, life:mid +1 | `src/ui/proto/img/endings/LE20.webp` (원본 `docs/art/v5/endings_lite/LE20.png`) |
 | LE21 | 숏폼 춤 | 빚을 갚으려고 숏폼 춤을 춘다. 조회수 12.<br>대부가 '좋아요'를 눌렀다. 이자는 그대로다. | dir:short +3, clock:night +1 | `src/ui/proto/img/endings/LE21.webp` (원본 `docs/art/v5/endings_lite/LE21.png`) |
 | LE22 | 다람쥐 경매 | 숲 경매장. "다람쥐 한 마리, 일 잘함, 빚 있음." 시작가 300원.<br>아무도 손을 들지 않았다. | lender:capital +2, maxed +2 | `src/ui/proto/img/endings/LE22.webp` (원본 `docs/art/v5/endings_lite/LE22.png`) |
-| LE23 | 새벽 네 시의 계산대 | 숲 편의점 야간 알바. 계산대 아래에서 몰래 차트를 본다.<br>점장은 오소리다. 다 보고 있다. | clock:dawn +3, clock:night +1 | `src/ui/proto/img/endings/LE23.webp` (원본 `docs/art/v5/endings_lite/LE23.png`) |
-| LE24 | 걸어 다니는 광고판 | "오소리 대부, 당일 대출" 광고판을 메고 빗속에 서 있다.<br>자기가 빌린 곳을 광고한다. | lender:shark1 +2, mode:overdue +1 | `src/ui/proto/img/endings/LE24.webp` (원본 `docs/art/v5/endings_lite/LE24.png`) |
-| LE25 | 대부의 의자 다리 | 대부의 의자 다리 하나가 부러졌다.<br>그날부터 다로미가 그 다리다. | lender:shark1 +2, maxed +1 | `src/ui/proto/img/endings/LE25.webp` (원본 `docs/art/v5/endings_lite/LE25.png`) |
-| LE26 | 처리 대기 번호표 | 드럼통 앞 대기 줄. 앞의 토끼가 물었다. "몇 배였어요?"<br>"200배요." "아, 저도요." | mode:liq +2, lev:high +2 | `src/ui/proto/img/endings/LE26.webp` (원본 `docs/art/v5/endings_lite/LE26.png`) |
-| LE27 | 바위 다섯 개 | 빚 10만에 바위 하나. 배는 다섯 개째에서 기우뚱했다.<br>독사는 부두에서 손수건을 흔들었다. | maxed +3, lender:shark2 +1 | `src/ui/proto/img/endings/LE27.webp` (원본 `docs/art/v5/endings_lite/LE27.png`) |
+| LE23 | 새벽 네 시 단골 | 편의점 야간 알바. 새벽 네 시면 계산대에 단골이 붙는다.<br>오소리 점장이 다로미 어깨 너머로 차트를 본다. "언제 팔아?" | clock:dawn +3, clock:night +1 | `src/ui/proto/img/endings/LE23.webp` (원본 `docs/art/v5/endings_lite/LE23.png`) |
+| LE24 | 앞뒤가 맞는 광고 | "오소리 대부, 당일 대출" 광고판을 메고 빗속에 서 있다.<br>광고판 뒷면엔 작은 글씨로 "실제 고객입니다." | lender:shark1 +2, mode:overdue +1 | `src/ui/proto/img/endings/LE24.webp` (원본 `docs/art/v5/endings_lite/LE24.png`) |
+| LE25 | 대부의 의자 다리 | 대부의 의자 다리 하나가 부러졌다.<br>그날부터 다로미가 그 다리 노릇이다. | lender:shark1 +2, maxed +1 | `src/ui/proto/img/endings/LE25.webp` (원본 `docs/art/v5/endings_lite/LE25.png`) |
+| LE26 | 처리 대기 번호표 | 드럼통 앞 대기 줄. 앞에 선 토끼가 물었다. "몇 배였어요?"<br>"200배요." "아, 저도요." | mode:liq +2, lev:high +2 | `src/ui/proto/img/endings/LE26.webp` (원본 `docs/art/v5/endings_lite/LE26.png`) |
+| LE27 | 바위 다섯 개 | 빚 10만에 바위 하나. 배는 다섯 개째에 기우뚱했다.<br>추심원 독사는 부두에서 손수건을 흔들었다. 까마귀 사장은 사진을 찍었다. | maxed +3, lender:crow +1 | `src/ui/proto/img/endings/LE27.webp` (원본 `docs/art/v5/endings_lite/LE27.png`) |
 | LE28 | 얼음 창고의 점심시간 | 얼음 창고 의자에 묶였다. 숨이 차트처럼 하얗게 오르내린다.<br>추심원은 그 앞에서 도시락을 먹었다. 반찬은 안 나눠 줬다. | life:mid +1, mode:overdue +1, lender:shark1 +1 | `src/ui/proto/img/endings/LE28.webp` (원본 `docs/art/v5/endings_lite/LE28.png`) |
-| LE29 | 꼴찌 상담원 | 이제 다로미가 전화를 건다. "고객님, 200배 해 보셨어요?"<br>숲속 캐피탈 콜센터, 실적 꼴찌. | lender:capital +3, clock:morning +1 | `src/ui/proto/img/endings/LE29.webp` (원본 `docs/art/v5/endings_lite/LE29.png`) |
-| LE30 | 딱 한 번만요 | 파산 다음 날, 다로미는 독사의 문을 다시 두드렸다. "딱 한 번만요."<br>독사는 하품을 하고 문을 열었다. | maxed +2, lender:shark2 +2, mode:liq +1 | `src/ui/proto/img/endings/LE30.webp` (원본 `docs/art/v5/endings_lite/LE30.png`) |
-| LE31 | 지갑 속 잔고 | 제일 높았을 때의 잔고 화면을 인쇄해 지갑에 넣고 다닌다.<br>지갑에는 그것만 있다. | peak:high +5 | `src/ui/proto/img/endings/LE31.webp` (원본 `docs/art/v5/endings_lite/LE31.png`) |
-| LE32 | 5분 내기 | 계좌를 연 지 몇 분. 오소리 직원들 사이에서 돈이 오갔다.<br>"거봐, 5분 안 간다니까." | life:short +5 | `src/ui/proto/img/endings/LE32.webp` (원본 `docs/art/v5/endings_lite/LE32.png`) |
+| LE29 | 꼴찌의 우수 고객 | 숲속 캐피탈 콜센터 실적 꼴찌. "고객님, 200배 해 보셨어요?"<br>가입자 명단엔 딱 한 명. 상담원 다로미 본인. | lender:capital +3, clock:morning +1 | `src/ui/proto/img/endings/LE29.webp` (원본 `docs/art/v5/endings_lite/LE29.png`) |
+| LE30 | 단골의 딱 한 번 | 파산 이튿날, 또 전당포 문을 두드렸다. "딱 한 번만요."<br>추심원 독사가 문틈으로 내다봤다. "어제 거랑 같은 시각이네." | maxed +2, lender:crow +2, mode:liq +1 | `src/ui/proto/img/endings/LE30.webp` (원본 `docs/art/v5/endings_lite/LE30.png`) |
+| LE31 | 지갑 속 잔고 | 제일 높았을 때 잔고 화면을 인쇄해 지갑에 넣고 다닌다.<br>지갑에는 그것만 있다. | peak:high +5 | `src/ui/proto/img/endings/LE31.webp` (원본 `docs/art/v5/endings_lite/LE31.png`) |
+| LE32 | 5분 내기 | 계좌를 연 지 몇 분. 오소리 직원들끼리 돈을 걸었다.<br>"거봐, 5분 안 간다니까." | life:short +5 | `src/ui/proto/img/endings/LE32.webp` (원본 `docs/art/v5/endings_lite/LE32.png`) |
 | LE33 | 우수 고객 감사패 | 오래 버텼다. 그래서 이자도 오래 냈다.<br>대부가 감사패를 줬다. 우수 고객. | life:long +4 | `src/ui/proto/img/endings/LE33.webp` (원본 `docs/art/v5/endings_lite/LE33.png`) |
 | LE34 | 활공장 착지 매트 | 숏을 친 순간 날다람쥐가 날아올랐다.<br>지금은 날다람쥐 활공장에서 착지 매트를 깐다. | dir:short +2, coin:FLY +2 | `src/ui/proto/img/endings/LE34.webp` (원본 `docs/art/v5/endings_lite/LE34.png`) |
 | LE35 | 거북이 택배 조수 | 10배면 안전하다고 생각했다. 안전하게, 천천히 다 잃었다.<br>이제 거북이 택배 조수다. 역시 천천히 간다. | lev:low +4, lev:mid +1 | `src/ui/proto/img/endings/LE35.webp` (원본 `docs/art/v5/endings_lite/LE35.png`) |
 | LE36 | 밤 줍기 일당 | 밤더리움을 믿었던 다로미는 이제 밤을 줍는다.<br>한 자루에 30원. 가시는 공짜다. | coin:BTH +5 | `src/ui/proto/img/endings/LE36.webp` (원본 `docs/art/v5/endings_lite/LE36.png`) |
 | LE37 | 삼솔 공장 라인 | 삼솔전자 조립 라인. 숏 쳤던 그 폰을 하루 800개 조립한다.<br>폰은 잘 팔린다고 한다. | coin:SMS +5 | `src/ui/proto/img/endings/LE37.webp` (원본 `docs/art/v5/endings_lite/LE37.png`) |
-| LE38 | 잣나무 꼭대기 | 잣 따기 일꾼. 잣나무 꼭대기에서 내려다보면<br>숲 전체가 빨간 봉처럼 보인다. | coin:JQQ +5 | `src/ui/proto/img/endings/LE38.webp` (원본 `docs/art/v5/endings_lite/LE38.png`) |
-| LE39 | 도토리 껍질 천 개 | 도토리 껍질 까기 부업. 천 개에 50원.<br>도토코인도 멍도토도 결국 도토리였다. | coin:DTC +4, coin:MDT +4 | `src/ui/proto/img/endings/LE39.webp` (원본 `docs/art/v5/endings_lite/LE39.png`) |
-| LE40 | 평일 오후 세 시 | 평일 오후 세 시. 정장을 입고 공원 벤치에 앉아 있다.<br>출근할 곳은 없다. 비둘기만 단골이다. | clock:day +4 | `src/ui/proto/img/endings/LE40.webp` (원본 `docs/art/v5/endings_lite/LE40.png`) |
+| LE38 | 일당 차트 | 잣나무 꼭대기에서 잣을 따다 숲을 내려다봤다.<br>온 숲이 빨간 봉이다. 내 일당만 보합이다. | coin:JQQ +5 | `src/ui/proto/img/endings/LE38.webp` (원본 `docs/art/v5/endings_lite/LE38.png`) |
+| LE39 | 껍질값은 단일가 | 도토리 껍질 까는 품삯은 어느 쪽이든 천 개에 50원.<br>자루에 찍는 수취인 도장만 다르다. 도토코인 아니면 멍도토. | coin:DTC +4, coin:MDT +4 | `src/ui/proto/img/endings/LE39.webp` (원본 `docs/art/v5/endings_lite/LE39.png`) |
+| LE40 | 공원 벤치 출근부 | 일자리를 잃고도 매일 정장을 입고 공원 벤치로 출근한다.<br>오후 세 시면 비둘기들이 양복 어깨에 퇴근 도장을 찍는다. | clock:day +4 | `src/ui/proto/img/endings/LE40.webp` (원본 `docs/art/v5/endings_lite/LE40.png`) |
+| LE41 | 방폭된 방에 혼자 남음 | 방에는 「알 수 없음 님이 나갔습니다」 한 줄만 남았다.<br>다로미는 포장실에서 상자를 접다 말고 또 친다. "대표님?" | leadroom:scammed +5 | `src/ui/proto/img/endings/LE41.webp` (원본 `docs/art/v5/endings_lite/LE41.png`) |
+| LE42 | 후기 알바 강제 취업 | 빚 대신 리딩방 바람잡이가 됐다. 닉네임은 빚다갚은다람쥐.<br>"대표님 감사해요 ♥" 하루 800번. 한 번에 일 원씩 깎인다. | leadroom:followLiq +5 | `src/ui/proto/img/endings/LE42.webp` (원본 `docs/art/v5/endings_lite/LE42.png`) |
+| LE43 | 성공 보수 추심반 | 성공 보수를 떼먹고 대표를 차단했다.<br>문을 여니 오소리 추심원이 김족제비 명함을 같이 들고 서 있었다. | leadroom:dineDash +5 | `src/ui/proto/img/endings/LE43.webp` (원본 `docs/art/v5/endings_lite/LE43.png`) |
+| LE44 | 인간지표의 역습 | 대표 반대로만 쳐서 먹고살았다. 딱 한 번, 대표가 맞혔다.<br>지금은 부두에서 드럼통을 닦는다. 대표가 들러 치수를 잰다. | leadroom:fadeLiq +5 | `src/ui/proto/img/endings/LE44.webp` (원본 `docs/art/v5/endings_lite/LE44.png`) |
 <!-- /table -->
 
 ## 거래 중 만화 컷 2탄 (`src/ui/proto/lite/LiteCuts.tsx`)
 
-그림은 같은 컬러 만화 컷(3:2, `docs/art/v5/manga/c_*.png` → `src/ui/proto/img/manga/cut_*.webp`), 효과음과 숫자는 화면이 얹는다. 모두 화면 위쪽에 뜨고 그림만 눌린다(누르면 닫힘). 그림 바깥은 누름이 지나가서 [정리하기]와 주문 단추를 가리지 않는다. 다른 만화 컷이 떠 있으면 건너뛴다. 서로 25초 간격. 움직임 줄이기면 흔들지 않는다.
+그림은 같은 컬러 만화 컷(3:2, `docs/art/v5/manga/c_*.png` → `src/ui/proto/img/manga/cut_*.webp`), 효과음과 숫자는 화면이 얹는다. 거래 화면에서 체결 뒤에 뜨는 컷(streak, read, lev100)은 차트 위 가운데에 크게 뜨고 바탕을 어둡게 덮는다. 아무 데나 누르면 닫히고, 그 누름은 아래 단추로 지나가지 않는다(U-79, 자리는 `cutPlace.ts`). knock 은 거래 화면에서 머리 아래 띠에 작게 뜨고, 그림만 눌린다. 다른 화면에서는 모두 위쪽에 뜨고 그림만 눌린다(그림 바깥은 누름이 지나간다). 다른 판이 청산 코앞이면(청산 임박 게이트) 기다렸다 뜬다. 다른 만화 컷이 떠 있으면 건너뛴다. 서로 25초 간격. 움직임 줄이기면 흔들지 않는다.
 
 | 컷 | 뜨는 때 | 그림 | 얹는 글 | 길이 |
 |---|---|---|---|---|

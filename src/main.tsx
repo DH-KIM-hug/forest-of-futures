@@ -3,22 +3,12 @@ import '@fontsource/jua/korean-400.css';
 import '@fontsource/jua/latin-400.css';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { startLoop, useGame } from './store/gameStore';
-import { applyDev } from './ui/dev';
-import { applyFastOverride, entry } from './ui/proto/config';
+import { startLoop } from './store/gameStore';
+import { applyFastOverride } from './ui/proto/config';
 import { bootProto } from './ui/proto/dev';
 
-if (entry === 'proto') {
-  // 시제품: 저장을 읽지 않고(새 게임) 정산 간격 덮어쓰기(&fast=1)를 먼저 한 뒤 시작한다.
-  applyFastOverride();
-  bootProto();
-  void startLoop();
-  createRoot(document.getElementById('root')!).render(<App />);
-} else
-
-// 저장(`fof.save.v2`)을 읽은 뒤에 시계를 돌린다.
-void useGame.getState().hydrate().finally(() => {
-  applyDev();
-  void startLoop();
-  createRoot(document.getElementById('root')!).render(<App />);
-});
+// 정산 간격 덮어쓰기(&fast=1)를 먼저 한 뒤 판을 차리고(저장이 있으면 이어 간다) 시계를 돌린다.
+applyFastOverride();
+bootProto();
+void startLoop();
+createRoot(document.getElementById('root')!).render(<App />);

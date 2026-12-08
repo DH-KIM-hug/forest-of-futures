@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { balance } from '../../src/engine/data';
 import { RAMEN_LIQS } from '../../src/engine/futures';
-import { feeRate } from '../../src/engine/skilltree';
+import { feeRate, paidFeeRate } from '../../src/engine/skilltree';
 import type { TradeFinish } from '../../src/engine/tradeReplay';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';
@@ -175,12 +175,19 @@ describe('추가 진입의 예상 수수료는 엔진이 떼는 돈과 같다 (v
     expect(g.run.positions.DTC.feeFree).toBe(true);
     expect(addAndCheck(g).fee).toBe(0);
   });
-  it('무료로 연 판이어도 무료 거래를 다 쓴 뒤의 추가 진입은 낸다', () => {
+  it('무료로 연 판은 무료 거래를 다 쓴 뒤에도 추가 진입이 무료다', () => {
     const g = held(9);
     expect(g.run.positions.DTC.feeFree).toBe(true);
     expect(g.run.stats.freeTradesUsed).toBe(10);
+    expect(addAndCheck(g).fee).toBe(0);
+  });
+  it('반 익절을 한 판의 추가 진입은 무료 거래가 남아 있어도 낸다', () => {
+    const g = held(4);
+    g.run.skill = { R: 1, A1: 1 };
+    tickN(g, 1, { DTC: g.run.refPrice.DTC * 1.002 });
+    expect(A(g, { type: 'half', market: 'DTC' }).ok).toBe(true);
     const prev = addAndCheck(g);
-    expect(prev.fee).toBe(Math.ceil(prev.margin * 50 * feeRate(g, 50)));
+    expect(prev.fee).toBe(Math.ceil(prev.margin * 50 * paidFeeRate(g, 50) - 1e-9));
     expect(prev.fee).toBeGreaterThan(0);
   });
   it('수수료를 내고 연 판의 추가 진입도 엔진과 같다', () => {
@@ -197,10 +204,11 @@ describe('세상의 반응 (watch.ts)', () => {
     vi.useFakeTimers();
     localStorage.clear();
     toasts.length = 0;
-    useProto.getState().patch({ prologue: false, loanTaken: true, tutorial: 'done', flyTut: 'off', coinTut: 'off', seen: { feeEventSms: true }, scenes: [], tab: 'phone', profit: null, profitQueue: [], nearLiq: false, toast: null });
+    useProto.getState().patch({ prologue: false, flyTut: 'off', coinTut: 'off', seen: { feeEventSms: true }, scenes: [], tab: 'phone', profit: null, profitQueue: [], nearLiq: false, toast: null });
     off = useProto.subscribe((s) => { if (s.toast && toasts.at(-1) !== s.toast) toasts.push(s.toast); });
   });
-  afterEach(() => { vi.advanceTimersByTime(60_000); off(); vi.useRealTimers(); localStorage.clear(); });
+  // 떠 있는 장면을 걷고 알림 줄을 끝까지 흘려보낸다(장면이 가린 알림이 다음 시험에 남지 않게)
+  afterEach(() => { for (let t = 0; t < 60_000; t += 150) { vi.advanceTimersByTime(150); useProto.getState().patch({ scenes: [] }); } off(); vi.useRealTimers(); localStorage.clear(); });
 
   /** 손에 100만을 든 살림을 올린다. lite = 라이트 생(라면값은 라이트 생에만 준다) */
   function start(o: { used?: number; lite?: boolean } = {}): void {
@@ -316,12 +324,98 @@ describe('세상의 반응 (watch.ts)', () => {
     stepKeep((g) => { expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true); });
     const sc = end()!;
     // 다음 주문의 수수료율은 지금 살림의 실제 값이다(회원 등급 할인이 바로 붙는다)
-    const pct = +(feeRate(useGame.getState().g, 10) * 100).toFixed(3);
+    const pct = +(paidFeeRate(useGame.getState().g, 200) * 100).toFixed(3);
     expect(pct).toBeGreaterThan(0);
     expect(pct).toBeLessThanOrEqual(0.01);
     expect(sc.lines[0].text).toBe(`[FRX 숲거래소] 무료 10거래를 다 쓰셨어요. 다음 주문부터 수수료 ${pct}%.`);
     // 아낀 수수료: 무료로 오간 크기(200만 × 4판) × 0.01% × 2
     expect(sc.lines[1].text).toBe('아낀 수수료 1,600. 이용해 주셔서 고마워요 ♥');
     expect(said(/무료 거래가/)).toHaveLength(1);
+  });
+  it('다 썼다는 문자의 수수료율은 보통 주문의 것이다: 10배 이하에만 붙는 할인(나무 R)은 적지 않는다', () => {
+    act1(true);
+    start({ used: 9 });
+    const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
+    stepKeep((g) => { g.run.skill = { R: 4 }; });
+    stepKeep((g) => { expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true); });
+    stepKeep((g) => tickN(g, 1));
+    stepKeep((g) => { expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true); });
+    const g = useGame.getState().g;
+    expect(feeRate(g, 10)).toBeLessThan(feeRate(g, 200));
+    expect(useProto.getState().scenes.find((x) => x.id === 'feeEventEnd')!.lines[0].text).toBe('[FRX 숲거래소] 무료 10거래를 다 쓰셨어요. 다음 주문부터 수수료 0.01%.');
+  });
+  it('다 썼다는 문자가 뜨기 전에 새 판을 열면 문자는 그 판이 닫힐 때까지 다시 기다린다(든 판을 가리지 않는다)', () => {
+    act1(true);
+    start({ used: 9 });
+    const end = () => useProto.getState().scenes.find((x) => x.id === 'feeEventEnd');
+    const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
+    stepKeep((g) => { expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true); });
+    stepKeep((g) => tickN(g, 1));
+    stepKeep((g) => { expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true); });
+    expect(end()).toBeDefined(); // 줄은 섰지만 판이 닫힌 순간의 숨 동안은 아직 뜨지 않았다
+    stepKeep((g) => { expect(A(g, { type: 'open', market: 'DTC', dir: -1, lev: 200, margin: 10_000 }).ok).toBe(true); });
+    expect(end()).toBeUndefined();
+    stepKeep((g) => tickN(g, 1));
+    expect(end()).toBeUndefined();
+    stepKeep((g) => { expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true); });
+    expect(end()).toBeDefined();
+  });
+  it('무료 거래 셈이 없던 옛 저장이 이미 열 판을 넘겼으면 다 썼다는 문자를 한 번 보낸다(수수료가 말없이 붙지 않는다)', () => {
+    act1(true);
+    const g0 = bare();
+    openFutures(g0);
+    g0.run.cash = 1_000_000;
+    g0.run.futures.closedTrades = 14;
+    delete g0.run.stats.freeTradesUsed; // 이 셈이 생기기 전의 저장
+    useGame.getState().setGame(g0);
+    startWatch();
+    const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
+    stepKeep((g) => tickN(g, 1));
+    expect(useProto.getState().scenes.filter((x) => x.id === 'feeEventEnd')).toHaveLength(1);
+    // 이미 본 살림에는 다시 보내지 않는다
+    useProto.getState().patch({ scenes: [], seen: { ...useProto.getState().seen, feeEventEnd: true } });
+    stepKeep((g) => tickN(g, 1));
+    expect(useProto.getState().scenes.filter((x) => x.id === 'feeEventEnd')).toHaveLength(0);
+  });
+  it('이자를 못 내 다음 돈줄이 대신 낸 정산에도 생활비 얘기는 한다', () => {
+    act1(true);
+    start({ lite: true });
+    liq(); wait(8000); liq(); wait(8000); liq();
+    wait();
+    step((g) => { g.run.cash = 0; g.run.debts.shark1.principal = 400_000; });
+    settle();
+    wait();
+    expect(useGame.getState().g.run.lastSettlement).toMatchObject({ livingWaived: true });
+    expect(said(/생활비는 대부님이 내셨어요/)).toHaveLength(1);
+  });
+  it('다른 판이 청산 코앞이라 미뤄진 라면 문자는 그 판이 닫혀도 버리지 않는다(꼭 읽혀야 하는 줄)', () => {
+    act1(true);
+    start({ lite: true });
+    liq(); wait(8000); liq(); wait(8000);
+    // 다른 종목(BTH) 판이 청산 코앞에 걸려 있다
+    const b0 = useGame.getState().g.run.refPrice.BTH;
+    step((g) => { expect(A(g, { type: 'open', market: 'BTH', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true); });
+    step((g) => tickN(g, 1, { BTH: b0 * 0.9968 }));
+    expect(useProto.getState().nearLiq).toBe(true);
+    step((g) => { expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true); });
+    step((g) => tickN(g, 1, { DTC: P0() * 0.99, BTH: b0 * 0.9968 }));
+    expect(useGame.getState().g.run.liqStreak).toBe(3);
+    wait(8000);
+    expect(said(/라면/)).toEqual([]); // 아직 미뤄져 있다
+    step((g) => { expect(A(g, { type: 'close', market: 'BTH' }).ok).toBe(true); });
+    wait();
+    expect(said(/라면/)).toHaveLength(1);
+  });
+  it('생이 끝난 뒤에는 늦게 오는 한 줄이 뜨지 않는다(라면 문자, 연승 한 줄)', () => {
+    act1(true);
+    start({ lite: true });
+    liq(); wait(8000); liq(); wait(8000); liq();
+    step((g) => { g.run.over = true; });
+    wait();
+    expect(said(/라면/)).toEqual([]);
+    // 엔딩이 가리고 있던 알림 줄을 비운다(다음 시험에 남지 않게)
+    step((g) => { g.run.over = false; });
+    wait();
+    expect(said(/라면/)).toEqual([]);
   });
 });

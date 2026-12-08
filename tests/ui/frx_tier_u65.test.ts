@@ -106,7 +106,7 @@ describe('도장은 없다', () => {
   });
   it('옛 저장의 도장은 버리고, 등급은 그 생의 예탁금과 거래액으로 다시 셈한다', () => {
     const g = game(300_000);
-    const raw = pack({ g, p: pickProto({ tutorial: 'done' }), trade: null, feed: { kind: 'sim', n: g.run.lastSeenTick, mids: {} }, now: 1 });
+    const raw = pack({ g, p: pickProto({}), trade: null, feed: { kind: 'sim', n: g.run.lastSeenTick, mids: {} }, now: 1 });
     const old = JSON.parse(raw);
     old.p.frxStamps = 40;
     const u = unpack(JSON.stringify(old));

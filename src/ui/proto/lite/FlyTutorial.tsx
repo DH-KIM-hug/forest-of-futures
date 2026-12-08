@@ -16,10 +16,9 @@ import { closedMath } from '../watch';
 import { sprite } from '../sprites';
 import { play } from '../audio';
 import { reduced } from '../fx';
-import { isLite, pdev } from '../config';
+import { pdev } from '../config';
 import { markTip } from '../guide';
-import { clearTutorialStops } from '../tutorial';
-import { setTutTrade } from '../tutTrade';
+import { clearTutorialStops, setTutTrade } from '../tutTrade';
 import { FT_STEPS, FT_LEV, FT_PCT, FT_SHOW_LEV, ftActDone, ftNext, ftJump, ftResume, ftSeenBefore, markFtSeen, type FtCtx, type FtStep, type FtTarget } from './flyTutSteps';
 import type { Position } from '../../../engine/types';
 import faceThink from '../img/manga/face_think.webp';
@@ -100,7 +99,7 @@ export function spotsOf(step: Pick<FtStep, 'kind' | 'phase' | 'target'>, L: Pick
 
 export function FlyTutorial() {
   const st = useProto((s) => s.flyTut);
-  if (!isLite || st !== 'run') return null;
+  if (st !== 'run') return null;
   return <FlyTutorialOn />;
 }
 

@@ -34,7 +34,7 @@ function startEffect(g: GameState, id: string): void {
   const def = eventById[id];
   const eff = def.effect;
   if (eff.type === 'cash') return;
-  g.run.effects.push({ id, type: eff.type, multiplier: eff.value, remaining: eff.settlements });
+  g.run.effects.push({ id, type: eff.type, multiplier: eff.value, remaining: (g.run.lite ? eff.liteSettlements : undefined) ?? eff.settlements });
   g.run.stats.event = id;
 }
 

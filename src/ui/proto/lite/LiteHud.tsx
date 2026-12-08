@@ -1,7 +1,7 @@
 // 라이트 모드의 머리: 빚, 손의 돈, 열린 판의 손익, 다음 정산까지의 시계와 낼 돈.
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
-import { useOpenPositions } from '../Lot';
+import { useOpenPositions } from '../openPositions';
 import { Money } from '../Money';
 import { Acorn } from '../art';
 import { GIcon } from '../icons';
@@ -28,13 +28,14 @@ import { CLEAR_ID, liteSeenCount } from '../../../engine/liteFruit';
 import { useLiteOpen } from './liteUnlock';
 import { LiteUnlockStamp } from './LiteUnlockStamp';
 import { DoorLine, Lurkers } from './Collectors';
+import { InboxIcon } from './PhoneInbox';
 
 /** 머리의 작은 아이콘(U-61, U-68): 전광판은 처음 다 갚은 뒤에만, 엔딩 도감은 엔딩을 하나라도 본 뒤에, 도토리일보는 첫 판을 닫은 뒤에 칸이 생긴다 */
 function HudIcons({ onBook }: { onBook: () => void }) {
   // 처음 다 갚은 축하가 걸려 있거나 떠 있는 동안에는 아직 없다: 축하를 닫으면 그때 칸이 생긴다
   const rank = useUnlock((s) => !!s.rec && (s.rec.cheered || (!s.due && !s.cheer)));
   const book = useGame((s) => !!s.g.family.liteBook?.[CLEAR_ID] || liteSeenCount(s.g.family.liteBook) > 0);
-  const { news, rivals } = useLiteOpen(true);
+  const { news, rivals } = useLiteOpen();
   return (
     <span className="lt-icons">
       {rank && (
@@ -53,6 +54,8 @@ function HudIcons({ onBook }: { onBook: () => void }) {
           <GIcon name="news" size={24} />
         </button>
       )}
+      {/* 폰 문자함(재미 확장 3단계): 문자가 한 통이라도 왔거나 리딩방에 초대받은 뒤에 칸이 생긴다 */}
+      <InboxIcon />
     </span>
   );
 }
@@ -88,7 +91,7 @@ export function LiteHud() {
         </div>
       </div>}
       {(tab !== 'phone' || guiding) && <div className={'lite-settle' + (short ? ' short' : '') + (left <= 10 ? ' soon' : '')} data-lite-settle={left} role="timer" aria-label={`다음 정산까지 ${mmss(left)}, 낼 돈 ${comma(due)}`}>
-        <i style={{ width: `${Math.min(100, (1 - left / Math.max(1, span)) * 100)}%` }} />
+        <i style={{ width: `${Math.max(0, Math.min(100, (1 - left / Math.max(1, span)) * 100))}%` }} />
         <span>정산 <b>{mmss(left)}</b></span>
         {/* 추심원 얼굴은 띠 안의 자리(첫 줄 오른쪽): 금액 줄을 가리지 않는다(collectors.css .lite-settle .cl-lurk) */}
         <Lurkers />

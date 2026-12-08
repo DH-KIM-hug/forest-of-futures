@@ -1,0 +1,71 @@
+{
+  "version": 2,
+  "_doc": "재미 확장 2번(2026-12-08): 환생 때 고르는 「이번 생의 사정」 카드. 라이트의 둘째 생부터 무작위 개성 카드 random 장과 plain(평범한 다로미)을 내밀고 하나를 고른다(engine/liteTraits.ts). 카드는 수수료, 생활비, 빌릴 수 있는 돈, 쓸 수 있는 단추만 바꾼다. 시세와 청산 공식은 건드리지 않고, 고른다고 재산이 늘지도 않는다(오소리 특판은 손의 돈과 빚이 같이 는다: 전광판 검증의 시작 재산 그대로). 글 규칙: name, perk, flaw, lock 은 화면에 그대로 나온다. 짧게, 세계 안의 말로, 가운데점과 괄호 없이. needs 가 있는 카드는 그 기능이 생길 때까지 나오지 않는다(leadroom = 3단계의 리딩방).",
+  "offer": { "random": 2, "plain": "plain" },
+  "traits": [
+    {
+      "id": "broken_phone", "name": "고장 난 폰",
+      "perk": "100배, 200배는 수수료 없음", "flaw": "50배 아래 단추가 안 눌려요",
+      "lock": { "lev": "폰이 고장 나서 안 눌려요." },
+      "effect": { "levMin": 100, "feeFreeLevMin": 100 },
+      "_doc": "levMin 아래 배율로는 새 판을 못 연다. feeFreeLevMin 이상의 배율은 거래소 수수료율 0(비상금 주머니의 보험료는 그대로)."
+    },
+    {
+      "id": "no_seatbelt", "name": "뜯긴 안전벨트",
+      "perk": "수수료 반값", "flaw": "익절, 손절 예약이 안 걸려요",
+      "lock": { "stops": "안전벨트가 뜯겨 있어요." },
+      "effect": { "feeMul": 0.5, "noStops": true },
+      "_doc": "거래소 수수료율 × feeMul. 익절, 손절을 걸 수 없다(주문에 붙여 보낸 것도 걸리지 않는다). 손으로만 닫는다."
+    },
+    {
+      "id": "scalper", "name": "단타 중독",
+      "perk": "20초 안에 닫으면 수수료 환급", "flaw": "1분 넘게 들면 생활비 두 배",
+      "effect": { "refundWithinSec": 20, "holdOverSec": 60, "livingMulOnHold": 2 },
+      "_doc": "연 지 refundWithinSec 초 안에 닫은 판(강제 청산 제외)은 들어갈 때 낸 수수료를 돌려받고 나올 때 수수료도 없다. 한 판을 holdOverSec 초 넘게 들면 그 정산의 생활비 × livingMulOnHold(run.livingMulNext, 정산이 지운다)."
+    },
+    {
+      "id": "no_ramen", "name": "라면 끊기",
+      "perk": "생활비 0", "flaw": "오소리 한도가 10만 적어요",
+      "effect": { "livingMul": 0, "limitCut": { "shark1": 100000 } },
+      "_doc": "정산 생활비 × livingMul. 오소리 한도 50만 → 40만(시작 빚이 40만이라 갚기 전에는 더 못 빌린다). 낼 생활비가 없으니 연속 청산의 라면값도 없다."
+    },
+    {
+      "id": "fly_only", "name": "외길 인생",
+      "perk": "날다람쥐 수수료 없음, 고비 보상 더", "flaw": "다른 종목은 못 사요",
+      "lock": { "market": "이번 생은 날다람쥐코인만." },
+      "effect": { "onlyMarket": "FLY", "feeFreeMarket": "FLY", "popPlus": 0.005 },
+      "_doc": "onlyMarket 밖의 종목에는 새 판을 못 연다. 그 종목의 거래소 수수료율 0. 고비 보상의 몫 + popPlus(나무의 상한 3% 는 넘지 않는다: ranking/src/verify.ts popRateMax). 나무에 고비 보상이 없는 생도 이 몫은 받는다."
+    },
+    {
+      "id": "boss_promo", "name": "오소리 특판",
+      "perk": "손에 5만 더", "flaw": "빚도 5만 더, 오소리 이자 25% 더",
+      "effect": { "startCash": 50000, "startDebt": { "shark1": 50000 }, "rateMul": { "shark1": 1.25 } },
+      "_doc": "고르는 순간 손의 돈 + startCash, 빚 + startDebt(재산은 그대로). 그 돈줄의 금리 × rateMul(물려받은 코인 빚의 금리 상한에도 곱한다: 0.8% → 1.0%)."
+    },
+    {
+      "id": "beast_heart", "name": "야수의 심장",
+      "perk": "죽다 살아난 판은 나올 때 무료", "flaw": "반 익절, 물타기를 못 해요",
+      "lock": { "half": "야수는 반만 먹지 않아요.", "water": "야수는 물을 타지 않아요." },
+      "effect": { "exitFreeDanger": 0.7, "noHalf": true, "noWater": true },
+      "_doc": "들고 있는 동안 위험(futuresMath.ts dangerOf)이 exitFreeDanger 를 넘겼던 판은 나올 때 수수료 0. 반 익절(나무 A1)과 물타기(나무 B3b)를 못 쓴다. 마진콜 전화(B2)로 넣는 돈은 된다."
+    },
+    {
+      "id": "weasel_vip", "name": "족제비 지인",
+      "perk": "첫 VIP 특약 무료, 가입비 반값", "flaw": "리딩방 문자 두 배, 보수 25%",
+      "needs": "leadroom",
+      "effect": { "leadroom": { "firstVipFree": true, "joinFeeMul": 0.5, "dmMul": 2, "successFee": 0.25 } },
+      "_doc": "3단계의 불법 VIP 리딩방이 읽는다(engine/leadroom.ts). 리딩방이 생기기 전에는 카드가 나오지 않는다."
+    },
+    {
+      "id": "credit_cut", "name": "신용불량 각오",
+      "perk": "캐피탈, 까마귀 이자 25% 깎임", "flaw": "오소리는 더 안 빌려줘요",
+      "effect": { "rateMul": { "capital": 0.75, "shark2": 0.75 }, "noBorrow": ["shark1"] },
+      "_doc": "캐피탈과 까마귀(엔진 shark2)의 금리 × 0.75. 오소리에게는 갚은 뒤에도 다시 못 빌린다(한도 = 지금 빚)."
+    },
+    {
+      "id": "plain", "name": "평범한 다로미",
+      "perk": "하던 대로", "flaw": "달라지는 것 없음",
+      "effect": {}
+    }
+  ]
+}

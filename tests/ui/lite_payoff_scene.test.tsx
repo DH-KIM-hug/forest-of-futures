@@ -17,7 +17,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   applyLiteText();
-  useProto.getState().patch({ prologue: false, loanTaken: true, tutorial: 'done', seen: {}, scenes: [], tab: 'map' });
+  useProto.getState().patch({ prologue: false, seen: {}, scenes: [], tab: 'map' });
 });
 afterEach(() => {
   localStorage.clear();

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { prologuePages, type Balloon, type Panel, type Twist, type Word } from './manga';
 import { useLite, endSeq } from './liteStore';
+import { LiteTraitPick } from './LiteTraitPick';
 import { play } from '../audio';
 import { reduced } from '../fx';
 import './lite.css';
@@ -164,6 +165,6 @@ export function LiteManga({ onDone, canSkip }: { onDone: () => void; canSkip: bo
 /** 짧은 시퀀스(빚의 유혹, 파산의 표제지)를 띄운다 */
 export function LiteSeqHost() {
   const seq = useLite((s) => s.seq);
-  if (!seq) return null;
+  if (!seq) return <LiteTraitPick />; // 이번 생의 사정(재미 확장 2번): 만화가 없는 자리에서, 고를 카드가 있으면 내민다
   return <MangaReader key={seq.k} panels={seq.panels} onDone={endSeq} canSkip label={seq.label} endHint="눌러서 닫기" id={seq.id} endBtn={seq.endBtn} />;
 }

@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { A, bare, openFutures, settleOnce, tickN } from './helpers';
 import { balance } from '../../src/engine/data';
-import { applyBirth, baseFeeRate, feeEventLeft, feeRate, freeTradesUsed, openingEvent } from '../../src/engine/skilltree';
+import { applyBirth, baseFeeRate, feeEventLeft, feeRate, freeTradesUsed, openingEvent, paidFeeRate } from '../../src/engine/skilltree';
 import { exitFee, liqPrice } from '../../src/engine/futures';
 import { createGame } from '../../src/engine/game';
 import { migrate } from '../../src/engine/save';
@@ -151,19 +151,55 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(exitFee(g.run.positions.DTC)).toBe(0);
     expect(g.run.stats.eventNotional).toBe(1_000_000); // 무료로 오간 크기에는 무료 추가 진입도 들어간다
   });
-  it('무료로 연 판이어도 무료 거래를 다 쓴 뒤의 추가 진입은 지금 수수료율로 낸다. 나올 때는 그 몫만 낸다(판 하나로 끝없이 무료 거래를 할 수 없다)', () => {
+  it('무료로 연 판은 무료 거래를 다 쓴 뒤에도 추가 진입이 무료다(쪼개 넣기의 둘째, 셋째 몫도 같은 주문이다)', () => {
     act1(true);
     const g = trader();
     g.run.stats.freeTradesUsed = 9;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 50_000 }).ok).toBe(true);
+    expect(feeEventLeft(g.run)).toBe(0);
     const before = g.run.cash;
     expect(A(g, { type: 'add', market: 'DTC', margin: 50_000 }).ok).toBe(true);
-    expect(before - g.run.cash).toBe(50_000 + 50); // 추가로 넣은 50만 × 0.01%
+    expect(A(g, { type: 'add', market: 'DTC', margin: 50_000 }).ok).toBe(true);
+    expect(before - g.run.cash).toBe(100_000);
     const p = g.run.positions.DTC;
-    expect(p.feeRate).toBeCloseTo(0.00005, 12); // 무료 50만 + 유료 50만의 가중 평균
-    expect(exitFee(p)).toBe(50); // 나올 때도 유료로 넣은 몫만
+    expect(p).toMatchObject({ feeRate: 0, feesPaid: 0, feeFree: true });
+    expect(exitFee(p)).toBe(0);
     expect(freeTradesUsed(g.run)).toBe(10);
-    expect(g.run.stats.eventNotional).toBe(500_000); // 유료 추가 진입은 무료로 오간 크기에 들지 않는다
+    expect(g.run.stats.eventNotional).toBe(1_500_000);
+  });
+  it('반 익절을 한 판의 추가 진입은 수수료를 낸다, 무료 거래가 남아 있어도(판 하나를 넣었다 뺐다 하며 끝없이 무료로 거래할 수 없다)', () => {
+    act1(true);
+    const g = trader({ R: 1, A1: 1 });
+    g.run.stats.freeTradesUsed = 8;
+    expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true);
+    expect(feeEventLeft(g.run)).toBe(1);
+    const p0 = g.run.refPrice.DTC;
+    tickN(g, 1, { DTC: p0 * 1.001 });
+    expect(A(g, { type: 'half', market: 'DTC' }).ok).toBe(true); // 무료로 연 판이라 반 익절의 출구도 무료다
+    const p = g.run.positions.DTC;
+    expect(p.notional).toBe(1_000_000);
+    const paid = paidFeeRate(g, 200);
+    expect(paid).toBeGreaterThan(0);
+    expect(paid).toBeLessThan(T.openingEvent.afterFeeRate); // 나무의 할인(A1)은 붙는다
+    const before = g.run.cash;
+    expect(A(g, { type: 'add', market: 'DTC', margin: 10_000 }).ok).toBe(true);
+    const fee = Math.ceil(2_000_000 * paid - 1e-9); // 엔진의 올림(ceilS)
+    expect(fee).toBe(185); // 200만 × 0.01% × (1 − 단골 수수료 7.5%)
+    expect(before - g.run.cash).toBe(10_000 + fee);
+    expect(p.feeRate).toBeCloseTo((paid * 2_000_000) / 3_000_000, 12); // 무료 100만 + 유료 200만의 가중 평균
+    expect(Math.abs(exitFee(p) - fee)).toBeLessThanOrEqual(1); // 나올 때도 유료로 넣은 몫만
+    expect(feeEventLeft(g.run)).toBe(1); // 무료 거래는 그대로 남아 있다
+    expect(g.run.stats.eventNotional).toBe(2_000_000); // 유료 추가 진입은 무료로 오간 크기에 들지 않는다
+    // 넣었다 뺐다를 되풀이해도 넣을 때마다 낸다
+    let fees = 0;
+    for (let i = 0; i < 5; i++) {
+      tickN(g, 1, { DTC: g.run.prices.DTC * 1.001 });
+      expect(A(g, { type: 'half', market: 'DTC' }).ok).toBe(true);
+      const paidBefore = g.run.positions.DTC.feesPaid;
+      expect(A(g, { type: 'add', market: 'DTC', margin: 10_000 }).ok).toBe(true);
+      fees += g.run.positions.DTC.feesPaid - paidBefore;
+    }
+    expect(fees).toBe(5 * fee);
   });
   it('수수료를 내고 연 판의 추가 진입은 그 판을 열 때의 수수료율로 낸다', () => {
     act1(true);

@@ -7,6 +7,7 @@ import { createGame, type NewGameOpts } from './game';
 import { settleSec } from './pace';
 import { netWorth } from './selectors';
 import { applyLitePerks } from './liteFruit';
+import { offerLiteTraits } from './liteTraits';
 import type { GameState, RunState } from './types';
 
 export interface LiteData {
@@ -52,5 +53,6 @@ export function liteAfterLoan(g: GameState): void {
   for (let i = 0; i < LITE.rebirthLoans; i++) must(act(g, { type: 'borrow', lender: 'shark1' }), '대출');
   if (!run.futures.open) must(act(g, { type: 'openAccount', sponsor: true }), 'FRX 계좌');
   applyLitePerks(g); // 도감 덤(U-62): 5개 = 손에 +1만, 10개 = 코인 빚 이자 −10%
+  offerLiteTraits(g); // 이번 생의 사정(재미 확장 2번): 둘째 생부터 카드 세 장을 내민다. 고르는 것은 화면이 pickTrait 로
   run.settleIn = settleSec(run);
 }

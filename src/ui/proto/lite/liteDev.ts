@@ -1,4 +1,4 @@
-// 라이트 모드의 켜기와 화면 확인용 장면(?proto=1&lite=1&pdev=lite_*). 엔진 규칙은 건드리지 않는다: 장면은 엔진 행동과 진입가 옮기기로만 만든다.
+// 게임 켜기와 화면 확인용 장면(&pdev=lite_*). 엔진 규칙은 건드리지 않는다: 장면은 엔진 행동과 진입가 옮기기로만 만든다.
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
 import { clone, stepMut } from '../../../engine/game';
@@ -22,7 +22,7 @@ export const mangaWanted = (): boolean => q.get('pmanga') === '1' || (!pdev && q
 /** 라이트의 첫 생 화면 상태: 도입 만화가 첫 대출까지 보여 준 뒤다(LITE_CONTI 컷 7). 탭은 없고 거래소가 한 화면이다(빌리고 갚기는 거래소 안 「대출」, U-61).
  *  짜 둔 시세는 없다(첫 판은 길잡이가 날다람쥐코인으로 맞춰 줄 뿐, 값은 진짜). afterManga = 만화를 막 덮었다: 대부의 한마디(장면 A) */
 export function liteBoot(afterManga = false): void {
-  useProto.getState().patch({ tab: 'phone', everUnlocked: { map: true, phone: true }, visited: { map: true, phone: true }, loanTaken: true, tutorial: 'done', firstTry: 3, seen: { ...useProto.getState().seen, office: true } });
+  useProto.getState().patch({ tab: 'phone', firstTry: 3, seen: { ...useProto.getState().seen, office: true } });
   useUI.getState().setTrade({ market: 'FLY' });
   // 만화를 막 덮었다: 오소리 대부의 날다람쥐코인 길잡이(lite/FlyTutorial.tsx). 끝까지 보거나 건너뛰면 저장에 남는다(flyTut)
   if (afterManga) {
@@ -37,8 +37,12 @@ const A = (g: GameState, action: Action) => stepMut(g, { type: 'action', action 
 /** 첫 대출을 받고 거래소를 보는 판 */
 function ready(base: GameState): GameState {
   const g = clone(base); // 새 판은 이미 첫 대출 뒤다(dev.ts freshGame)
-  useProto.getState().patch({ loanTaken: true, tab: 'phone', everUnlocked: { map: true, phone: true }, visited: { map: true, phone: true }, seen: { office: true, firstSettle: true, feeEventSms: true, flyNews: true }, cutCount: 1 });
+  useProto.getState().patch({ tab: 'phone', seen: { office: true, firstSettle: true, feeEventSms: true, flyNews: true }, cutCount: 1 });
   return g;
+}
+/** 소개받을 곳을 막는다(U-65): 숲속 캐피탈을 한도까지 빌려 둔다. 이 뒤에 오소리 이자를 못 내면 캐피탈이 대신 내 주지 못해 그 정산에 파산한다 */
+function useUpCapital(g: GameState): void {
+  while (A(g, { type: 'borrow', lender: 'capital' }).ok) { /* 한도까지 */ }
 }
 /** FLY 200배 한 판을 연다(발도장 포함). 진입가는 entryK 배 */
 function fly200(g: GameState, dir: 1 | -1, pct: number, entryK: number, tp: number | null = null): void {
@@ -172,9 +176,11 @@ export function liteScene(name: string, base: GameState): GameState {
       return g;
     }
     case 'lite_broke': {
-      // 마지막 연체 직전: 손에 0, 오소리 연체 1회, 정산 3초 전. 엔진 정산이 파산을 선언한다
+      // 마지막 정산 직전: 손에 0, 오소리와 캐피탈을 한도까지 빌렸다(더 소개받을 곳이 없다), 정산 3초 전. 엔진 정산이 파산을 선언한다
       const g = ready(base);
       while (A(g, { type: 'borrow', lender: 'shark1' }).ok) { /* 한도까지 */ }
+      useUpCapital(g);
+      P.patch({ seen: { ...useProto.getState().seen, capitalSms: true } });
       // 판에 전부 걸어 둔 채(10배 롱) 이자를 못 낸다: 걸어 둔 돈은 압류되지도 이자로 나가지도 않는다
       A(g, { type: 'open', market: 'FLY', dir: 1, lev: 10, marginPct: 100, sl: null, tp: null });
       g.run.cash = 0;
@@ -187,6 +193,7 @@ export function liteScene(name: string, base: GameState): GameState {
     case 'lite_rebirth': {
       const g = ready(base);
       while (A(g, { type: 'borrow', lender: 'shark1' }).ok) { /* 한도까지 */ }
+      useUpCapital(g);
       g.run.cash = 0; g.run.debts.shark1.overdue = 1; g.run.settleIn = 1;
       stepMut(g, { type: 'tick', tick: { n: g.run.tick + 1, st: 'open', p: Object.fromEntries(Object.entries(g.run.prices).map(([k, v]) => [k, [v, 1, 0.5] as [number, number, number]])) } });
       if (g.run.over) { A(g, { type: 'estateNext' }); A(g, { type: 'inherit', branch: 'renounce' }); }
@@ -194,7 +201,7 @@ export function liteScene(name: string, base: GameState): GameState {
       return g;
     }
     case 'lite_end': case 'lite_book': {
-      // 라이트 엔딩 카드(LiteEnding.tsx): 연체 파산을 엔진으로 일으키고, &pend=LE04 면 그 엔딩으로 바꿔 보인다. lite_book = 도감에 14개를 채운 채
+      // 엔딩 카드(LiteEnding.tsx): 소개받을 곳이 없는 채 이자를 못 내는 파산을 엔진으로 일으키고, &pend=LE04 면 그 엔딩으로 바꿔 보인다. lite_book = 도감에 14개를 채운 채
       const g = ready(base);
       const q = new URLSearchParams(window.location.search);
       // &pseen=9 = 도감에 미리 9개(LE40 부터 거꾸로, 고른 엔딩은 빼고). 다음 엔딩이 10개째 보상을 받는 자리
@@ -203,6 +210,7 @@ export function liteScene(name: string, base: GameState): GameState {
       if (pre > 0) { g.family.liteBook ??= {}; for (const e of [...liteEndings].reverse().filter((x) => x.id !== want).slice(0, pre)) g.family.liteBook[e.id] = { count: 1, firstAt: 1 }; }
       if (want && liteEndingById[want]) liteDevPick.id = want;
       if (want && liteEndingById[want] && q.get('prepeat') === '1') (g.family.liteBook ??= {})[want] = { count: 1, firstAt: 1 }; // 다시 본 엔딩(열매 0)
+      useUpCapital(g);
       g.run.cash = 0; g.run.debts.shark1.overdue = 1; g.run.settleIn = 1;
       stepMut(g, { type: 'tick', tick: { n: g.run.tick + 1, st: 'open', p: Object.fromEntries(Object.entries(g.run.prices).map(([k, v]) => [k, [v, 1, 0.5] as [number, number, number]])) } });
       return g;

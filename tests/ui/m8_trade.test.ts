@@ -1,13 +1,8 @@
 // M8 화면(거래 탭·선물 계좌 개설·시간표)의 읽기 모델 시험.
 import { describe, expect, it } from 'vitest';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { A, bare, openFutures, settleOnce } from '../engine/helpers';
 import { chartModel, awayModel, awayDuration, gateLines, levRuler, orderPreview, positionView, shortLine, tradeMode, tutorialLine, fmtPrice } from '../../src/ui/vm/trade';
-import { tickerNotice } from '../../src/ui/vm/village';
-import { ChartBox } from '../../src/ui/trade/Chart';
 import { onBackground } from '../../src/engine/offline';
-import { EDU_PAGES } from '../../src/ui/trade/FuturesOpen';
 import type { AwayReport } from '../../src/engine/types';
 
 describe('AC-v2-24 거래 탭 잠금 3단계', () => {
@@ -29,10 +24,6 @@ describe('AC-v2-24 거래 탭 잠금 3단계', () => {
     expect(A(g, { type: 'openAccount' }).ok).toBe(true);
     expect(tradeMode(g).mode).toBe('orders');
   });
-  it('사전교육은 3장', () => {
-    expect(EDU_PAGES).toHaveLength(3);
-    expect(EDU_PAGES[2].t).toContain('내려도 벌 수 있습니다');
-  });
 });
 
 describe('AC-v2-145 차트 세로축', () => {
@@ -50,21 +41,6 @@ describe('AC-v2-145 차트 세로축', () => {
     const m = chartModel([1, 1, 1, ...Array.from({ length: 120 }, () => 100)]);
     expect(m.dataLo).toBeLessThan(m.dataHi);
     expect(m.n).toBe(120);
-  });
-});
-
-describe('AC-v2-144 차트 사각형은 깨끗하다', () => {
-  it('차트 상자 안에는 캔버스 하나뿐(얼굴·잎·말풍선·문구 없음)', () => {
-    const html = renderToStaticMarkup(createElement(ChartBox, { market: 'DTC', prices: [1, 2, 3], lines: [], up: '#f00', down: '#00f' }));
-    expect(html).toMatch(/^<div class="chartbox" data-chart="DTC"><canvas[^>]*><\/canvas><\/div>$/);
-    expect(html).not.toMatch(/<img|<span|<p|<svg|<i /);
-  });
-  it('차트 CSS 에 장식(가상 요소·배경 그림)이 없다', async () => {
-    const fs = await import('node:fs');
-    const css = fs.readFileSync('src/ui/styles.css', 'utf8');
-    expect(css).not.toMatch(/\.chartbox[^{]*::(before|after)/);
-    const rules = css.match(/\.chartbox[^{}]*\{[^}]*\}/g) ?? [];
-    for (const r of rules) expect(r).not.toMatch(/url\(/);
   });
 });
 
@@ -136,22 +112,6 @@ describe('포지션 줄·숏 보험 줄·처음 세 번 설명', () => {
     expect(tutorialLine(g)).toContain('배율');
     g.run.futures.closedTrades = 3;
     expect(tutorialLine(g)).toBeNull();
-  });
-});
-
-describe('AC-v2-98 앱이 가려질 때 속보 띠', () => {
-  it('포지션 수와 가장 가까운 청산가까지의 거리가 사실 문장으로 한 번', () => {
-    const g = bare();
-    openFutures(g, 50);
-    g.run.cash = 100_000;
-    A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, marginPct: 25 });
-    onBackground(g);
-    const n = tickerNotice(g.run)!;
-    expect(n.kind).toBe('wire');
-    expect(n.text).toMatch(/포지션 1개/);
-    expect(n.text).toMatch(/청산가까지 \d+\.\d%/);
-    settleOnce(g, 1);
-    expect(tickerNotice(g.run)?.text ?? '').not.toMatch(/청산가까지/);
   });
 });
 

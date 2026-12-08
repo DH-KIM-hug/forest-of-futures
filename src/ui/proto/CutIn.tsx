@@ -8,12 +8,10 @@ import { comma } from '../../engine/util';
 import { O } from './art';
 import { play } from './audio';
 import { Typed, useSpeech } from './speech';
-import { say } from './watch';
-import { hlPanel, hlSel, hlTab, markTip } from './guide';
+import { hlSel, hlTab, markTip } from './guide';
 import { choicesShown } from './rankUnlock';
 import { ReceiptFrame } from './lite/ReceiptFrame';
 
-const TAB_LABEL: Record<string, string> = { map: '지도', phone: '거래소', lot: '집' };
 import heroFront from './img/hero_front.png';
 import smsPhone from './img/sms_phone.webp';
 import { sprite, BUST_OF, blinkOf } from './sprites';
@@ -105,12 +103,6 @@ function CutInScene({ sc }: { sc: Scene }) {
     const cur = P.scenes[0];
     if (!cur) return;
     const patch: Record<string, unknown> = { scenes: P.scenes.slice(1), seen: { ...P.seen, [cur.id]: true } };
-    if (cur.unlock && !P.everUnlocked[cur.unlock]) {
-      patch.everUnlocked = { ...P.everUnlocked, [cur.unlock]: true };
-      patch.visited = { ...P.visited, [cur.unlock]: false };
-      play('unlock_tab');
-      say(cur.unlock === 'map' ? '마을 지도를 펼쳤다' : cur.unlock === 'phone' ? '숲거래소 앱을 열 수 있다' : `${TAB_LABEL[cur.unlock]} 탭이 열렸다`);
-    }
     if (held.current) { held.current = false; useGame.getState().setSpeed(1); }
     P.patch(patch);
     cur.onEnd?.();
@@ -129,10 +121,7 @@ function CutInScene({ sc }: { sc: Scene }) {
     if (!line.hl) { setSpot(null); return; }
     const tab = hlTab(line.hl);
     const P = useProto.getState();
-    if (tab && P.tab !== tab && (tab === 'lot' || P.everUnlocked[tab])) P.setTab(tab);
-    // 집 아래 판은 이 줄이 짚는 것이 보이는 상태로 맞춘다(U-34: 세상의 인물과 한 줄 = 접힘, 칸·견줌 막대 = 펴짐)
-    const panel = hlPanel(line.hl);
-    if (panel) P.setPanel(panel === 'open');
+    if (tab && P.tab !== tab) P.setTab(tab);
     const sel = hlSel(line.hl);
     let scrolled = false;
     const measure = () => {
@@ -196,7 +185,6 @@ function CutInScene({ sc }: { sc: Scene }) {
           </div>
         )}
         {n > 1 && <div className="dots" aria-label={`${i + 1}/${n}`}>{sc.lines.map((_, k) => <i key={k} className={k <= i ? 'on' : ''} />)}</div>}
-        {last && sc.unlock && !pick && <div className="unl">끝나면 {TAB_LABEL[sc.unlock]} 탭이 열린다</div>}
         {pick && (
           <div className={'pick' + (pick.some((c) => c.primary) ? '' : ' even')} data-cash={cashNow}>
             {pick.map((c) => { const sub = c.subOf ? c.subOf() : c.sub; return (

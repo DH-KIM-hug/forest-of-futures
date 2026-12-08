@@ -10,3 +10,10 @@
 .manga-cut .mc-winbox .wb-n { font-size: max(11px, 3.4cqw); }
 .manga-cut .mc-winbox .wb-p, .manga-cut .mc-winbox .wb-m { font-size: max(11px, 3.1cqw); }
 .manga-cut .mc-winbox .wb-g { font-size: 4cqw; }
+/* 상자와 도장이 그림 칸 안에 다 든다(2026-12-08, U-79 로 거래 화면 차트 위에도 뜨면서 고침).
+   전에는 폭 52% 에 안쪽 여백과 테두리가 더해져 상자가 칸 오른쪽 밖으로 6% 밀려났고, 도장 「WIN!」 은 거의 다 잘렸고, 잔액 상자가 「이익」 을 덮었다.
+   폭에 여백까지 넣고 오른쪽 아래에 붙인다(글줄이 늘면 위로 자란다). 도장은 상자 위 모서리에 걸치되 칸 안쪽에, 잔액 상자는 결과 상자 앞에서 멈춘다 */
+.manga-cut .mc-winbox { box-sizing: border-box; left: auto; right: 2%; width: 50%; top: auto; bottom: 5%; }
+.manga-cut .mc-winbox em { right: 4%; }
+.manga-cut .mc-winbox .wb-to { white-space: nowrap; }
+.manga-cut .mc-bal { box-sizing: border-box; max-width: 30%; }

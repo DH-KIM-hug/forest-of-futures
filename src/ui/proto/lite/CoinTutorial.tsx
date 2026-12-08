@@ -9,7 +9,6 @@ import { useLiteUnlock } from './liteUnlock';
 import { sprite } from '../sprites';
 import { play } from '../audio';
 import { reduced } from '../fx';
-import { isLite } from '../config';
 import { useSpeech, Typed } from '../speech';
 import { boxOf, holePath, placeBubble, PAD, LITE_CLOSE_SELECTOR, type Box, type Layout } from './FlyTutorial';
 import { COIN_ACT_MARKET, COIN_SEL, COIN_STEPS, type CoinTarget } from './coinTutSteps';
@@ -25,7 +24,7 @@ export function CoinTutorial() {
   const prologue = useProto((s) => s.prologue);
   const flyRun = useProto((s) => s.flyTut === 'run');
   const stamps = useLiteUnlock((s) => s.queue.length);
-  if (!isLite || st !== 'run') return null;
+  if (st !== 'run') return null;
   const busy = scenes > 0 || prologue || tab !== 'phone' || stamps > 0 || flyRun;
   return <CoinTutorialOn busy={busy} />;
 }

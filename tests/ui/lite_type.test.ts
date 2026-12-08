@@ -32,7 +32,6 @@ describe('라이트 글자 체계', () => {
 
   it('Jua 는 @fontsource 한 곳에서만 부른다', () => {
     expect(read(join(ROOT, 'src/main.tsx'))).toMatch(/@fontsource\/jua\/korean-400\.css/);
-    expect(read(join(ROOT, 'src/ui/styles.css'))).not.toMatch(/@font-face/);
     expect(existsSync(join(ROOT, 'public/fonts/Jua-Regular.ttf'))).toBe(false);
   });
 });

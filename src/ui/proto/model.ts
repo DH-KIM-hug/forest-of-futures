@@ -25,26 +25,14 @@ export function officeOffer(g: GameState): { lend: number; ratePct: number; room
 /** 정산당 금리 → 화면의 % 숫자(소수 둘째 자리까지, 끝의 0 은 뺀다): 0.013 → 1.3, 0.02 → 2, 0.0033 → 0.33 */
 export const ratePct = (rate: number): number => Math.round(rate * 10000) / 100;
 
-// ── 목표 사슬 ────────────────────────────────────────────────────────────
-export interface Goal { label: string; cur: number; need: number; done: boolean }
-export interface GoalFlags { everOpened: boolean; waiting: boolean; loanTaken: boolean }
-export const GOAL_COUNT = 5;
-export function goalAt(g: GameState, i: number, f: GoalFlags): Goal {
-  const run = g.run;
-  const mk = (label: string, cur: number, need: number, done = cur >= need): Goal => ({ label, cur: Math.min(cur, need), need, done });
-  const borrowed = f.loanTaken || (run.stats.sharkBorrowed ?? 0) > 0;
-  switch (i) {
-    case 0: return mk('추심원 맞이하기', f.waiting || borrowed || run.settleNo >= 1 ? 1 : 0, 1);
-    case 1: return mk('지도에서 사무소 찾기', borrowed ? 1 : 0, 1);
-    case 2: return mk('중고폰 받기', run.futures.open ? 1 : 0, 1);
-    case 3: return mk('첫 선물 주문 방향 고르기', f.everOpened || Object.keys(run.positions).length > 0 ? 1 : 0, 1);
-    default: return mk('오소리 사무소에서 원금 갚기', (run.stats.stamps ?? 0) > 0 ? 1 : 0, 1);
-  }
-}
-/** 지금 목표 번호: 이미 지난 목표는 되돌아가지 않는다. 끝나면 GOAL_COUNT. */
-export function currentGoal(g: GameState, from: number, f: GoalFlags): number {
-  let i = from;
-  while (i < GOAL_COUNT && goalAt(g, i, f).done) i++;
+// ── 이번 생의 걸음(저장 칸 goalIdx) ─────────────────────────────────────────
+/** 걸음이 오를 때마다 소리가 한 번 난다(watch.ts). 화면에 보이는 것은 없다.
+ *  3 = 판이 깔렸다(새 생의 첫 틱), 4 = 첫 포지션을 열었다, 5 = 오소리 원금을 처음 갚았다. 지난 걸음으로 돌아가지 않는다.
+ *  0~2 는 옛 저장과 새 생의 처음 값이다(판이 깔리는 순간 3 이 된다). everOpened = 이번 생에 포지션을 연 적이 있다 */
+export function currentGoal(g: GameState, from: number, everOpened: boolean): number {
+  let i = Math.max(from, 3);
+  if (i === 3 && (everOpened || Object.keys(g.run.positions).length > 0)) i = 4;
+  if (i === 4 && (g.run.stats.stamps ?? 0) > 0) i = 5;
   return i;
 }
 

@@ -3,16 +3,11 @@
 // 한 줄(tip)은 평생 한 번만 나온다: 본 줄은 localStorage 에 적어 두고, &prologue=1 이나 &guide=1 로 지운다. &guide=0 은 전부 끈다.
 // 숫자는 엔진 값을 받아 끼운다(TipArgs = model.ts tipArgs). 이 파일은 엔진·저장소를 부르지 않는다(시험이 그대로 읽는다).
 import type { Line, Tab, Who } from './protoStore';
-import { isLite } from './config';
 
 /** 비출 수 있는 화면 조각: 화면 쪽에 data-hl="<이름>" 이 붙어 있다. tab 이 있으면 그 탭에서만 보인다(다른 탭이면 그 탭으로 넘긴다).
- *  panel 이 있으면 집 아래 판을 그 상태로 맞춘다(U-34: closed = 접힌 채 세상이 크게, open = 정산 내역이 펴진 채). */
+ *  집 탭과 지도 탭의 조각(목표 막대, 사무소 카드, 빌리기와 갚기 단추)은 그 화면과 함께 없앴다(U-75). */
 export const HL = {
-  goal: { tab: 'lot', panel: 'closed', label: '목표 막대' },
   debt: { label: '빚 칩(빚, 이자, 생활비)' },
-  office: { tab: 'map', label: '오소리 사무소 카드' },
-  borrow: { tab: 'map', label: '빌리기 단추' },
-  pay: { tab: 'map', label: '갚기 단추' },
   orders: { tab: 'phone', label: '롱, 숏 단추' },
   mg: { tab: 'phone', label: '증거금 비율 칩' },
   ruler: { tab: 'phone', label: '배율 눈금' },
@@ -20,11 +15,10 @@ export const HL = {
   cond: { tab: 'phone', label: '손절, 익절 줄' },
   posNet: { tab: 'phone', label: '내 포지션의 손익(수수료 포함)' },
   posLiq: { tab: 'phone', label: '내 포지션의 청산까지' },
-} satisfies Record<string, { tab?: Tab; panel?: 'open' | 'closed'; label: string }>;
+} satisfies Record<string, { tab?: Tab; label: string }>;
 export type HlKey = keyof typeof HL;
 export const hlSel = (k: HlKey): string => `[data-hl="${k}"]`;
 export const hlTab = (k: HlKey): Tab | undefined => (HL[k] as { tab?: Tab }).tab;
-export const hlPanel = (k: HlKey): 'open' | 'closed' | undefined => (HL[k] as { panel?: 'open' | 'closed' }).panel;
 
 /** 대사에 끼우는 숫자(전부 엔진 값) */
 export interface TipArgs {
@@ -36,12 +30,10 @@ export interface TipArgs {
   /** 튜토리얼 거래 배율 */ lev: number;
 }
 
-export type Moment = 'home' | 'hud' | 'map' | 'exchange' | 'goal' | 'position';
+export type Moment = 'hud' | 'exchange' | 'goal' | 'position';
 /** 그 설명이 나오는 때(문서 표와 보고에 쓴다) */
 export const MOMENT: Record<Moment, string> = {
-  home: '프롤로그가 끝나고 집 화면이 처음 뜰 때',
   hud: '첫 수금 안내를 읽은 뒤',
-  map: '지도 탭을 처음 열었을 때(빌리기 전)',
   exchange: '거래소 탭을 처음 열었을 때',
   goal: '첫 주문 전표(뒷면)를 닫은 직후(통화가 끝난 뒤)',
   position: '첫 실전 거래가 청산된 뒤 다음 포지션을 열었을 때',
@@ -58,14 +50,8 @@ const t = (moment: Moment, who: Who, text: TipDef['text'], hl?: HlKey, mood?: Li
 
 /** 튜토리얼 대사 전부. 적힌 순서가 곧 나오는 순서다. */
 export const TIPS = {
-  // ── 집: 정산이 무엇인가(추심원이 문간에서) ──
-  'home.claim': t('home', 'collector', (o) => `이자 ${n(o.claim - o.living)}, 생활비 ${n(o.living)}. 종 치면 ${n(o.claim)} 가지러 올게요.`, 'goal'),
-  // ── 집: 빚 칸과 초당(추심원이 떠난 뒤, 숫자 곁의 도움말) ──
+  // ── 빚 칸(숫자 곁의 도움말) ──
   'hud.debt': t('hud', 'note', (o) => `이자만 내면 원금 ${man(o.debt)}은 그대로다. 원금을 갚으면 이 숫자가 줄어든다.`, 'debt'),
-  // ── 지도: 빌리고 갚는 곳 ──
-  'map.office': t('map', 'note', () => '사무소 문이 열린다. 대부가 맞은편 의자에서 장부를 들어 자리를 내준다.', 'office'),
-  'map.borrow': t('map', 'note', (o) => `빌리는 돈 +${n(o.lend)}, 이자 ${o.rate}%. 오늘부터 정산마다 +${n((o.lend * o.rate) / 100)}.`, 'borrow'),
-  'map.pay': t('map', 'note', () => '갚을 때는 금리가 높은 빚부터 줄어요.', 'pay'),
   // ── 거래소: 첫 주문(사무소에 건 전화) ──
   'fx.lev': t('exchange', 'boss', (o) => `배율은 ${o.lev}배로 걸려 있어요. 1% 움직이면 거신 돈은 ${o.lev}% 움직여요.`, 'ruler', 'smile'),
   'fx.liq': t('exchange', 'boss', (o) => `반대로 약 ${Math.round(100 / o.lev)}% 움직이면 거신 돈을 모두 잃어요.`, 'risk', 'smile'),
@@ -88,9 +74,9 @@ export function T(id: TipId, o: TipArgs): Line {
   const d: TipDef = TIPS[id];
   return { who: d.who, text: d.text(o), mood: d.mood, tip: id, hl: d.hl };
 }
-/** 라이트에서는 포지션 설명만 남긴다. */
+/** 포지션 설명만 남긴다. */
 const LITE_MOMENTS: Moment[] = ['position'];
-export const tipsOf = (m: Moment): TipId[] => (isLite && !LITE_MOMENTS.includes(m) ? [] : TIP_IDS.filter((id) => (TIPS[id] as TipDef).moment === m));
+export const tipsOf = (m: Moment): TipId[] => (!LITE_MOMENTS.includes(m) ? [] : TIP_IDS.filter((id) => (TIPS[id] as TipDef).moment === m));
 export const tips = (m: Moment, o: TipArgs): Line[] => tipsOf(m).map((id) => T(id, o));
 
 // ── 본 줄 기록(평생 한 번) ──────────────────────────────────────────────────

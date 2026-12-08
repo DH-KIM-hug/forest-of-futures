@@ -15,11 +15,10 @@ const fresh = () => { const g = createLiteGame({ seed: 7 }); liteAfterLoan(g); r
 describe('U-61 아는 돈줄과 가장 싼 열린 곳', () => {
   it('처음엔 오소리 사무소뿐, 캐피탈 문자 뒤 캐피탈, 까마귀는 소개와 골목이 열린 뒤. 라이트에 조합은 없다(U-65)', () => {
     const g = fresh();
-    expect(knownLenders(g, { loanTaken: false, capitalKnown: true, viperKnown: true })).toEqual(['shark1']);
-    expect(knownLenders(g, { loanTaken: true, capitalKnown: false, viperKnown: false })).toEqual(['shark1']);
-    expect(knownLenders(g, { loanTaken: true, capitalKnown: true, viperKnown: true })).toEqual(['shark1', 'capital']);
+    expect(knownLenders(g, { capitalKnown: false, viperKnown: false })).toEqual(['shark1']);
+    expect(knownLenders(g, { capitalKnown: true, viperKnown: true })).toEqual(['shark1', 'capital']);
     g.run.shark2Open = true;
-    expect(knownLenders(g, { loanTaken: true, capitalKnown: true, viperKnown: true })).toEqual(['shark1', 'capital', 'shark2']);
+    expect(knownLenders(g, { capitalKnown: true, viperKnown: true })).toEqual(['shark1', 'capital', 'shark2']);
   });
   it('조합은 집이 없으면 닫혀 있고, 가장 싼 곳은 남은 한도가 있는 곳 가운데 다음 금리가 낮은 곳', () => {
     const g = fresh();
@@ -54,7 +53,7 @@ describe('U-61 급할 때 빌리기 말풍선', () => {
 describe('U-61 대출 판의 빌리기와 갚기(지도와 같은 엔진 행동)', () => {
   beforeEach(() => {
     useGame.getState().setGame(fresh());
-    useProto.getState().patch({ loanTaken: true, scenes: [] });
+    useProto.getState().patch({ scenes: [] });
   });
   it('[빌리기]는 한 단위를 빌리고 이자를 한 줄로 말한다', () => {
     const before = useGame.getState().g;

@@ -1,3 +1,4 @@
+import type { ReactNode, Ref } from 'react';
 import './expansionCards.css';
 
 /* ============================================================================
@@ -12,6 +13,12 @@ export interface VipShillMessage {
   who: string;
   text: string;
   time: string;
+  /** 줄의 종류: 공지(sys), 방장(host). 없으면 바람잡이 */
+  kind?: 'sys' | 'host';
+  /** 굵은 줄 */
+  hl?: boolean;
+  /** 줄의 번호(없으면 차례) */
+  id?: string | number;
 }
 
 export interface VipReadingRoomProps {
@@ -24,6 +31,19 @@ export interface VipReadingRoomProps {
   messages: VipShillMessage[];
   onJoin?: () => void;
   onBlock?: () => void;
+  /** 머리의 얼굴(기본 🐍) */
+  avatar?: ReactNode;
+  /** 머리의 작은 줄(기본 「방장 이름 · 실시간 비밀 신호」) */
+  sub?: string;
+  /** 띠의 빨간 꼬리표(기본 「긴급 특급」) */
+  badge?: string;
+  /** 화면 읽기용 이름(기본 「불법 VIP 리딩방」) */
+  label?: string;
+  /** 아래 단추 자리를 통째로 바꾼다(게임의 리딩방: 따라 타기, 특약, 청구서, 각서) */
+  footer?: ReactNode;
+  /** 대화 목록(새 줄이 오면 맨 아래로 내리는 데 쓴다) */
+  chatRef?: Ref<HTMLUListElement>;
+  className?: string;
 }
 
 export function VipReadingRoomCard({
@@ -36,40 +56,49 @@ export function VipReadingRoomCard({
   messages,
   onJoin,
   onBlock,
+  avatar,
+  sub,
+  badge = '긴급 특급',
+  label = '불법 VIP 리딩방',
+  footer,
+  chatRef,
+  className,
 }: VipReadingRoomProps) {
   return (
-    <article className="exp-vip" aria-label="불법 VIP 리딩방">
+    <article className={'exp-vip' + (className ? ' ' + className : '')} aria-label={label}>
       <div className="exp-vip-banner">
-        <span className="exp-vip-badge">긴급 특급</span>
+        <span className="exp-vip-badge">{badge}</span>
         <span>★ {winRateClaim} ★</span>
       </div>
       <div className="exp-vip-head">
-        <span className="exp-vip-avatar" aria-hidden="true">🐍</span>
+        <span className="exp-vip-avatar" aria-hidden="true">{avatar ?? '🐍'}</span>
         <div>
           <h4 className="exp-vip-title">{roomTitle}</h4>
-          <div className="exp-vip-sub">방장 {leaderName} · 실시간 비밀 신호</div>
+          <div className="exp-vip-sub">{sub ?? `방장 ${leaderName} · 실시간 비밀 신호`}</div>
         </div>
       </div>
       <div className="exp-vip-signal" data-locked={!joined}>
         {signalText}
       </div>
-      <ul className="exp-vip-chat" aria-label="방 댓글">
+      <ul className="exp-vip-chat" aria-label="방 댓글" ref={chatRef}>
         {messages.map((m, idx) => (
-          <li key={idx}>
-            <b>{m.who}</b>
+          <li key={m.id ?? idx} data-kind={m.kind} data-hl={m.hl ? '' : undefined}>
+            {m.who && <b>{m.who}</b>}
             <span>{m.text}</span>
-            <small>{m.time}</small>
+            {m.time && <small>{m.time}</small>}
           </li>
         ))}
       </ul>
-      <div className="exp-vip-actions">
-        <button type="button" className="exp-vip-join" onClick={onJoin}>
-          {joined ? 'VIP 신호 수신 중' : `입장하기 (${joinFeeLabel})`}
-        </button>
-        <button type="button" className="exp-vip-block" onClick={onBlock}>
-          차단
-        </button>
-      </div>
+      {footer !== undefined ? footer : (
+        <div className="exp-vip-actions">
+          <button type="button" className="exp-vip-join" onClick={onJoin}>
+            {joined ? 'VIP 신호 수신 중' : `입장하기 (${joinFeeLabel})`}
+          </button>
+          <button type="button" className="exp-vip-block" onClick={onBlock}>
+            차단
+          </button>
+        </div>
+      )}
     </article>
   );
 }
@@ -85,6 +114,21 @@ export interface StockCertificateProps {
   /** 받은 배당 횟수(0~5개 도토리 우표가 찍힘) */
   dividendStamps: number;
   onBuy?: () => void;
+  /** 대주주인가(기본: 지분 51% 이상). 게임은 정산을 한 번 넘긴 주식으로만 친다 */
+  majority?: boolean;
+  /** 대주주 명패(기본 「🏛️ 다로미 산하」) */
+  plaque?: string;
+  /** 값 옆의 지난 값 그림 */
+  spark?: ReactNode;
+  /** 지분 줄의 오른쪽 글(기본 「51% 경영권 인수」) */
+  goalLabel?: string;
+  /** 빈 우표 칸의 글자(기본 점 하나) */
+  emptyStamp?: string;
+  /** 아래 단추 자리를 통째로 바꾼다(게임의 숲속 증권: 1주, 10주, 현금 50%, 전량 매도) */
+  footer?: ReactNode;
+  className?: string;
+  /** 증서에 붙이는 표시(data-stock 같은 것) */
+  attrs?: Record<string, string | undefined>;
 }
 
 export function StockCertificateCard({
@@ -97,12 +141,20 @@ export function StockCertificateCard({
   ownedPct,
   dividendStamps,
   onBuy,
+  majority: majorityProp,
+  plaque = '🏛️ 다로미 산하',
+  spark,
+  goalLabel = '51% 경영권 인수',
+  emptyStamp = '·',
+  footer,
+  className,
+  attrs,
 }: StockCertificateProps) {
-  const majority = ownedPct >= 51;
+  const majority = majorityProp ?? ownedPct >= 51;
   const clampedPct = Math.max(0, Math.min(100, ownedPct));
   const clampedStamps = Math.max(0, Math.min(5, dividendStamps));
   return (
-    <article className="exp-cert" data-majority={majority ? 'true' : undefined} aria-label={`${name} 주권 증서`}>
+    <article className={'exp-cert' + (className ? ' ' + className : '')} data-majority={majority ? 'true' : undefined} aria-label={`${name} 주권 증서`} {...attrs}>
       <div className="exp-cert-top">
         <span>{serial}</span>
         <span className="exp-cert-kind">{kindLabel}</span>
@@ -111,9 +163,10 @@ export function StockCertificateCard({
         <div>
           <h4 className="exp-cert-name">{name}</h4>
           <div className="exp-cert-sub">{subtitle}</div>
-          {majority && <span className="exp-cert-plaque">🏛️ 다로미 산하</span>}
+          {majority && <span className="exp-cert-plaque">{plaque}</span>}
         </div>
         <div className="exp-cert-price">
+          {spark}
           <strong>{priceText}</strong>
           <span data-dir={changePct >= 0 ? 'up' : 'down'}>
             {changePct >= 0 ? '+' : '−'}{Math.abs(changePct).toFixed(1)}%
@@ -123,7 +176,7 @@ export function StockCertificateCard({
       <div className="exp-cert-stake">
         <div className="exp-cert-stake-head">
           <span>보유 지분 {clampedPct.toFixed(1)}%</span>
-          <span>51% 경영권 인수</span>
+          <span>{goalLabel}</span>
         </div>
         <div className="exp-cert-bar" role="progressbar" aria-valuenow={Math.round(clampedPct)} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${clampedPct}%` }} />
@@ -133,16 +186,17 @@ export function StockCertificateCard({
         <div className="exp-cert-stamp-row" aria-label={`배당 우표 ${clampedStamps}개`}>
           {Array.from({ length: 5 }, (_, i) => (
             <span key={i} className="exp-postage" data-stamped={i < clampedStamps ? 'true' : undefined}>
-              {i < clampedStamps ? '🌰' : '·'}
+              {i < clampedStamps ? '🌰' : emptyStamp}
             </span>
           ))}
         </div>
-        {onBuy && (
+        {!footer && onBuy && (
           <button type="button" className="exp-vip-block" onClick={onBuy}>
             매수하기
           </button>
         )}
       </div>
+      {footer}
       {majority && (
         <b className="exp-cert-seal" aria-label="대주주 취임 인장">
           대주주<br />취임
@@ -204,12 +258,16 @@ export interface RebirthTraitDeckProps {
   traits: RebirthTraitOption[];
   selectedId: string | null;
   revealed?: boolean;
+  /** 카드 머리의 꼬리표(기본 「유산 패」) */
+  tag?: string;
+  /** 묶음의 이름(화면 읽기용) */
+  label?: string;
   onSelect?: (id: string) => void;
 }
 
-export function RebirthTraitDeck({ traits, selectedId, revealed = true, onSelect }: RebirthTraitDeckProps) {
+export function RebirthTraitDeck({ traits, selectedId, revealed = true, tag = '유산 패', label = '가문의 유산 특성 3택 1', onSelect }: RebirthTraitDeckProps) {
   return (
-    <div className="exp-deck" role="radiogroup" aria-label="가문의 유산 특성 3택 1">
+    <div className="exp-deck" role="radiogroup" aria-label={label}>
       {traits.map(t => {
         const picked = selectedId === t.id;
         return (
@@ -232,7 +290,7 @@ export function RebirthTraitDeck({ traits, selectedId, revealed = true, onSelect
                 {picked && <span className="exp-trait-pick">선택</span>}
                 <div className="exp-trait-num">
                   <span>{t.numeral}</span>
-                  <span>유산 패</span>
+                  <span>{tag}</span>
                 </div>
                 <div className="exp-trait-art">
                   <WoodcutEmblem kind={t.icon} />

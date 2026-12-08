@@ -1,4 +1,4 @@
-// U-45 전광판(랭킹): 제출 기록 만들기(roe · pnl · 시각), "실제 시세 · 튜토리얼 아닌 이긴 거래만" 거르기, 한 생 재산 셈, 보내기 줄(재시도 · 10초 제한 · 거절).
+// U-45 전광판(랭킹): 제출 기록 만들기(roe, pnl, 시각), "실제 시세로 이긴 거래만" 거르기, 한 생 재산 셈, 보내기 줄(재시도 · 10초 제한 · 거절).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   dayRankLine, backoffMs, pnlFloor, rankChangeLine, cleanName, detailText, eligible, emptyQueue, enqueue, holdText, isWinningEntry, lifeDetail, lifeNetWorth, lifeTrades, MIN_INTERVAL_MS, newDeviceId, pumpOnce, tradeDetail, valueText,
@@ -9,14 +9,14 @@ import { weekGapLine } from '../../src/ui/proto/weekly';
 import { __rankState, __resetRankingForTest, observe, rankNetWorth } from '../../src/ui/proto/ranking';
 import { checkLifeShape, checkTradeShape } from '../../ranking/src/verify';
 import { createGame, clone, stepMut } from '../../src/engine/game';
-import { buildScenario } from '../../src/ui/dev';
+import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { useProto } from '../../src/ui/proto/protoStore';
 import type { NetInfo } from '../../src/store/gameStore';
 
 const T0 = 1_760_000_000_000;
 const win = (o: Partial<ClosedTrade> = {}): ClosedTrade => ({
   market: 'DTC', dir: 1, lev: 50, margin0: 10_000, pnl: 1234.4,
-  open: { entryTs: T0, real: true, tutorial: false }, exitTs: T0 + 180_000, realAtExit: true, tutorialAtExit: false, ...o,
+  open: { entryTs: T0, real: true }, exitTs: T0 + 180_000, realAtExit: true, ...o,
 });
 
 describe('U-45 거래 기록: 서버 모양 그대로', () => {
@@ -34,18 +34,16 @@ describe('U-45 거래 기록: 서버 모양 그대로', () => {
   });
 });
 
-describe('U-45 올려도 되는 거래: 실제 시세 · 튜토리얼 아님 · 이긴 것', () => {
+describe('U-45 올려도 되는 거래: 실제 시세, 이긴 것', () => {
   it('실제 시세로 이긴 거래만 거래 판에 간다', () => {
     expect(isWinningEntry(win())).toBe(true);
     expect(isWinningEntry(win({ pnl: -500 }))).toBe(false); // 진 거래(생의 목록에는 들어간다)
     expect(eligible(win({ pnl: -500 }))).toBe(true);
     expect(isWinningEntry(win({ pnl: 0.3 }))).toBe(false); // 반올림하면 0
   });
-  it('연습 시세 · 튜토리얼 · 진입 시각을 모르는 거래는 빠진다', () => {
-    expect(eligible(win({ open: { entryTs: T0, real: false, tutorial: false } }))).toBe(false);
+  it('연습 시세, 진입 시각을 모르는 거래는 빠진다', () => {
+    expect(eligible(win({ open: { entryTs: T0, real: false } }))).toBe(false);
     expect(eligible(win({ realAtExit: false }))).toBe(false);
-    expect(eligible(win({ open: { entryTs: T0, real: true, tutorial: true } }))).toBe(false);
-    expect(eligible(win({ tutorialAtExit: true }))).toBe(false);
     expect(eligible(win({ open: null }))).toBe(false);
     expect(eligible(win({ market: 'XXX' }))).toBe(false);
     expect(eligible(win({ exitTs: T0 }))).toBe(false);
@@ -164,15 +162,14 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
   const live: NetInfo = { source: 'hl', conn: 'open', market: 'open', stale: false, everConnected: true, away: null };
   const sim: NetInfo = { ...live, source: 'sim', conn: 'local' };
   const sent: any[] = [];
-  beforeEach(() => { sent.length = 0; __resetRankingForTest(async (b) => { sent.push(b); return { status: 200, body: { ok: true, rank: 1 } }; }); useProto.getState().patch({ tutorial: 'done' }); });
-  const base = () => buildScenario('trade', createGame({ seed: 7, prices: { DTC: 100, BTH: 100, SMS: 100, MDT: 100, JQQ: 100 } }));
-  const openThenWin = (net: NetInfo, netClose = net, tut: 'done' | 'run' = 'done', enteredAt = T0) => {
+  beforeEach(() => { sent.length = 0; __resetRankingForTest(async (b) => { sent.push(b); return { status: 200, body: { ok: true, rank: 1 } }; }); });
+  /** 첫 대출을 받고 거래소를 보는 판(손에 10만, 빚 40만, FRX 열림) */
+  const base = () => { const g = createLiteGame({ seed: 7, prices: { DTC: 100, BTH: 100, SMS: 100, MDT: 100, JQQ: 100 } }); liteAfterLoan(g); return g; };
+  const openThenWin = (net: NetInfo, netClose = net, enteredAt = T0) => {
     const g0 = base();
     const g1 = clone(g0);
     expect(stepMut(g1, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 25, marginPct: 25, sl: null, tp: null } }).ok).toBe(true);
-    if (tut !== 'done') useProto.getState().patch({ tutorial: 'await' });
     observe(g0, g1, net, enteredAt);
-    if (tut !== 'done') useProto.getState().patch({ tutorial: tut });
     const g2 = clone(g1);
     g2.run.prices.DTC = g1.run.positions.DTC.entry * 1.01; // +1% × 25배
     expect(stepMut(g2, { type: 'action', action: { type: 'close', market: 'DTC' } }).ok).toBe(true);
@@ -215,7 +212,7 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
   it('08시를 걸쳐 이긴 판은 전체와 주간 최고 후보로만 보낸다', () => {
     const local = vi.spyOn(rankingIo, 'rankBoardsOpen', 'get').mockReturnValue(true);
     try {
-      openThenWin(live, live, 'done', Date.parse('2026-12-07T07:59:59+09:00'));
+      openThenWin(live, live, Date.parse('2026-12-07T07:59:59+09:00'));
       const { items } = __rankState().queue;
       expect(items.map(i => i.board).sort()).toEqual(['pnl', 'roe']);
       expect(items.every(i => !i.roundId)).toBe(true);
@@ -247,12 +244,6 @@ describe('U-45 게임을 지켜보며 기록한다(observe)', () => {
   it('들고 있는 사이 연습 시세로 내려갔으면 빠진다', () => {
     openThenWin(live, { ...live, fallback: true });
     expect(__rankState().queue.items.length).toBe(0);
-  });
-  it('튜토리얼 거래(짜 둔 시세)는 어디에도 들어가지 않는다(생도 섞이지 않는다)', () => {
-    openThenWin(live, live, 'run');
-    expect(__rankState().queue.items.length).toBe(0);
-    expect(__rankState().life!.trades.length).toBe(0);
-    expect(__rankState().life!.tainted).toBe(false);
   });
   it('정산 때 이번 생 최고 재산이 0 을 넘으면 재산 판에 넣는다(5번에 한 번까지), 생이 끝나면 한 번 더', () => {
     const g0 = base();

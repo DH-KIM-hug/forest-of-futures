@@ -1,9 +1,9 @@
 // 빌리기와 갚기(지도의 가게 카드와 라이트 거래소의 「대출」이 같이 쓴다, U-61).
-// 엔진 행동(borrow, stamp)과 그 둘레의 이야기(독사의 선이자 조건, 첫 대출의 차용증, 라이트의 빚의 유혹 만화, 캐피탈의 조건 설명)는 한 곳에만 있다.
+// 엔진 행동(borrow, stamp)과 그 둘레의 이야기(까마귀의 선이자 조건, 빚의 유혹 만화, 캐피탈의 조건 설명)는 한 곳에만 있다.
 import { useGame } from '../../store/gameStore';
 import { floorS } from '../../engine/rng';
 import { useProto } from './protoStore';
-import { onFirstOfficeLoan, shortAtSettle } from './watch';
+import { shortAtSettle } from './watch';
 import { clone } from '../../engine/game';
 import { act as engineAct } from '../../engine/actions';
 import { lenderById } from '../../engine/data';
@@ -14,24 +14,16 @@ import { comma } from '../../engine/util';
 import { forecast } from '../../engine/settlement';
 import { ratePct } from './model';
 import { PLACE, STORY } from './text';
-import { isLite } from './config';
 import { temptOnBorrow } from './lite/liteBeats';
 import { play } from './audio';
-import { needsSign, openMainSign } from './loanSign';
-import { useRank } from './ranking';
 
 export const LENDER_IDS = ['shark1', 'capital', 'bank', 'shark2'] as const;
 export const manTxt = (x: number) => (x >= 10000 && x % 10000 === 0 ? `${x / 10000}만` : comma(x));
 
-/** 아는 돈줄: 오소리 사무소는 늘, 캐피탈과 조합은 캐피탈의 문자 뒤, 뒷골목은 모르는 번호의 문자 뒤(U-38) */
-export function knownLenders(g: GameState, s: { loanTaken: boolean; capitalKnown: boolean; viperKnown: boolean }): LenderId[] {
-  // 라이트에는 조합이 없다(U-65). 캐피탈은 문자나 소개 뒤, 까마귀(shark2)는 캐피탈의 소개 뒤
-  return LENDER_IDS.filter((id) => !(g.run.lite && id === 'bank') && (id === 'shark1' || (s.loanTaken && (id === 'shark2' ? s.viperKnown && g.run.shark2Open : s.capitalKnown))));
+/** 아는 돈줄: 오소리 사무소는 늘, 캐피탈은 문자나 소개 뒤, 까마귀(shark2)는 캐피탈의 소개 뒤(U-65). 조합은 없다 */
+export function knownLenders(g: GameState, s: { capitalKnown: boolean; viperKnown: boolean }): LenderId[] {
+  return LENDER_IDS.filter((id) => !(g.run.lite && id === 'bank') && (id === 'shark1' || (id === 'shark2' ? s.viperKnown && g.run.shark2Open : s.capitalKnown)));
 }
-export const knownNow = (g: GameState): LenderId[] => {
-  const P = useProto.getState();
-  return knownLenders(g, { loanTaken: P.loanTaken, capitalKnown: !!P.seen.capitalSms, viperKnown: !!P.seen.viperSms });
-};
 
 /** 선이자 비율: 엔진 borrow 와 같은 값(까마귀는 가문 특성이 바꿀 수 있다) */
 export const upfrontOf = (g: GameState, id: LenderId): number => (id === 'shark2' ? traitVal(g, 'shark2Upfront') : null) ?? upfrontBase(g, id);
@@ -72,7 +64,7 @@ export function quickBorrowWhy(g: GameState, o: { orderShort: boolean }): QuickW
 /** 다음 정산에 낼 돈(이자 + 생활비 + 일당) */
 export const dueNext = (g: GameState): number => { const f = forecast(g); return f.interest + f.living + f.wages; };
 
-/** 빌린다. 처음 오소리 사무소: 이름이 없으면 차용증부터. 뒷골목의 처음: 독사가 조건부터 말한다. 결과 한 줄을 돌려준다(장면으로 넘어갔으면 null) */
+/** 빌린다. 반짝 전당포의 처음: 까마귀가 조건부터 말한다. 결과 한 줄은 onMsg 로 돌려준다 */
 export function borrowAt(id: LenderId, onMsg: (m: string) => void, agreed = false): void {
   const before = useGame.getState().g;
   const firstAt = ((before.run.stats[`borrow.${id}`] as number | undefined) ?? 0) === 0;
@@ -87,14 +79,12 @@ export function borrowAt(id: LenderId, onMsg: (m: string) => void, agreed = fals
       ] });
     return;
   }
-  if (id === 'shark1' && !useProto.getState().loanTaken && !agreed && needsSign(useRank.getState().name)) { play('ui_tap'); openMainSign(() => borrowAt('shark1', onMsg, true)); return; }
   const r = useGame.getState().act({ type: 'borrow', lender: id, consent: true });
   play(r.ok ? 'collector_paid' : 'insufficient');
   // 늘어난 빚(장부)과 손에 든 돈(선이자 뺀 것)을 같이 적는다: 빌리기 단추의 두 숫자와 같은 뜻
   const added = useGame.getState().g.run.debts[id].principal - before.run.debts[id].principal;
   onMsg(r.ok ? `${PLACE[id].name}: 빚 +${comma(added)}, 받는 돈 ${comma(r.amount ?? 0)}. 이제 정산마다 이자 ${comma(interestDue(useGame.getState().g, id))}.` : r.msg ?? '지금은 처리할 수 없어요');
-  if (r.ok && id === 'shark1') onFirstOfficeLoan(before);
-  if (r.ok && isLite) temptOnBorrow(before, id, r.amount ?? 0);
+  if (r.ok) temptOnBorrow(before, id, r.amount ?? 0);
   if (r.ok && id === 'capital' && firstAt) useProto.getState().pushScene({ id: 'capitalIntro', lines: STORY.capitalIntro({ amount: r.amount ?? 0, ratePct: ratePct(lenderRate(before, 'capital')) }) });
 }
 

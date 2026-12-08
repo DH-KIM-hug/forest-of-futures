@@ -30,9 +30,3 @@ export function pushPop(text: string, cls: string, market: string, snd?: () => v
   waiting++;
   window.setTimeout(() => { waiting--; show(text, cls, market, snd, sub); }, wait);
 }
-
-let pingK = 0;
-/** 나무가 판에 한 일(U-50): 거래소 머리의 「나무」 칩이 반짝인다(id = 노드) */
-export function treePing(id: string, text: string): void {
-  useProto.getState().patch({ treePing: { k: ++pingK, id, text } });
-}

@@ -12,10 +12,10 @@ import { dangerOf, nextMilestone, type WinTier } from './tension';
 import { useProto } from './protoStore';
 import { useGame } from '../../store/gameStore';
 import { balance } from '../../engine/data';
-import { useOpenPositions } from './Lot';
+import { useOpenPositions } from './openPositions';
 import { coinLogo } from './coins';
 import { play, later } from './audio';
-import { pushPop, treePing } from './popBus';
+import { pushPop } from './popBus';
 import { popBonusAmt } from '../../engine/skilltree';
 
 /** 0 → v 로 ms 동안 굴러 오른다(처음엔 빠르게, 끝에서 느리게) */
@@ -32,7 +32,7 @@ function useRollFromZero(v: number, ms: number): number {
   return d;
 }
 
-export function WinBurst({ tier, pnl, margin, streak, lev, onDone, name, dir, how, market, home, record, rankUp }: { tier: WinTier; pnl: number; margin: number; streak: number; lev: number; onDone: () => void; name?: string; dir?: 1 | -1; how?: 'tp' | 'close' | 'sl'; market?: string; home?: boolean; record?: boolean; rankUp?: string }) {
+export function WinBurst({ tier, pnl, margin, streak, lev, onDone, name, dir, how, market, home, record }: { tier: WinTier; pnl: number; margin: number; streak: number; lev: number; onDone: () => void; name?: string; dir?: 1 | -1; how?: 'tp' | 'close' | 'sl'; market?: string; home?: boolean; record?: boolean }) {
   const life = tier.lv >= 3 ? 3000 : tier.lv === 2 ? 2500 : 1800;
   useEffect(() => { const t = window.setTimeout(onDone, life); return () => window.clearTimeout(t); }, []);
   const shown = useRollFromZero(Math.round(pnl), tier.lv >= 3 ? 1100 : 800);
@@ -57,10 +57,9 @@ export function WinBurst({ tier, pnl, margin, streak, lev, onDone, name, dir, ho
         <b className="word">{tier.word}{tier.lv >= 3 ? '!' : ''}</b>
         <b className="money">+{comma(shown)}</b>
         <small className="cap">넣은 돈 {comma(Math.round(margin))} → {comma(Math.round(margin + pnl))} <em>{roe >= 100 ? `${(1 + roe / 100).toFixed(1)}배` : `+${roe.toFixed(0)}%`}</em></small>
-        {(streak >= 2 || lev >= 100 || record || rankUp) && (
+        {(streak >= 2 || lev >= 100 || record) && (
           <span className="chips">
             {record && <i className="rec" data-record>신기록</i>}
-            {rankUp && <i className="rec rk" data-rankup>FRX {rankUp} 승급</i>}
             {streak >= 2 && <i className="streak" data-streak={streak}>{streak}연승</i>}
             {lev >= 100 && <i className="lev">{lev}배</i>}
           </span>
@@ -99,9 +98,7 @@ const marks: Record<string, Mark> = {};
 export function usePosPops(): void {
   const ps = useOpenPositions();
   const g = useGame((s) => s.g);
-  const tut = useProto((s) => s.tutorial);
   useEffect(() => {
-    if (tut !== 'done') return;
     const maint = balance.trading.maintenanceRate as number;
     for (const p of ps) {
       const raw = g.run.positions[p.market];
@@ -114,7 +111,7 @@ export function usePosPops(): void {
         // 고비 보상(나무 R, U-50): 엔진이 이 고비에 보상을 얹었으면 팝 둘째 줄에 적고, 도토리가 팝에서 머리의 숫자로 날아간다
         const bon = (raw.popBest ?? 0) >= ms.at ? popBonusAmt(g.run, raw.margin0) : 0;
         pushPop(ms.text, ms.at >= 100 ? 'gold' : 'up', p.market, () => { play('milestone_up'); if (ms.at >= 100) later(140, () => play('goal_complete')); if (bon > 0) later(260, () => play('buy')); }, bon > 0 ? `고비 보상 +${comma(bon)}` : undefined);
-        if (bon > 0) { treePing('R', `고비 보상 +${comma(bon)}`); later(180, () => flyAcorns(document.querySelector('.pt-pops .pop:last-child')?.getBoundingClientRect() ?? null, 4)); }
+        if (bon > 0) { later(180, () => flyAcorns(document.querySelector('.pt-pops .pop:last-child')?.getBoundingClientRect() ?? null, 4)); }
         continue;
       }
       // 「이자 한 번 벌었다」 팝은 뺐다(U-67, 사용자: "이자 한 번 버는 거 의미 없어")
@@ -122,7 +119,7 @@ export function usePosPops(): void {
       if (!mk.saved && mk.peakDanger >= 0.7 && p.net >= 0) { mk.saved = true; pushPop('살았다!', 'saved', p.market, () => play('saved_phew')); continue; }
       if (!mk.half && p.netRoe <= -50) { mk.half = true; pushPop('반 날아감', 'down', p.market); }
     }
-  }, [g.run.tick, tut]);
+  }, [g.run.tick]);
 }
 
 /** 집이나 지도에서의 고비 팝(U-49): 세상 위, 주인공 머리 높이에 크게. 여러 종목을 들면 앞에 작은 로고 */

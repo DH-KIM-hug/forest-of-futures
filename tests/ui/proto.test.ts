@@ -1,76 +1,9 @@
 // 시제품(?proto=1) 읽기 모델과, 시제품이 부르는 행동만으로 한 바퀴(쳇바퀴 → 추심원 → 대출·폰 → 알바 → 튜토리얼 청산 → 두 번째 대출 → 파산 → 환생)가 도는지 시험.
 import { describe, expect, it } from 'vitest';
 import { A, fresh, settleOnce, tickN } from '../engine/helpers';
-import { claim, currentGoal, goalAt, lifeNo, TUT, tutorialPrice } from '../../src/ui/proto/model';
-import { PANEL_KEY, HERO_SPOT, VISITOR_SPOT, afterDrag, homeCam, loadPanel, savePanel } from '../../src/ui/proto/home';
-import { useProto } from '../../src/ui/proto/protoStore';
+import { claim, lifeNo, TUT, tutorialPrice } from '../../src/ui/proto/model';
 import { processPrice } from '../../src/engine/futures';
 import { interestDue, nextBorrowRate } from '../../src/engine/selectors';
-
-const F0 = { everOpened: false, waiting: false, loanTaken: false };
-
-describe('시제품 읽기 모델 (U-29·U-30)', () => {
-  it('목표 사슬: 추심원 맞이하기 → 사무소에서 빌리기 → 중고폰 받기 → 첫 포지션 → 첫 상환', () => {
-    const g = fresh();
-    expect(currentGoal(g, 0, F0)).toBe(0);
-    expect(goalAt(g, 0, F0)).toMatchObject({ need: 1, cur: 0, done: false });
-    expect(currentGoal(g, 0, { ...F0, waiting: true })).toBe(1); // 추심원이 기다리면 다음 목표는 사무소
-    A(g, { type: 'borrow', lender: 'shark1' });
-    A(g, { type: 'openAccount', sponsor: true });
-    expect(currentGoal(g, 0, F0)).toBe(3);
-    expect(currentGoal(g, 0, { ...F0, everOpened: true })).toBe(4);
-  });
-});
-
-describe('집 화면 배치 (U-34): 바닥 자리 · 칸 순서 · 구도 · 접힘 기억', () => {
-  it('구도: 그림을 화면 너비에 맞춘다. 접히면 그림 위에 붙고(HUD 아래로 30%부터 보인다), 펴지면 바닥이 HUD 와 판 사이에 오게 올라간다', () => {
-    const closed = homeCam({ w: 390, h: 730, hud: 180, cover: 44 });
-    expect(closed.imgH).toBeCloseTo(390 * 1586 / 992, 5);
-    expect(closed.top).toBe(0);
-    expect(180 / closed.imgH).toBeGreaterThan(0.27); expect(180 / closed.imgH).toBeLessThan(0.33);
-    const open = homeCam({ w: 390, h: 730, hud: 180, cover: 270 });
-    expect(open.top).toBeLessThan(0);
-    // 펴졌을 때 자리 여섯의 발밑은 전부 판 위에 보인다
-    for (const [, y] of [HERO_SPOT, VISITOR_SPOT]) { const sy = (y * 390) / 992 + open.top; expect(sy).toBeLessThan(730 - 270); expect(sy).toBeGreaterThan(180); }
-    // 작은 화면: 그림 아래를 넘겨 올리지 않는다
-    const small = homeCam({ w: 360, h: 526, hud: 180, cover: 230 });
-    expect(small.top).toBeGreaterThanOrEqual(526 - 230 - small.imgH);
-    expect(small.top).toBeLessThan(0);
-  });
-  it('접힘 기억: 적힌 것이 없으면 접힌 채, 펴면 open 으로 적히고 다음에 그대로 읽힌다. 저장소가 막혀도 죽지 않는다', () => {
-    const mem = new Map<string, string>();
-    const st = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); } };
-    expect(loadPanel(st)).toBe(false);
-    savePanel(true, st);
-    expect(mem.get(PANEL_KEY)).toBe('open');
-    expect(loadPanel(st)).toBe(true);
-    savePanel(false, st);
-    expect(loadPanel(st)).toBe(false);
-    const broken = { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } };
-    expect(loadPanel(broken)).toBe(false);
-    expect(() => savePanel(true, broken)).not.toThrow();
-    expect(loadPanel(null)).toBe(false);
-    // 화면 상태: setPanel 이 저장소에 적는다(다음 생으로 넘어가도 그대로)
-    (globalThis as { localStorage?: unknown }).localStorage = st;
-    try {
-      useProto.getState().setPanel(true);
-      expect(useProto.getState().panelOpen).toBe(true);
-      expect(mem.get(PANEL_KEY)).toBe('open');
-      useProto.getState().resetLife(3, false);
-      expect(useProto.getState().panelOpen).toBe(true);
-      useProto.getState().setPanel(false);
-      expect(mem.get(PANEL_KEY)).toBe('closed');
-    } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
-  });
-  it('머리 줄 끌기: 위로 끌면 펴지고 아래로 끌면 접힌다. 조금 움직인 것은 탭(뒤집기)', () => {
-    expect(afterDrag(-40, false)).toBe(true);
-    expect(afterDrag(-40, true)).toBe(true);
-    expect(afterDrag(40, true)).toBe(false);
-    expect(afterDrag(40, false)).toBe(false);
-    expect(afterDrag(3, false)).toBe(true);
-    expect(afterDrag(-3, true)).toBe(false);
-  });
-});
 
 describe('튜토리얼 거래 (U-31): 짜 둔 시세는 고른 쪽의 반대로만 간다', () => {
   for (const dir of [1, -1] as const) {

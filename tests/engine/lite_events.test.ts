@@ -68,6 +68,18 @@ describe('라이트의 사건', () => {
     expect(hike?.text).toBe(eventById.rate_hike.liteText);
     expect(eventById.rate_hike.liteText).not.toContain('숲속중앙조합');
   });
+  it('라이트의 금리 인상과 이자 내림은 정산 세 번 간다(재미 확장 6번: 여섯 번 → 세 번)', () => {
+    const g = createLiteGame({ seed: 7 });
+    g.run.pendingEvents.push({ id: 'rate_hike', startsIn: 1 });
+    decayEffects(g);
+    expect(g.run.effects).toEqual([{ id: 'rate_hike', type: 'rateMultiplier', multiplier: 2, remaining: 3 }]);
+    for (let i = 0; i < 2; i++) { decayEffects(g); expect(g.run.effects).toHaveLength(1); }
+    decayEffects(g);
+    expect(g.run.effects).toEqual([]);
+    expect(eventById.rate_cut.effect.settlements).toBe(3);
+    expect(eventById.rate_cut.text).toContain('정산 세 번');
+    expect(eventById.rate_cut.text).not.toContain('6번');
+  });
   it('클래식에는 이자 내림이 없고 집 사건이 나온다(지금 그대로)', () => {
     const ids = rollMany(createGame({ seed: 7 }), 800);
     expect(ids).not.toContain('rate_cut');

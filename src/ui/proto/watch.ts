@@ -17,32 +17,33 @@ import { STORY, WHO_NAME, lossRunLines } from './text';
 import { comma } from '../../engine/util';
 import { DEBT_IDS, eventById, lenderById, marketById } from '../../engine/data';
 import { isRateHike } from '../../engine/events';
-import { levCapNow, tradeGate } from '../../engine/progression';
+import { levCapNow } from '../../engine/progression';
 import { forecast } from '../../engine/settlement';
-import { tradeReaction, settleRemark, remarkIsRoutine, ROUTINE_GAP_MS, roeOf, nextBigRun, closeScene, offersRepay, worthCertificate } from './react';
+import { tradeReaction, settleRemark, remarkIsRoutine, ROUTINE_GAP_MS, roeOf, nextBigRun, closeScene, offersRepay } from './react';
 /** 되풀이 정산 한 줄을 마지막으로 말한 때(U-53) */
 let routineAt = 0;
 import { dayBars, dayNote, noteToast } from './daynote';
 import { STAMP_STEP } from './ledger';
 import { reapplyAllPlans } from './exitPlan';
-import { ledgerBeat, goldStamps, ledgerRows, repaidOffice, repayBuys } from './ledger';
-import { lenderLimit, lenderRate, nextBorrowRate } from '../../engine/selectors';
+import { ledgerBeat, ledgerRows, repayBuys } from './ledger';
+import { lenderLimit, nextBorrowRate } from '../../engine/selectors';
 import { temptOnRefer } from './lite/liteBeats';
 import { doorKnock, doorLine, owedLenders } from './lite/Collectors';
 import { useUI } from '../uiStore';
-import { callLoanCut, defaultSl, treeAward } from '../../engine/skilltree';
+import { callLoanCut, defaultSl } from '../../engine/skilltree';
 import { lenderDebtTotal, interestDue, totalDebt, netWorth, walletValue } from '../../engine/selectors';
 import { settle } from '../../engine/settlement';
 import { clone } from '../../engine/game';
 import { fx } from './fx';
-import { isLite, pdev } from './config';
+import { pdev } from './config';
 import { coinTutStarts } from './lite/coinTutSteps';
-import { pushPop, treePing } from './popBus';
+import { pushPop } from './popBus';
 import { stockCheck } from './stockUnlock';
 import { forestTick, forestNewLife } from './forestWatch';
 import { play, later } from './audio';
 import { closeBack, exitFee, roePct } from '../../engine/futures';
-import { exitFeeMul, feeEventLeft, openingEvent, feeRate } from '../../engine/skilltree';
+import { exitFeeMul, feeEventLeft, openingEvent, paidFeeRate } from '../../engine/skilltree';
+import { traitAllFree, traitFeeBase } from '../../engine/liteTraits';
 import { recentRange } from './tension';
 import { allQuiet, liveliest, sessionOpen, sessionHoursKst, SESSIONS, feeSaved, FEE_EVENT_WARN_LEFT, LIVELY_PCT, QUIET_PCT, openHeadsUp } from './market';
 import type { GameState, Position } from '../../engine/types';
@@ -60,12 +61,11 @@ export function noteClose(c: ShareClose): void {
   const win = c.pnl > 0;
   const wins = P.wins + (win ? 1 : 0);
   const closes = P.closes + 1;
-  // 인증서 물음은 볼 만한 이익에만(잔돈 이익마다 뜨지 않는다, U-38)
-  // 라이트(LITE_CONTI 컷 C5): 인증서 물음은 대박 이상과 이번 생 신기록에만
-  const card = win && (isLite ? (burstTier(c.pnl, c.margin)?.lv ?? 0) >= 4 || !!c.record : worthCertificate(c.pnl, c.margin));
-  // 라이트 첫 경험(U-68): 이 기기에서 닫은 판을 센다(길잡이 판은 빼고). 판 수에 따라 종목, 도토리일보, 의뢰가 열린다
-  if (isLite) { const fresh = liteTradeClosed({ tutorial: P.flyTut === 'run', market: c.market }); if (coinTutStarts(fresh, P.flyTut)) P.patch({ coinTut: 'run' }); }
-  const kind = isLite ? c.kind : undefined;
+  // 인증서 물음은 대박 이상과 이번 생 신기록에만(LITE_CONTI 컷 C5)
+  const card = win && ((burstTier(c.pnl, c.margin)?.lv ?? 0) >= 4 || !!c.record);
+  // 첫 경험(U-68): 이 기기에서 닫은 판을 센다(길잡이 판은 빼고). 판 수에 따라 종목, 도토리일보, 의뢰가 열린다
+  { const fresh = liteTradeClosed({ tutorial: P.flyTut === 'run', market: c.market }); if (coinTutStarts(fresh, P.flyTut)) P.patch({ coinTut: 'run' }); }
+  const kind = c.kind;
   // 기사회생(재미 확장 4번)은 손으로 닫은 작은 이익이어도 자랑할 판이다: 거래 일지(타임랩스)를 낸다
   const eligible = !c.tutorial && (card || (kind !== undefined && kind !== 'close') || c.finish?.savePct !== undefined);
   const stop = kind === 'liq' || kind === 'sl';
@@ -76,7 +76,7 @@ export function noteClose(c: ShareClose): void {
     gold: c.gold && card && !stop, market: c.market, margin: c.margin,
     tier: burstTier(c.pnl, c.margin)?.word, kind, certificate: card, finish: c.finish,
   } : null;
-  if (isLite && c.sameBatch && P.profit) {
+  if (c.sameBatch && P.profit) {
     P.patch({ wins, closes, profitQueue: data ? [...P.profitQueue, data] : P.profitQueue });
   } else P.patch({ wins, closes, profit: data, profitQueue: [] });
 }
@@ -91,7 +91,7 @@ function noteFinish(g: GameState, finish: TradeFinish, prevBest: number, sameBat
 
 // 한꺼번에 따라잡은 판은 장면을 재생하지 않는다. 공유 카드는 복귀 보고서를 접으면 보인다.
 function awayFinishes(g: GameState, markets: string[], fromTick: number) {
-  if (!isLite || useProto.getState().prologue) return;
+  if (useProto.getState().prologue) return;
   let sameBatch = false;
   for (const market of markets) {
     const f = g.run.recentFinishes?.[market];
@@ -109,7 +109,6 @@ let cheerTimer: number | undefined;
 export const CHEER_MS = 45_000;
 /** 크게 닫힌 판(청산, 넣은 돈의 15% 넘게 딴 판) 뒤 장면을 미루는 시간(ms, U-48) */
 export const BEAT_MS = 2600;
-let collTimer: number | undefined;
 /** 이긴 판의 소리(U-49 새 소리): 등급이 오를수록 겹이 는다. 짭짤하다 = 도토리 쏟아지는 소리, 한 방 = + 팡파르, 두 배 = 팡파르가 먼저, 대박 · 전설 = 잭팟 */
 export function winSound(lv: number): void {
   if (lv >= 4) { play('win_jackpot'); later(150, () => play('win_coins')); return; }
@@ -177,7 +176,8 @@ export function say(text: string, ms = 3000, keep = false): void {
 export function sayCalm(text: string, ms = 3000, keep = false): void {
   if (!gateOn()) { say(text, ms, keep); return; }
   if (!gateToasts.some((x) => x.text === text)) gateToasts.push({ text, ms, keep });
-  while (gateToasts.length > 2) gateToasts.shift();
+  // 두 줄까지. 꼭 읽혀야 하는 줄(keep)은 밀어내지 않는다
+  while (gateToasts.filter((x) => !x.keep).length > 2) gateToasts.splice(gateToasts.findIndex((x) => !x.keep), 1);
 }
 
 // ── 청산 임박 게이트(tension.ts nearGate: 열린 판이 청산가 쪽으로 진입 거리의 70%를 넘었다 = 「청산이 코앞」 컷과 같은 때) ──
@@ -216,7 +216,7 @@ function updateGate(g: GameState): void {
   P.patch({ nearLiq: false });
   const sc = gateScenes.splice(0), ts = gateToasts.splice(0);
   for (const x of sc) scene(x);
-  if (!closed) for (const t of ts) say(t.text, t.ms, t.keep);
+  for (const t of ts) if (!closed || t.keep) say(t.text, t.ms, t.keep);
 }
 
 /** 이야기 장면을 줄 세운다(이번 생에 이미 본 것은 다시 나오지 않는다). 청산 임박 게이트가 켜진 거래소 탭에서는 거래 단추를 가리는 장면을 기다린다(warn 인 경고 장면만 뜬다). */
@@ -225,37 +225,36 @@ function scene(sc: Scene): void {
   useProto.getState().pushScene(sc);
 }
 
-/** 폰에 뜬 영수증과 한 정산의 셈(개정 대본 장면 13): 이번 생에 낸 이자와 생활비, 갚은 원금, 다음 정산 청구액 */
-function ringMath(g: GameState): { paid: number; repaid: number; claim: number; left: number } {
-  const f = forecast(g);
-  return { paid: useProto.getState().paidLife, repaid: repaidOffice(g), claim: Math.round(f.interest + f.living), left: Math.round(g.run.debts.shark1.principal) };
-}
-/** 중고폰이 울린다: 오소리 대부가 폰의 FRX 앱을 켜 보라고 한다(U-43). 끝나면 튜토리얼 거래를 걸 때까지 거래소 탭(앱)만 열 수 있고 정산 시계가 멈춘다(그동안 나쁜 일이 없다). */
-export function phoneRing(): void {
-  const P = useProto.getState();
-  P.patch({ seen: { ...P.seen, phoneRung: true } }); // 장면 이름(phoneRing)과 다른 열쇠: 장면은 본 뒤에 seen[phoneRing] 이 적힌다
-  play('phone_open');
-  scene({
-    id: 'phoneRing', hold: true, lines: STORY.phoneRing(ringMath(useGame.getState().g)),
-    onEnd: () => { useProto.getState().patch({ forceTrade: true, pointTab: 'phone' }); useGame.getState().setSpeed(0); },
-  });
-}
-
 /** 청산 도장이 떠 있는 시간(ProtoApp LiqStamp 1.8초). 그동안 승급 카드와 승급 알림은 기다린다 */
 export const LIQ_QUIET_MS = 1900;
 let liqAt = 0;
 /** 청산 도장이 걷히기까지 남은 ms(없으면 0) */
 export const liqQuietLeft = (): number => Math.max(0, liqAt + LIQ_QUIET_MS - Date.now());
 
+/** 조금 뒤에 하는 말: 그 사이에 생이 끝났거나 다음 생으로 넘어갔으면 하지 않는다(엔딩 위나 새 생에 지난 생의 한 줄이 뜨지 않게) */
+function laterLife(ms: number, f: () => void): void {
+  const gen = useGame.getState().g.family.generation;
+  later(ms, () => { const g = useGame.getState().g; if (!g.run.over && g.family.generation === gen) f(); });
+}
+
 /** 급하지 않은 장면(문자·속보·족제비): 포지션이 열려 있는 동안에는 띄우지 않고 기다린다 — 정리 단추를 가리지 않게. */
 let calm: Scene[] = [];
 function sceneCalm(sc: Scene): void {
-  if (Object.keys(useGame.getState().g.run.positions).length === 0) scene(sc);
+  if (Object.keys(useGame.getState().g.run.positions).length === 0) scene({ ...sc, calm: true });
   else if (!calm.some((x) => x.id === sc.id)) calm.push(sc);
 }
 function flushCalm(): void {
   if (!calm.length || Object.keys(useGame.getState().g.run.positions).length > 0) return;
-  for (const sc of calm.splice(0)) scene(sc);
+  for (const sc of calm.splice(0)) scene({ ...sc, calm: true });
+}
+/** 줄 서 있던 급하지 않은 장면이 뜨기 전에(판이 닫힌 순간의 숨 동안) 새 판이 열렸다: 줄에서 빼 다시 기다리게 한다(든 판의 정리 단추를 가리지 않게) */
+function recallCalm(prev: GameState, g: GameState): void {
+  if (!Object.values(g.run.positions).some((p) => prev.run.positions[p.market]?.openTick !== p.openTick)) return;
+  const P = useProto.getState();
+  const back = P.scenes.filter((x) => x.calm);
+  if (!back.length) return;
+  P.patch({ scenes: P.scenes.filter((x) => !x.calm) });
+  for (const x of back) if (!calm.some((y) => y.id === x.id)) calm.push(x);
 }
 
 export function villageEventNotice(g: GameState, notice: { id: string; text: string }): Scene | string | null {
@@ -279,7 +278,7 @@ export function villageEventNotice(g: GameState, notice: { id: string; text: str
 /** 급한 장면(연체·압류·미납 문자)도, 포지션을 열어 둔 채 거래소를 보고 있는 동안에는 기다린다 — [정리하기]를 가리지 않게(U-39 ②).
  *  그 사이에는 한 줄 알림으로만 알리고, 포지션을 닫거나 거래소 탭을 떠나면 뜬다. */
 const held: Scene[] = [];
-const busyTrading = (): boolean => { const g = useGame.getState().g; return Object.keys(g.run.positions).length > 0 && useProto.getState().tab === 'phone' && !g.run.over && tradeGate(g).mode !== 'locked'; };
+const busyTrading = (): boolean => { const g = useGame.getState().g; return Object.keys(g.run.positions).length > 0 && useProto.getState().tab === 'phone' && !g.run.over; };
 /** urgent = 압류, 또는 한 번 더 밀리면 파산하는 연체(회차 14: 판을 쥔 채 거래소에 있으면 장면 하나 없이 엔딩으로 갔다). 이런 장면은 기다리지 않는다 */
 function sceneHeld(sc: Scene, toast?: string, urgent = false): void {
   if (urgent || !busyTrading()) { scene(sc); return; }
@@ -312,10 +311,14 @@ export function closedMath(run: GameState['run'], p: Position): { kind: 'liq' | 
   const exit = log?.price ?? run.prices[p.market];
   const liq = kind === 'liq';
   const refund = liq ? run.eventLog.slice(-4).filter((e) => e.kind === 'liq:refund' && e.at.tick === run.tick).reduce((a, e) => a + (e.amount ?? 0), 0) : 0;
-  const mul = exitFeeMul(run, kind === 'sl' ? 'sl' : 'close');
+  // 이번 생의 사정(재미 확장 2번)이 나올 때 수수료를 없앴거나 들어갈 때 수수료를 돌려준 판: 엔진이 닫으면서 적어 둔 것을 읽는다(futures.ts finish)
+  const fin = run.recentFinishes?.[p.market];
+  const mine = fin && fin.openTick === p.openTick ? fin : null;
+  const feeBack = mine?.feeBack ?? 0;
+  const mul = mine?.exitFree ? 0 : exitFeeMul(run, kind === 'sl' ? 'sl' : 'close');
   const xfee = liq ? 0 : exitFee(p, mul);
-  const pnl = liq ? refund - p.margin0 - p.feesPaid : closeBack(p, exit, mul) - p.margin0 - p.feesPaid;
-  const fees = Math.round(p.feesPaid + xfee);
+  const pnl = liq ? refund - p.margin0 - p.feesPaid : closeBack(p, exit, mul) + feeBack - p.margin0 - p.feesPaid;
+  const fees = Math.round(p.feesPaid + xfee - feeBack);
   return { kind, exit, pnl, fees, move: pnl + fees - refund, refund };
 }
 
@@ -329,7 +332,7 @@ function holdTick(g: GameState): void {
   const P = useProto.getState();
   const run = g.run;
   for (const m of Object.keys(holds)) if (!run.positions[m] || run.positions[m].openTick !== holds[m].openTick) delete holds[m];
-  if (P.tutorial !== 'done' || run.over) return;
+  if (run.over) return;
   const c = claim(g).total;
   let short: boolean | null = null;
   for (const p of Object.values(run.positions)) {
@@ -395,7 +398,7 @@ const QUIET_HERO = ['어느 줄을 봐도 비슷하네.', '숲이 너무 조용�
 function marketTick(g: GameState): void {
   const P = useProto.getState();
   const run = g.run;
-  if (P.tutorial !== 'done' || run.over || !run.futures.open) return;
+  if (run.over || !run.futures.open) return;
   // 본장 개장 · 마감(삼솔전자 · 잣스닥): 거래소를 보고 있을 때만 한 줄
   if (run.tick % 5 === 0) {
     const now = new Date();
@@ -426,13 +429,13 @@ function marketTick(g: GameState): void {
       const up = w[w.length - 1] >= w[0];
       play('news_alarm');
       sayCalm(`[도토리일보 속보] ${marketById.FLY.name} 난리 났다! ${up ? '지금 오르는 중' : '지금 내리는 중'}`, 6500);
-      if (P.tab !== 'phone') { useProto.getState().patch({ pointTab: 'phone' }); window.clearTimeout(flyPointT); flyPointT = window.setTimeout(() => { if (!useProto.getState().forceTrade && useProto.getState().pointTab === 'phone') useProto.getState().patch({ pointTab: null }); }, 4500); }
+      if (P.tab !== 'phone') { useProto.getState().patch({ pointTab: 'phone' }); window.clearTimeout(flyPointT); flyPointT = window.setTimeout(() => { if (useProto.getState().pointTab === 'phone') useProto.getState().patch({ pointTab: null }); }, 4500); }
       return;
     }
   }
   // 도토리일보 시세면(U-41): 이번 생에 거래소를 처음 펴 보고 조금 지난 뒤, 지난 몇 시간의 머리기사를 한 줄로(기록이 30분은 있어야 싣는다)
-  // 라이트(U-68): 도토리일보가 열린 뒤에만(첫 판을 닫은 뒤)
-  if ((!isLite || featureOpen('news', liteTrades())) && P.tab === 'phone' && P.scenes.length === 0 && !P.seen.dayNoteHint && P.seen.feeEventSms && !P.toast && Object.keys(run.positions).length === 0) {
+  // 도토리일보가 열린 뒤에만(첫 판을 닫은 뒤, U-68)
+  if (featureOpen('news', liteTrades()) && P.tab === 'phone' && P.scenes.length === 0 && !P.seen.dayNoteHint && P.seen.feeEventSms && !P.toast && Object.keys(run.positions).length === 0) {
     const ms = Object.values(marketById).filter((m) => m.tradable).map((m) => ({ id: m.id, name: m.name }));
     const note = dayNote(ms, Object.fromEntries(ms.map((m) => [m.id, dayBars(m.id)])), Date.now());
     if (note.spanMin >= 30) { P.patch({ seen: { ...useProto.getState().seen, dayNoteHint: true } }); sayCalm(noteToast(), 8000); return; }
@@ -478,33 +481,6 @@ export function wouldBeShort(g: GameState): boolean {
   return (p.run.lastSettlement?.unpaid ?? 0) > 0;
 }
 
-/** 추심원을 돌려보낸다: 시계가 다시 돌고 이번 정산은 엔진 규칙대로 연체가 된다. */
-export function sendAway(): void {
-  const g = useGame.getState().g;
-  useProto.getState().patch({ waiting: false, sentAwayAt: g.run.settleNo });
-  useGame.getState().setSpeed(1);
-  say('추심원: 그럼 오늘은 못 받은 걸로 쓸게요.', 3500);
-}
-
-/** 오소리 사무소에서 이번 생 처음 빌렸다(Tabs.tsx 가 엔진 borrow 가 성공한 뒤 부른다): 중고폰 = 선물 계좌(엔진 sponsor 개설) + 거래소 탭. */
-export function onFirstOfficeLoan(before: GameState): void {
-  const st = useGame.getState();
-  const P = useProto.getState();
-  if (P.loanTaken) return;
-  const oldInterest = interestDue(before, 'shark1');
-  const o = officeOffer(before);
-  const hadPhone = before.run.futures.open;
-  if (!hadPhone) st.act({ type: 'openAccount', sponsor: true });
-  const g = useGame.getState().g;
-  P.patch({ loanTaken: true, tutorial: P.tutorial === 'none' ? 'await' : P.tutorial });
-  scene({
-    id: 'office', unlock: 'phone',
-    lines: STORY.office({ lend: o.lend, ratePct: o.ratePct, oldInterest, newInterest: interestDue(g, 'shark1'), debt: g.run.debts.shark1.principal, hadPhone }, tipArgs(g)),
-    // 대화가 끝나면 기다리던 추심원이 오늘 이자를 떼어 간다(시계가 다시 돈다)
-    onEnd: () => { if (useProto.getState().waiting) { useProto.getState().patch({ waiting: false }); useProto.getState().setTab('lot'); } useGame.getState().setSpeed(1); },
-  });
-}
-
 /** 설명 장면(guide.ts): 그 화면을 처음 보는 순간에 한 번. 다른 장면이 떠 있으면 기다린다. 줄마다 평생 한 번이라 다음 생·다음 접속에는 안 나온다. */
 export function guideCheck(): void {
   const P = useProto.getState();
@@ -512,14 +488,8 @@ export function guideCheck(): void {
   const run = g.run;
   if (P.prologue || run.over || P.scenes.length > 0 || g.family.generation !== P.gen) return;
   const push = (m: Moment): boolean => { if (!tipsLeft(m)) return false; scene({ id: 'guide_' + m, again: true, lines: tips(m, tipArgs(g)) }); return true; };
-  if (P.tab === 'lot' && !P.waiting && run.settleIn > 2) {
-    if (!P.loanTaken && run.settleNo === 0 && push('home')) return;
-    if (!tipsLeft('home') && push('hud')) return;
-  }
-  // 라이트: 추심원이 오기 전의 지도에서는 사무소 설명을 미룬다(추심원이 먼저 문을 두드린다)
-  if (P.tab === 'map' && !P.loanTaken && (!isLite || P.waiting) && push('map')) return;
   // 첫 실전 판(U-55)은 조명 없이 지켜본다: 설명은 실전 판이 하나 닫힌 뒤의 포지션에서
-  if (P.tab === 'phone' && P.tutorial === 'done' && P.closes > 0 && Object.keys(run.positions).length > 0) push('position');
+  if (P.tab === 'phone' && P.closes > 0 && Object.keys(run.positions).length > 0) push('position');
 }
 
 let started = false;
@@ -573,13 +543,11 @@ export function startWatch(): void {
     }
     if (g.family.generation !== useProto.getState().gen) {
       calm.length = 0; held.length = 0;
-      useProto.getState().resetLife(g.family.generation, lifeNo(g) <= 1);
+      // 생이 바뀌었다(세대 번호는 늘기만 한다): 새 생은 첫 대출을 받은 자리에서 연다(dev.ts rebirthOverride)
+      useProto.getState().resetLife(g.family.generation);
       // 거래 화면에서 고른 배율·증거금·손절은 지난 생의 것이다(새 생에는 잠긴 배율이 골라져 있지 않게)
-      useUI.getState().setTrade({ market: lifeNo(g) > 1 && marketById.FLY?.tradable ? 'FLY' : 'DTC', lev: null, pct: 25, sl: null, tp: null, tpK: null, slK: null, keep: false });
-      if (lifeNo(g) > 1) scene({ id: 'reborn', lines: STORY.reborn(), auto: 6000 });
-      // U-46: 새 생은 튜토리얼이 끝난 자리(engine act1Start.ts) — 사무소에서 이미 빌렸고, 폰 · 지도 · 거래소가 열려 있다
-      if (lifeNo(g) > 1) useProto.getState().patch({ loanTaken: true, everUnlocked: { ...useProto.getState().everUnlocked, map: true, phone: true }, visited: { ...useProto.getState().visited, phone: false } });
-      else if (g.run.futures.open) useProto.getState().patch({ everUnlocked: { ...useProto.getState().everUnlocked, phone: true }, visited: { ...useProto.getState().visited, phone: false } });
+      useUI.getState().setTrade({ market: marketById.FLY?.tradable ? 'FLY' : 'DTC', lev: null, pct: 25, sl: null, tp: null, tpK: null, slK: null, keep: false });
+      scene({ id: 'reborn', lines: STORY.reborn(), auto: 6000 });
       const sl = defaultSl(g);
       if (sl !== null) useUI.getState().setTrade({ sl });
       prev = g;
@@ -596,33 +564,9 @@ export function startWatch(): void {
       if (sc.length > 1) useProto.getState().patch({ scenes: [sc[0], ...sc.slice(1).filter((x) => !/^(overdue|seize|sms)/.test(x.id))] });
     }
 
-    // 첫 대출을 마치면 중고폰으로 첫 주문을 안내한다. 예전 저장의 대기 상태도 이어진다.
-    const intro = useProto.getState();
-    if (!isLite && sameLife && run.settleNo > 0 && !settled && !run.over && intro.tutorial === 'await' && intro.loanTaken &&
-        !intro.waiting && !intro.scenes.length && !intro.seen.phoneRing && !intro.seen.phoneRung && run.futures.open) phoneRing();
-
-    // ── 정산 직전: 추심원이 걷으러 왔는데 낼 돈이 없다(아직 사무소에서 빌린 적 없는 생) ──
-    // 시계를 멈추고 기다린다. 사무소에서 빌리면 거기서 이자를 떼고, 돌려보내면 엔진 규칙대로 연체.
-    {
-      const P = useProto.getState();
-      if (!run.over && sameLife && run.settleIn <= 1 && s.speed !== 0 && !P.waiting && !P.loanTaken && P.sentAwayAt !== run.settleNo && officeOffer(g).lend > 0 && wouldBeShort(g)) {
-        useGame.getState().setSpeed(0);
-        P.patch({ waiting: true });
-        play('collector_steps');
-        const c = claim(g);
-        scene({
-          id: `come${run.settleNo}`, unlock: 'map', again: true,
-          lines: STORY.collectorCome({ interest: c.interest, living: c.living, cash: Math.floor(run.cash), lend: officeOffer(g).lend, again: P.sentAwayAt >= 0, reborn: lifeNo(g) > 1 }, tipArgs(g)),
-          choices: [
-            { id: 'go', label: '사무소로 간다', primary: true, run: () => { useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
-            { id: 'away', label: '이번엔 돌려보낸다', sub: '연체', run: sendAway },
-          ],
-        });
-      }
-    }
 
     // ── 정산이 가까운데 낼 돈이 모자라다: 추심원이 미리 말한다(돈이 포지션에 묶여 있으면 그렇다고) ──
-    if (!run.over && sameLife && run.settleIn === headsUpSec(run) && prev.run.settleIn !== run.settleIn && useProto.getState().loanTaken && useProto.getState().tutorial === 'done' && wouldBeShort(g)) {
+    if (!run.over && sameLife && run.settleIn === headsUpSec(run) && prev.run.settleIn !== run.settleIn && wouldBeShort(g)) {
       const due = claim(g).total;
       const locked = Object.values(run.positions).reduce((a, p) => a + p.margin0, 0);
       play('collector_steps', { vol: 0.5 });
@@ -643,7 +587,7 @@ export function startWatch(): void {
       // 정산의 펀딩비가 증거금에서 빠졌다: 도토리로 건 출구를 같은 돈이 되게 다시 건다(U-41). 구독 안에서 엔진 행동을 겹쳐 부르지 않게 한 박자 뒤에
       if (Object.keys(run.positions).length > 0) window.setTimeout(reapplyAllPlans, 0);
       // 포지션을 든 채 처음 넘긴 정산(U-41): 무슨 일이 있었는지 한 줄(손에서 나간 돈 · 포지션은 그대로 · 펀딩비)
-      if (!od && Object.keys(run.positions).length > 0 && Object.keys(prev.run.positions).length > 0 && !useProto.getState().seen.carried && useProto.getState().tutorial === 'done') {
+      if (!od && Object.keys(run.positions).length > 0 && Object.keys(prev.run.positions).length > 0 && !useProto.getState().seen.carried) {
         useProto.getState().patch({ seen: { ...useProto.getState().seen, carried: true } });
         later(5000, () => sayCalm(STORY.carried({ paid: r.paid }), 6500));
       }
@@ -663,13 +607,10 @@ export function startWatch(): void {
       const sayRemark = () => { if (remarkIsRoutine(rctx)) { if (Date.now() - routineAt < ROUTINE_GAP_MS) return; routineAt = Date.now(); } sayCalm(remark(), 4500); };
       useProto.getState().patch({ negRun: net < 0 ? useProto.getState().negRun + 1 : 0 });
       // 라면값(재미 확장 4번): 정산 한 줄(settleRemark) 대신 장면이 뜨는 정산에도 추심원이 생활비 얘기는 한다(장면이 걷힌 뒤에 보인다)
-      const waivedSay = () => { if (r.livingWaived) later(900, () => sayCalm('추심원: 생활비는 대부님이 내셨어요.', 4500)); };
+      const waivedSay = () => { if (r.livingWaived) laterLife(900, () => sayCalm('추심원: 생활비는 대부님이 내셨어요.', 4500)); };
       if (r.interest > 0 && badger > 0) {
-        useProto.getState().patch({ collector: { interest: badger, fill: od ? Math.min(0.85, r.paid / Math.max(1, r.interest)) : 1, overdue: od, at: Date.now() } });
         later(700, () => play('collector_steps'));
         later(2400, () => play(od ? 'overdue_stamp' : 'collector_paid'));
-        window.clearTimeout(collTimer);
-        collTimer = window.setTimeout(() => useProto.getState().patch({ collector: null }), 9000);
         const P = useProto.getState();
         const no = P.cutCount + 1;
         P.patch({ cutCount: no });
@@ -679,9 +620,9 @@ export function startWatch(): void {
         const upk = run.eventLog.filter((e) => e.kind === 'overdue:upkeep' && e.at.tick === run.tick);
         const lv = upk.filter((e) => /오소리/.test(e.text)).reduce((a, e) => a + (e.amount ?? 0), 0);
         const lvCap = upk.filter((e) => /캐피탈/.test(e.text)).reduce((a, e) => a + (e.amount ?? 0), 0);
-        if (od && !P.loanTaken) scene({ id: `refused${run.settleNo}`, lines: STORY.refused(badger, tagged, lv), settle: meta });
-        // 빌린 뒤의 연체는 번번이 장면이다: 몇 번째인지, 무엇이 붙었는지, 다음에 무엇을 잃는지(U-38)
-        else if (od) {
+        // 연체는 번번이 장면이다: 몇 번째인지, 무엇이 붙었는지, 다음에 무엇을 잃는지(U-38)
+        if (od) {
+          waivedSay();
           // 돈이 포지션에 묶여 있었는가
           const locked = Object.values(run.positions).reduce((a, p) => a + p.margin0, 0);
           sceneHeld({ id: `overdue${run.settleNo}`, again: true, lines: STORY.overdue({ lender: odId, interest: badger, nth: (useProto.getState().odSeen += 1), tagged, seized: (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0), nothingLeft: run.equipment.length === 0 && walletValue(run) === 0, living: lv, livingCapital: lvCap, locked, short: r.unpaid }), settle: meta },
@@ -689,13 +630,11 @@ export function startWatch(): void {
             // 한 번 더 밀리면 파산(어느 곳이든 연체가 한도 − 1)이거나 방금 무엇을 빼앗겼으면 기다리지 않는다
             (run.stats.assetsSeized ?? 0) > (prev.run.stats.assetsSeized ?? 0) || DEBT_IDS.some((id) => id !== 'tax' && run.debts[id].overdue >= lenderById[id].maxOverdue - 1));
         }
-        else if (refer.length) { /* 소개 장면이 아래에서 뜬다 */ }
+        else if (refer.length) { waivedSay(); /* 소개 장면이 아래에서 뜬다 */ }
         else if (no === 1) { scene({ id: 'firstSettle', lines: lifeNo(g) <= 1 ? STORY.firstSettle(badger, tipArgs(g)) : STORY.rebornSettle(badger), settle: meta }); waivedSay(); }
         else if (no <= FULL_CUTINS && Object.keys(run.positions).length === 0 && P.tab !== 'phone') { scene({ id: `settle${run.settleNo}`, lines: STORY.settleWin(badger), settle: meta, auto: 4000 }); waivedSay(); }
         else sayRemark();
-        // 빌린 뒤에도 이자를 못 낸 정산: 사채 문자
-        if (od && P.loanTaken && !isLite) { sceneHeld({ id: 'sms', lines: STORY.sms(officeOffer(g).lend) }); if (!useProto.getState().seen.sms) useProto.getState().patch({ visited: { ...useProto.getState().visited, map: false } }); }
-      } else if (!refer.length) { sayRemark(); }
+      } else if (!refer.length) { sayRemark(); } else waivedSay();
       // 소개 장면: 추심원(또는 창구 너구리)이 다음 돈줄을 소개하고, 처음이면 그 돈줄의 유혹 만화(까마귀는 인증 사진). 그 돈줄은 이제 아는 곳
       // 구독 안에서 장면과 만화를 겹쳐 부르지 않게 한 박자 뒤에
       if (refer.length && !run.over) window.setTimeout(() => {
@@ -706,16 +645,15 @@ export function startWatch(): void {
           sceneHeld({ id: `refer${run.settleNo}${ref.to}`, again: true, lines: STORY.refer(ref), onEnd: () => temptOnRefer(g, ref) }, ref.to === 'capital' ? '숲속 캐피탈이 대신 냈다' : '반짝 전당포가 대신 냈다');
         }
       }, 0);
-      // 라이트의 추심원 줄(U-65): 둘 넘게 빚졌으면 정산마다 문 앞에 나란히 서서 제 몫을 한 줄씩(소개, 연체, 파산 장면이 있는 정산은 빼고)
-      if (isLite && !run.over && !refer.length && !od) doorKnock(owedLenders(prev).filter((id) => interestDue(prev, id) > 0).map((id) => ({ id, line: doorLine(id, interestDue(prev, id), id === 'shark1' ? r.living : 0) })));
+      // 추심원 줄(U-65): 둘 넘게 빚졌으면 정산마다 문 앞에 나란히 서서 제 몫을 한 줄씩(소개, 연체, 파산 장면이 있는 정산은 빼고)
+      if (!run.over && !refer.length && !od) doorKnock(owedLenders(prev).filter((id) => interestDue(prev, id) > 0).map((id) => ({ id, line: doorLine(id, interestDue(prev, id), id === 'shark1' ? r.living : 0) })));
       // ── 마을의 다른 돈줄은 사건으로 열린다(U-22 의 원칙을 지도에도, U-38) ──
       {
         const P = useProto.getState();
         // 뒷골목: 오소리가 더는 안 빌려주는데 연체가 생겼거나, 캐피탈 한도까지 다 썼을 때 모르는 번호로 문자가 온다
         const room = (id: 'shark1' | 'capital') => Math.max(0, lenderLimit(g, id) - run.debts[id].principal);
-        if (P.loanTaken && run.shark2Open && !P.seen.viperSms && room('shark1') <= 0 && (overdueSum(g) > 0 || (!!P.seen.capitalSms && room('capital') <= 0))) {
+        if (run.shark2Open && !P.seen.viperSms && room('shark1') <= 0 && (overdueSum(g) > 0 || (!!P.seen.capitalSms && room('capital') <= 0))) {
           sceneCalm({ id: 'viperSms', lines: STORY.viperSms() });
-          P.patch({ visited: { ...useProto.getState().visited, map: false } });
         }
       }
     }
@@ -759,20 +697,16 @@ export function startWatch(): void {
       const lc = { market: p.market, liq: closedMath(run, p).kind === 'liq', tick: run.tick };
       {
         const { exit, pnl, kind: endKind } = closedMath(run, p);
-        const tut = useProto.getState().tutorial === 'run';
         // 걸어 둔 출구에 닿아 닫혔는데 거래소를 보고 있지 않았다(U-41): 어디서든 한 줄로 알린다(결과 카드는 거래소 탭에만 뜬다)
-        const autoOut = !tut && (endKind === 'tp' || endKind === 'sl') && useProto.getState().tab !== 'phone';
+        const autoOut = (endKind === 'tp' || endKind === 'sl') && useProto.getState().tab !== 'phone';
         // 이긴 판의 등급(U-48 → U-49): 어느 탭에서든 화면이 터진다. 집이면 도토리 비가 집 안으로 쏟아지고 햄스터들이 들썩인다
-        const tierB = !tut && endKind !== 'liq' ? burstTier(pnl, p.margin0) : null;
+        const tierB = endKind !== 'liq' ? burstTier(pnl, p.margin0) : null;
         // 이 판의 ROE(%): 반응의 크기는 전부 이것으로 잰다(사용자 결정 11-28: 정산 청구액에 견주지 않는다). 청산이면 −100
         const roe = roeOf({ pnl, margin: p.margin0, liq: endKind === 'liq' });
         if (pnl > 0 && (endKind === 'tp' || endKind === 'close')) fx.emit({ kind: 'profit', roe });
         // FRX 회원 등급(U-65)은 예탁금과 거래액으로 forestTick 이 본다. 여기서는 이번 생 가장 크게 딴 판만
         const prevBest = useProto.getState().bestWin;
-        if (!tut) {
-          const P2 = useProto.getState();
-          P2.patch({ bestWin: Math.max(P2.bestWin, pnl) });
-        }
+        { const P2 = useProto.getState(); P2.patch({ bestWin: Math.max(P2.bestWin, pnl) }); }
         if (tierB) {
           const P0 = useProto.getState();
           const record = pnl > 0 && prevBest > 0 && pnl > prevBest; // 이번 생 가장 크게 딴 판(첫 이긴 판은 신기록이라 부르지 않는다)
@@ -788,14 +722,14 @@ export function startWatch(): void {
           if (covered()) burstWait = fire; else fire();
         }
         // 첫 실전 한 판(U-50, 첫 생): 이긴 판이 터지면 끝, 진 판이면 한 번 덜 남는다
-        if (!tut && useProto.getState().firstTry > 0) {
+        if (useProto.getState().firstTry > 0) {
           const P1 = useProto.getState();
           if (tierB && pnl > 0) { P1.patch({ firstTry: 0 }); later(3000, () => sayCalm('[FRX 숲거래소] 첫 실전 익절 축하드려요 ♥ 다음 거래도 기다릴게요.', 5000)); }
           else if (pnl < 0) P1.patch({ firstTry: P1.firstTry - 1 });
         }
         if (autoOut && !tierB) { play(pnl > 0 ? 'close_profit' : 'close_loss'); say(`[FRX 숲거래소] ${marketById[lc.market]?.name ?? lc.market} ${p.dir === 1 ? '롱' : '숏'} ${p.lev}배 ${endKind === 'tp' ? '익절' : '손절'} ${pnl >= 0 ? '+' : '−'}${comma(Math.abs(Math.round(pnl)))}`, 5000); }
-        // 튜토리얼 거래는 승률·인증서·반응에 넣지 않는다
-        if (!tut) {
+        // 승률, 인증서, 반응(날다람쥐 길잡이의 판은 noteClose 가 뺀다)
+        {
           const recent = run.recentFinishes?.[p.market];
           const finish = recent?.openTick === p.openTick ? recent : undefined;
           if (finish) noteFinish(g, finish, prevBest, sharedClose);
@@ -823,7 +757,7 @@ export function startWatch(): void {
           const fcW = forecast(g);
           const buys = repayBuys(g, fcW.interest + fcW.living + fcW.wages);
           const repayChoices = (keepSubOf: () => string) => (offersRepay(debt) ? [
-            { id: 'repay', label: '갚으러 간다', sub: buys ? buys.text : isLite ? '대출 → 오소리 사무소' : '지도 → 오소리 사무소', run: () => { cheerOn(pnl, roe); useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
+            { id: 'repay', label: '갚으러 간다', sub: buys ? buys.text : '대출 → 오소리 사무소', run: () => { cheerOn(pnl, roe); useProto.getState().patch({ mapFocus: 'shark1' }); useProto.getState().setTab('map'); } },
             { id: 'keep', label: '쥐고 있는다', subOf: keepSubOf, run: () => { cheerOn(pnl, roe); } },
           ] : undefined);
           const pick = closeScene(re, big, P.seen, offersRepay(debt));
@@ -854,12 +788,12 @@ export function startWatch(): void {
     if (sameLife && closedPs.length) {
       if (!run.over) {
         const liqLev = liqPs.filter((p) => !p.tut).reduce<number | null>((a, p) => Math.max(a ?? 0, p.lev), null);
-        const roomOpen = !isLite || featureOpen('rivals', liteTrades());
+        const roomOpen = featureOpen('rivals', liteTrades());
         for (const b of streakBeats(streaksOf(prev.run), streaksOf(run), liqLev)) {
-          if (b.kind === 'rumor') later(2600, () => sayCalm(b.text, 4500));
+          if (b.kind === 'rumor') laterLife(2600, () => sayCalm(b.text, 4500));
           // 오소리 대부의 문자: 다음 정산의 생활비를 대부가 낸다(엔진 run.livingWaiveNext, 라이트 생에만 준다). 꼭 읽혀야 한다
-          else if (b.kind === 'ramen') { if (run.lite) later(4200, () => sayCalm(`[${WHO_NAME.boss}] ${b.text}`, 6500, true)); }
-          else if (roomOpen) later(b.kind === 'pop' ? 3800 : 3200, () => sayCalm(`[숲 단타방] ${rivalById.raccoon.name}: ${b.text}`, 5000));
+          else if (b.kind === 'ramen') { if (run.lite) laterLife(4200, () => sayCalm(`[${WHO_NAME.boss}] ${b.text}`, 6500, true)); }
+          else if (roomOpen) laterLife(b.kind === 'pop' ? 3800 : 3200, () => sayCalm(`[숲 단타방] ${rivalById.raccoon.name}: ${b.text}`, 5000));
         }
       }
       // 기사회생: 종료 컷에 도장이 찍히는 소리
@@ -895,7 +829,6 @@ export function startWatch(): void {
         P0.patch({ wind: { k: (P0.wind?.k ?? 0) + 1, market: lh.market, amount: lh.amount, name: marketById[lh.market]?.name ?? lh.market } });
         play('paw_stamp'); later(220, () => play('saved_phew'));
         later(900, () => pushPop('오소리가 잡았다!', 'saved', lh.market, undefined, `한 번 버티기 +${comma(lh.amount)}`));
-        treePing('B1', `한 번 버티기 +${comma(lh.amount)}`);
         later(2300, () => say(`오소리 대부: 한 번은 잡아 드렸어요. ${marketById[lh.market]?.name ?? lh.market} 증거금 +${comma(lh.amount)}, 포지션 청산할 때 돌려주세요.`, 5500));
       }
       // 따라가는 손절(나무 C1, U-50): 손절이 본전 위로 처음 올라온 순간, 그 뒤로는 20%p 를 더 올라올 때마다 팝
@@ -906,7 +839,6 @@ export function startWatch(): void {
         if (lt.first || lt.sl - shown >= 20) {
           trailShown[key] = lt.sl;
           pushPop(lt.first ? '본전 잠금' : `손절 +${lt.sl}%`, lt.first ? 'saved' : 'up', lt.market, () => play(lt.first ? 'saved_phew' : 'milestone_up'), `따라가는 손절 +${lt.sl}%`);
-          treePing('C1', `따라가는 손절 +${lt.sl}%`);
         }
       }
       if (run.futures.waiver && !prev.run.futures.waiver) later(400, () => sayCalm('[FRX 숲거래소] 확인서 받았어요. 이제 200배까지 주문할 수 있어요.', 4500));
@@ -917,9 +849,6 @@ export function startWatch(): void {
       if (run.debts.shark1.principal < prev.run.debts.shark1.principal && (run.stats.stamps ?? 0) > (prev.run.stats.stamps ?? 0)) {
         const beat = ledgerBeat(prev, g);
         if (!(prev.run.stats.stamps > 0) && beat !== 'momCleared') scene({ id: 'repay', lines: STORY.repay() });
-        // 5만을 갚을 때마다 장부에 금박 도장이 하나 찍힌다(환생 때 황금 실물 도토코인이 된다 — 그 생에 갚은 만큼은 남는다)
-        const gs = goldStamps(g);
-        if (gs > goldStamps(prev) && !isLite) { play('goal_complete'); later(400, () => sayCalm(`장부에 황금 도토코인 ${gs}개째가 찍혔다. 다음 생의 나무에 쓴다.`, 4500)); }
         if (beat) scene({ id: 'ledger_' + beat, lines: STORY.ledger(beat, { cut: (() => { const r = ledgerRows(prev).find((x) => x.key === 'repeat'); return r ? Math.round((r.start * r.ratePct) / 100) : 0; })(), otherDebt: lenderDebtTotal(run), momLeft: ledgerRows(g).find((x) => x.key === 'mom')?.left ?? 0 }) });
       }
       // 모든 빚 0: 이 생을 닫을지 고른다(U-39 ⑧). 은퇴 = 엔딩 카드(도감에 남는다) → 환생, 계속 = 2막의 문턱 장면 하나 뒤에 그대로 이어 간다
@@ -938,14 +867,16 @@ export function startWatch(): void {
       const ev = sameLife && !run.over ? openingEvent() : null;
       if (ev) {
         const left = feeEventLeft(run), was = feeEventLeft(prev.run);
-        if (was > FEE_EVENT_WARN_LEFT && left === FEE_EVENT_WARN_LEFT) later(1500, () => sayCalm(`[FRX 숲거래소] 수수료 무료 거래가 ${FEE_EVENT_WARN_LEFT}번 남았어요.`, 6000));
-        // 쓴 수가 꼭 그 수일 때만(셈이 없던 옛 저장은 다음 판을 열 때 셈이 생긴다: 이미 지나간 문자를 다시 보내지 않는다)
-        if (run.stats.freeTradesUsed === ev.freeTrades && !useProto.getState().seen.feeEventEnd && useProto.getState().tutorial === 'done' && !Object.values(run.positions).some((p) => p.feeFree))
-          sceneCalm({ id: 'feeEventEnd', lines: STORY.feeEventEnd({ ratePct: +(feeRate(g, 10) * 100).toFixed(3), trades: ev.freeTrades, saved: feeSaved((run.stats.eventNotional as number | undefined) ?? 0, ev.afterFeeRate), lev: Math.max(10, levCapNow(run)) }) });
+        if (was > FEE_EVENT_WARN_LEFT && left === FEE_EVENT_WARN_LEFT) laterLife(1500, () => sayCalm(`[FRX 숲거래소] 수수료 무료 거래가 ${FEE_EVENT_WARN_LEFT}번 남았어요.`, 6000));
+        // 무료 거래가 0 이 된 살림에 한 번(본 살림에는 다시 보내지 않는다). 셈이 없던 옛 저장이 이미 열 판을 넘겼어도 보낸다: 수수료가 말없이 붙지 않게.
+        // 적는 수수료율은 보통 주문의 것(10배 이하에만 붙는 나무 R 의 할인은 뺀다)
+        // 이번 생의 사정(재미 확장 2번)으로 어느 판이든 수수료가 없는 생(고장 난 폰, 외길 인생)에는 보내지 않는다. 수수료가 반인 생(뜯긴 안전벨트)은 아낀 돈도 반으로 센다
+        if (left === 0 && !useProto.getState().seen.feeEventEnd && !Object.values(run.positions).some((p) => p.feeFree) && !traitAllFree(run))
+          sceneCalm({ id: 'feeEventEnd', lines: STORY.feeEventEnd({ ratePct: +(paidFeeRate(g, 200) * 100).toFixed(3), trades: ev.freeTrades, saved: feeSaved((run.stats.eventNotional as number | undefined) ?? 0, traitFeeBase(run, ev.afterFeeRate, 1)), lev: Math.max(10, levCapNow(run)) }) });
       }
     }
     // 오픈 기념 문자: 진짜 시세로 거래소를 처음 보는 때(생마다 한 번 — 새 생은 새 계좌다)
-    if (sameLife && !run.over && openingEvent() && feeEventLeft(run) > 0 && run.futures.open && useProto.getState().tutorial === 'done' && useProto.getState().tab === 'phone' && !useProto.getState().seen.feeEventSms && !useProto.getState().away && !s.net.away && Object.keys(run.positions).length === 0)
+    if (sameLife && !run.over && openingEvent() && feeEventLeft(run) > 0 && run.futures.open && useProto.getState().tab === 'phone' && !useProto.getState().seen.feeEventSms && !useProto.getState().away && !s.net.away && Object.keys(run.positions).length === 0)
       sceneCalm({ id: 'feeEventSms', lines: STORY.feeEventSms({ left: feeEventLeft(run), reborn: lifeNo(g) > 1 }) });
     // 빚 없는 생을 이어 가는 동안: 모은 돈이 고비를 넘을 때마다 누군가 한마디 한다(U-40)
     if (sameLife && !run.over && gift?.savings.length && (g.family.liteSavings ?? 0) > (prev.family.liteSavings ?? 0)) {
@@ -959,11 +890,12 @@ export function startWatch(): void {
     const P = useProto.getState();
     const everOpened = P.everOpened || Object.keys(run.positions).length > 0;
     if (everOpened !== P.everOpened) P.patch({ everOpened });
-    const gi = currentGoal(g, useProto.getState().goalIdx, { everOpened, waiting: useProto.getState().waiting, loanTaken: useProto.getState().loanTaken });
+    const gi = currentGoal(g, useProto.getState().goalIdx, everOpened);
     if (gi !== useProto.getState().goalIdx) { if (gi > useProto.getState().goalIdx) play('goal_complete'); useProto.getState().patch({ goalIdx: gi }); }
     if (!sameLife) forestNewLife();
     if (sameLife && g.run.tick !== prev.run.tick) { holdTick(g); forestTick(g, sayCalm); marketTick(g); }
     flushHeld(); // 급한 것(연체·압류)이 먼저
+    if (sameLife) recallCalm(prev, g);
     flushCalm();
     guideCheck();
     prev = g;

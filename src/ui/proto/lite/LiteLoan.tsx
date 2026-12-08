@@ -6,6 +6,7 @@ import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
 import { lenderById } from '../../../engine/data';
 import { interestDue } from '../../../engine/selectors';
+import { traitOf } from '../../../engine/liteTraits';
 import { settleSec } from '../../../engine/pace';
 import type { LenderId } from '../../../engine/types';
 import { comma } from '../../../engine/util';
@@ -55,7 +56,6 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60)
 export function LiteLoan() {
   const g = useGame((s) => s.g);
   const focus = useProto((s) => s.mapFocus) as LenderId | null;
-  const loanTaken = useProto((s) => s.loanTaken);
   const capitalKnown = useProto((s) => !!s.seen.capitalSms);
   const viperKnown = useProto((s) => !!s.seen.viperSms);
   const [msg, setMsg] = useState<string | null>(null);
@@ -67,7 +67,8 @@ export function LiteLoan() {
     return () => { window.clearTimeout(t0); window.clearTimeout(t1); };
   }, [focus]);
   const run = g.run;
-  const known = knownLenders(g, { loanTaken, capitalKnown, viperKnown });
+  const trait = traitOf(run);
+  const known = knownLenders(g, { capitalKnown, viperKnown });
   const total = LITE_IDS.reduce((a, id) => a + run.debts[id].principal, 0);
   const od = LITE_IDS.reduce((a, id) => a + run.debts[id].overdue, 0);
   const sec = settleSec(run);
@@ -79,6 +80,8 @@ export function LiteLoan() {
         <span className="ll-sum"><small>빚</small><em data-loan-total={total}>{comma(total)}</em>{od > 0 && <i className="ll-od">연체 {od}회</i>}</span>
         <span className="ll-clock" data-loan-settle={run.settleIn}><small>정산</small>{mmss(run.settleIn)}</span>
       </header>
+      {/* 이번 생의 사정(재미 확장 2번): 고른 카드의 이름 한 줄. 누르면 그 카드의 두 줄을 다시 읽는다 */}
+      {trait && <button className="ll-trait" data-loan-trait={trait.id} onClick={() => setMsg(`${trait.perk}. ${trait.flaw}.`)}>이번 생: {trait.name}</button>}
       {msg && <div className="ll-msg" role="status" data-loan-msg>{msg}</div>}
       <div className="ll-list">
         {LITE_IDS.map((id) => {
@@ -129,10 +132,9 @@ export function LiteLoan() {
 /** 급할 때 빌리기 말풍선(U-61): 증거금이 모자라거나 정산이 10초 안인데 모자랄 때. 가장 싼 열린 곳의 한 단위. 한 번 누르면 빌린다(같은 길) */
 export function QuickBorrow({ why }: { why: QuickWhy }) {
   const g = useGame((s) => s.g);
-  const loanTaken = useProto((s) => s.loanTaken);
   const capitalKnown = useProto((s) => !!s.seen.capitalSms);
   const viperKnown = useProto((s) => !!s.seen.viperSms);
-  const c = cheapestOpen(g, knownLenders(g, { loanTaken, capitalKnown, viperKnown }));
+  const c = cheapestOpen(g, knownLenders(g, { capitalKnown, viperKnown }));
   if (!c) return null;
   const face = sprite(LENDER_FACE[c.id]);
   return (

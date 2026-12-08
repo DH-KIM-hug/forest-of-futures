@@ -32,6 +32,10 @@ export interface TradeFinish {
   settlementShort?: boolean;
   lines: ReplayLines;
   trace?: TradeTrace;
+  /** 이번 생의 사정(재미 확장 2번, liteTraits.ts)이 나올 때 수수료를 없앤 판에만(야수의 심장, 단타 중독의 환급 시간 안) */
+  exitFree?: true;
+  /** 단타 중독: 돌려받은 들어갈 때 수수료. back 과 pnl 에 이미 들어 있다 */
+  feeBack?: number;
   /** 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 따고 나온 판에만. 들고 있는 동안 청산가까지 가장 가까웠던 거리(%) */
   savePct?: number;
 }

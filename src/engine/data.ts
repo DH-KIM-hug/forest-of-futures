@@ -129,7 +129,8 @@ export interface EventDef {
   liteText?: string;
   cooldownSettlements?: number;
   notDuringFeeEvent?: boolean;
-  effect: { type: 'rateMultiplier' | 'appraisalMultiplier' | 'cash'; value: number; settlements: number };
+  /** liteSettlements = 라이트 생에서 가는 정산 수(없으면 settlements). 재미 확장 6번: 금리 인상이 라이트에서는 세 번 */
+  effect: { type: 'rateMultiplier' | 'appraisalMultiplier' | 'cash'; value: number; settlements: number; liteSettlements?: number };
 }
 export interface OfferDef {
   id: string;

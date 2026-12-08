@@ -15,11 +15,12 @@ function game(cash = 150_000): GameState {
   return g;
 }
 const say = () => {};
-/** 승급 알림 상태를 처음처럼 되돌린다(튜토리얼은 끝난 것, 길잡이는 안 도는 것이 기본) */
+/** 승급 알림 상태를 처음처럼 되돌린다(길잡이는 안 도는 것이 기본) */
 function reset(extra: Record<string, unknown> = {}) {
-  useProto.getState().patch({ frxBest: 0, rankUp: null, tutorial: 'done', flyTut: 'off', tab: 'phone', rivals: null, ...extra });
+  useProto.getState().patch({ frxBest: 0, flyTut: 'off', tab: 'phone', rivals: null, ...extra });
 }
-const up = () => useProto.getState().rankUp;
+/** 알린 등급(알릴 때만 이번 생 가장 높은 등급이 오른다). 0 = 알린 적 없다 */
+const up = () => useProto.getState().frxBest;
 
 describe('튜토리얼 판은 거래액에 들지 않는다', () => {
   it('길잡이 판(tutTrade 가 켜진 동안)은 거래액도 닫힌 판 수도 세지 않는다', () => {
@@ -79,7 +80,7 @@ describe('forestTick 의 승급 알림', () => {
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
     forestTick(g, say);
     expect(useProto.getState().frxBest).toBe(0);
-    expect(up()).toBeNull();
+    expect(up()).toBe(0);
   });
   it('길잡이가 도는 동안(flyTut run)에는 실제 판이 거래액을 넘겨도 알리지 않는다', () => {
     reset({ flyTut: 'run' });
@@ -87,7 +88,7 @@ describe('forestTick 의 승급 알림', () => {
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
     forestTick(g, say);
     expect(useProto.getState().frxBest).toBe(0);
-    expect(up()).toBeNull();
+    expect(up()).toBe(0);
   });
   it('판을 여는 것만으로는 알리지 않고, 닫은 뒤에 알린다', () => {
     reset();
@@ -95,21 +96,21 @@ describe('forestTick 의 승급 알림', () => {
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10_000 });
     act(g, { type: 'close', market: 'DTC' });
     forestTick(g, say);
-    expect(up()).toBeNull();
+    expect(up()).toBe(0);
     g.run.cash = 300_000; // 예탁금 20만 넘김(단골 문턱): 열린 채로 넘어도 알리지 않는다
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 50_000 });
     expect(volumeOf(g.run)).toBe(60_000); // 앞 판 1만 + 이 판 5만
     forestTick(g, say);
-    expect(up()).toBeNull(); // 열린 채: 거래액이 올랐어도 알리지 않는다
+    expect(up()).toBe(0); // 열린 채: 거래액이 올랐어도 알리지 않는다
     expect(useProto.getState().frxBest).toBe(0);
     act(g, { type: 'close', market: 'DTC' });
     forestTick(g, say);
     expect(useProto.getState().frxBest).toBe(1);
-    expect(up()?.r).toBe(1);
-    expect(up()?.name).toBe('단골');
+    expect(up()).toBe(1);
+    expect(rankOfRun(g.run).name).toBe('단골');
   });
-  it('튜토리얼 중에 닫은 판은 셈만 맞추고 알리지 않는다(튜토리얼이 끝난 뒤에도 같은 판으로는 알리지 않는다)', () => {
-    reset({ tutorial: 'lost' });
+  it('길잡이 중에 닫은 판은 셈만 맞추고 알리지 않는다(길잡이가 끝난 뒤에도 같은 판으로는 알리지 않는다)', () => {
+    reset({ flyTut: 'run' });
     const g = game(150_000);
     forestTick(g, say); // 지켜보기를 먼저 맞춘다(열린 판이 없는 자리)
     g.run.cash = 300_000; // 예탁금 20만 넘김(단골 문턱)
@@ -118,10 +119,10 @@ describe('forestTick 의 승급 알림', () => {
     forestTick(g, say);
     expect(closedRealOf(g.run)).toBe(1);
     expect(rankOfRun(g.run).r).toBe(1);
-    expect(up()).toBeNull();
-    useProto.getState().patch({ tutorial: 'done' });
+    expect(up()).toBe(0);
+    useProto.getState().patch({ flyTut: 'done' });
     forestTick(g, say);
-    expect(up()).toBeNull();
+    expect(up()).toBe(0);
     expect(useProto.getState().frxBest).toBe(0);
   });
   it('포지션을 늘 들고 있어도, 실제 판이 하나 닫히면 알린다', () => {
@@ -133,17 +134,17 @@ describe('forestTick 의 승급 알림', () => {
     act(g, { type: 'close', market: 'DTC' });
     forestTick(g, say);
     expect(Object.keys(g.run.positions)).toEqual(['BTH']);
-    expect(up()?.r).toBe(1);
+    expect(up()).toBe(1);
   });
   it('실제 판을 한 번도 닫기 전에는 예탁금만 올라도 알리지 않는다', () => {
     reset();
     const g = game(300_000);
     expect(depositOf(g.run)).toBe(300_000);
     forestTick(g, say);
-    expect(up()).toBeNull();
+    expect(up()).toBe(0);
     act(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10_000 });
     act(g, { type: 'close', market: 'DTC' });
     forestTick(g, say);
-    expect(up()?.r).toBe(1);
+    expect(up()).toBe(1);
   });
 });

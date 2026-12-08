@@ -6,6 +6,10 @@ import { sell } from './mining';
 import { acceptOffer, declineOffer } from './offers';
 import { borrowFriend, stampFriend } from './friends';
 import { restoreSavingsSeen } from './liteFruit';
+import { pickLiteTrait } from './liteTraits';
+import { answerDeal, readDeal } from './inbox';
+import { leadAct, readRoom, type LeadOp } from './leadroom';
+import { setPaperAd, tradeStock } from './stocks';
 import { buyUpgrade } from './upgrades';
 import type { CoinId, GameState, LenderId, DebtId, Res, Dir } from './types';
 import { eduPage, mockTrade, openAccount, signWaiver } from './progression';
@@ -66,7 +70,17 @@ export type Action =
   | { type: 'marginCallDone' }
   | { type: 'setDayLimit'; value: number | null }
   /** FRX 회원 등급(U-56 ③): 수수료 할인의 단계. 0 이상의 정수 */
-  | { type: 'setFeeTier'; tier: number };
+  | { type: 'setFeeTier'; tier: number }
+  /** 이번 생의 사정(재미 확장 2번): 환생 때 내민 카드 가운데 하나를 고른다(생에 한 번) */
+  | { type: 'pickTrait'; id: string }
+  /** 폰 문자함의 돌발 딜(재미 확장 6번, engine/inbox.ts): 와 있는 딜을 받거나 거절한다 */
+  | { type: 'deal'; id: string; accept: boolean }
+  | { type: 'inboxRead'; what: 'deal' | 'room' }
+  /** 리딩방의 단추(재미 확장 1번, engine/leadroom.ts): 특약 가입, 성공 보수 내기, 먹튀하고 차단, 원금 50% 환불 요청 */
+  | { type: 'leadroom'; op: LeadOp }
+  /** 숲속 증권(stocks.ts): 주식을 사고판다, 신문에 실을 한 줄을 적는다 */
+  | { type: 'stock'; op: 'buy' | 'sell'; id: string; qty: number }
+  | { type: 'stockAd'; text: string };
 
 export function act(g: GameState, a: Action): Res {
   switch (a.type) {
@@ -111,5 +125,11 @@ export function act(g: GameState, a: Action): Res {
     case 'marginCallDone': return marginCallDone(g);
     case 'setDayLimit': return setDayLimit(g, a.value);
     case 'setFeeTier': { const t = Math.max(0, Math.floor(a.tier) || 0); g.run.feeTier = t; return { ok: true } as Res; }
+    case 'pickTrait': return pickLiteTrait(g, a.id);
+    case 'deal': return answerDeal(g, a.id, a.accept);
+    case 'inboxRead': return a.what === 'deal' ? readDeal(g) : readRoom(g);
+    case 'leadroom': return leadAct(g, a.op);
+    case 'stock': return tradeStock(g, a.op, a.id, a.qty);
+    case 'stockAd': return setPaperAd(g, a.text);
   }
 }

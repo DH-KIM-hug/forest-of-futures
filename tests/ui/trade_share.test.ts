@@ -82,10 +82,6 @@ it('녹화 미지원이나 불완전한 거래는 영상을 만들지 않는다'
   expect(await recordMovie(scene, new Date(), new AbortController().signal)).toBeNull();
 });
 
-vi.mock('../../src/ui/proto/config', async importOriginal => ({
-  ...await importOriginal<typeof import('../../src/ui/proto/config')>(), isLite: true,
-}));
-
 it('작은 익절과 손절, 강제청산은 전부 공유하고 수익 인증서 우선 조건은 유지한다', async () => {
   const { noteClose } = await import('../../src/ui/proto/watch');
   const { useProto } = await import('../../src/ui/proto/protoStore');

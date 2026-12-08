@@ -2,6 +2,9 @@
 import { balance, COINS, DEBT_IDS, friendDefs, housePrice, lenderById, tierById, treeById, upgradeTracks } from './data';
 import { floorS, ceilS } from './rng';
 import { treeLevel, traitMul, traitVal } from './legacy';
+import { traitFx, traitLivingMul, traitRateMul } from './liteTraits';
+import { dealLimitCut, dealRateMul } from './dealFx';
+import { stockRateMul, stockValue } from './stockFx';
 import type { CoinId, DebtId, EquipmentUnit, GameState, LenderId, RunState } from './types';
 import liteJson from '../../data/lite.json';
 /** 라이트 생의 생활비(data/lite.json, 집이 없는 한 값) */
@@ -16,7 +19,7 @@ export function upfrontBase(g: GameState, id: LenderId): number {
 }
 /** 그 돈줄의 보통 금리(정산당). 라이트면 lite.json 의 값 */
 export function lenderRate(g: GameState, id: DebtId): number {
-  return (g.run.lite ? LITE_RATES[id] : undefined) ?? lenderById[id].rate;
+  return ((g.run.lite ? LITE_RATES[id] : undefined) ?? lenderById[id].rate) * traitRateMul(g.run, id); // 이번 생의 사정(liteTraits.ts): 오소리 특판 1.25배, 신용불량 각오 0.75배
 }
 
 export const ownedCoins = (run: RunState): CoinId[] => COINS.filter((c) => run.coinWheels[c]);
@@ -49,7 +52,7 @@ export function netWorth(run: RunState): number {
   const positions = Object.values(run.positions).reduce((a, p) => a + p.margin, 0);
   return (
     run.cash + walletValue(run) + positions + equipAppraisalSum(run) +
-    houseValue(run) * 0.9 - totalDebt(run)
+    houseValue(run) * 0.9 + stockValue(run) - totalDebt(run) // 주식 평가액(숲속 증권, stockFx.ts)
   );
 }
 
@@ -73,7 +76,12 @@ export function lenderLimit(g: GameState, id: LenderId): number {
   } else {
     lim = l.limitByHouse![run.house] * houseMul;
   }
-  return floorS(lim * relMul);
+  // 이번 생의 사정(liteTraits.ts): 한도를 깎는 카드(라면 끊기), 더 못 빌리는 카드(신용불량 각오: 한도 = 지금 빚)
+  const fx = traitFx(run);
+  // 돌발 딜 「목돈 정리」로 영영 반납한 한도(dealFx.ts)
+  let out = floorS(lim * relMul) - (fx.limitCut?.[id] ?? 0) - dealLimitCut(run, id);
+  if (fx.noBorrow?.includes(id)) out = Math.min(out, run.debts[id].principal);
+  return Math.max(0, out);
 }
 
 /** 마을 사건(금리 인상)이 이자에 곱하는 배수. 고정금리 몫(금리 상한이 붙은 물려받은 빚)에는 붙지 않는다. */
@@ -120,7 +128,11 @@ export function interestDue(g: GameState, id: DebtId): number {
   }
   // 금리 상한이 붙은 물려받은 몫은 고정금리다("어머님 때 이자 그대로"): 금리 인상 사건의 배수를 받지 않는다(U-39 ⑥)
   const fixed = inh * capRate;
-  return ceilS(((base * rate + extra - inhSave - fixed) * eventRateMult(g) + fixed) * haggleMult(g));
+  const due = ceilS(((base * rate + extra - inhSave - fixed) * eventRateMult(g) + fixed) * haggleMult(g));
+  // 돌발 딜이 건 배수(dealFx.ts): 면제 0, 절반 0.5, 벌 1.5, 2. + 0: 0 일 때 −0 이 나오지 않게
+  // 대주주가 된 돈줄(숲속 증권, stockFx.ts): 오소리 대부 51% 면 오소리 이자 절반
+  const dm = dealRateMul(run, id) * stockRateMul(run, id);
+  return dm === 1 ? due : ceilS(due * dm) + 0;
 }
 /** 그 채권처 빚 가운데 고정금리(금리 상한이 붙은 물려받은 몫)의 이자. 금리 인상에도 그대로다. */
 export function fixedInterest(g: GameState, id: DebtId): number {
@@ -146,7 +158,7 @@ export function nextBorrowRate(g: GameState, id: LenderId): number {
 /** 이번 정산의 생활비. 오소리 대부가 라면값을 낸 정산(run.livingWaiveNext, 라이트 생의 연속 청산 세 번째)은 0 */
 export function livingDue(g: GameState): number {
   if (g.run.livingWaiveNext) return 0;
-  if (g.run.lite) return ceilS(LITE_LIVING * traitMul(g, 'livingMul'));
+  if (g.run.lite) return ceilS(LITE_LIVING * traitMul(g, 'livingMul') * traitLivingMul(g.run)) + 0; // 이번 생의 사정: 라면 끊기 0, 단타 중독의 오래 든 판 2배. + 0: 0 일 때 −0 이 나오지 않게
   return ceilS(balance.living.byHouse[g.run.house] * traitMul(g, 'livingMul'));
 }
 

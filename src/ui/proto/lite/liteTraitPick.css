@@ -1,0 +1,46 @@
+/* 이번 생의 사정(재미 확장 2번): 환생 뒤 카드 세 장을 고르는 화면(LiteTraitPick.tsx)과, 카드가 잠근 단추의 흐린 모양.
+   카드 그림은 expansionCards.css 의 목판화 카드 그대로 쓰고, 좁은 화면에서 글이 읽히게 크기만 올린다(글자 하한 11px, docs/gdd/LITE_TYPE.md). */
+.lt-trait-pick {
+  position: absolute; inset: 0; z-index: 60;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 16px;
+  padding: calc(env(safe-area-inset-top) + 28px) 12px calc(env(safe-area-inset-bottom) + 28px);
+  background: #1D1B19 radial-gradient(circle at 50% 42%, #3a332b 0, #1D1B19 72%);
+  color: #F6EAD0; user-select: none; -webkit-user-select: none;
+}
+.lt-trait-pick h2 {
+  margin: 0; text-align: center; font: 400 25px/32px var(--font-display); letter-spacing: .02em; color: #F6EAD0;
+}
+.lt-trait-pick .exp-deck { gap: 8px; }
+.lt-trait-pick .exp-trait-card { padding: 10px 8px 12px; min-height: 236px; font-family: var(--font-body); }
+.lt-trait-pick .exp-trait-card[data-face="back"] { min-height: 236px; font-family: var(--font-display); }
+.lt-trait-pick .exp-trait-num { font-size: 12px; }
+.lt-trait-pick .exp-trait-title { font: 400 16px/20px var(--font-display); }
+.lt-trait-pick .exp-trait-plus, .lt-trait-pick .exp-trait-risk { font-size: 13px; line-height: 17px; }
+.lt-trait-pick .exp-trait-pick { font: 400 12.5px/18px var(--font-display); }
+/* 좋은 줄은 초록, 나쁜 줄은 붉게(이 앱의 --up 은 오른 값의 붉은색이라 카드의 「+」 줄에는 맞지 않는다) */
+.lt-trait-pick .exp-trait-plus { color: #1B6F3E; }
+.lt-trait-pick .exp-trait-risk { color: #B53D1C; }
+.pr .lt-trait-pick .lt-trait-go {
+  align-self: center; min-width: 220px; min-height: 52px; margin: 0; padding: 0 22px;
+  border: 3px solid #1E140E; border-radius: 12px; outline: 0; background: #F2B84B; color: #1E140E;
+  box-shadow: 0 4px 0 #0E0A07; font: 400 18px/24px var(--font-display); cursor: pointer;
+}
+.pr .lt-trait-pick .lt-trait-go:disabled { background: #4A4239; color: #B8AA90; border-color: #0E0A07; box-shadow: none; cursor: default; }
+.pr .lt-trait-pick .lt-trait-go:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #0E0A07; }
+.pr .lt-trait-pick .lt-trait-go:focus-visible { outline: 2px solid #F6EAD0; outline-offset: 3px; }
+.lt-trait-pick[data-trait-pick="shut"] .lt-trait-go { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .lt-trait-pick .exp-trait-card { transition: none; }
+}
+
+/* 카드가 잠근 단추(주문 화면): 눌리기는 한다. 누르면 짧은 이유가 뜬다 */
+.pr.lite .pt [data-trait-lock] { opacity: .5; }
+.pr.lite .pt details.lt-stops[data-trait-lock] { opacity: 1; }
+.pr.lite .pt details.lt-stops[data-trait-lock] > summary { opacity: .5; }
+
+/* 대출 탭 맨 위 한 줄: 이번 생: 고장 난 폰 */
+.lt-loan .ll-trait {
+  flex: 0 0 auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 12px;
+  border: 2px solid var(--ink, #1E140E); border-radius: 999px; background: #FFF6E2; color: var(--ink, #1E140E);
+  font: 400 14px/20px var(--font-display); cursor: pointer;
+}

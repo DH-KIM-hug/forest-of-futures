@@ -1,16 +1,15 @@
 // 첫 이름 적기(사용자: "그럼 처음에 이름 정하기도 있어야겠네"). 이름은 오소리 사무소 차용증의 서명이다.
-//   - 라이트: 만화(7쪽)를 덮은 바로 뒤, 날다람쥐코인 길잡이 앞. FRX 계좌 개설 신청서 겸 차용증
-//   - 본편: 오소리 사무소에서 처음 [빌리기]를 누를 때. 차용증에 발도장을 찍어야 돈이 나온다
+//   - 만화(7쪽)를 덮은 바로 뒤, 날다람쥐코인 길잡이 앞. FRX 계좌 개설 신청서 겸 차용증
 //   - 별명 뒤에는 기기마다 같은 장부 번호가 붙는다("몰빵다람쥐 #0417", rankingCore ledgerNo). 저장은 별명만, 보낼 때 붙인다
 //   - 이미 이름이 있으면(돌아온 사람) 묻지 않는다. 이름은 전광판과 같은 자리(fof.rank.name)에 남고, 전광판에서 고칠 수 있다
-//   - 화면 확인용: &pdev=sign(본편), &pdev=lite_sign(라이트). 확인용 장면은 이름을 저장하지 않는다
+//   - 화면 확인용: &pdev=lite_sign. 확인용 장면은 이름을 저장하지 않는다
 import { create } from 'zustand';
 import { BASE_NAME_MAX, cleanName } from './rankingCore';
 import { savedName, setRankName } from './ranking';
 import { pdev } from './config';
 
 /** 확인용 장면: 이름이 있어도 서류를 보인다, 찍어도 저장하지 않는다 */
-export const signForced = pdev === 'sign' || pdev === 'lite_sign';
+export const signForced = pdev === 'lite_sign';
 export const NAME_MAX = BASE_NAME_MAX;
 
 /** 고를 수 있는 별명(전부 12글자 안). 앞의 여덟이 처음 보이는 칩, 뒤는 🎲 로 섞어 본다 */
@@ -66,13 +65,10 @@ export function signName(raw: string, persist = !signForced): NameCheck {
   return c;
 }
 
-// ── 서류 열기(본편: 첫 [빌리기]가 연다. 라이트는 화면 상태로 뜬다, NameSign.tsx) ──
-interface SignUi { main: boolean; then: (() => void) | null; signedDev: boolean }
-export const useSign = create<SignUi>(() => ({ main: false, then: null, signedDev: false }));
-export const openMainSign = (then: () => void): void => useSign.setState({ main: true, then });
-/** 찍고 나서(또는 확인용 장면에서 찍은 척) */
+// ── 서류는 화면 상태로 뜬다(NameSign.tsx useLiteSignOn). 확인용 장면은 이름을 저장하지 않으니 찍었다는 것만 여기 적어 둔다 ──
+interface SignUi { signedDev: boolean }
+export const useSign = create<SignUi>(() => ({ signedDev: false }));
+/** 찍고 나서(확인용 장면에서는 찍은 척) */
 export function closeSign(): void {
-  const t = useSign.getState().then;
-  useSign.setState({ main: false, then: null, signedDev: signForced ? true : useSign.getState().signedDev });
-  t?.();
+  if (signForced) useSign.setState({ signedDev: true });
 }

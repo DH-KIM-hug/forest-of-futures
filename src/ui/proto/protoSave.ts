@@ -32,13 +32,16 @@ export function protoSaveKey(search: string): string | null {
 
 /** 화면 쪽 생의 기록 중 저장하는 것. 장면, 알림, 터지는 화면 같은 그 순간의 것은 넣지 않는다 */
 export const PROTO_KEEP = [
-  'tab', 'visited', 'everUnlocked', 'goalIdx', 'everOpened', 'seen', 'cutCount', 'negSettles', 'wins', 'closes',
-  'winStreak', 'lossStreak', 'tinyStreak', 'feesLife', 'negRun', 'odSeen', 'loanTaken', 'sentAwayAt', 'tutorial', 'gen',
-  'firstTry', 'flyTut', 'coinTut', 'frxBest', 'bestWin', 'rankSeen', 'tradeLife', 'claimWins', 'paidLife',
+  'tab', 'goalIdx', 'everOpened', 'seen', 'cutCount', 'negSettles', 'wins', 'closes',
+  'winStreak', 'lossStreak', 'tinyStreak', 'feesLife', 'negRun', 'odSeen', 'gen',
+  'firstTry', 'flyTut', 'coinTut', 'frxBest', 'bestWin', 'tradeLife', 'claimWins', 'paidLife',
   'claimWinRun', 'claimLossRun', 'claimRunSum',
   'rivals',
 ] as const;
 export type ProtoKept = Partial<Record<(typeof PROTO_KEEP)[number], unknown>>;
+/** 옛 빌드가 읽던 칸(U-75 앞: 옛 튜토리얼이 끝났나, 첫 대출을 받았나, 열린 탭). 라이트에서는 늘 이 값이라 화면 상태에서 뺐다.
+ *  옛 빌드는 저장을 읽은 그대로 판을 깔기 때문에, 그 빌드로 되돌려도 하던 생이 열리게 저장에는 고정값으로 계속 적는다. 읽을 때는 버린다(PROTO_KEEP 에 없다) */
+export const LEGACY_KEPT = { tutorial: 'done', loanTaken: true, everUnlocked: { lot: true, map: true, phone: true }, visited: { lot: true, map: true, phone: true } } as const;
 
 /** 시세 출처가 이어 붙일 값: 마지막 틱 번호, 그때의 실제 값(실시간 시세만), 그때 쓰던 출처 */
 export interface FeedMark { kind: 'hl' | 'sim' | 'server' | 'replay'; n: number; mids: Record<string, number>; /** 연습 시세의 날다람쥐 기준 시각(U-56 ②) */ fly?: number }
@@ -61,16 +64,15 @@ export function pickProto(P: Record<string, unknown>): ProtoKept {
   return out;
 }
 
-/** 지금 저장해도 되는 순간인가: 첫 생의 튜토리얼(짜 둔 시세, 폰이 울리는 장면)이 끝났고, 고르는 장면이나 문 앞의 추심원이 없다 */
-export function canSaveNow(g: GameState, P: { prologue: boolean; tutorial: string; waiting: boolean; forceTrade: boolean; scenes: { choices?: unknown[] }[] }, lifeNo: number): boolean {
-  if (P.prologue || P.waiting || P.forceTrade) return false;
-  if (lifeNo <= 1 && P.tutorial !== 'done') return false;
+/** 지금 저장해도 되는 순간인가: 도입 만화가 끝났고, 고르는 장면이 떠 있지 않다 */
+export function canSaveNow(g: GameState, P: { prologue: boolean; scenes: { choices?: unknown[] }[] }): boolean {
+  if (P.prologue) return false;
   if (!g.run.over && P.scenes.some((s) => s.choices && s.choices.length)) return false;
   return true;
 }
 
 export function pack(o: { g: GameState; p: ProtoKept; trade: Record<string, unknown> | null; feed: FeedMark; now: number; hist?: Record<string, number[]> }): string {
-  const env: ProtoEnvelope = { v: PROTO_SAVE_VERSION, at: o.now, feed: o.feed, g: { ...o.g, savedAt: o.now }, p: o.p, trade: o.trade };
+  const env: ProtoEnvelope = { v: PROTO_SAVE_VERSION, at: o.now, feed: o.feed, g: { ...o.g, savedAt: o.now }, p: { ...o.p, ...LEGACY_KEPT }, trade: o.trade };
   if (o.hist) env.hist = Object.fromEntries(Object.entries(o.hist).map(([k, v]) => [k, v.slice(-HIST_KEEP)]));
   return JSON.stringify(env);
 }

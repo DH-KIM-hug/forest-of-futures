@@ -4,7 +4,7 @@
 //   streak 세 판 내리 이김: 선글라스 다로미, 후훗…, 3연승(4연승…). 3분에 한 번
 //   read   날다람쥐 판을 이겼는데 들고 있는 사이 교과서 모양이 그 쪽으로 끝났다: 읽었다…!, 모양 이름. 3분에 한 번
 //   lev100 처음으로 100배 넘게 건다(이 기기에서 한 번): 레버를 끝까지, {배율}배…!, 이제 돌이킬 수 없다
-// 거래 화면의 lev100은 가운데 팝업으로 뜬다. 다른 컷은 위쪽에 뜨고 그림만 눌러 닫는다.
+// 거래 화면에서 체결 뒤의 컷(lev100, streak, read)은 차트 위 가운데에 크게 뜬다(cutPlace.ts). knock 과 sign 은 머리 아래 띠에 뜨고 그림만 눌러 닫는다.
 // 다른 만화 컷(.manga-cut)이 떠 있으면 기다리지 않고 건너뛴다(knock 은 기다린다). 서로 25초 간격. 움직임 줄이기면 흔들지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../../../store/gameStore';
@@ -16,6 +16,7 @@ import { donePatterns, flySecOf } from '../flyWind';
 import { reduced, useFx } from '../fx';
 import { play } from '../audio';
 import { pdev } from '../config';
+import { overChart } from './cutPlace';
 import type { GameState, Position } from '../../../engine/types';
 import './lite.css';
 import './liteEnding.css';
@@ -68,7 +69,6 @@ export function LiteCuts() {
     const now = Date.now();
     // 청산 임박 게이트(watch.ts): 거래 단추를 가리는 만화 컷은 기다린다(knock 은 다음 틱에 다시 시도한다)
     if (useProto.getState().nearLiq) return false;
-    if (useProto.getState().tab === 'phone' && (c.kind === 'streak' || c.kind === 'read')) return false;
     if (cutRef.current || document.querySelector('.manga-cut, .lite-manga')) return false;
     if (now - lastAt.current < LITE_CUT_GAP_MS && c.kind !== 'knock') return false;
     if (now - (kindAt.current[c.kind] ?? -1e12) < LITE_CUT_KIND_GAP_MS[c.kind]) return false;
@@ -145,8 +145,9 @@ export function LiteCuts() {
   const src = img(cut.kind);
   const label = { knock: '추심원이 문을 두드린다', sign: '또 빌린다', streak: `${cut.n}연승`, read: '읽었다', lev100: `${cut.lev}배` }[cut.kind];
   const left = Math.max(0, Math.ceil(g.run.settleIn));
+  const over = trading && overChart(cut.kind);
   return (
-    <div key={cut.k} className={'manga-cut pass lite-cut k-' + cut.kind + (calm ? ' calm' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label}>
+    <div key={cut.k} className={'manga-cut pass lite-cut k-' + cut.kind + (calm ? ' calm' : '') + (over ? ' over' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label}>
       <div className="mc-panel lc-tap" onClick={close}>
         {src ? <img src={src} alt="" draggable={false} /> : <div className="lc-noimg" />}
         {cut.kind === 'knock' && <>
@@ -177,7 +178,7 @@ export function LiteCuts() {
           <Fx t="이제 돌이킬 수 없다" x={4} y={78} fs={3.8} rot={-2} cls="pop late" />
         </>}
       </div>
-      {trading && cut.kind === 'lev100'
+      {over
         ? <button type="button" className="mc-dismiss" onClick={close} aria-label={label + ' 컷 닫기'}>×</button>
         : <small className="mc-hint" aria-hidden="true">눌러서 닫기</small>}
     </div>

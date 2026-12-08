@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_doc": "라이트 모드(?proto=1&lite=1)의 배드 엔딩 40개. 조건 퍼즐 없이 가볍게 고른다: 모두 기본 무게 1, 죽은 생의 사실(tags)이 맞는 꼬리표마다 그 수만큼 무게를 더한다. 이미 본 엔딩은 무게에 seenMul 을 곱한다(새 엔딩이 자주 보이게). 꼬리표: mode:liq(한도까지 빌린 뒤 몰빵 청산) mode:locked(판을 쥔 채 이자를 못 냄) mode:overdue(연체 한도) maxed(빌릴 곳이 다 막힘) lender:shark1|shark2|capital|bank|crow(빚이 가장 많은 곳, 라이트의 shark2 는 crow 로 적는다 U-65, 독사가 나오는 6개는 까마귀 사장의 추심원 독사라 lender:crow) coin:FLY|DTC|BTH|MDT|SMS|JQQ(마지막 판의 종목) dir:long|short lev:low(20배 이하)|mid|high(100배 이상) life:short(5분 안)|mid|long(20분 넘게) clock:dawn(0~5시)|morning(6~11)|day(12~17)|night(18~23) peak:high(한때 순자산이 시작보다 20만 넘게 올랐다). death = 죽음의 암시(전체의 5~10%). 글은 결과 뒤의 삶, 절망 한가운데. 피, 부상, 시신, 죽는 순간, 자살로 읽힐 것은 없다. 그림은 src/ui/proto/img/endings/{id}.webp, 원본 docs/art/v5/endings_lite/{id}.png. 문서 docs/gdd/LITE_ENDINGS.md",
+  "_doc": "라이트의 배드 엔딩 44개(처음의 40개 + 재미 확장 1번의 리딩방 엔딩 LE41~LE44. 도감 완성은 그대로 40개째다). 조건 퍼즐 없이 가볍게 고른다: 모두 기본 무게 1, 죽은 생의 사실(tags)이 맞는 꼬리표마다 그 수만큼 무게를 더한다. 이미 본 엔딩은 무게에 seenMul 을 곱한다(새 엔딩이 자주 보이게). 꼬리표: mode:liq(한도까지 빌린 뒤 몰빵 청산) mode:locked(판을 쥔 채 이자를 못 냄) mode:overdue(연체 한도) maxed(빌릴 곳이 다 막힘) lender:shark1|shark2|capital|bank|crow(빚이 가장 많은 곳, 라이트의 shark2 는 crow 로 적는다 U-65, 독사가 나오는 6개는 까마귀 사장의 추심원 독사라 lender:crow) coin:FLY|DTC|BTH|MDT|SMS|JQQ(마지막 판의 종목) dir:long|short lev:low(20배 이하)|mid|high(100배 이상) life:short(5분 안)|mid|long(20분 넘게) clock:dawn(0~5시)|morning(6~11)|day(12~17)|night(18~23) peak:high(한때 순자산이 시작보다 20만 넘게 올랐다). leadroom:scammed(리딩방이 터졌다)|followLiq(픽을 따라 타다 청산)|dineDash(성공 보수 먹튀)|fadeLiq(픽 반대로 타다 청산). death = 죽음의 암시(전체의 5~10%). 글은 결과 뒤의 삶, 절망 한가운데. 피, 부상, 시신, 죽는 순간, 자살로 읽힐 것은 없다. 그림은 src/ui/proto/img/endings/{id}.webp, 원본 docs/art/v5/endings_lite/{id}.png. 문서 docs/gdd/LITE_ENDINGS.md",
   "seenMul": 0.3,
   "fruit": {
     "_doc": "U-62 열매(사용자 결정 「황금 도토코인 없애기」): 라이트에서 나무의 재화는 엔딩 도감이다. 처음 보는 엔딩(배드 40개와 특별한 결말)마다 열매 1개, 다시 본 엔딩은 0. gift 가 붙은 엔딩은 처음 볼 때 그 가지를 공짜로 연다(가졌으면 한 레벨). 도감 milestones(배드 엔딩 40개 가운데 본 수)에 닿으면 열매를 더 주고 perk 이 켜진다. 완납은 황금 대신 특별한 결말 「완납 영수증」(LX01), 40개를 다 보면 「도감 완성」(LX02).",
@@ -62,6 +62,10 @@
     { "id": "LE37", "title": "삼솔 공장 라인", "lines": ["삼솔전자 조립 라인. 숏 쳤던 그 폰을 하루 800개 조립한다.", "폰은 잘 팔린다고 한다."], "w": { "coin:SMS": 5 }, "cast": ["weasel"] },
     { "id": "LE38", "title": "일당 차트", "lines": ["잣나무 꼭대기에서 잣을 따다 숲을 내려다봤다.", "온 숲이 빨간 봉이다. 내 일당만 보합이다."], "w": { "coin:JQQ": 5 }, "cast": ["collector"] },
     { "id": "LE39", "title": "껍질값은 단일가", "lines": ["도토리 껍질 까는 품삯은 어느 쪽이든 천 개에 50원.", "자루에 찍는 수취인 도장만 다르다. 도토코인 아니면 멍도토."], "w": { "coin:DTC": 4, "coin:MDT": 4 }, "cast": ["collector"] },
-    { "id": "LE40", "title": "공원 벤치 출근부", "lines": ["일자리를 잃고도 매일 정장을 입고 공원 벤치로 출근한다.", "오후 세 시면 비둘기들이 양복 어깨에 퇴근 도장을 찍는다."], "w": { "clock:day": 4 }, "cast": [] }
+    { "id": "LE40", "title": "공원 벤치 출근부", "lines": ["일자리를 잃고도 매일 정장을 입고 공원 벤치로 출근한다.", "오후 세 시면 비둘기들이 양복 어깨에 퇴근 도장을 찍는다."], "w": { "clock:day": 4 }, "cast": [] },
+    { "id": "LE41", "title": "방폭된 방에 혼자 남음", "lines": ["방에는 「알 수 없음 님이 나갔습니다」 한 줄만 남았다.", "다로미는 포장실에서 상자를 접다 말고 또 친다. \"대표님?\""], "w": { "leadroom:scammed": 5 }, "cast": ["weasel"] },
+    { "id": "LE42", "title": "후기 알바 강제 취업", "lines": ["빚 대신 리딩방 바람잡이가 됐다. 닉네임은 빚다갚은다람쥐.", "\"대표님 감사해요 ♥\" 하루 800번. 한 번에 일 원씩 깎인다."], "w": { "leadroom:followLiq": 5 }, "cast": ["weasel", "hamster"] },
+    { "id": "LE43", "title": "성공 보수 추심반", "lines": ["성공 보수를 떼먹고 대표를 차단했다.", "문을 여니 오소리 추심원이 김족제비 명함을 같이 들고 서 있었다."], "w": { "leadroom:dineDash": 5 }, "cast": ["collector", "weasel"] },
+    { "id": "LE44", "title": "인간지표의 역습", "lines": ["대표 반대로만 쳐서 먹고살았다. 딱 한 번, 대표가 맞혔다.", "지금은 부두에서 드럼통을 닦는다. 대표가 들러 치수를 잰다."], "w": { "leadroom:fadeLiq": 5 }, "cast": ["weasel"] }
   ]
 }

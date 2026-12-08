@@ -112,8 +112,7 @@ export function readFlyNotice(): void {
 export const shiftStamp = (): void => useLiteUnlock.setState((s) => ({ queue: s.queue.slice(1) }));
 
 /** 화면이 쓰는 묶음 */
-export function useLiteOpen(on: boolean): { trades: number; coin: (id: string) => boolean; news: boolean; rivals: boolean } {
+export function useLiteOpen(): { trades: number; coin: (id: string) => boolean; news: boolean; rivals: boolean } {
   const t = useLiteUnlock((s) => s.trades ?? 0);
-  if (!on) return { trades: LITE_ALL_OPEN, coin: () => true, news: true, rivals: true };
   return { trades: t, coin: (id) => marketOpen(id, t), news: featureOpen('news', t), rivals: featureOpen('rivals', t) };
 }

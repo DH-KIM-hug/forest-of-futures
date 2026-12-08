@@ -4,7 +4,6 @@
 // 순수 함수만. 시험: tests/ui/proto_u56.test.ts
 import { roePct } from '../../engine/futures';
 import type { Position } from '../../engine/types';
-import { isLite } from './config';
 import type { Who } from './protoStore';
 
 export interface RivalDef {
@@ -59,9 +58,9 @@ export const RIVALS: RivalDef[] = [
     } },
 ];
 export const rivalById: Record<string, RivalDef> = Object.fromEntries(RIVALS.map((r) => [r.id, r]));
-// 라이트 단타방에서는 창구 너구리만 거래한다. 신문에 등장하는 마을 사람은 별도다.
+// 단타방에서는 창구 너구리만 거래한다. 신문에 등장하는 마을 사람은 별도다.
 export const LITE_TRADERS = [rivalById.raccoon];
-const roomTraders = isLite ? LITE_TRADERS : RIVALS;
+const roomTraders = LITE_TRADERS;
 
 /** 생마다 받는 밑천(그들의 장부, 내 돈과 섞이지 않는다) */
 export const RIVAL_BANK = 100_000;

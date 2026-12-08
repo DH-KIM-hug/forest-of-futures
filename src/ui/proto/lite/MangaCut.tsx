@@ -5,12 +5,12 @@
 //   first C4 이번 생 처음 이긴 실전 판, 그 뒤로는 이번 생 신기록: 울다 웃는 다로미, 세로 다짐, 흑 흐끅 하하, 진짜 거래의 WIN 상자와 잔액
 //   win   C5 대박 이상(넣은 돈의 네 배 이상): 별 눈, 번쩍!!, 두둥!!
 //   lev   장면 B 50배 넘게 걸 때, 생마다 처음 한 번: 간다…!
-// pray 와 near 는 누름이 그대로 지나간다([정리하기]를 가리지 않는다). 나머지는 누르면 닫힌다. 1.8~2.6초(first 만 4.5초), 서로 20초 간격, near 는 90초 pray 는 2분에 한 번. 움직임 줄이기면 흔들지 않는다.
+// 거래 화면에서 체결 뒤의 컷(lev, liq, first, win)은 차트 위에 크게 뜬다(cutPlace.ts). pray 와 near 는 머리 아래 띠에 뜨고 누름이 그대로 지나간다([정리하기]를 가리지 않는다). 나머지는 누르면 닫힌다. 1.8~2.6초(first 만 4.5초), 서로 20초 간격, near 는 90초 pray 는 2분에 한 번. 움직임 줄이기면 흔들지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import './mangaWin.css';
 import { useGame } from '../../../store/gameStore';
 import { useProto } from '../protoStore';
-import { useOpenPositions } from '../Lot';
+import { useOpenPositions } from '../openPositions';
 import { historyOf } from '../../priceHistory';
 import { closedMath } from '../watch';
 import { dangerOf, burstTier, NEAR_GATE_DANGER } from '../tension';
@@ -27,6 +27,7 @@ import cutFirst from '../img/manga/cut_first.webp';
 import dChart from '../img/manga/d_chart.webp';
 import dBack from '../img/manga/d_back.webp';
 import { lev100Due } from './LiteCuts';
+import { overChart } from './cutPlace';
 import './lite.css';
 
 type Kind = 'pray' | 'near' | 'liq' | 'win' | 'lev' | 'first';
@@ -225,6 +226,7 @@ export function MangaCut({ trading }: { trading: boolean }) {
   const danger = near?.d ?? 0.8;
   const beat = `${(0.95 - 0.45 * Math.min(1, danger)).toFixed(2)}s`;
   const pass = cut.kind === 'near' || cut.kind === 'pray';
+  const over = trading && overChart(cut.kind);
   const label = { pray: '평가손 기도', near: '청산이 코앞', liq: '강제 청산', first: cut.win?.record ? '신기록' : '첫 실전 승리', win: '크게 이겼다', lev: '고배율 진입' }[cut.kind];
   const w = cut.win;
   const px = (v: number) => (w ? v.toLocaleString('ko-KR', { minimumFractionDigits: Math.min(w.dec, 6), maximumFractionDigits: Math.min(w.dec, 6) }) : String(v));
@@ -263,14 +265,14 @@ export function MangaCut({ trading }: { trading: boolean }) {
       <em>{w.record ? '신기록!' : 'WIN!'}</em>
       <div className="wb-n">{w.name} {w.dir === 1 ? '롱' : '숏'} {w.lev}배</div>
       <div className="wb-p">{px(w.entry)} → {px(w.exit)}</div>
-      <div className="wb-m">{w.movePct >= 0 ? '▲' : '▼'}{Math.abs(w.movePct).toFixed(2)}% <small>×{w.lev}</small> → {w.roe >= 0 ? '+' : '−'}{Math.abs(w.roe).toFixed(0)}%</div>
+      <div className="wb-m">{w.movePct >= 0 ? '▲' : '▼'}{Math.abs(w.movePct).toFixed(2)}% <small>×{w.lev}</small> <span className="wb-to">→ {w.roe >= 0 ? '+' : '−'}{Math.abs(w.roe).toFixed(0)}%</span></div>
       <div className="wb-g">이익 +{comma(Math.round(w.pnl))}</div>
     </div>
     <div className="mc-bal" data-balance={Math.round(w.cash)}>다로미 FRX 잔액 <b>{comma(Math.round(w.cash))}</b></div>
   </>;
   const img = { near: cutNear, liq: cutLiq, win: cutWin, lev: cutLev, first: cutFirst }[cut.kind];
   return (
-    <div key={cut.k} className={'manga-cut k-' + cut.kind + (calm ? ' calm' : '') + (pass ? ' pass' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label} onClick={pass || trading ? undefined : close}>
+    <div key={cut.k} className={'manga-cut k-' + cut.kind + (calm ? ' calm' : '') + (pass ? ' pass' : '') + (over ? ' over' : '')} data-cut={cut.kind} role="status" aria-live="polite" aria-label={label} onClick={pass || trading ? undefined : close}>
       {cut.flash && <i className="mc-red" aria-hidden="true" />}
       <div className="mc-panel" style={{ ['--beat' as string]: beat }}>
         <img src={img} alt="" draggable={false} />
@@ -303,15 +305,16 @@ export function MangaCut({ trading }: { trading: boolean }) {
           {[['흑', 25, 6, -10], ['흐끅', 54, 3, 8], ['아하핫', 70, 12, -6], ['하하!', 82, 34, 10], ['아핫!!', 20, 46, -12]].map(([t, x, y, r], i) => (
             <b key={i} className="mc-sob" style={{ left: `${x}%`, top: `${y}%`, ['--rot' as string]: `${r}deg`, animationDelay: `${0.1 + i * 0.12}s` }} aria-hidden="true">{t}</b>
           ))}
-          {!trading && winSummary}
+          {winSummary}
         </>}
       </div>
-      {trading && <div className="mc-caption">
+      {/* 거래 화면의 글줄. 첫 승리 컷은 결과 상자가 그림 안에 있어서 글줄이 없다 */}
+      {trading && !w && <div className="mc-caption">
         <b>{label}</b>
-        {w ? winSummary : <span>{marketById[cut.market]?.name ?? cut.market}
-          {cut.lost !== undefined && <> · 잃은 돈 −{comma(cut.lost)}</>}
-          {cut.pnl !== undefined && <> · +{comma(Math.round(cut.pnl))}</>}
-        </span>}
+        <span>{marketById[cut.market]?.name ?? cut.market}
+          {cut.lost !== undefined && <>, 잃은 돈 −{comma(cut.lost)}</>}
+          {cut.pnl !== undefined && <>, +{comma(Math.round(cut.pnl))}</>}
+        </span>
       </div>}
       {trading && !pass && <button type="button" className="mc-dismiss" onClick={close} aria-label={label + ' 컷 닫기'}>×</button>}
       {!pass && !trading && <small className="mc-hint" aria-hidden="true">눌러서 닫기</small>}

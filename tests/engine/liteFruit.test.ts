@@ -126,7 +126,9 @@ describe('공짜 가지(죽은 모양에 맞는 노드)', () => {
 describe('도감 보상', () => {
   it('5 / 10 / 20 / 30 / 40, 보상마다 열매가 더 붙는다', () => {
     expect(MILESTONES.map((m) => m.at)).toEqual([5, 10, 20, 30, 40]);
-    expect(MILESTONES.at(-1)!.at).toBe(LITE_ENDING_TOTAL);
+    // 재미 확장 1번: 리딩방 엔딩 넷이 늘어 44개가 됐지만 도감 완성은 그대로 마흔 개째다
+    expect(MILESTONES.at(-1)!.at).toBe(40);
+    expect(LITE_ENDING_TOTAL).toBe(44);
     expect(nextMilestone(3)!.left).toBe(2);
     expect(nextText(8)).toBe('2개 더 보면 이자 할인');
     expect(nextMilestone(40)).toBeNull();

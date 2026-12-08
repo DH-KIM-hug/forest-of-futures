@@ -104,12 +104,12 @@ describe('화면이 잠긴 것을 보이지 않는다(소스 검사)', () => {
     expect(trade).toContain('data-stop={kind}');
   });
   it('첫 종목은 단독으로, 단타방과 신문은 해금 뒤 마을에서 연다', () => {
-    expect(trade).toContain('isLite && unlockedTabs.length === 1 ? unlockedTabs : tabs');
+    expect(trade).toContain('unlockedTabs.length === 1 ? unlockedTabs : tabs');
     expect(trade).toMatch(/if \(!lk\.coin\(t\.id\)\) return \(/);
     expect(trade).toContain('data-locked={t.id}');
     expect(hud).toContain("{rivals && <button aria-label=\"숲 단타방\" onClick={() => forestOpen('rival')}");
     expect(hud).toMatch(/\{news && \(\s*<button data-hud-news/);
-    expect(forest).toContain("if (isLite && !featureOpen('rivals', liteTrades())) return;");
+    expect(forest).toContain("if (!featureOpen('rivals', liteTrades())) return;");
   });
   it('머리: 전광판은 처음 다 갚기 전에는 칸이 없고, 도감은 엔딩을 본 뒤, 도토리일보는 첫 판 뒤', () => {
     expect(hud).toMatch(/\{rank && \(\s*<button data-hud-rank/);

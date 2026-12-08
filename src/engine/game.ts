@@ -13,6 +13,8 @@ import { resolveTips } from './tips';
 import { bump } from './stats';
 import { act, type Action } from './actions';
 import { checkLitePayoff } from './liteFruit';
+import { inboxTick } from './inbox';
+import { leadroomTick } from './leadroom';
 import { settleSec } from './pace';
 import type { FamilyState, GameState, RunState, Settings } from './types';
 import type { Tick } from './feed/types';
@@ -132,6 +134,8 @@ export function stepMut(g: GameState, input: Input) {
   }
   if (input.type === 'tick') {
     tickMut(g, input.tick, !!input.frozen);
+    inboxTick(g, !!input.frozen); // 폰 문자함: 시간이 다 된 문자를 지우고, 조건이 맞는 순간 오는 딜을 본다
+    leadroomTick(g, !!input.frozen); // 리딩방: 픽의 시간, 쫓겨남과 방폭이 풀리는 때
     checkSurplus(g);
     checkLitePayoff(g);
     return { ok: true };

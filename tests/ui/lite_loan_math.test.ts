@@ -42,7 +42,7 @@ describe('금리 사다리(U-65)', () => {
   });
   it('라이트에는 조합이 없다', () => {
     const g = fresh();
-    expect(knownLenders(g, { loanTaken: true, capitalKnown: true, viperKnown: false })).toEqual(['shark1', 'capital']);
+    expect(knownLenders(g, { capitalKnown: true, viperKnown: false })).toEqual(['shark1', 'capital']);
   });
 });
 

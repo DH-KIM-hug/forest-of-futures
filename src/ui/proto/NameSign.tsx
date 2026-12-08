@@ -1,31 +1,26 @@
-// 오소리 사무소 차용증(첫 이름 적기, loanSign.ts). 크림 종이 서류 한 장: 대부 반신과 한마디, 서명 칸, 별명 칩, 깨알 글씨, [발도장 찍기].
+// FRX 계좌 개설 신청서 겸 오소리 사무소 차용증(첫 이름 적기, loanSign.ts). 크림 종이 서류 한 장: 대부 반신과 한마디, 서명 칸, 별명 칩, [발도장 찍기].
 import { GIcon } from './icons';
 import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
 import { myLedgerNo, useRank } from './ranking';
-import { isLite } from './config';
 import { comma } from '../../engine/util';
-import { officeOffer } from './model';
 import { sprite } from './sprites';
 import { play } from './audio';
 import { reduced } from './fx';
 import { NAME_ERR, NAME_MAX, SIGN_LINES, CHIP_COUNT, checkName, closeSign, firstChips, needsSign, pickSuggest, signName, useSign } from './loanSign';
 import './nameSign.css';
 
-/** 라이트: 만화를 덮고 길잡이가 막 시작할 자리에서, 이름이 없으면 서류가 먼저 뜬다(새로 고쳐도 같은 자리에서 다시 뜬다) */
+/** 만화를 덮고 길잡이가 막 시작할 자리에서, 이름이 없으면 서류가 먼저 뜬다(새로 고쳐도 같은 자리에서 다시 뜬다) */
 export function useLiteSignOn(): boolean {
   const name = useRank((s) => s.name);
   const run = useProto((s) => s.flyTut === 'run' && !s.prologue);
   const done = useSign((s) => s.signedDev);
-  return isLite && run && !done && needsSign(name);
+  return run && !done && needsSign(name);
 }
 
 export function NameSign() {
-  const lite = useLiteSignOn();
-  const main = useSign((s) => s.main);
-  if (!lite && !main) return null;
-  return <SignPaper lite={lite} />;
+  return useLiteSignOn() ? <SignPaper /> : null;
 }
 
 const PAW = (
@@ -38,7 +33,7 @@ const PAW = (
   </svg>
 );
 
-function SignPaper({ lite }: { lite: boolean }) {
+function SignPaper() {
   const g = useGame((s) => s.g);
   const [chips, setChips] = useState(firstChips);
   const [v, setV] = useState(() => chips[0]);
@@ -48,7 +43,7 @@ function SignPaper({ lite }: { lite: boolean }) {
   const [stamped, setStamped] = useState<string | null>(null);
   const inp = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  // 서류를 읽는 동안 시계는 멈춘다(라이트: 정산이 서명 중에 오지 않게). 본편은 추심원이 기다리는 동안이라 이미 멈춰 있다
+  // 서류를 읽는 동안 시계는 멈춘다(정산이 서명 중에 오지 않게)
   useEffect(() => {
     const st = useGame.getState();
     const was = st.speed;
@@ -63,7 +58,6 @@ function SignPaper({ lite }: { lite: boolean }) {
     vv.addEventListener('resize', on);
     return () => vv.removeEventListener('resize', on);
   }, []);
-  const lend = officeOffer(g);
   const debt = Object.values(g.run.debts).reduce((a, d) => a + d.principal, 0);
   const left = NAME_MAX - [...v.trim()].length;
   const stamp = () => {
@@ -78,18 +72,17 @@ function SignPaper({ lite }: { lite: boolean }) {
   };
   const boss = sprite('boss');
   return (
-    <div className="pr-notice pr-sign" role="dialog" aria-label={lite ? 'FRX 계좌 개설 신청서' : '오소리 사무소 차용증'} data-sign={lite ? 'lite' : 'main'} data-signed={stamped ? 1 : undefined}>
+    <div className="pr-notice pr-sign" role="dialog" aria-label="FRX 계좌 개설 신청서" data-sign="lite" data-signed={stamped ? 1 : undefined}>
       <div className="sg-wrap" ref={box}>
         <div className="sg-boss">
           {boss && <img src={boss.src} alt="" draggable={false} />}
           <p className="say" data-sign-say><b>오소리 대부</b>{stamped ? SIGN_LINES.done : err ? SIGN_LINES.oops : SIGN_LINES.ask}</p>
         </div>
         <form key={shake} className={'box sg-paper' + (shake ? ' no' : '')} noValidate onSubmit={(e) => { e.preventDefault(); stamp(); }}>
-          <div className="sg-mast"><b>{lite ? 'FRX 계좌 개설 신청서' : '차용증'}</b><span>{lite ? '겸 차용증, 오소리 사무소' : '오소리 사무소'}</span></div>
+          <div className="sg-mast"><b>FRX 계좌 개설 신청서</b><span>겸 차용증, 오소리 사무소</span></div>
           <dl className="sg-rows">
-            {lite
-              ? <><div><dt>빚</dt><dd>{comma(debt)} 도토리</dd></div><div><dt>배율</dt><dd>최대 200배</dd></div></>
-              : <><div><dt>빌리는 돈</dt><dd>{comma(lend.lend)} 도토리</dd></div><div><dt>이자</dt><dd>정산마다 {lend.ratePct}%</dd></div></>}
+            <div><dt>빚</dt><dd>{comma(debt)} 도토리</dd></div>
+            <div><dt>배율</dt><dd>최대 200배</dd></div>
             <div><dt>담보</dt><dd>볼주머니와 앞니 두 개</dd></div>
             <div><dt>장부 번호</dt><dd data-sign-no={no}>{no}</dd></div>
           </dl>

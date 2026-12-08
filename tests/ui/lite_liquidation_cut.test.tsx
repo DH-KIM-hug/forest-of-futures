@@ -38,7 +38,7 @@ it.each([0, 1900])('C2 발동 %i ms 뒤에 강제 청산되면 결과와 C3가 �
   const liq = liqPrice(g.run.positions.FLY);
   g.run.prices.FLY = liq * 1.001;
   useGame.getState().setGame(g);
-  useProto.getState().patch({ tutorial: 'done', tab: 'phone', scenes: [], loanTaken: true });
+  useProto.getState().patch({ tab: 'phone', scenes: [] });
   useUI.getState().setTrade({ market: 'FLY' });
   startWatch();
   act(() => root.render(<><MangaCut trading /><LiteCuts /><ProtoTrade /></>));

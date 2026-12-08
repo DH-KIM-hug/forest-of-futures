@@ -1,0 +1,101 @@
+{
+  "version": 2,
+  "_doc": "숲속 증권(재미 확장 3번, src/engine/stocks.ts). 빚을 다 갚고 순자산 100만을 넘기면 열리는 주식 탭의 종목 8개. 값은 정산마다 한 번 바뀐다: 그 종목의 성격(ref)에 맞는 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 무작위로 하나 뽑아 곱한다(scale 은 그 폭에 곱하는 값). 배당(div)은 정산마다 평가액에 곱해 손에 들어온다. 지렛대도 강제 청산도 없다. 주식은 생의 재산이라 파산하면 사라진다.",
+  "rules": {
+    "_doc": "histKeep = 종목마다 남기는 지난 값 수. majority = 대주주가 되는 지분(%). forcedSellFee = 정산에 돈이 모자라 급매할 때 떼는 몫. newsKeep = 남기는 소식 수. adMax = 신문 광고 한 줄의 글자 수.",
+    "histKeep": 20,
+    "majority": 51,
+    "forcedSellFee": 0.03,
+    "newsKeep": 6,
+    "adMax": 20
+  },
+  "groups": [
+    { "id": "div", "name": "배당주" },
+    { "id": "inst", "name": "숲 기관" },
+    { "id": "meme", "name": "작전주" }
+  ],
+  "stocks": [
+    {
+      "id": "PWR", "name": "숲속 전력공사", "group": "div", "base": 10000, "ref": "utility", "scale": 1, "div": 0.0045,
+      "line": "불은 누구나 켠다."
+    },
+    {
+      "id": "REIT", "name": "도토리 리츠", "group": "div", "base": 25000, "ref": "reit", "scale": 1, "div": 0.0065,
+      "line": "상가 월세를 나눠 받는다.",
+      "mood": { "_doc": "소식이 없을 때 정산마다 p 로 임대료 호황, p 로 공실. settles 번 동안 배당에 mul 을 곱한다", "p": 0.04, "settles": 3, "boom": 1.5, "vacancy": 0.5 }
+    },
+    {
+      "id": "NUT", "name": "잣나무 소비재", "group": "div", "base": 50000, "ref": "staples", "scale": 1, "div": 0.0035,
+      "line": "오래 들수록 배당이 큰다.",
+      "grow": { "_doc": "다 팔지 않고 버틴 정산 every 번마다 내 배당률 +step, max 까지", "every": 10, "step": 0.0005, "max": 0.0085 }
+    },
+    {
+      "id": "BDR", "name": "오소리 대부", "group": "inst", "base": 20000, "ref": "lender", "scale": 1, "div": 0.005, "shares": 100,
+      "line": "51% 면 오소리가 이자를 반만 받는다.",
+      "seat": { "_doc": "대주주가 되면 이번 생 오소리 이자에 곱한다", "rateMul": { "shark1": 0.5 }, "title": "회장님" }
+    },
+    {
+      "id": "FRX", "name": "FRX 숲거래소", "group": "inst", "base": 50000, "ref": "exchange", "scale": 1, "div": 0.0025, "shares": 100,
+      "line": "낸 수수료가 지분만큼 돌아온다.",
+      "feeBack": 0.8,
+      "seat": { "_doc": "대주주가 되면 거래소 이름이 바뀐다", "rename": "다로미 거래소", "title": "대주주" }
+    },
+    {
+      "id": "ACN", "name": "도토리일보", "group": "inst", "base": 10000, "ref": "news", "scale": 1, "div": 0.003, "shares": 100,
+      "line": "51% 면 신문에 내 한 줄이 실린다.",
+      "seat": { "_doc": "대주주가 되면 신문 아래에 내가 적은 한 줄이 실린다", "ad": true, "title": "사주" }
+    },
+    {
+      "id": "FLYB", "name": "날다람쥐 바이오", "group": "meme", "base": 5000, "ref": "biotech", "scale": 1, "div": 0,
+      "line": "신약은 늘 내일 나온다.",
+      "lab": { "_doc": "정산마다: pass.p 로 임상 통과(값 × mul), dilute.p 로 유상증자(값 × mul), delist.p 로 상장폐지(가진 주식은 휴지가 된다). relistAfter 정산 뒤 다음 호로 다시 상장", "pass": { "p": 0.02, "mul": 2.2 }, "dilute": { "p": 0.03, "mul": 0.65 }, "delist": { "p": 0.005 }, "relistAfter": 5 }
+    },
+    {
+      "id": "CROW", "name": "까마귀 물류", "group": "meme", "base": 15000, "ref": "logistics", "scale": 1, "div": 0.002,
+      "line": "누가 망하면 드럼통이 나간다.",
+      "liqPop": { "_doc": "내가 선물에서 강제 청산당하면 값이 min~max 만큼 뛴다. 내가 가진 몫이 버는 돈은 날린 증거금 × hedgeCap 을 넘지 않는다(일부러 청산당해 돈을 찍어 내지 못하게)", "min": 0.08, "max": 0.15, "hedgeCap": 0.6 }
+    }
+  ],
+  "news": {
+    "boom": "{name}, 임대료가 올랐다",
+    "vacancy": "{name}, 상가가 비었다",
+    "calm": "{name}, 월세가 제자리로",
+    "pass": "{name}, 임상 통과!",
+    "dilute": "{name}, 유상증자",
+    "delist": "{name}, 상장폐지",
+    "relist": "{name}, 다시 상장",
+    "pop": "{name}, 드럼통 물량 폭증!",
+    "seat": "{name}, 대주주 취임",
+    "forced": "정산에 모자라 {name} 급매"
+  },
+  "ui": {
+    "title": "숲속 증권",
+    "value": "주식",
+    "div": "배당",
+    "living": "생활비",
+    "buy1": "1주",
+    "buy10": "10주",
+    "buyHalf": "현금 50%",
+    "sellAll": "전량 매도",
+    "own": "{n}주",
+    "stake": "지분 {x}%",
+    "rate": "배당 {x}%",
+    "plaque": "다로미 산하",
+    "cert": "숲 기관",
+    "out": "거래 정지",
+    "poor": "도토리가 모자라요.",
+    "full": "더 살 주식이 없어요.",
+    "halted": "거래가 멈췄어요.",
+    "bought": "{name} {n}주 샀다. 배당은 다음 정산부터.",
+    "boughtNoDiv": "{name} {n}주 샀다.",
+    "sold": "{name} {n}주 팔았다. {x}",
+    "paper": "휴지조각 증서 {n}장",
+    "adLabel": "신문 광고",
+    "adHint": "한 줄 적기",
+    "adSave": "싣는다",
+    "adDone": "다음 신문부터 실려요.",
+    "adLine": "[광고] {text}",
+    "chairman": "회장님, 이자는 반만 받겠습니다.",
+    "chairmanToast": "오소리 대부: 회장님 오셨습니까!"
+  }
+}

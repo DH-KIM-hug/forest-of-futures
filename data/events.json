@@ -16,7 +16,8 @@
       "effect": {
         "type": "rateMultiplier",
         "value": 2,
-        "settlements": 6
+        "settlements": 6,
+        "liteSettlements": 3
       }
     },
     {
@@ -63,11 +64,11 @@
       "weight": 6,
       "liteOnly": true,
       "cooldownSettlements": 30,
-      "text": "오소리 사무소가 이자를 절반으로 내렸습니다. 6번 정산이 지나면 원래대로입니다.",
+      "text": "오소리 사무소가 이자를 절반으로 내렸습니다. 정산 세 번 뒤에는 원래대로입니다.",
       "effect": {
         "type": "rateMultiplier",
         "value": 0.5,
-        "settlements": 6
+        "settlements": 3
       }
     }
   ]

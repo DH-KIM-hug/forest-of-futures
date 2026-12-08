@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto } from './protoStore';
 import { cardFile, cardTitle, lossCard, renderCard, resultName, saveStamp, shareTrade, signedAcorns, type CardData } from './shareCard';
 import { recordMovie, replayCanvas } from './tradeMovie';
 import { play } from './audio';
-import { isLite } from './config';
 import { useBeatOver } from './CutIn';
 import './tradeShare.css';
 
@@ -36,19 +35,9 @@ function Preview({ p }: { p: CardData }) {
   const [page, setPage] = useState<'certificate' | 'last'>(firstPage);
   const [attempt, setAttempt] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const tab = useProto(s => s.tab);
   const title = firstPage === 'last' ? '거래 일지' : cardTitle(p);
   const replay = !!(p.kind || p.finish);
 
-  useLayoutEffect(() => {
-    const el = box.current;
-    const chart = !isLite && tab === 'phone' && document.querySelector('.pt-chart');
-    if (!el) return;
-    const root = el.offsetParent;
-    el.style.top = chart && root ? 'auto' : '';
-    el.style.bottom = chart && root ? `${root.getBoundingClientRect().bottom - chart.getBoundingClientRect().bottom + 2}px` : '';
-  });
   useEffect(() => {
     const controller = new AbortController();
     const urls: string[] = [];
@@ -97,7 +86,7 @@ function Preview({ p }: { p: CardData }) {
   const open = () => { dialog.current?.showModal(); setExpanded(true); };
   // 기사회생(재미 확장 4번): 인증서가 아닌 판(거래 일지)의 머리말은 결과 이름 대신 도장 글자
   const heading = lossCard(p) ? resultName(p.kind) + ' 확인서' : p.certificate || !replay ? title + ' 나왔어요' : saveStamp(p)?.word ?? resultName(p.kind);
-  return <div ref={box} className={'pr-profit trade-share' + (p.gold ? ' gold' : '')} data-gold={p.gold ? '1' : undefined} role="dialog" aria-label={title}>
+  return <div className={'pr-profit trade-share' + (p.gold ? ' gold' : '')} data-gold={p.gold ? '1' : undefined} role="dialog" aria-label={title}>
     {files && <button className="share-thumb" onClick={open} aria-label="카드 펼치기">
       <img className="th" src={files[firstPage].url} alt={title} data-card-thumb />
     </button>}

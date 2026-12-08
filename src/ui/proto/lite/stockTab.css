@@ -1,0 +1,96 @@
+/* 숲속 증권 탭(재미 확장 3번, proto/StockTab.tsx). 대출 탭과 같은 면: 바탕 위의 옅은 판, 먹색 글, 오른 값은 붉게 내린 값은 푸르게 */
+.pr.lite .sk-tab {
+  flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px;
+  padding: 6px 10px 14px; overflow-y: auto; overscroll-behavior-y: contain;
+  background: var(--bg); color: var(--ink); animation: fadeIn .18s ease-out;
+}
+.pr.lite .sk-tab p { margin: 0; }
+
+/* 맨 위 한 줄: 주식, 배당, 생활비 */
+.pr.lite .sk-head {
+  flex: 0 0 auto; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0;
+  padding: 9px 4px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel);
+}
+.pr.lite .sk-cell { min-width: 0; padding: 0 10px; display: flex; flex-direction: column; gap: 1px; }
+.pr.lite .sk-cell + .sk-cell { border-left: 1px solid var(--rule); }
+.pr.lite .sk-cell small { font: 400 13px/18px var(--font-body); color: var(--ink); opacity: .72; }
+.pr.lite .sk-cell b { font: 400 19px/24px var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr.lite .sk-cell.up b { color: var(--up); }
+.pr.lite .sk-cell.down b { color: var(--down); }
+
+/* 갈래 셋 */
+.pr.lite .sk-groups { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pr.lite .sk-groups button {
+  min-height: 40px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 10px;
+  background: transparent; color: var(--ink); font: 400 16px/22px var(--font-display); cursor: pointer;
+}
+.pr.lite .sk-groups button.on { border-color: var(--action); background: var(--action); color: #fff; }
+
+/* 소식 한 줄, 방금 한 일 한 줄 */
+.pr.lite .sk-news, .pr.lite .sk-msg {
+  flex: 0 0 auto; padding: 7px 12px; border-radius: 10px; font: 400 14px/20px var(--font-body);
+}
+.pr.lite .sk-news { background: rgb(48 56 47 / 7%); font-family: var(--font-display); font-size: 15px; }
+.pr.lite .sk-msg { border: 1px solid var(--rule); background: var(--panel); }
+
+.pr.lite .sk-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* 종목 카드(배당주, 작전주) */
+.pr.lite .sk-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 12px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--panel);
+}
+.pr.lite .sk-card[data-out="true"] { opacity: .7; }
+.pr.lite .sk-top { display: flex; align-items: baseline; gap: 8px; }
+.pr.lite .sk-name { flex: 1 1 auto; min-width: 0; font: 400 19px/24px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr.lite .sk-px { font: 600 17px/24px var(--font-body); font-variant-numeric: tabular-nums; }
+.pr.lite .sk-chg { min-width: 52px; text-align: right; font: 600 14px/24px var(--font-body); font-variant-numeric: tabular-nums; }
+.pr.lite .sk-chg[data-dir="up"] { color: var(--up); }
+.pr.lite .sk-chg[data-dir="down"] { color: var(--down); }
+.pr.lite .sk-out { padding: 1px 8px; border-radius: 6px; background: var(--ink); color: var(--panel); font: 400 14px/22px var(--font-display); }
+.pr.lite .sk-mid { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pr.lite .sk-line { flex: 1 1 auto; min-width: 0; font: 400 14px/20px var(--font-body); opacity: .8; }
+.pr.lite .sk-spark { flex: 0 0 auto; }
+.pr.lite .sk-spark polyline { stroke: var(--ink); }
+.pr.lite .sk-spark[data-dir="up"] polyline { stroke: var(--up); }
+.pr.lite .sk-spark[data-dir="down"] polyline { stroke: var(--down); }
+.pr.lite .sk-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 20px; font: 400 14px/20px var(--font-body); }
+.pr.lite .sk-rate { font-weight: 600; }
+.pr.lite .sk-paper { padding: 0 7px; border: 1px dashed var(--ink); border-radius: 4px; font-family: var(--font-display); transform: rotate(-2deg); }
+.pr.lite .sk-own { margin-left: auto; font: 400 14px/20px var(--font-body); font-variant-numeric: tabular-nums; }
+.pr.lite .sk-own em { font-style: normal; font-weight: 600; }
+
+/* 단추 넷: 1주, 10주, 현금 50%, 전량 매도 */
+.pr.lite .sk-btns { display: grid; grid-template-columns: 1fr 1fr 1.25fr 1.25fr; gap: 6px; }
+.pr.lite .sk-btns button {
+  min-height: 44px; padding: 0 4px; border: 1px solid var(--ink); border-radius: 8px;
+  background: var(--panel); color: var(--ink); font: 400 15px/20px var(--font-display); white-space: nowrap; cursor: pointer;
+}
+.pr.lite .sk-btns button.sell { border-color: var(--down); color: var(--down); }
+.pr.lite .sk-btns button:disabled { border-color: var(--rule); color: rgb(48 56 47 / 38%); cursor: default; }
+.pr.lite .sk-btns button:active:not(:disabled) { transform: translateY(1px); }
+
+/* 숲 기관의 주권 증서: 공용 부품(expansionCards.css) 위에 탭의 글꼴과 값 색만 맞춘다 */
+.pr.lite .sk-cert { --up: #AA4541; --down: #3A628F; }
+.pr.lite .sk-cert .exp-cert-top { font-size: 13px; }
+.pr.lite .sk-cert .exp-cert-sub { font: 400 14px/20px var(--font-body); }
+.pr.lite .sk-cert .exp-cert-price { display: flex; flex-direction: column; align-items: flex-end; }
+.pr.lite .sk-cert .exp-cert-price strong { font: 600 17px/22px var(--font-body); }
+.pr.lite .sk-cert .exp-cert-price span { font-size: 14px; }
+.pr.lite .sk-cert .exp-cert-stake-head { font-size: 13px; }
+.pr.lite .sk-cert .exp-cert-plaque { font: 400 13px/18px var(--font-display); letter-spacing: 0; }
+/* 인장은 우표 줄의 빈 오른쪽에 찍는다: 이름, 한 줄, 값, 지난 값 그림을 가리지 않는다 */
+.pr.lite .sk-cert .exp-cert-seal { top: 178px; right: 16px; }
+.pr.lite .sk-cert-foot { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.pr.lite .sk-cert-foot .sk-own { margin-left: 0; }
+.pr.lite .sk-ad { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.pr.lite .sk-ad input {
+  min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 8px;
+  background: #fff; color: var(--ink); font: 400 16px/22px var(--font-body);
+}
+.pr.lite .sk-ad button {
+  min-height: 44px; padding: 0 14px; border: 1px solid var(--action); border-radius: 8px;
+  background: var(--action); color: #fff; font: 400 15px/20px var(--font-display); cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) { .pr.lite .sk-tab { animation: none; } }

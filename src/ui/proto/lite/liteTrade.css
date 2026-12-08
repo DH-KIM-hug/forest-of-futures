@@ -91,11 +91,18 @@
   display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, max-content);
   min-width: 0; isolation: isolate; clip-path: inset(-11px 0);
 }
+/* 꼬리표는 늘 한 열(옆 열을 늘리면 차트가 좁아진다). 겹치면 위아래로 비켜 서고, 세로 배율이 스스로 맞춰져 겹칠 일을 줄인다(lite/chartFit.ts) */
 .pr.lite .lt-market .tag-slot {
-  --tc: var(--ink); position: relative; grid-row: 1; align-self: start; min-width: 0; padding-left: 6px;
+  --tc: var(--ink); position: relative; grid-row: 1; grid-column: 1; align-self: start; min-width: 0; padding-left: 6px;
 }
-/* 축 왼쪽에서 꼬리표 테두리까지, 같은 높이의 다른 글씨 뒤로 잇는다. */
-.pr.lite .lt-market .tag-slot:not([data-edge])::before {
+/* 비켜 선 꼬리표는 제 가격 높이에서 꼬리표까지 비스듬히 잇는다 */
+.pr.lite .lt-market .axis .leads { z-index: -1; overflow: visible; pointer-events: none; }
+.pr.lite .lt-market .axis .leads .ld { stroke: var(--ink); stroke-width: 2px; stroke-linecap: round; }
+.pr.lite .lt-market .axis .leads .ld.liq { stroke: var(--warn); }
+.pr.lite .lt-market .axis .leads .ld.tp { stroke: var(--up); }
+.pr.lite .lt-market .axis .leads .ld.sl { stroke: var(--down); }
+/* 제 높이에 선 꼬리표는 축 왼쪽에서 꼬리표 테두리까지 곧게 잇는다. */
+.pr.lite .lt-market .tag-slot:not([data-edge]):not([data-shift])::before {
   content: ''; position: absolute; right: calc(100% - 6px); top: -1px;
   width: 100vw; height: 2px; background: var(--tc); z-index: -1;
 }

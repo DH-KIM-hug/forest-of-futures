@@ -5,13 +5,14 @@ import { __rankState, __resetRankingForTest, __setEventSenderForTest, observe, r
 import { BOARDS, BOARD_LABEL } from '../../src/ui/proto/rankingCore';
 import { bustCause, bustFromGame, bustHeadline, bustNewsItems, dailyRivalHeadlines, rivalHeadline, type BustRow } from '../../src/ui/proto/bustNews';
 import { createGame, clone, stepMut } from '../../src/engine/game';
-import { buildScenario } from '../../src/ui/dev';
+import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { useProto } from '../../src/ui/proto/protoStore';
 import type { NetInfo } from '../../src/store/gameStore';
 
 const T0 = 1_760_000_000_000;
 const live: NetInfo = { source: 'hl', conn: 'open', market: 'open', stale: false, everConnected: true, away: null };
-const base = () => buildScenario('trade', createGame({ seed: 7, prices: { DTC: 100, BTH: 100, SMS: 100, MDT: 100, JQQ: 100 } }));
+/** 첫 대출을 받고 거래소를 보는 판(손에 10만, 빚 40만, FRX 열림) */
+const base = () => { const g = createLiteGame({ seed: 7, prices: { DTC: 100, BTH: 100, SMS: 100, MDT: 100, JQQ: 100 } }); liteAfterLoan(g); return g; };
 /** 실제 시세로 이긴 거래 한 판(시각 at 부터) */
 function winTrade(g0: ReturnType<typeof base>, at: number) {
   const g1 = clone(g0);
@@ -29,7 +30,7 @@ const fakeWindow = { localStorage: { getItem: (k: string) => store.get(k) ?? nul
 
 describe('U-59 잠금과 풀림', () => {
   const sent: any[] = [];
-  beforeEach(() => { sent.length = 0; store.clear(); __resetRankingForTest(async (b) => { sent.push(b); return { status: 200, body: { ok: true, rank: 1 } }; }, false); useProto.getState().patch({ tutorial: 'done' }); });
+  beforeEach(() => { sent.length = 0; store.clear(); __resetRankingForTest(async (b) => { sent.push(b); return { status: 200, body: { ok: true, rank: 1 } }; }, false); });
   afterEach(() => { delete (globalThis as any).window; });
 
   it('처음에는 잠겨 있다', () => {
@@ -65,7 +66,8 @@ describe('U-59 잠금과 풀림', () => {
     expect(__rankState().life!.peak).toBe(rankNetWorth(g1));
     rankCleared(T0 + 1);
     expect(__rankState().life!.peak).toBe(-Infinity);
-    const g2 = clone(g1); g2.run.cash = 400_000; g2.run.settleNo += 1;
+    // 빚 40만을 넘는 돈이어야 순자산이 0 위다(풀리기 전의 90만보다는 낮다)
+    const g2 = clone(g1); g2.run.cash = 600_000; g2.run.settleNo += 1;
     observe(g1, g2, live, T0 + 2);
     expect(__rankState().life!.peak).toBe(rankNetWorth(g2));
     const g3 = clone(g2); g3.run.over = true;
@@ -119,7 +121,7 @@ describe('U-59 판 순서와 이름', () => {
 
 describe('U-59 파산 소식', () => {
   const posted: any[] = [];
-  beforeEach(() => { posted.length = 0; store.clear(); (globalThis as any).window = fakeWindow; __resetRankingForTest(async () => ({ status: 200, body: { ok: true } }), true); __setEventSenderForTest(async (b) => { posted.push(b); return { status: 200 }; }); useProto.getState().patch({ tutorial: 'done' }); });
+  beforeEach(() => { posted.length = 0; store.clear(); (globalThis as any).window = fakeWindow; __resetRankingForTest(async () => ({ status: 200, body: { ok: true } }), true); __setEventSenderForTest(async (b) => { posted.push(b); return { status: 200 }; }); });
   afterEach(() => { delete (globalThis as any).window; });
   const bust = (g0: ReturnType<typeof base>) => {
     const g1 = clone(g0); g1.run.over = true;
@@ -131,7 +133,7 @@ describe('U-59 파산 소식', () => {
     store.set('fof.rank.name', '도토리부자');
     bust(base());
     expect(posted.length).toBe(1);
-    expect(posted[0].name).toMatch(/^도토리부자 #\d{4}$/); expect(posted[0]).toMatchObject({ cause: 'liq', lite: false });
+    expect(posted[0].name).toMatch(/^도토리부자 #\d{4}$/); expect(posted[0]).toMatchObject({ cause: 'liq', lite: true });
     expect(typeof posted[0].deviceId).toBe('string');
   });
   it('이름이 없으면 올리지 않는다', () => {

@@ -9,7 +9,6 @@ import { newRivals, rivalById, stepRivals, type RivalEvent } from './rivals';
 import { play, later } from './audio';
 import { comma } from '../../engine/util';
 import type { GameState } from '../../engine/types';
-import { isLite } from './config';
 import { featureOpen, liteTrades } from './lite/liteUnlock';
 import { isBigLoss, isBigWin } from './react';
 
@@ -35,19 +34,19 @@ export function forestTick(g: GameState, say: Say): void {
   const closedNow = closedRealOf(run);
   const closedUp = closedSeen !== null && closedNow > closedSeen;
   closedSeen = closedNow;
-  const alertOk = tierAlertOk({ tutorial: P.tutorial !== 'done' || P.flyTut === 'run' || !!run.tutTrade, closedUp });
+  const alertOk = tierAlertOk({ tutorial: P.flyTut === 'run' || !!run.tutTrade, closedUp });
   if (rk.r > P.frxBest && alertOk && !run.over) {
     const w = whyOf(rk.r, rk.dep, rk.vol);
-    P.patch({ frxBest: rk.r, rankUp: { k: (P.rankUp?.k ?? 0) + 1, r: rk.r, name: rk.name, why: whyText(w) } });
-    // 승급 한 줄은 거래소 밖에서만(거래소에서는 승급 카드가 같은 말을 한다)
+    P.patch({ frxBest: rk.r });
+    // 승급 한 줄은 거래 탭 밖에서만 뜬다. 거래 탭에서는 알리는 것이 없다(옛 승급 카드는 본편과 함께 없어졌다, LITE_UNIFY_NOTES 「이상한 것」)
     if (P.tab !== 'phone') later(700, () => { play('win_fanfare'); say(`[FRX 숲거래소] ${whyText(w)}. ${rk.name} 회원이 되셨어요 ♥ 수수료를 깎아 드릴게요.`, 5500, true); });
   }
   const tier = Math.max(P.frxBest, rk.r);
   // 지켜보는 중에 엔진을 바로 바꾸면 같은 틱이 한 번 더 지켜진다(닫힌 판을 두 번 센다): 지켜보기가 끝난 뒤에 넣는다
   if ((run.feeTier ?? 0) !== tier && !run.over && !tierQueued) { tierQueued = true; window.setTimeout(() => { tierQueued = false; const g2 = useGame.getState().g; const t2 = Math.max(useProto.getState().frxBest, rankOfRun(g2.run, useProto.getState().frxBest).r); if (!g2.run.over && (g2.run.feeTier ?? 0) !== t2) useGame.getState().act({ type: 'setFeeTier', tier: t2 }); }, 0); }
-  if (P.tutorial !== 'done' || run.over || !run.futures.open) return;
+  if (run.over || !run.futures.open) return;
   // 라이트 첫 경험(U-68): 단타방은 세 판을 닫은 뒤에 붙는다
-  if (isLite && !featureOpen('rivals', liteTrades())) return;
+  if (!featureOpen('rivals', liteTrades())) return;
   const seed = ((run.seed ?? 1) * 31 + gen(g)) >>> 0;
   // 숲 단타방
   if (!P.rivals) { useProto.getState().patch({ rivals: newRivals(seed, run.tick) }); return; }

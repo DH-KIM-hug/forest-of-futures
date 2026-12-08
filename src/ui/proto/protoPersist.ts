@@ -9,7 +9,6 @@ import type { GameState } from '../../engine/types';
 import { useUI } from '../uiStore';
 import { historyOf, markLive, prependHistory } from '../priceHistory';
 import { useProto } from './protoStore';
-import { lifeNo } from './model';
 import { PROTO_BROKEN_KEY, SAVE_BROKEN_NOTICE, SAVE_OLD_NOTICE, canSaveNow, pack, pickProto, unpack, type FeedMark } from './protoSave';
 
 export const SAVE_EVERY_MS = 5000;
@@ -23,15 +22,17 @@ const ls = {
 export function restoreProto(key: string): { restored: boolean; notice: string | null } {
   const raw = ls.get(key);
   const u = unpack(raw);
-  if (!u.ok) {
-    if (u.why === 'none') return { restored: false, notice: null };
+  // 게임은 라이트 하나다(U-75): 옛 클리커 판으로 저장된 생(run.lite 가 없다)은 이어 가지 않는다. 버전이 다른 저장과 같게 다룬다
+  const why = !u.ok ? u.why : u.env.g.run.lite ? null : 'old';
+  if (!u.ok || why) {
+    if (why === 'none') return { restored: false, notice: null };
     if (raw !== null) ls.set(PROTO_BROKEN_KEY, raw);
     ls.remove(key);
-    return { restored: false, notice: u.why === 'old' ? SAVE_OLD_NOTICE : SAVE_BROKEN_NOTICE };
+    return { restored: false, notice: why === 'old' ? SAVE_OLD_NOTICE : SAVE_BROKEN_NOTICE };
   }
   const { env } = u;
   const seen = env.p.seen as Record<string, boolean> | undefined;
-  if (env.g.run.lite && seen) {
+  if (seen) {
     const step = SAVINGS.reduce((highest, _, i) => seen['savings' + i] === true ? i + 1 : highest, 0);
     if (step) act(env.g, { type: 'liteSavingsSeen', step });
   }
@@ -56,7 +57,7 @@ export function saveNow(key: string): boolean {
   const g = useGame.getState().g;
   const P = useProto.getState();
   if (feedHandles().hlFeed?.resuming) return false; // 떠난 사이를 아직 메우지 않았다
-  if (!canSaveNow(g, P, lifeNo(g))) return false;
+  if (!canSaveNow(g, P)) return false;
   const feed = markOf(g);
   const hist = feed.kind === 'sim' ? Object.fromEntries(Object.keys(g.run.prices).map((m) => [m, historyOf(m)])) : undefined;
   return ls.set(key, pack({ g, p: pickProto(P as unknown as Record<string, unknown>), trade: { ...useUI.getState().trade }, feed, now: Date.now(), hist }));

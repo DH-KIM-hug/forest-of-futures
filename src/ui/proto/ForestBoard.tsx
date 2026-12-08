@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import { useGame } from '../../store/gameStore';
 import { useProto, type Who } from './protoStore';
 import { positionHolders, rivalById } from './rivals';
-import { isLite } from './config';
 import { useLiteOpen } from './lite/liteUnlock';
 import { rankOfRun, tierTable } from './frxRank';
 import { marketById } from '../../engine/data';
@@ -28,7 +27,7 @@ export const forestOpen = (tab: 'rival' | 'rank') => { play('ui_tap'); useProto.
 export function ForestBoard() {
   const tab = useProto((s) => s.forest);
   const rivals = useProto((s) => s.rivals);
-  const { rivals: roomOpen } = useLiteOpen(isLite);
+  const { rivals: roomOpen } = useLiteOpen();
   const best = useProto((s) => s.frxBest);
   const g = useGame((s) => s.g);
   if (!tab) return null;

@@ -1,0 +1,141 @@
+/* 폰 문자함(재미 확장 3단계): 아래쪽 장, 문자 카드, 리딩방, 머리의 봉투, 거래 탭 시세 줄의 띠.
+   라이트의 토큰(--bg --panel --ink --action --up --down --rule)을 쓴다. 리딩방만 형광 찌라시(expansionCards.css .exp-vip). */
+
+/* 아래쪽 장: 위쪽(차트)은 그대로 보인다. 청산 도장과 엔딩 아래(z 20~)에 선다 */
+.pr .pi-back {
+  position: absolute; inset: 0; z-index: 12; display: flex; align-items: flex-end;
+  background: rgb(48 56 47 / 12%); animation: fadeIn .16s ease-out;
+}
+.pr .pi-sheet {
+  /* 화면의 절반: 판을 든 거래 탭에서도 차트(위쪽 절반)를 덮지 않는다 */
+  width: 100%; height: min(50%, 440px); min-height: 0; display: flex; flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--panel, #FAF9F2); color: var(--ink, #30382F);
+  border-top: 1px solid var(--ink, #30382F); border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 20px rgb(48 56 47 / 18%);
+  font: 400 14px/20px var(--font-body);
+  animation: pi-up .2s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes pi-up { from { transform: translateY(28px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pr .pi-sheet, .pr .pi-back, .pr .pi-strip { animation: none; } }
+
+.pr .pi-head {
+  flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px 6px 12px;
+  border-bottom: 1px solid var(--rule, rgb(48 56 47 / 18%));
+}
+.pr .pi-title { padding: 0 4px; font: 400 18px/24px var(--font-display); }
+.pr .pi-tabs { display: flex; gap: 2px; }
+.pr .pi-tabs button {
+  position: relative; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--ink, #30382F); box-shadow: none;
+  font: 400 16px/22px var(--font-display); opacity: .55;
+}
+.pr .pi-tabs button[aria-selected='true'] { background: var(--bg, #E9EDE4); opacity: 1; }
+.pr .pi-tabs .dot, .pr .pi-dot {
+  position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%;
+  background: #C8553D; border: 1.5px solid var(--panel, #FAF9F2);
+}
+.pr .pi-pos { margin-left: auto; font: 600 15px/20px var(--font-body); font-variant-numeric: tabular-nums; }
+.pr .pi-pos.up { color: var(--up, #AA4541); }
+.pr .pi-pos.down { color: var(--down, #3A628F); }
+.pr .pi-x {
+  margin-left: auto; min-height: 36px; padding: 0 12px; border: 1px solid var(--rule, rgb(48 56 47 / 18%)); border-radius: 10px;
+  background: transparent; color: var(--ink, #30382F); box-shadow: none; font: 400 14px/20px var(--font-body);
+}
+.pr .pi-pos + .pi-x { margin-left: 4px; }
+
+/* 얼굴 */
+.pi-face {
+  flex: none; display: inline-block; border-radius: 50%; border: 1.5px solid var(--ink, #30382F);
+  background-color: #F4EBD2; background-repeat: no-repeat; font-style: normal;
+}
+.pi-face.mark { display: inline-grid; place-items: center; font-family: var(--font-display); line-height: 1; color: var(--ink, #30382F); }
+.pi-env { display: block; }
+
+/* 문자 칸 */
+.pr .pi-sms { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; }
+.pr .pi-sms ul { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pr .pi-old { display: flex; align-items: center; gap: 6px; min-width: 0; color: rgb(48 56 47 / 72%); font-size: 13px; line-height: 18px; }
+.pr .pi-old b { flex: none; font-weight: 600; }
+.pr .pi-old span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr .pi-empty { margin: auto; color: rgb(48 56 47 / 60%); font-size: 15px; }
+.pr .pi-sms ul + .pi-deal { margin-top: 0; }
+.pr .pi-deal {
+  flex: none; position: relative; overflow: hidden; margin-top: auto; padding: 12px 12px 10px;
+  background: #fff; border: 1px solid var(--ink, #30382F); border-radius: 14px;
+}
+.pr .pi-deal header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pr .pi-deal header small { display: block; color: var(--action, #3E6049); font: 600 13px/16px var(--font-body); }
+.pr .pi-deal h3 { margin: 0; font: 400 20px/24px var(--font-display); }
+.pr .pi-deal p { margin: 0 0 2px; font-size: 15px; line-height: 22px; word-break: keep-all; }
+/* 남은 시간: 줄어드는 가는 금(숫자는 적지 않는다) */
+.pr .pi-left { display: block; height: 3px; margin: 8px 0; border-radius: 2px; background: var(--action, #3E6049); transition: width 1s linear; }
+.pr .pi-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.pr .pi-btns button, .pr .pi-foot button {
+  min-height: 46px; padding: 0 10px; border-radius: 12px; box-shadow: none;
+  border: 1px solid var(--action, #3E6049); background: var(--action, #3E6049); color: #FAF9F2;
+  font: 400 17px/22px var(--font-display);
+}
+.pr .pi-btns button.sub, .pr .pi-foot button.sub { background: transparent; color: var(--ink, #30382F); border-color: var(--rule, rgb(48 56 47 / 30%)); }
+.pr .pi-btns button:disabled, .pr .pi-foot button:disabled { background: #D9DDD3; border-color: #D9DDD3; color: rgb(48 56 47 / 55%); }
+
+/* 리딩방: 찌라시 카드가 장을 채우고, 대화만 스크롤된다 */
+.pr .pi-room.exp-vip {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+  margin: 8px 10px 10px; border-radius: 12px;
+}
+.pr .pi-room .exp-vip-banner, .pr .pi-room .exp-vip-head, .pr .pi-room .exp-vip-signal, .pr .pi-room .pi-foot { flex: none; }
+.pr .pi-room .exp-vip-head { padding: 6px 10px 4px; }
+.pr .pi-room .exp-vip-avatar { overflow: hidden; }
+.pr .pi-room .exp-vip-avatar .pi-face { width: 100% !important; height: 100% !important; border: 0; }
+.pr .pi-room .exp-vip-title { font-size: 15px; line-height: 19px; word-break: keep-all; }
+.pr .pi-room .exp-vip-sub { font-size: 12px; }
+.pr .pi-room .exp-vip-signal { margin: 2px 10px 6px; padding: 6px 10px; font-size: 15px; line-height: 20px; word-break: keep-all; }
+.pr .pi-room .exp-vip-chat {
+  flex: 1 1 auto; min-height: 56px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 10px 8px; padding: 6px 8px; gap: 5px; font-size: 13px; line-height: 18px;
+}
+.pr .pi-room .exp-vip-chat li { word-break: keep-all; }
+.pr .pi-room .exp-vip-chat li[data-kind='host'] b { color: #A3180E; }
+.pr .pi-room .exp-vip-chat li[data-kind='host'][data-hl] span { font-weight: 700; }
+.pr .pi-room .exp-vip-chat li[data-kind='sys'] {
+  align-self: center; padding: 1px 10px; border-radius: 10px; background: #EFEBDD; color: #5B5240; font-size: 12px; text-align: center;
+}
+.pr .pi-foot { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px; }
+.pr .pi-foot:empty { display: none; }
+.pr .pi-ride, .pr .pi-bill { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pr .pi-ride .pi-left { grid-column: 1 / -1; margin: 0; background: #C72619; }
+.pr .pi-claim { display: grid; }
+.pr .pi-foot button { min-height: 42px; border: 2px solid #221c10; font-size: 16px; }
+.pr .pi-ride button[data-ride='follow'], .pr .pi-bill button[data-bill-pay], .pr .pi-vip button { background: #41b829; color: #fff; }
+.pr .pi-ride button[data-ride='fade'] { background: #fff; color: #221c10; }
+.pr .pi-claim button { background: #c72619; color: #fff8dc; }
+.pr .pi-foot button.sub { border: 1px solid #7d7055; background: #f7f1de; color: #4b412e; font: 600 13px/18px var(--font-body); }
+.pr .pi-foot button:disabled { border-color: #b9b29c; background: #e6e0c8; color: #7a7260; }
+.pr .pi-vip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1.5px dashed #b88a00; border-radius: 8px; background: #fff7c9; }
+.pr .pi-vip div { min-width: 0; display: flex; flex-direction: column; font-size: 12px; line-height: 16px; }
+.pr .pi-vip b { font: 400 14px/18px var(--font-display); }
+.pr .pi-vip button { max-width: 150px; min-height: 40px; padding: 0 10px; font-size: 14px; line-height: 17px; word-break: keep-all; }
+
+/* 머리의 봉투(거래 탭 밖): 머리 아이콘 줄의 단추 모양을 그대로 쓴다. 빨간 점만 얹는다 */
+.pr .lt-icons button[data-hud-inbox] .pi-dot { top: -3px; right: -3px; border-color: #FFF8E4; }
+
+/* 거래 탭 시세 줄: 가운데 자리의 작은 봉투, 새 소식이 오면 왼쪽을 덮는 얇은 띠(값은 덮지 않는다) */
+.pr.lite .pt-quote { position: relative; }
+.pr.lite .pt-quote .pi-fold {
+  position: relative; flex: none; width: 34px; height: 30px; min-height: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; box-shadow: none;
+}
+.pr.lite .pt-quote .pi-fold::after { content: ''; position: absolute; inset: -6px -5px; }
+.pr.lite .pt-quote .pi-fold .pi-dot { top: 1px; right: 2px; }
+.pr.lite .pt-quote .pi-strip {
+  position: absolute; z-index: 2; left: 6px; top: 50%; height: 34px; max-width: 60%; margin-top: -17px; padding: 0 10px 0 6px;
+  display: flex; align-items: center; gap: 6px; min-height: 0;
+  border: 1px solid var(--ink, #30382F); border-radius: 17px; background: #FFF8E4; color: var(--ink, #30382F); box-shadow: 0 2px 0 rgb(48 56 47 / 22%);
+  font: 400 13px/18px var(--font-body); white-space: nowrap;
+  animation: pi-strip .22s cubic-bezier(.2, .8, .2, 1);
+}
+.pr.lite .pt-quote .pi-strip b { flex: none; font-weight: 700; }
+.pr.lite .pt-quote .pi-strip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@keyframes pi-strip { from { transform: translateX(-10px); opacity: 0; } }

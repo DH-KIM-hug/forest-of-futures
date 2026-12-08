@@ -7,6 +7,7 @@ import { forecast } from '../../../engine/settlement';
 import { RETIRE_CAUSE } from '../../../engine/act1';
 import { lifeNo } from '../model';
 import { pushSeq } from './liteStore';
+import { releaseTraitDeck } from './traitDeck';
 import { useUI } from '../../uiStore';
 import { temptPanels, despairPanel, rebirthPanels } from './manga';
 import type { GameState, LenderId, SettlementReport } from '../../../engine/types';
@@ -41,6 +42,7 @@ export function despairThenRebirth(g: GameState, rebirth: () => void): void {
 /** 장면 E: 새 생이 열리면 「다시, 어느 날」 */
 export function rebirthSeq(): void {
   // 이자 말은 정산 줄(LiteHud 의 forecast)과 같은 값: 새 생의 실제 빚으로 센다
-  pushSeq({ id: 'reborn', label: '다시, 어느 날', panels: rebirthPanels(forecast(useGame.getState().g).interest) });
+  // 이 만화가 끝난 자리에서 이번 생의 사정 카드를 내민다(재미 확장 2번, LiteTraitPick.tsx)
+  pushSeq({ id: 'reborn', label: '다시, 어느 날', panels: rebirthPanels(forecast(useGame.getState().g).interest), onEnd: releaseTraitDeck });
   useUI.getState().setTrade({ market: 'FLY' }); // 새 생도 날다람쥐코인부터
 }

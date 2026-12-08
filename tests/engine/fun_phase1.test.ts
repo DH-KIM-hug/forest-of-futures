@@ -178,6 +178,71 @@ describe('기사회생: 청산가 코앞까지 갔다가 따고 나온 판 (4번
     expect(p.minLiqDistPct).toBeCloseTo(((0.9965 - 0.996) / 0.9965) * 100, 6);
     expect(p.maxDanger).toBeGreaterThanOrEqual(0.85);
   });
+  it('오소리가 대신 버텨 준 판(B1)은 옮겨진 청산가로 잰다: 거리 0 이 찍혀 가문의 기록을 영영 막지 않는다', () => {
+    const g = trader();
+    g.run.skill = { R: 1, B1: 1 };
+    open(g);
+    const p = g.run.positions.DTC;
+    to(g, 0.9959); // 청산가(0.996)를 지났다. 오소리가 넣은 돈으로 청산가가 더 멀어진다
+    expect(g.run.positions.DTC).toBe(p);
+    expect(p.held).toBe(true);
+    expect(p.minLiqDistPct).toBeGreaterThan(0);
+    expect(p.minLiqDistPct).toBeCloseTo(liqDistPct(p, P0(g) * 0.9959), 9);
+    expect(p.maxDanger).toBeLessThan(1);
+    to(g, 1.001); close(g); to(g, 1);
+    const first = g.family.bestSave!;
+    expect(first.pct).toBeGreaterThan(0);
+    expect(g.run.recentFinishes!.DTC.savePct).toBe(first.pct);
+    // 그 뒤의 더 가까운 판이 기록을 바꾼다
+    g.run.skill = {};
+    open(g); to(g, 0.99601); to(g, 1.001); close(g);
+    expect(g.family.bestSave!.pct).toBeLessThan(first.pct);
+    expect(g.family.bestSave!.pct).toBeGreaterThan(0);
+  });
+  it('자리를 비운 사이의 봉에서 오소리가 버텨 준 판도 옮겨진 청산가로 잰다', () => {
+    const g = trader();
+    g.run.skill = { R: 1, B1: 1 };
+    open(g);
+    const p = g.run.positions.DTC;
+    const px = P0(g);
+    processBar(g, { market: 'DTC', n0: g.run.tick, o: px, h: px * 1.0005, l: px * 0.9959, c: px * 1.0003, vol: 60, buy: 0.5, st: 'open' });
+    expect(g.run.positions.DTC).toBe(p);
+    expect(p.held).toBe(true);
+    expect(p.minLiqDistPct).toBeGreaterThan(0);
+    expect(p.minLiqDistPct).toBeCloseTo(liqDistPct(p, px * 0.9959), 9);
+  });
+  it('추가 진입으로 청산가가 바뀌면 그 전의 아슬아슬함은 지운다: 작은 판의 위기가 큰 판의 도장이 되지 않는다', () => {
+    const g = trader();
+    open(g, 200, 1, 1_000);
+    to(g, 0.9965);
+    expect(g.run.positions.DTC.maxDanger).toBeGreaterThanOrEqual(0.85);
+    expect(A(g, { type: 'add', market: 'DTC', margin: 100_000 }).ok).toBe(true);
+    expect(g.run.positions.DTC.maxDanger).toBeUndefined();
+    expect(g.run.positions.DTC.minLiqDistPct).toBeUndefined();
+    to(g, 0.9967); close(g); to(g, 1);
+    const f = g.run.recentFinishes!.DTC;
+    expect(f.pnl).toBeGreaterThan(1_010); // 넣은 돈 101,000 의 1% 넘게 땄다
+    expect(f.savePct).toBeUndefined();
+    expect(g.family.bestSave).toBeUndefined();
+    expect(g.run.stats.comebacks ?? 0).toBe(0);
+    // 넣은 뒤에 다시 코앞까지 갔다 오면 도장이다
+    open(g, 200, 1, 1_000);
+    expect(A(g, { type: 'add', market: 'DTC', margin: 1_000 }).ok).toBe(true);
+    to(g, 0.9965); to(g, 1.001); close(g);
+    expect(g.run.recentFinishes!.DTC.savePct).toBeGreaterThan(0);
+  });
+  it('물타기(B3b)로 증거금을 더 넣어 청산가를 민 판도 그 전의 아슬아슬함은 지운다', () => {
+    const g = trader();
+    g.run.skill = { R: 1, B3b: 1 };
+    open(g);
+    to(g, 0.9965);
+    expect(g.run.positions.DTC.maxDanger).toBeGreaterThanOrEqual(0.85);
+    expect(A(g, { type: 'addMargin', market: 'DTC', amount: 10_000 }).ok).toBe(true);
+    expect(g.run.positions.DTC.maxDanger).toBeUndefined();
+    to(g, 1.001); close(g);
+    expect(g.run.recentFinishes!.DTC.savePct).toBeUndefined();
+    expect(g.family.bestSave).toBeUndefined();
+  });
 });
 
 describe('연승과 연속 청산 (4번 ②)', () => {

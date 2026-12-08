@@ -1,18 +1,18 @@
 // 전광판(랭킹, U-45): 게임 상태를 지켜보다가 기록을 Cloudflare Worker(ranking/)에 올린다. 게임을 막지 않는다.
 //   - 실제 시세(실시간 직결 시세)로 이긴 거래 → 한 번에 최고 수익률(roe) · 수익금(pnl) 판
 //   - 생이 끝날 때(파산 · 은퇴), 그리고 정산 때 이번 생 최고 재산이 새로 나오면(정산 5번에 한 번까지) → 한 생 최고 재산(networth) 판
-//   - 연습 시세(&feed=sim, 실시간을 못 받아 내려간 판) · 튜토리얼 거래 · 개발 판(&pdev 장면 건너뛰기 · &cheat 치트)은 올리지 않는다
+//   - 연습 시세(&feed=sim, 실시간을 못 받아 내려간 판)와 개발 판(&pdev 장면 건너뛰기, &cheat 치트)은 올리지 않는다
 //   - 서버와 말하는 곳은 src/net/rankingIo.ts 하나(&rankapi=<주소> 로 바꾼다, 기본 = 운영 Worker)
 //   - U-59: 빚을 한 번 다 갚기 전에는 잠겨 있다(rankUnlock.ts). 잠긴 동안은 줄에 넣지도 보내지도 않는다. 풀린 뒤 이번 생 최고 자산은 그 순간부터 잰다
 //     (거래 목록은 잠긴 동안에도 모은다: 서버가 자산 상한을 그 생의 이긴 거래 전부로 잰다)
 //   - U-59: 파산하면 이름을 적은(전광판이 풀린) 기기만 「오늘 망한 자들」 소식을 올린다(bustNews.ts)
 import { create } from 'zustand';
 import { useGame } from '../../store/gameStore';
-import { useProto } from './protoStore';
 import { closedMath, sayCalm } from './watch';
 import { lifeNo } from './model';
 import { isCheat, pdev } from './config';
 import { lenderDebtTotal, totalDebt, walletValue } from '../../engine/selectors';
+import { stockRankValue } from '../../engine/stockFx';
 import type { GameState, Position } from '../../engine/types';
 import type { NetInfo } from '../../store/gameStore';
 import {
@@ -173,10 +173,10 @@ let life: Life | null = null;
 const saveLife = () => { if (life) ls.set(K.life, JSON.stringify(life)); };
 const posKey = (p: Position) => `${p.market}:${p.openTick}${p.openNo === undefined ? '' : ':' + p.openNo}`;
 
-/** 전광판 셈의 재산(현금 + 지갑 + 열린 포지션 증거금 − 빚) */
+/** 전광판 셈의 재산(현금 + 지갑 + 열린 포지션 증거금 − 빚). 주식(숲속 증권)은 번 돈을 뺀 몫만 친다: 주식 이익은 전광판에 안 들어가고 손실은 깎인다(stockFx.ts stockRankValue) */
 export const rankNetWorth = (g: GameState): number => lifeNetWorth({
   cash: g.run.cash, wallet: walletValue(g.run), positionsMargin: Object.values(g.run.positions).reduce((a, p) => a + p.margin, 0), debt: totalDebt(g.run),
-});
+}) + stockRankValue(g.run);
 /** 재산 판에 넣는다(값이 0 보다 커야 한다) */
 function submitLife(L: Life): void {
   if (L.tainted || !(L.peak > 0) || L.settles < 1 || L.peak <= L.subPeak) return;
@@ -198,14 +198,13 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
   }
   const L = life;
   L.lite = !!g.run.lite;
-  const tutNow = useProto.getState().tutorial;
   const run = g.run;
   // 새로 열린 포지션: 진입 시각과 그때의 시세 출처를 적는다
   for (const p of Object.values(run.positions)) {
     const k = posKey(p);
     if (!L.open[k]) {
       const prior = prev.run.positions[p.market];
-      if (!prior || posKey(prior) !== k) L.open[k] = { entryTs: now, real: live, tutorial: tutNow !== 'done' };
+      if (!prior || posKey(prior) !== k) L.open[k] = { entryTs: now, real: live };
     } else if (!live) L.open[k].real = false; // 들고 있는 사이 연습 시세로 내려갔다
   }
   // 반 익절(나무 A1, U-51): 나눠 닫은 몫은 같은 진입 시각의 거래 하나로 넣는다(서버의 재산 상한이 그 몫을 센다)
@@ -218,8 +217,7 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
     for (const [hi, h] of hs.slice(was).entries()) {
       const key = `${posKey(p)}:h${was + hi}`;
       if (!firstClose(L, key)) continue;
-      const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: h.margin, pnl: h.pnl, open: meta, exitTs: now, realAtExit: live, tutorialAtExit: tutNow === 'run' };
-      if (meta?.tutorial || tutNow === 'run') continue;
+      const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: h.margin, pnl: h.pnl, open: meta, exitTs: now, realAtExit: live };
       if (!eligible(c)) { if (h.pnl > 0) L.tainted = true; continue; }
       const d = tradeDetail(c);
       L.trades.push(d);
@@ -237,9 +235,7 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
     const finish = run.recentFinishes?.[p.market];
     const pnl = finish?.openTick === p.openTick ? finish.pnl : closedMath(run, p).pnl;
     L.last = { market: p.market, dir: p.dir, lev: p.lev, pnl: Math.round(pnl), liq: !!run.lastClose?.liq && run.lastClose.market === p.market };
-    const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: p.margin0, pnl, open: meta, exitTs: now, realAtExit: live, tutorialAtExit: tutNow === 'run' };
-    const tut = meta?.tutorial || tutNow === 'run';
-    if (tut) continue; // 튜토리얼 거래는 어디에도 넣지 않는다
+    const c: ClosedTrade = { market: p.market, dir: p.dir, lev: p.lev, margin0: p.margin0, pnl, open: meta, exitTs: now, realAtExit: live };
     if (!eligible(c)) { if (pnl > 0) L.tainted = true; continue; }
     const d = tradeDetail(c);
     L.trades.push(d);

@@ -21,7 +21,7 @@ function midGame(): { g: GameState; feed: SimFeed } {
   for (let i = 0; i < 30; i++) stepMut(g, { type: 'tick', tick: feed.next() });
   return { g, feed };
 }
-const P0 = { prologue: false, tutorial: 'done', waiting: false, forceTrade: false, scenes: [] as { choices?: unknown[] }[] };
+const P0 = { prologue: false, scenes: [] as { choices?: unknown[] }[] };
 
 describe('U-55 저장 키', () => {
   it('장면 건너뛰기, 다시 보기, 치트는 저장을 읽지도 쓰지도 않는다', () => {
@@ -53,7 +53,7 @@ describe('U-55 봉투', () => {
     expect(Object.keys(u.env.g.run.positions)).toEqual(['DTC']);
     expect(u.env.g.run.positions.DTC.entry).toBe(g.run.positions.DTC.entry);
     expect(u.env.g.run.prices).toEqual(g.run.prices);
-    expect(u.env.p).toEqual({ tutorial: 'done', loanTaken: true, frxBest: 2, bestWin: P.bestWin });
+    expect(u.env.p).toEqual({ frxBest: 2, bestWin: P.bestWin }); // 옛 칸(tutorial, loanTaken)은 돌아오지 않는다
     expect(u.env.trade).toMatchObject({ market: 'DTC', lev: 50 });
     expect(u.env.feed).toEqual({ kind: 'sim', n: g.run.lastSeenTick, mids: {} });
   });
@@ -62,7 +62,7 @@ describe('U-55 봉투', () => {
     const p = { tutorial: 'done', frxBest: 2, trophy: { rival_top: true }, bestTrade: { pnl: 3 }, forest: 'trophy' };
     const old = pack({ g, p, trade: null, feed: { kind: 'sim', n: g.run.tick, mids: {} }, now: 100 });
     const saved = unpack(old);
-    expect(saved.ok && saved.env.p).toEqual({ tutorial: 'done', frxBest: 2 });
+    expect(saved.ok && saved.env.p).toEqual({ frxBest: 2 });
     expect(saved.ok && saved.env.g.run.tick).toBe(g.run.tick);
   });
   it('그 순간의 것(장면, 알림, 터지는 화면, 문 앞의 추심원)은 저장하지 않는다', () => {
@@ -88,22 +88,17 @@ describe('U-55 봉투', () => {
 });
 
 describe('U-55 저장해도 되는 순간', () => {
-  it('첫 생의 튜토리얼 동안, 프롤로그, 문 앞의 추심원, 폰이 울린 동안, 고르는 장면이 떠 있으면 쓰지 않는다', () => {
+  it('도입 만화가 나오는 동안, 고르는 장면이 떠 있으면 쓰지 않는다', () => {
     const { g } = midGame();
-    expect(canSaveNow(g, P0, 1)).toBe(true);
-    expect(canSaveNow(g, { ...P0, tutorial: 'run' }, 1)).toBe(false);
-    expect(canSaveNow(g, { ...P0, tutorial: 'none' }, 1)).toBe(false);
-    expect(canSaveNow(g, { ...P0, tutorial: 'none' }, 2)).toBe(true);
-    expect(canSaveNow(g, { ...P0, prologue: true }, 2)).toBe(false);
-    expect(canSaveNow(g, { ...P0, waiting: true }, 2)).toBe(false);
-    expect(canSaveNow(g, { ...P0, forceTrade: true }, 1)).toBe(false);
-    expect(canSaveNow(g, { ...P0, scenes: [{ choices: [1] }] }, 1)).toBe(false);
-    expect(canSaveNow(g, { ...P0, scenes: [{}] }, 1)).toBe(true);
+    expect(canSaveNow(g, P0)).toBe(true);
+    expect(canSaveNow(g, { ...P0, prologue: true })).toBe(false);
+    expect(canSaveNow(g, { ...P0, scenes: [{ choices: [1] }] })).toBe(false);
+    expect(canSaveNow(g, { ...P0, scenes: [{}] })).toBe(true);
   });
   it('생이 끝난 판(엔딩 카드)은 고르는 장면이 있어도 쓴다: 새로 고쳐 파산을 되돌리지 못한다', () => {
     const { g } = midGame();
     g.run.over = true;
-    expect(canSaveNow(g, { ...P0, scenes: [{ choices: [1] }] }, 1)).toBe(true);
+    expect(canSaveNow(g, { ...P0, scenes: [{ choices: [1] }] })).toBe(true);
   });
 });
 

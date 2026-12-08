@@ -1,10 +1,12 @@
 // 거래 탭·시간표의 읽기 모델. 화면은 이것만 읽는다(시험: tests/ui/m8_trade.test.ts).
 import { balance, marketById, marketDefs, tipsData } from '../../engine/data';
 import {
-  closeBack, entryFee, levCapNow, liqPrice, marginFromPct, MAX_POSITIONS, pnlOf, roePct, shortInsurance, stopPrice, waiverAvailable,
+  closeBackNow, entryFee, freeAddOn, levCapNow, liqPrice, marginFromPct, MAX_POSITIONS, pnlOf, roePct, shortInsurance, stopPrice, waiverAvailable,
 } from '../../engine/futures';
+import { dealLevCap } from '../../engine/dealFx';
+import { traitLevLocked, traitLockText, traitMarketLocked } from '../../engine/liteTraits';
 import { futuresGate, tradeGate } from '../../engine/progression';
-import { addFeeMul, effectiveLevCaps, exitFeeMul, feeRate, openingEvent } from '../../engine/skilltree';
+import { addFeeMul, effectiveLevCaps, feeRate, openingEvent, paidFeeRate } from '../../engine/skilltree';
 import { price, refPrice } from '../../engine/selectors';
 import { comma } from '../../engine/util';
 import type { AwayReport, GameState, Position } from '../../engine/types';
@@ -69,7 +71,7 @@ export function marketTabs(g: GameState): MarketTab[] {
   const run = g.run;
   return marketDefs.filter((m) => m.tradable).map((m) => {
     const p = run.positions[m.id];
-    const net = p ? closeBack(p, price(run, m.id), exitFeeMul(run)) - p.margin0 - p.feesPaid : null;
+    const net = p ? closeBackNow(run, p, price(run, m.id)) - p.margin0 - p.feesPaid : null; // 이번 생의 사정(나올 때 수수료, 환급)까지 든 엔진의 셈
     return { id: m.id, name: m.name, pct: (price(run, m.id) / refPrice(run, m.id) - 1) * 100, hasPos: !!p, posRoe: p ? roePct(p, price(run, m.id)) : null, posDir: p ? p.dir : null, posNet: net };
   });
 }
@@ -87,10 +89,10 @@ export function orderPreview(g: GameState, market: string, dir: 1 | -1, lev: num
   const run = g.run;
   const p = price(run, market);
   // 스킬트리 할인·보험료가 든 수수료율. 든 판이 있으면 추가 진입이다: 엔진 addToPosition 과 같은 셈
-  // (오픈 기념이 있는 판은 그 판의 수수료율과 지금 수수료율 가운데 큰 쪽. 무료 거래가 남아 있으면 무료, 다 쓴 뒤에는 무료로 연 판이어도 낸다)
+  // (오픈 기념이 있는 판: 무료로 연 판은 반 익절 전까지 추가 진입도 무료. 반 익절을 한 판과 수수료를 내고 연 판은 그 판의 수수료율과 내는 수수료율 가운데 큰 쪽)
   const held = run.positions[market];
   const heldRate = held ? held.feeRate ?? T.feeRate : 0;
-  const rate = held ? (openingEvent() ? Math.max(heldRate, feeRate(g, held.lev)) : heldRate) * addFeeMul(run) : feeRate(g, lev, { allIn: pct >= 100 });
+  const rate = held ? (!openingEvent() || freeAddOn(held) ? heldRate : Math.max(heldRate, paidFeeRate(g, held.lev, { market }))) * addFeeMul(run) : feeRate(g, lev, { allIn: pct >= 100, market });
   const margin = marginFromPct(run.cash, lev, pct, rate);
   const fee = entryFee(margin * lev, rate);
   const liq = dir === 1 ? p * (1 - 1 / lev + T.maintenanceRate) : p * (1 + 1 / lev - T.maintenanceRate);
@@ -98,6 +100,9 @@ export function orderPreview(g: GameState, market: string, dir: 1 | -1, lev: num
   let reason: string | null = null;
   if (run.marketStatus === 'delayed') reason = '시세 지연 중에는 진입할 수 없습니다';
   else if (run.marketStatus === 'halted') reason = '시장이 정지되어 있습니다';
+  // 이번 생의 사정(liteTraits.ts)이 새 판을 막은 종목, 배율: 카드의 짧은 한 줄
+  else if (!held && traitMarketLocked(run, market)) reason = traitLockText(run, 'market');
+  else if (!held && traitLevLocked(run, lev)) reason = traitLockText(run, 'lev');
   else if (margin < T.minMargin) reason = '증거금이 모자랍니다';
   else if (margin + fee > run.cash) reason = '현금 부족';
   else if (lev > levCapNow(run)) reason = levLockText(g, lev);
@@ -107,7 +112,11 @@ export function orderPreview(g: GameState, market: string, dir: 1 | -1, lev: num
 }
 
 // ── 배율 눈금자 ─────────────────────────────────────────────────────────
+/** 오소리와 한 약속(문자함의 「얌전히 살기」)이 그 눈금을 묶고 있나 */
+const sworn = (g: GameState, lev: number): boolean => { const oath = dealLevCap(g.run); return oath !== null && lev > oath; };
 export function levLockText(g: GameState, lev: number): string {
+  // 약속으로 묶인 눈금은 확인서로도 거래 수로도 열리지 않는다: 약속이 끝나야 열린다
+  if (sworn(g, lev)) return `오소리와 약속했다. 정산 ${g.run.levCapOverride?.settlesLeft ?? 1}번은 ${dealLevCap(g.run)}배까지만.`;
   const f = g.run.futures;
   const caps = effectiveLevCaps(g);
   const step = caps.find((c) => c.cap >= lev && c.cap > f.levCap) ?? caps[caps.length - 1];
@@ -120,7 +129,11 @@ export interface Notch { lev: number; locked: boolean; hot: boolean; lockText: s
 export function levRuler(g: GameState): Notch[] {
   const cap = levCapNow(g.run);
   const seal = waiverAvailable(g.run);
-  return LEV_OPTIONS.map((lev) => ({ lev, locked: lev > cap, hot: lev >= 100, lockText: lev > cap ? levLockText(g, lev) : null, seal: lev > cap && seal }));
+  // 이번 생의 사정(고장 난 폰)이 잠근 눈금은 확인서로도 열리지 않는다: 카드의 한 줄을 이유로 낸다
+  return LEV_OPTIONS.map((lev) => {
+    const broken = traitLevLocked(g.run, lev);
+    return { lev, locked: broken || lev > cap, hot: lev >= 100, lockText: broken ? traitLockText(g.run, 'lev') : lev > cap ? levLockText(g, lev) : null, seal: !broken && !sworn(g, lev) && lev > cap && seal };
+  });
 }
 
 // ── 포지션 줄 ───────────────────────────────────────────────────────────
@@ -145,7 +158,7 @@ export function positionView(g: GameState, market: string): PositionView | null 
   return {
     market, name: marketById[market].name, dir: p.dir, dirText: p.dir === 1 ? '롱' : '숏', lev: p.lev, roe: roePct(p, px), pnl: pnlOf(p, px), margin: p.margin,
     entry: p.entry, liq: liqPrice(p), sl: p.slRoe !== null ? stopPrice(p, p.slRoe) : null, tp: p.tpRoe !== null ? stopPrice(p, p.tpRoe) : null,
-    slRoe: p.slRoe, tpRoe: p.tpRoe, tags, liqDistPct: (Math.abs(px - liqPrice(p)) / px) * 100, back: closeBack(p, px, exitFeeMul(run)), reserved: p.closeReserved,
+    slRoe: p.slRoe, tpRoe: p.tpRoe, tags, liqDistPct: (Math.abs(px - liqPrice(p)) / px) * 100, back: closeBackNow(run, p, px), reserved: p.closeReserved,
   };
 }
 
