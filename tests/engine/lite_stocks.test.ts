@@ -8,7 +8,7 @@ import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { interestDue, livingDue, netWorth } from '../../src/engine/selectors';
 import { settlementShort } from '../../src/engine/settlement';
 import { migrate } from '../../src/engine/save';
-import { STOCK_RETURNS, sampleReturn, seated, stockDivRate, stockGain, stockPx, stockValue } from '../../src/engine/stockFx';
+import { STOCK_RETURNS, sampleReturn, seated, stockDps, stockGain, stockPx, stockValue } from '../../src/engine/stockFx';
 import { STOCKS, STOCK_RULES, stockById, stockState, stockSummary, stockViews, stocksRoll } from '../../src/engine/stocks';
 import type { GameState } from '../../src/engine/types';
 
@@ -51,9 +51,9 @@ describe('종목 여덟 개 (data/stocks.json)', () => {
     expect(STOCKS.map((d) => d.id)).toEqual(['PWR', 'REIT', 'NUT', 'BDR', 'FRX', 'ACN', 'FLYB', 'CROW']);
     expect(STOCKS.map((d) => d.base)).toEqual([10_000, 25_000, 50_000, 20_000, 50_000, 10_000, 5_000, 15_000]);
     expect(STOCKS.map((d) => d.group)).toEqual(['div', 'div', 'div', 'inst', 'inst', 'inst', 'meme', 'meme']);
-    expect(STOCKS.map((d) => d.div)).toEqual([0.0045, 0.0065, 0.0035, 0.005, 0.0025, 0.003, 0, 0.002]);
+    expect(STOCKS.map((d) => d.dps)).toEqual([45, 160, 175, 100, 125, 30, 0, 30]); // 주당 배당금(도토리, U-86)
     for (const id of ['BDR', 'FRX', 'ACN']) expect(stockById[id].shares).toBe(100);
-    expect(stockById.NUT.grow).toMatchObject({ every: 10, step: 0.0005, max: 0.0085 });
+    expect(stockById.NUT.grow).toMatchObject({ every: 10, step: 25, max: 425 });
     expect(stockById.FLYB.lab).toMatchObject({ pass: { p: 0.02, mul: 2.2 }, dilute: { p: 0.03, mul: 0.65 }, delist: { p: 0.005 }, relistAfter: 5 });
     expect(stockById.CROW.liqPop).toMatchObject({ min: 0.08, max: 0.15 });
     expect(stockById.FRX.feeBack).toBe(0.8);
@@ -215,7 +215,7 @@ describe('사고팔기', () => {
 });
 
 describe('배당', () => {
-  it('정산 때 평가액 × 배당률이 손에 들어온다. 방금 산 주식은 다음 정산부터다', () => {
+  it('정산 때 주식 수 × 주당 배당금이 손에 들어온다. 방금 산 주식은 다음 정산부터다', () => {
     const g = rich(1_000_000);
     calm(g);
     buy(g, 'PWR', 20);
@@ -229,6 +229,27 @@ describe('배당', () => {
     settleOnce(g);
     expect(g.run.cash).toBe(c1 + 900 - livingDue(g));
     expect(st(g).dividendsTotal).toBe(900);
+    expect(st(g).lastDiv).toBe(900);
+  });
+
+  it('주당 배당금은 값을 따라 움직이지 않는다: 값이 두 배가 되어도, 반 토막이 나도 그대로다(U-86)', () => {
+    const g = rich(1_000_000);
+    calm(g);
+    buy(g, 'PWR', 20);
+    settleOnce(g);
+    expect(stockSummary(g).div).toBe(900);
+    st(g).q.PWR.px = 20_000; // 지난 정산 값이 두 배
+    st(g).q.PWR.w = Math.log(1.3); // 그 초의 값은 거기서 30% 더
+    expect(px(g, 'PWR')).toBe(26_000);
+    expect(stockSummary(g).div).toBe(900);
+    expect(view(g, 'PWR').dps).toBe(45);
+    st(g).q.PWR.px = 5_000;
+    delete st(g).q.PWR.w;
+    expect(stockSummary(g).div).toBe(900);
+    expect(view(g, 'PWR').dps).toBe(45);
+    const c0 = g.run.cash;
+    settleOnce(g);
+    expect(g.run.cash).toBe(c0 + 900 - livingDue(g));
     expect(st(g).lastDiv).toBe(900);
   });
 
@@ -261,23 +282,23 @@ describe('배당', () => {
     expect(g.run.lastSettlement?.refer).toBeUndefined();
   });
 
-  it('잣나무 소비재: 다 팔지 않고 정산 열 번을 버틸 때마다 내 배당률이 0.05%p 오른다', () => {
+  it('잣나무 소비재: 다 팔지 않고 정산 열 번을 버틸 때마다 내 주당 배당금이 25 오른다(425 까지)', () => {
     const g = rich(5_000_000);
     calm(g);
     buy(g, 'NUT', 2);
-    expect(stockDivRate(g.run, 'NUT')).toBeCloseTo(0.0035, 6);
+    expect(stockDps(g.run, 'NUT')).toBe(175);
     settleOnce(g, 9);
-    expect(stockDivRate(g.run, 'NUT')).toBeCloseTo(0.0035, 6);
+    expect(stockDps(g.run, 'NUT')).toBe(175);
     settleOnce(g);
-    expect(stockDivRate(g.run, 'NUT')).toBeCloseTo(0.004, 6);
+    expect(stockDps(g.run, 'NUT')).toBe(200);
     sell(g, 'NUT', 1); // 하나 남겼다: 그대로
     settleOnce(g, 10);
-    expect(stockDivRate(g.run, 'NUT')).toBeCloseTo(0.0045, 6);
+    expect(stockDps(g.run, 'NUT')).toBe(225);
     settleOnce(g, 200);
-    expect(stockDivRate(g.run, 'NUT')).toBeCloseTo(0.0085, 6);
+    expect(stockDps(g.run, 'NUT')).toBe(425);
     sell(g, 'NUT', 1); // 다 팔았다: 처음부터
     buy(g, 'NUT', 1);
-    expect(stockDivRate(g.run, 'NUT')).toBeCloseTo(0.0035, 6);
+    expect(stockDps(g.run, 'NUT')).toBe(175);
   });
 
   it('도토리 리츠: 임대료 호황은 정산 세 번 배당 1.5배, 공실은 절반', () => {
@@ -285,15 +306,17 @@ describe('배당', () => {
     calm(g);
     buy(g, 'REIT', 40);
     settleOnce(g);
-    expect(stockSummary(g).div).toBe(6500);
+    expect(stockSummary(g).div).toBe(6400); // 주당 160
     st(g).mood = { id: 'REIT', kind: 'boom', mul: 1.5, left: 3 };
-    expect(stockSummary(g).div).toBe(9750);
+    expect(stockSummary(g).div).toBe(9600);
+    expect(view(g, 'REIT').dps).toBe(240);
     settleOnce(g, 3);
     expect(st(g).mood).toBeUndefined();
-    expect(stockSummary(g).div).toBe(6500);
+    expect(stockSummary(g).div).toBe(6400);
     expect(news(g)).toContain('REIT:calm');
     st(g).mood = { id: 'REIT', kind: 'vacancy', mul: 0.5, left: 3 };
-    expect(stockSummary(g).div).toBe(3250);
+    expect(stockSummary(g).div).toBe(3200);
+    expect(view(g, 'REIT').dps).toBe(80);
   });
 
   it('리츠의 소식은 가끔 저절로 온다', () => {
@@ -356,10 +379,10 @@ describe('숲 기관: 51% 를 모으면 대주주', () => {
     const fees = st(g).feeAcc!;
     expect(fees).toBeGreaterThan(0);
     const back = Math.floor(fees * 0.5 * 0.8);
-    expect(stockSummary(g).div).toBe(Math.floor(50 * px(g, 'FRX') * 0.0025) + back);
+    expect(stockSummary(g).div).toBe(50 * 125 + back);
     const d0 = st(g).dividendsTotal;
     settleOnce(g);
-    expect(st(g).dividendsTotal - d0).toBe(Math.floor(50 * 50_000 * 0.0025) + back);
+    expect(st(g).dividendsTotal - d0).toBe(50 * 125 + back);
     expect(st(g).feeAcc ?? 0).toBe(0);
   });
 
@@ -465,6 +488,26 @@ describe('작전주', () => {
     const gain = stockValue(g.run) - v0;
     expect(gain).toBeGreaterThanOrEqual(0);
     expect(gain).toBeLessThanOrEqual(10_000 * stockById.CROW.liqPop!.hedgeCap);
+  });
+});
+
+describe('종목별 수익률', () => {
+  it('가진 종목마다 평가액이 산 값보다 얼마나 늘었나(%). 안 가진 종목은 없다', () => {
+    const g = rich(1_000_000);
+    calm(g);
+    expect(view(g, 'PWR').retPct).toBeNull();
+    buy(g, 'PWR', 10); // 10,000 에 10주
+    expect(view(g, 'PWR').retPct).toBe(0);
+    st(g).q.PWR.w = Math.log(1.05); // 10,500
+    expect(view(g, 'PWR').retPct).toBeCloseTo(5, 9);
+    buy(g, 'PWR', 10); // 10,500 에 10주 더: 산 값 205,000, 평가액 210,000
+    expect(view(g, 'PWR').retPct).toBeCloseTo((210_000 / 205_000 - 1) * 100, 9);
+    st(g).q.PWR.w = Math.log(0.9); // 9,000: 평가액 180,000
+    expect(view(g, 'PWR').retPct).toBeCloseTo((180_000 / 205_000 - 1) * 100, 9);
+    sell(g, 'PWR', 10); // 판 만큼 산 값도 나눠 빠진다: 수익률은 그대로
+    expect(view(g, 'PWR').retPct).toBeCloseTo((180_000 / 205_000 - 1) * 100, 9);
+    sell(g, 'PWR', 10);
+    expect(view(g, 'PWR').retPct).toBeNull();
   });
 });
 

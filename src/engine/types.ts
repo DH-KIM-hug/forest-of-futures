@@ -346,6 +346,8 @@ export interface StockRunState {
   feeAcc?: number;
   /** 소식이 배당에 곱하는 값과 남은 정산(도토리 리츠의 호황, 공실) */
   mood?: { id: string; kind: string; mul: number; left: number };
+  /** 실적을 맞춘 전광판 날짜(U-87, 화면이 stockDay 로 넣는다). 주당 배당금은 이 날짜의 발표를 따른다. 없으면 기준일 */
+  earnDay?: string;
   news: StockNews[];
   newsSeq: number;
 }

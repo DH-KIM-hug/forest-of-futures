@@ -120,8 +120,8 @@ export interface StockCertificateProps {
   plaque?: string;
   /** 값 옆의 지난 값 그림 */
   spark?: ReactNode;
-  /** 지분 줄의 오른쪽 글(기본 「51% 경영권 인수」) */
-  goalLabel?: string;
+  /** 지분 줄의 오른쪽 글(기본 「51% 경영권 인수」). 게임은 실적과 주당 배당을 나란히 넣는다 */
+  goalLabel?: ReactNode;
   /** 빈 우표 칸의 글자(기본 점 하나) */
   emptyStamp?: string;
   /** 아래 단추 자리를 통째로 바꾼다(게임의 숲속 증권: 1주, 10주, 현금 50%, 전량 매도) */

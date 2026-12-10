@@ -38,6 +38,7 @@ import { pdev } from './config';
 import { coinTutStarts } from './lite/coinTutSteps';
 import { pushPop } from './popBus';
 import { stockCheck } from './stockUnlock';
+import { stockDaySync } from './stockDay';
 import { forestTick, forestNewLife } from './forestWatch';
 import { play, later } from './audio';
 import { closeBack, exitFee, roePct } from '../../engine/futures';
@@ -512,6 +513,8 @@ export function startWatch(): void {
   } else if (resumeHint.r) purse = resumeHint.r.purse;
   // 화면 확인용(&pdev=…, 개발 빌드): 콘솔에서 말 · 장면을 띄워 청산 임박 게이트를 본다
   if (pdev) (window as unknown as { __fofDev?: unknown }).__fofDev = { say, sayCalm, scene: (sc: Scene) => scene(sc), useProto, useGame };
+  // 실적 발표(U-87): 그날 처음 켰을 때, 켜 둔 채 아침 8시를 넘겼을 때 그날의 날짜를 엔진에 넣는다(stockDay.ts). 증권 탭이 열린 기기면 한 줄
+  window.setInterval(() => { const line = stockDaySync(Date.now(), !document.hidden); if (line) sayCalm(line, 6000); }, 1000);
   useGame.subscribe((s) => {
     const g = s.g;
     if (g !== prev && totalDebt(g.run) === 0 && totalDebt(prev.run) > 0) {

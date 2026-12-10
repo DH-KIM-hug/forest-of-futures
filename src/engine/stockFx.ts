@@ -17,8 +17,10 @@ export interface StockDef {
   ref: string;
   /** 뽑은 등락율에 곱하는 값(1 = 실제 주식 그대로) */
   scale: number;
-  /** 정산마다 평가액에 곱하는 배당률 */
-  div: number;
+  /** 실적이 기준(1)일 때의 주당 배당금(도토리, 정산마다). 값이 오르내려도 그대로고(U-86), 실적 발표를 따라 오르내린다(U-87) */
+  dps: number;
+  /** 하루 실적 발표의 폭(실적 로그의 정규 난수 폭). 없으면 실적이 없다(바이오) */
+  earn?: number;
   /** 종목 한 줄 */
   line: string;
   /** 숲 기관: 발행 주식 수 */
@@ -31,7 +33,8 @@ export interface StockDef {
   lab?: { pass: { p: number; mul: number }; dilute: { p: number; mul: number }; delist: { p: number }; relistAfter: number };
   liqPop?: { min: number; max: number; hedgeCap: number };
 }
-export interface StockRules { histKeep: number; majority: number; forcedSellFee: number; newsKeep: number; adMax: number }
+export interface StockEarnRules { epoch: string; keep: number; react: number; cut: number }
+export interface StockRules { histKeep: number; majority: number; forcedSellFee: number; newsKeep: number; adMax: number; earn: StockEarnRules }
 
 export const STOCKS = stocksJson.stocks as unknown as StockDef[];
 export const STOCK_GROUPS = stocksJson.groups as { id: StockGroup; name: string }[];
@@ -39,6 +42,8 @@ export const STOCK_RULES = stocksJson.rules as unknown as StockRules;
 export const STOCK_NEWS = stocksJson.news as Record<string, string>;
 export const STOCK_UI = stocksJson.ui as Record<string, string>;
 export const stockById: Record<string, StockDef> = Object.fromEntries(STOCKS.map((d) => [d.id, d]));
+/** 실적 발표의 규칙(U-87) */
+export const STOCK_EARN: StockEarnRules = STOCK_RULES.earn;
 
 /** 실제 주식 수십 년치 하루 등락율의 눈금(scripts/stocks/build_returns.py). unit = 눈금 한 칸 */
 export const STOCK_RETURNS = { unit: returnsJson.unit as number, refs: returnsJson.refs as Record<string, number[]> };
@@ -189,22 +194,85 @@ export function exchangeRename(run: RunState): string | null {
 /** 신문에 한 줄을 실을 수 있나(도토리일보 51%) */
 export const paperOwner = (run: RunState): boolean => STOCKS.some((d) => d.seat?.ad && seated(run, d.id));
 
-/** 그 종목의 내 배당률(정산당): 잣나무 소비재는 버틴 정산만큼 오른다. 소식(리츠의 호황, 공실)은 넣지 않은 값 */
-export function stockDivRate(run: RunState, id: string): number {
+// ── 실적 발표(U-87) ─────────────────────────────────────────────────────────
+// 2026-12-10 사용자: 「배당금은 근데 뭔가 실적애 따라 정해져야하지않나」 → 「하루마다 갱신」 → 「실제 하루」.
+// 실적은 전광판의 하루(한국 시각 아침 8시에 바뀐다)마다 한 번 발표된다. 날짜만으로 정해져 누구에게나 같다(같은 날 같은 소식).
+// 엔진은 시계를 모른다: 화면이 그날의 날짜를 행동(stockDay)으로 넣고, 살림은 맞춘 날짜(run.stocks.earnDay)만 들고 있다.
+const DAY_MS = 86_400_000;
+const dayNo = (date: string): number => {
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(date + 'T00:00:00Z') : NaN;
+  return Number.isFinite(t) ? Math.floor(t / DAY_MS) : NaN;
+};
+const EPOCH_NO = dayNo(STOCK_EARN.epoch);
+/** 기준일 뒤로 이만큼까지만 센다(기기 시계가 터무니없을 때 멈추지 않게) */
+const EARN_MAX_DAYS = 36_500;
+/** 날짜와 종목으로 정해지는 난수의 씨앗(FNV-1a) */
+function earnSeed(key: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0 || 1;
+}
+/** 종목마다 기준일부터 하루씩 쌓은 실적과 주당 배당금(한 번 센 날은 다시 세지 않는다) */
+const EARN_SERIES = new Map<string, { e: number[]; dps: number[] }>();
+function earnSeries(d: StockDef, k: number): { e: number[]; dps: number[] } {
+  let c = EARN_SERIES.get(d.id);
+  if (!c) EARN_SERIES.set(d.id, (c = { e: [1], dps: [d.dps] }));
+  for (let i = c.e.length; i <= k; i++) {
+    const z = gaussRandom({ rng: earnSeed(`${d.id}:${EPOCH_NO + i}`) });
+    const e = Math.exp(STOCK_EARN.keep * Math.log(c.e[i - 1]) + (d.earn ?? 0) * z);
+    const prev = c.dps[i - 1];
+    const target = Math.round(d.dps * e);
+    c.e.push(e);
+    c.dps.push(target > prev || target < prev * (1 - STOCK_EARN.cut) ? target : prev);
+  }
+  return c;
+}
+export interface StockEarn {
+  /** 실적(기준일 = 1) */
+  e: number;
+  /** 그날의 주당 배당금(도토리) */
+  dps: number;
+  /** 어제의 주당 배당금 */
+  prevDps: number;
+  /** 어제보다 실적이 얼마나 바뀌었나(0.06 = +6%) */
+  chg: number;
+  /** 그날 아침에 발표가 있었나(기준일과 그 전, 실적이 없는 종목은 없다) */
+  live: boolean;
+}
+/** 그 종목의 그날(전광판 날짜) 실적. 기준일 전이나 날짜가 아닌 글은 기준일로 본다 */
+export function stockEarnOn(id: string, date: string): StockEarn {
+  const d = stockById[id];
+  const n = dayNo(date);
+  const k = Number.isFinite(n) ? Math.min(EARN_MAX_DAYS, Math.max(0, n - EPOCH_NO)) : 0;
+  if (!d?.earn || k === 0) return { e: 1, dps: d?.dps ?? 0, prevDps: d?.dps ?? 0, chg: 0, live: false };
+  const c = earnSeries(d, k);
+  return { e: c.e[k], dps: c.dps[k], prevDps: c.dps[k - 1], chg: c.e[k] / c.e[k - 1] - 1, live: true };
+}
+/** 살림이 맞춘 날짜의 그 종목 주당 배당금(회사가 정한 것). 아직 날짜를 못 받았으면 기준일 값 */
+export const stockCoDps = (run: RunState, id: string): number => stockEarnOn(id, run.stocks?.earnDay ?? STOCK_EARN.epoch).dps;
+
+/** 그 종목의 내 주당 배당금(도토리, 정산당). 값을 따라 움직이지 않고(U-86) 그날 발표된 실적을 따른다(U-87).
+ *  잣나무 소비재는 버틴 정산만큼 오른다(실적이 기준일 때 175 → 425, 그날의 배당에 같은 배수). 소식(리츠의 호황, 공실)은 넣지 않은 값 */
+export function stockDps(run: RunState, id: string): number {
   const d = stockById[id];
   if (!d) return 0;
+  const co = stockCoDps(run, id);
   const g = d.grow;
-  if (!g) return d.div;
+  if (!g || d.dps <= 0) return co;
   const held = run.stocks?.own[id]?.held ?? 0;
-  return Math.min(g.max, d.div + g.step * Math.floor(held / g.every));
+  const mine = Math.min(g.max, d.dps + g.step * Math.floor(held / g.every));
+  return mine === d.dps ? co : Math.round((co * mine) / d.dps);
 }
 /** 소식이 그 종목의 배당에 곱하는 값 */
 export const stockMoodMul = (run: RunState, id: string): number => (run.stocks?.mood?.id === id ? run.stocks.mood.mul : 1);
-/** 다음 정산에 그 종목에서 들어올 배당 */
+/** 다음 정산에 그 종목에서 들어올 배당: 주식 수 × 주당 배당금(값과 상관없다, U-86) */
 export function stockDivOf(run: RunState, id: string): number {
   const n = stockSettled(run, id);
   if (n <= 0 || run.stocks?.q[id]?.out !== undefined) return 0;
-  return floorS(n * stockPx(run, id) * stockDivRate(run, id) * stockMoodMul(run, id));
+  return floorS(n * stockDps(run, id) * stockMoodMul(run, id));
 }
 /** 다음 정산에 돌아올 선물 수수료(거래소 지분) */
 export function stockRebate(run: RunState): number {

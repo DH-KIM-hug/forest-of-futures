@@ -164,17 +164,17 @@ describe('리딩방: 특약 한 판과 삐짐', () => {
 });
 
 describe('리딩방: 특약 픽이 나오는 종목과 다시 권하는 때', () => {
-  it('특약 픽은 들고 있는 종목에는 나오지 않는다. 모든 종목을 들고 있으면 특약을 팔지 않는다', () => {
+  it('특약 픽도 날다람쥐코인뿐이다(U-88). 날다람쥐코인을 들고 있는 동안에는 특약을 팔지 않는다. 다른 코인을 든 것은 상관없다', () => {
     const g = vipReady({ cash: 2_000_000 });
     const r = room(g);
-    expect(open(g, { market: 'FLY' }).ok).toBe(true);
-    for (let i = 0; i < 24; i++) {
+    expect(open(g, { market: 'DTC' }).ok).toBe(true);
+    for (let i = 0; i < 12; i++) {
       r.vipAt = 0; r.pick = null;
       expect(lead(g, 'vip').ok).toBe(true);
-      expect(r.pick!.market, `${i}`).not.toBe('FLY');
+      expect(r.pick!.market, `${i}`).toBe('FLY');
     }
     r.vipAt = 0; r.pick = null;
-    for (const m of Object.keys(LEAD.pick.markets)) if (!g.run.positions[m]) expect(open(g, { market: m }).ok, m).toBe(true);
+    expect(open(g, { market: 'FLY' }).ok).toBe(true);
     const cash = g.run.cash;
     expect(vipOffer(g)).toBeNull();
     expect(lead(g, 'vip').ok).toBe(false);

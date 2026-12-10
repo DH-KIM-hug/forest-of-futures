@@ -4,7 +4,7 @@ import { restoreSavingsSeen } from './liteFruit';
 import { pickLiteTrait } from './liteTraits';
 import { answerDeal, readDeal } from './inbox';
 import { leadAct, readRoom, type LeadOp } from './leadroom';
-import { setPaperAd, tradeStock } from './stocks';
+import { setPaperAd, stocksDay, tradeStock } from './stocks';
 import type { GameState, LenderId, DebtId, Res, Dir } from './types';
 import { openAccount, signWaiver } from './progression';
 import { addMargin, addToPosition, closePosition, halfClose, marginCallDone, openPosition, setStops } from './futures';
@@ -42,7 +42,9 @@ export type Action =
   | { type: 'leadroom'; op: LeadOp }
   /** 숲속 증권(stocks.ts): 주식을 사고판다, 신문에 실을 한 줄을 적는다 */
   | { type: 'stock'; op: 'buy' | 'sell'; id: string; qty: number }
-  | { type: 'stockAd'; text: string };
+  | { type: 'stockAd'; text: string }
+  /** 실적 발표(U-87): 화면이 그날의 전광판 날짜를 넣는다 */
+  | { type: 'stockDay'; date: string };
 
 export function act(g: GameState, a: Action): Res {
   switch (a.type) {
@@ -71,5 +73,6 @@ export function act(g: GameState, a: Action): Res {
     case 'leadroom': return leadAct(g, a.op);
     case 'stock': return tradeStock(g, a.op, a.id, a.qty);
     case 'stockAd': return setPaperAd(g, a.text);
+    case 'stockDay': return stocksDay(g, a.date);
   }
 }

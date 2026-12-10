@@ -1,13 +1,20 @@
 {
   "version": 2,
-  "_doc": "숲속 증권(재미 확장 3번, src/engine/stocks.ts). 빚을 다 갚고 순자산 100만을 넘기면 열리는 주식 탭의 종목 8개. 등락률은 정산마다 하나 뽑는다: 그 종목의 성격(ref)에 맞는 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 무작위로 하나(scale 은 그 폭에 곱하는 값). 값은 다음 1분 동안 1초마다 오르내리다가 정산 순간 그 등락률에 닿는다(U-84). 뽑은 등락률은 화면에 내지 않는다. 배당(div)은 정산마다 평가액에 곱해 손에 들어온다. 지렛대도 강제 청산도 없다. 주식은 생의 재산이라 파산하면 사라진다.",
+  "_doc": "숲속 증권(재미 확장 3번, src/engine/stocks.ts). 빚을 다 갚고 순자산 100만을 넘기면 열리는 주식 탭의 종목 8개. 등락률은 정산마다 하나 뽑는다: 그 종목의 성격(ref)에 맞는 실제 주식 수십 년치 하루 등락율 눈금(data/stock_returns.json)에서 무작위로 하나(scale 은 그 폭에 곱하는 값). 값은 다음 1분 동안 1초마다 오르내리다가 정산 순간 그 등락률에 닿는다(U-84). 뽑은 등락률은 화면에 내지 않는다. 배당은 종목마다 주당 배당금(dps, 도토리)이 정해져 있어 정산마다 주식 수 × 주당 배당금이 손에 들어온다. 값이 오르내려도 주당 배당금은 그대로다(U-86). 주당 배당금은 실적을 따른다: 한국 시각 아침 8시(전광판의 하루가 바뀌는 때)마다 종목마다 실적이 발표되고, 실적이 오르면 배당이 오르고 크게 빠질 때만 깎인다. 발표 순간 값도 실적을 따라 뛰거나 빠진다(U-87). 지렛대도 강제 청산도 없다. 주식은 생의 재산이라 파산하면 사라진다.",
   "rules": {
     "_doc": "histKeep = 종목마다 남기는 지난 값 수. majority = 대주주가 되는 지분(%). forcedSellFee = 정산에 돈이 모자라 급매할 때 떼는 몫. newsKeep = 남기는 소식 수. adMax = 신문 광고 한 줄의 글자 수.",
     "histKeep": 20,
     "majority": 51,
     "forcedSellFee": 0.03,
     "newsKeep": 6,
-    "adMax": 20
+    "adMax": 20,
+    "earn": {
+      "_doc": "실적 발표(U-87). 날짜만으로 정해져 누구에게나 같다. epoch = 실적이 1(주당 배당금이 dps 그대로)인 전광판 날짜, 첫 발표는 그다음 날 아침 8시. 날마다 실적의 로그 = keep × 어제의 로그 + 종목의 earn × 정규 난수(제자리로 돌아오려 한다). 주당 배당금의 목표 = dps × 실적(반올림): 목표가 어제 배당보다 크면 오르고, 어제 배당 × (1 − cut) 보다 작으면 깎이고, 그 사이면 그대로다. 발표 순간 값에 실적 변화의 로그 × react 만큼 뛴다(며칠 만에 켜면 그 사이의 변화가 한 번에)",
+      "epoch": "2026-12-10",
+      "keep": 0.9,
+      "react": 0.5,
+      "cut": 0.2
+    }
   },
   "groups": [
     { "id": "div", "name": "배당주" },
@@ -16,42 +23,42 @@
   ],
   "stocks": [
     {
-      "id": "PWR", "name": "숲속 전력공사", "group": "div", "base": 10000, "ref": "utility", "scale": 1, "div": 0.0045,
+      "id": "PWR", "name": "숲속 전력공사", "group": "div", "base": 10000, "ref": "utility", "scale": 1, "dps": 45, "earn": 0.04,
       "line": "불은 누구나 켠다."
     },
     {
-      "id": "REIT", "name": "도토리 리츠", "group": "div", "base": 25000, "ref": "reit", "scale": 1, "div": 0.0065,
+      "id": "REIT", "name": "도토리 리츠", "group": "div", "base": 25000, "ref": "reit", "scale": 1, "dps": 160, "earn": 0.06,
       "line": "상가 월세를 나눠 받는다.",
       "mood": { "_doc": "소식이 없을 때 정산마다 p 로 임대료 호황, p 로 공실. settles 번 동안 배당에 mul 을 곱한다", "p": 0.04, "settles": 3, "boom": 1.5, "vacancy": 0.5 }
     },
     {
-      "id": "NUT", "name": "잣나무 소비재", "group": "div", "base": 50000, "ref": "staples", "scale": 1, "div": 0.0035,
+      "id": "NUT", "name": "잣나무 소비재", "group": "div", "base": 50000, "ref": "staples", "scale": 1, "dps": 175, "earn": 0.03,
       "line": "오래 들수록 배당이 커진다.",
-      "grow": { "_doc": "다 팔지 않고 버틴 정산 every 번마다 내 배당률 +step, max 까지", "every": 10, "step": 0.0005, "max": 0.0085 }
+      "grow": { "_doc": "다 팔지 않고 버틴 정산 every 번마다 내 주당 배당금 +step(도토리), max 까지. 실적이 기준(1)일 때의 셈이고, 그날의 주당 배당금에 같은 비율(dps 에 대한 배수)로 붙는다(U-87)", "every": 10, "step": 25, "max": 425 }
     },
     {
-      "id": "BDR", "name": "오소리 대부", "group": "inst", "base": 20000, "ref": "lender", "scale": 1, "div": 0.005, "shares": 100,
+      "id": "BDR", "name": "오소리 대부", "group": "inst", "base": 20000, "ref": "lender", "scale": 1, "dps": 100, "earn": 0.08, "shares": 100,
       "line": "51% 면 다시 빌릴 때 이자가 반이다.",
       "seat": { "_doc": "대주주가 되면 이번 생 오소리 이자에 곱한다", "rateMul": { "shark1": 0.5 }, "title": "회장님", "toast": "오소리 대부: 회장님 오셨습니까!" }
     },
     {
-      "id": "FRX", "name": "FRX 숲거래소", "group": "inst", "base": 50000, "ref": "exchange", "scale": 1, "div": 0.0025, "shares": 100,
+      "id": "FRX", "name": "FRX 숲거래소", "group": "inst", "base": 50000, "ref": "exchange", "scale": 1, "dps": 125, "earn": 0.12, "shares": 100,
       "line": "낸 수수료가 지분만큼 돌아온다.",
       "feeBack": 0.8,
       "seat": { "_doc": "대주주가 되면 거래소 이름이 바뀐다", "rename": "다로미 거래소", "title": "대주주", "toast": "오늘부터 여기는 다로미 거래소." }
     },
     {
-      "id": "ACN", "name": "도토리일보", "group": "inst", "base": 10000, "ref": "news", "scale": 1, "div": 0.003, "shares": 100,
+      "id": "ACN", "name": "도토리일보", "group": "inst", "base": 10000, "ref": "news", "scale": 1, "dps": 30, "earn": 0.06, "shares": 100,
       "line": "51% 면 신문에 내 한 줄이 실린다.",
       "seat": { "_doc": "대주주가 되면 신문 아래에 내가 적은 한 줄이 실린다", "ad": true, "title": "사주", "toast": "도토리일보: 사주님, 실을 한 줄을 주시지요." }
     },
     {
-      "id": "FLYB", "name": "날다람쥐 바이오", "group": "meme", "base": 5000, "ref": "biotech", "scale": 1, "div": 0,
+      "id": "FLYB", "name": "날다람쥐 바이오", "group": "meme", "base": 5000, "ref": "biotech", "scale": 1, "dps": 0,
       "line": "신약은 늘 내일 나온다.",
       "lab": { "_doc": "정산마다: pass.p 로 임상 통과(값 × mul), dilute.p 로 유상증자(값 × mul), delist.p 로 상장폐지(가진 주식은 휴지가 된다). relistAfter 정산 뒤 다음 호로 다시 상장", "pass": { "p": 0.02, "mul": 2.2 }, "dilute": { "p": 0.03, "mul": 0.65 }, "delist": { "p": 0.005 }, "relistAfter": 5 }
     },
     {
-      "id": "CROW", "name": "까마귀 물류", "group": "meme", "base": 15000, "ref": "logistics", "scale": 1, "div": 0.002,
+      "id": "CROW", "name": "까마귀 물류", "group": "meme", "base": 15000, "ref": "logistics", "scale": 1, "dps": 30, "earn": 0.15,
       "line": "누가 망하면 드럼통이 나간다.",
       "liqPop": { "_doc": "내가 선물에서 강제 청산당하면 값이 min~max 만큼 뛴다. 내가 가진 몫이 버는 돈은 날린 증거금 × hedgeCap 을 넘지 않는다(일부러 청산당해 돈을 찍어 내지 못하게)", "min": 0.08, "max": 0.15, "hedgeCap": 0.6 }
     }
@@ -67,7 +74,8 @@
     "pop": "{name}, 드럼통 물량 폭증!",
     "seat": "{name}, 대주주 취임",
     "delistMine": "{name}, 상장폐지. 휴지조각 증서 한 장.",
-    "forced": "정산에 모자라 {name} 급매"
+    "forced": "정산에 모자라 {name} 급매",
+    "earn": "오늘 아침 실적 발표"
   },
   "ui": {
     "title": "숲속 증권",
@@ -80,7 +88,12 @@
     "sellAll": "전량 매도",
     "own": "{n}주",
     "stake": "지분 {x}%",
-    "rate": "배당 {x}%",
+    "dps": "주당 배당 {n}",
+    "ret": "수익률 {x}",
+    "earn": "실적 {x}",
+    "earnToast": "[숲속 증권] 오늘 아침 실적 발표. {name} 실적 {x}, 주당 배당 {a} → {b}",
+    "earnToastSame": "[숲속 증권] 오늘 아침 실적 발표. {name} 실적 {x}, 주당 배당 {a} 그대로",
+    "earnToastNone": "[숲속 증권] 오늘 아침 실적 발표가 났어요.",
     "plaque": "다로미 산하",
     "cert": "숲 기관",
     "out": "거래 정지",

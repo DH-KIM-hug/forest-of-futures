@@ -9,12 +9,14 @@
 // 정산의 차례(settlement.ts): ① 배당과 수수료 환급이 손에 들어온다(stocksPay) → 이자와 생활비 → 모자라면 주식 급매(stockForcedSell) → ② 값이 바뀐다(stocksRoll).
 //     방금 산 주식은 ② 에서 자리를 잡는다: 배당, 지분, 대주주는 정산을 한 번 넘긴 주식으로만 친다(정산 직전에 사서 받고 되파는 수를 막는다).
 // 문은 화면이 잠근다(proto/stockUnlock.ts, 기기에 남는 해금). 엔진은 장을 첫 정산부터 돌린다: 탭이 열렸을 때 지난 값들이 있다.
+// 실적(U-87): 날마다 아침 8시 종목마다 실적이 발표된다(stockFx.ts stockEarnOn, 날짜만으로 정해져 누구에게나 같다). 주당 배당금이 그날의 실적을 따르고,
+//     발표 순간 값이 뛴다(stocksDay). 엔진은 시계를 모르니 화면(proto/stockDay.ts)이 그날의 날짜를 행동 stockDay 로 넣는다.
 import { livingDue } from './selectors';
 import { floorS, nextRandom } from './rng';
 import { bump } from './stats';
 import { logEvent } from './util';
 import {
-  STOCKS, STOCK_NEWS, STOCK_RULES, STOCK_UI, gaussRandom, paperOwner, sampleReturn, seated, stakePct, stockById, stockCost, stockDivOf, stockDivRate, stockGain, stockIncome,
+  STOCKS, STOCK_EARN, STOCK_NEWS, STOCK_RULES, STOCK_UI, gaussRandom, paperOwner, sampleReturn, seated, stakePct, stockById, stockCost, stockDivOf, stockDps, stockEarnOn, stockGain, stockIncome,
   stockLnGross, stockMoodMul, stockPx, stockRebate, stockValue, walkFair, walkPrior, type StockDef, type StockGroup,
 } from './stockFx';
 import type { FamilyState, GameState, Res, RunState, StockNews, StockQuote, StockRunState } from './types';
@@ -295,6 +297,32 @@ export function stocksTick(g: GameState): void {
   }
 }
 
+// ── 실적 발표(U-87, stockFx.ts stockEarnOn) ───────────────────────────────
+/** 화면이 넣어 준 그날의 전광판 날짜로 실적을 맞춘다. 지난 날짜, 같은 날짜는 받지 않는다.
+ *  처음 받는 날짜(새 생, 옛 저장)와 기준일까지는 날짜만 맞춘다(code 'first'). 그 뒤 새 날이면 발표다(code 'earn'):
+ *  실적이 있는 종목마다 지금 값과 그 1분의 끝 값이 실적 변화의 로그 × react 만큼 뛰고(며칠 만이면 그 사이의 변화가 한 번에), 소식 한 줄이 남는다.
+ *  주당 배당금은 맞춘 날짜를 따르니 따로 바꿀 것이 없다(stockDps) */
+export function stocksDay(g: GameState, date: string): Res {
+  const run = g.run;
+  const s = run.stocks;
+  if (!s || run.over || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false };
+  const from = s.earnDay;
+  if (from !== undefined && date <= from) return { ok: false };
+  s.earnDay = date;
+  if (from === undefined || !(date > STOCK_EARN.epoch)) return { ok: true, code: 'first' };
+  for (const d of STOCKS) {
+    const q = s.q[d.id];
+    if (!d.earn || !q || q.out !== undefined) continue;
+    const dj = STOCK_EARN.react * Math.log(stockEarnOn(d.id, date).e / stockEarnOn(d.id, from).e);
+    if (!dj) continue;
+    // 까마귀의 급등(stockOnLiq)과 같은 길: 지금 값과 1분의 끝 값이 같은 만큼 뛴다
+    q.j = (q.j ?? 0) + dj;
+    q.w = (q.w ?? 0) + dj;
+  }
+  addNews(run, s, '', 'earn', undefined, false);
+  return { ok: true, code: 'earn' };
+}
+
 // ── 선물 쪽에서 오는 것(futures.ts) ───────────────────────────────────────
 /** 선물 판에서 수수료를 냈다: 거래소 주식을 든 동안 낸 것만 모아 둔다(정산 때 지분만큼 돌아온다) */
 export function stockOnFees(run: RunState, fee: number): void {
@@ -341,8 +369,10 @@ export interface StockView {
   hist: number[];
   /** 거래 정지(상장폐지) */
   out: boolean;
-  /** 지금 내 배당률(정산당, 소식까지 곱한 값) */
-  divRate: number;
+  /** 지금 내 주당 배당금(도토리, 정산당, 소식까지 곱한 값). 값을 따라 움직이지 않고(U-86) 그날 발표된 실적을 따른다(U-87) */
+  dps: number;
+  /** 그날 아침 발표된 실적이 어제보다 얼마나 바뀌었나(%). 발표가 없는 날(기준일)과 실적이 없는 종목은 null */
+  earnPct: number | null;
   qty: number;
   /** 방금 사서 아직 배당을 못 받는 수량 */
   fresh: number;
@@ -351,6 +381,8 @@ export interface StockView {
   value: number;
   /** 들고 있는 것의 평가 이익 */
   gain: number;
+  /** 내 수익률(%): 평가액이 산 값보다 얼마나 늘었나. 안 가졌으면 null */
+  retPct: number | null;
   /** 숲 기관: 발행 주식 수, 내 지분(%), 대주주인가 */
   shares?: number;
   stakePct?: number;
@@ -359,6 +391,42 @@ export interface StockView {
   room: number | null;
   /** 손의 돈과 남은 주식으로 지금 살 수 있는 수량 */
   maxBuy: number;
+}
+
+/** 맞춘 날짜에 발표된 그 종목의 실적 변화(%). 발표가 없으면 null */
+function earnPctOf(run: RunState, id: string): number | null {
+  const day = run.stocks?.earnDay;
+  if (day === undefined) return null;
+  const x = stockEarnOn(id, day);
+  return x.live ? x.chg * 100 : null;
+}
+/** 소수 한 자리 부호 붙은 %(−0.0 은 +0.0) */
+const signedPct1 = (n: number): string => {
+  const r = Math.round(n * 10) / 10 + 0;
+  return (r < 0 ? '−' : '+') + Math.abs(r).toFixed(1) + '%';
+};
+const fill = (t: string, o: Record<string, string>): string => t.replace(/\{(\w+)\}/g, (_, k: string) => o[k] ?? '');
+
+/** 실적 발표 알림 한 줄(화면이 그날 처음 발표를 맞췄을 때 띄운다): 가진 종목 가운데 실적이 가장 크게 움직인 곳과 그 주당 배당금.
+ *  실적이 있는 종목을 안 가졌으면 발표가 났다는 것만 */
+export function stockEarnLine(g: GameState): string {
+  const run = g.run;
+  const s = run.stocks;
+  const day = s?.earnDay;
+  let best: { d: StockDef; x: ReturnType<typeof stockEarnOn> } | null = null;
+  if (s && day !== undefined) {
+    for (const d of STOCKS) {
+      if (!d.earn || !((s.own[d.id]?.qty ?? 0) > 0)) continue;
+      const x = stockEarnOn(d.id, day);
+      if (x.live && (!best || Math.abs(x.chg) > Math.abs(best.x.chg))) best = { d, x };
+    }
+  }
+  if (!best) return STOCK_UI.earnToastNone;
+  const { d, x } = best;
+  const gen = s!.q[d.id]?.gen;
+  return fill(x.dps === x.prevDps ? STOCK_UI.earnToastSame : STOCK_UI.earnToast, {
+    name: gen ? `${d.name} ${gen + 1}호` : d.name, x: signedPct1(x.chg * 100), a: x.prevDps.toLocaleString('ko-KR'), b: x.dps.toLocaleString('ko-KR'),
+  });
 }
 
 export function stockViews(g: GameState): StockView[] {
@@ -381,12 +449,14 @@ export function stockViews(g: GameState): StockView[] {
       chgPct: q.px > 0 ? (px / q.px - 1) * 100 : 0,
       hist: [...q.hist, px], // 지난 정산 값들 + 지금 값
       out,
-      divRate: stockDivRate(run, d.id) * stockMoodMul(run, d.id),
+      dps: stockDps(run, d.id) * stockMoodMul(run, d.id),
+      earnPct: earnPctOf(run, d.id),
       qty,
       fresh: h?.fresh ?? 0,
       held: h?.held ?? 0,
       value: qty * px,
       gain: h ? qty * px - h.cost : 0,
+      retPct: h && qty > 0 && h.cost > 0 ? ((qty * px) / h.cost - 1) * 100 : null,
       ...(d.shares !== undefined ? { shares: d.shares, stakePct: stakePct(run, d.id) } : {}),
       seated: seated(run, d.id),
       room,

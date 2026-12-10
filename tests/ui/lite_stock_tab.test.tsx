@@ -6,7 +6,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
-import { STOCKS, stockById, stockState, stocksRoll } from '../../src/engine/stocks';
+import { STOCK_EARN, stockEarnOn } from '../../src/engine/stockFx';
+import { STOCKS, stockById, stockState, stocksDay, stocksRoll } from '../../src/engine/stocks';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';
 import { useProto } from '../../src/ui/proto/protoStore';
@@ -82,7 +83,7 @@ describe('맨 위 한 줄과 갈래', () => {
     expect($$('[data-stock]').map((c) => c.getAttribute('data-stock'))).toEqual(['FLYB', 'CROW']);
   });
 
-  it('카드에는 이름, 값, 등락, 지난 값 그림, 배당률이 있다', () => {
+  it('카드에는 이름, 값, 등락, 지난 값 그림, 주당 배당금이 있다', () => {
     const g = rich();
     // 지난 정산 값 9,900 에서 이번 1분 동안 걸어 지금 10,200 이다(U-84): 값과 등락은 그 초의 값, 그림은 지난 정산 값들 + 지금 값
     g.run.stocks!.q.PWR = { px: 9_900, hist: [10_000, 9_900], w: Math.log(10_200 / 9_900) };
@@ -93,7 +94,58 @@ describe('맨 위 한 줄과 갈래', () => {
     expect(c.querySelector('[data-stock-chg]')?.textContent).toBe('+3.0%');
     expect(c.querySelector('[data-stock-chg]')?.getAttribute('data-dir')).toBe('up');
     expect(c.querySelector('svg.sk-spark polyline')?.getAttribute('points')?.split(' ').length).toBe(3);
-    expect(c.querySelector('[data-stock-rate]')?.textContent).toBe('배당 0.45%');
+    expect(c.querySelector('[data-stock-rate]')?.textContent).toBe('주당 배당 45'); // 값이 움직여도 그대로다(U-86)
+  });
+
+  it('가진 종목에는 수익률이 붙는다(숲 기관 증서도). 안 가진 종목에는 없다', () => {
+    const g = rich();
+    A(g, { type: 'stock', op: 'buy', id: 'PWR', qty: 10 }); // 10,000 에 10주
+    A(g, { type: 'stock', op: 'buy', id: 'BDR', qty: 5 }); // 20,000 에 5주
+    g.run.stocks!.q.PWR.w = Math.log(1.05); // 10,500
+    g.run.stocks!.q.BDR.w = Math.log(0.9); // 18,000
+    show(g);
+    expect(card('PWR')?.querySelector('[data-stock-own]')?.textContent).toBe('10주 105,000 수익률 +5.0%');
+    expect(card('PWR')?.querySelector('[data-stock-ret]')?.getAttribute('data-dir')).toBe('up');
+    expect(card('REIT')?.querySelector('[data-stock-ret]')).toBeNull();
+    group('inst');
+    expect(card('BDR')?.querySelector('[data-stock-own]')?.textContent).toBe('5주 90,000 수익률 −10.0%');
+    expect(card('BDR')?.querySelector('[data-stock-ret]')?.getAttribute('data-dir')).toBe('down');
+  });
+
+  it('그날 아침 발표된 실적이 주당 배당 옆에 붙는다(숲 기관 증서도). 발표가 없는 날과 바이오에는 없다(U-87)', () => {
+    const day = (k: number) => new Date(Date.parse(STOCK_EARN.epoch + 'T00:00:00Z') + k * 86_400_000).toISOString().slice(0, 10);
+    const pct = (x: number) => { const r = Math.round(x * 1000) / 10 + 0; return (r < 0 ? '−' : '+') + Math.abs(r).toFixed(1) + '%'; };
+    // 전력공사와 오소리 대부의 실적이 서로 다른 쪽으로 움직인 날
+    let k = 1;
+    while (Math.sign(Math.round(stockEarnOn('PWR', day(k)).chg * 1000)) * Math.sign(Math.round(stockEarnOn('BDR', day(k)).chg * 1000)) !== -1) k++;
+    const g = rich();
+    show(g);
+    expect($$('[data-stock-earn]')).toHaveLength(0); // 기준일: 발표가 아직 없다
+    g.run.stocks!.earnDay = day(k);
+    poke(g);
+    const pwr = stockEarnOn('PWR', day(k));
+    expect(card('PWR')?.querySelector('[data-stock-earn]')?.textContent).toBe(`실적 ${pct(pwr.chg)}`);
+    expect(card('PWR')?.querySelector('[data-stock-earn]')?.getAttribute('data-dir')).toBe(pwr.chg < 0 ? 'down' : 'up');
+    expect(card('PWR')?.querySelector('[data-stock-rate]')?.textContent).toBe(`주당 배당 ${pwr.dps.toLocaleString('ko-KR')}`);
+    group('inst');
+    const bdr = stockEarnOn('BDR', day(k));
+    expect(card('BDR')?.querySelector('.exp-cert-stake-head [data-stock-earn]')?.textContent).toBe(`실적 ${pct(bdr.chg)}`);
+    expect(card('BDR')?.querySelector('[data-stock-earn]')?.getAttribute('data-dir')).toBe(bdr.chg < 0 ? 'down' : 'up');
+    expect(card('BDR')?.querySelector('.exp-cert-stake-head [data-stock-rate]')?.textContent).toBe(`주당 배당 ${bdr.dps.toLocaleString('ko-KR')}`);
+    group('meme');
+    expect(card('FLYB')?.querySelector('[data-stock-earn]')).toBeNull();
+    expect(card('CROW')?.querySelector('[data-stock-earn]')).not.toBeNull();
+  });
+
+  it('발표가 나면 소식 한 줄: 오늘 아침 실적 발표(U-87)', () => {
+    const g = rich();
+    stocksDay(g, STOCK_EARN.epoch);
+    show(g);
+    expect($('[data-stock-news]')).toBeNull();
+    stocksDay(g, new Date(Date.parse(STOCK_EARN.epoch + 'T00:00:00Z') + 86_400_000).toISOString().slice(0, 10));
+    poke(g);
+    expect($('[data-stock-news]')?.getAttribute('data-stock-news')).toBe('earn');
+    expect($('[data-stock-news]')?.textContent).toBe('오늘 아침 실적 발표');
   });
 
   it('카드의 값과 등락은 정산 전에도 1초마다 바뀐다(U-84)', () => {

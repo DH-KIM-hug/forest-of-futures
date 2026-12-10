@@ -59,6 +59,12 @@
 .pr.lite .sk-paper { padding: 0 7px; border: 1px dashed var(--ink); border-radius: 4px; font-family: var(--font-display); transform: rotate(-2deg); }
 .pr.lite .sk-own { margin-left: auto; font: 400 14px/20px var(--font-body); font-variant-numeric: tabular-nums; }
 .pr.lite .sk-own em { font-style: normal; font-weight: 600; }
+.pr.lite .sk-ret { font-weight: 600; white-space: nowrap; }
+.pr.lite .sk-earn { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pr.lite .sk-earn[data-dir="up"] { color: var(--up); }
+.pr.lite .sk-earn[data-dir="down"] { color: var(--down); }
+.pr.lite .sk-ret[data-dir="up"] { color: var(--up); }
+.pr.lite .sk-ret[data-dir="down"] { color: var(--down); }
 
 /* 단추 넷: 1주, 10주, 현금 50%, 전량 매도 */
 .pr.lite .sk-btns { display: grid; grid-template-columns: 1fr 1fr 1.25fr 1.25fr; gap: 6px; }

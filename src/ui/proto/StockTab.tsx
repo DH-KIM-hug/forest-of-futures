@@ -10,7 +10,6 @@ import { comma } from '../../engine/util';
 import { StockCertificateCard } from './lite/ExpansionCards';
 import './lite/stockTab.css';
 
-const pct = (rate: number): string => (rate * 100).toFixed(2);
 const fill = (s: string, o: Record<string, string | number>): string => s.replace(/\{(\w+)\}/g, (_, k: string) => String(o[k] ?? ''));
 const signedAmt = (n: number): string => (n < 0 ? '−' : '+') + comma(Math.abs(n));
 /** 등락율을 소수 한 자리로(−0.0 은 0 으로) */
@@ -47,7 +46,7 @@ export function StockTab() {
 
   const buy = (v: StockView, qty: number) => {
     const r = act({ type: 'stock', op: 'buy', id: v.id, qty });
-    setMsg(r.ok ? fill(stockById[v.id].div > 0 ? STOCK_UI.bought : STOCK_UI.boughtNoDiv, { name: v.name, n: qty }) : r.msg ?? null);
+    setMsg(r.ok ? fill(stockById[v.id].dps > 0 ? STOCK_UI.bought : STOCK_UI.boughtNoDiv, { name: v.name, n: qty }) : r.msg ?? null);
   };
   const sellAll = (v: StockView) => {
     const r = act({ type: 'stock', op: 'sell', id: v.id, qty: v.qty });
@@ -69,8 +68,15 @@ export function StockTab() {
       </div>
     );
   };
+  /** 그날 아침 발표된 실적(U-87). 발표가 없는 날과 실적이 없는 종목은 없다 */
+  const earnChip = (v: StockView): ReactNode => v.earnPct !== null && (
+    <span className="sk-earn" data-stock-earn={round1(v.earnPct)} data-dir={round1(v.earnPct) < 0 ? 'down' : 'up'}>{fill(STOCK_UI.earn, { x: signedPct(v.earnPct) })}</span>
+  );
   const owned = (v: StockView): ReactNode => v.qty > 0 && (
-    <span className="sk-own" data-stock-own={v.qty}>{fill(STOCK_UI.own, { n: comma(v.qty) })} <em>{comma(v.value)}</em></span>
+    <span className="sk-own" data-stock-own={v.qty}>
+      {fill(STOCK_UI.own, { n: comma(v.qty) })} <em>{comma(v.value)}</em>
+      {v.retPct !== null && <> <span className="sk-ret" data-stock-ret={round1(v.retPct)} data-dir={round1(v.retPct) < 0 ? 'down' : 'up'}>{fill(STOCK_UI.ret, { x: signedPct(v.retPct) })}</span></>}
+    </span>
   );
 
   return (
@@ -108,7 +114,7 @@ export function StockTab() {
                   majority={v.seated}
                   plaque={d.seat?.rename && v.seated ? rename ?? STOCK_UI.plaque : STOCK_UI.plaque}
                   spark={<Spark hist={v.hist} />}
-                  goalLabel={fill(STOCK_UI.rate, { x: pct(v.divRate) })}
+                  goalLabel={<>{earnChip(v)}{v.earnPct !== null && ' '}<span data-stock-rate>{fill(STOCK_UI.dps, { n: comma(v.dps) })}</span></>}
                   emptyStamp=""
                   footer={(
                     <div className="sk-cert-foot">
@@ -139,7 +145,8 @@ export function StockTab() {
                 <Spark hist={v.hist} />
               </div>
               <div className="sk-row">
-                {d.div > 0 && <span className="sk-rate" data-stock-rate>{fill(STOCK_UI.rate, { x: pct(v.divRate) })}</span>}
+                {d.dps > 0 && <span className="sk-rate" data-stock-rate>{fill(STOCK_UI.dps, { n: comma(v.dps) })}</span>}
+                {earnChip(v)}
                 {d.lab && papers > 0 && <span className="sk-paper" data-stock-paper>{fill(STOCK_UI.paper, { n: papers })}</span>}
                 {owned(v)}
               </div>

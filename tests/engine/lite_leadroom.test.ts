@@ -184,13 +184,11 @@ describe('무료 픽', () => {
     expect(a.run.prices).toEqual(b.run.prices);
     expect(a.run.cash).toBe(b.run.cash);
   });
-  it('날다람쥐코인이 가장 자주 나온다. 주식 종목은 나오지 않는다', () => {
+  it('픽은 날다람쥐코인에서만 나온다(U-88, 2026-12-10 사용자: 「리딩방은 날다람쥐코인만 리딩하도록」)', () => {
     const g = joined();
     const n: Record<string, number> = {};
     for (let i = 0; i < 300; i++) { const p = issuePick(g)!; n[p.market] = (n[p.market] ?? 0) + 1; room(g).pick = null; }
-    expect(Object.keys(n).sort()).toEqual(['BTH', 'DTC', 'FLY', 'MDT']);
-    expect(n.FLY).toBeGreaterThan(Math.max(n.BTH, n.DTC, n.MDT));
-    expect(n.SMS ?? 0).toBe(0);
+    expect(n).toEqual({ FLY: 300 });
   });
   it('외길 인생(날다람쥐코인밖에 못 여는 생)에는 날다람쥐 픽만 온다', () => {
     const g = life(2);
