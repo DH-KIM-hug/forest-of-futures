@@ -574,6 +574,8 @@ export function legacyFruitEarned(raw: any, g: GameState): number; // 옛 저장
 2. 옛 칸을 지운다: `g.family` 의 `skill`, `skillPick`, `fruit`, `fruitEarned`, `gold`, 그리고 `g.run.skill`.
 3. `protoSave.ts:47` 의 `LEGACY_SAVE_STUBS.family` 에 `fruit: 0` 을 넣는다. 옛 빌드로 돌아가도 열매를 다시 주지 않게 하기 위해서다.
 4. 환생 단계 이름 `'tree'` 는 그대로 둔다. 바꾸면 저장된 단계를 옮겨야 한다. 주석만 고친다.
+5. 가문에 LX01 이 없으면(`!inAct2(g)`) `g.run.dayLossLimit = null`, `g.run.marginCall = null` 로 지운다. 옛 나무(C3b, B2)로 걸어 둔 하루 한도와 전화가, 끌 단추 없이 그 생에 남지 않게 하기 위해서다(2단계 검토에서 넘어옴). LX01 이 있으면 그대로 둔다.
+6. `futures.ts` `addMargin` 의 `if (!(inAct2(g) || called))` 는 `called` 가 이미 `inAct2(g)` 를 품으므로 `if (!inAct2(g))` 로 줄인다(2단계 검토에서 넘어옴).
 
 **지울 곳과 바꿀 곳.** 2026-12-14 검토자 조사를 옮긴다. 줄 번호는 이 계획을 쓴 때의 것이다. 엔진 표의 파일은 `src/engine/` 아래, 화면 표의 파일은 따로 적지 않으면 `src/ui/proto/` 아래다(`LiteEnding.tsx`, `fruitText.ts`, `liteDev.ts` 는 `src/ui/proto/lite/`).
 
@@ -668,6 +670,9 @@ it('tree 단계에 멈춘 옛 저장도 다음 생으로 간다', ...);  // Revi
   // estate { step: 'tree', chosen: 'renounce' }, pendingEnding.lite.reward 에 fruit 와 gift
   // → nextGeneration ok, liteNewLife 뒤 막이 맞다(LX01 있으면 빚 0)
 it('엔딩 보상에 열매와 가지가 없다', ...);  // recordLiteReward 결과에 fruit, gift 키가 없다
+it('완납 전 가문의 옛 저장에 남은 하루 한도와 전화는 지운다', ...);
+  // LX01 없음, run.dayLossLimit 50_000, run.marginCall { market: 'FLY', tick: 1 } → migrate 뒤 둘 다 null
+  // LX01 있음, 같은 값 → 그대로 남는다
 ```
 
 - [ ] **Step 2: 실패를 본다.** `npx vitest run tests/engine/tree_removed.test.ts`
