@@ -9,7 +9,8 @@ import { bump } from './stats';
 import { logEvent, notify, josa } from './util';
 import { totalDebt } from './selectors';
 import { settlementShort } from './settlement';
-import { addFeeMul, callTopUp, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, paidFeeRateRun, popBonusAmt, popBonusAt, popBonusRate, spendFreeTrade, winBonus } from './skilltree';
+import { addFeeMul, callTopUp, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, openingEvent, paidFeeRateRun, popBonusAmt, popBonusAt, popBonusRate, spendFreeTrade } from './skilltree';
+import { comebackBonus, lifelineAmt, wardRefund, wealthBonus } from './talisman';
 import { dayLimitHit, trailStop } from './kit';
 import { inAct2 } from './act2';
 import { beastExit, scalpWindow, traitExitFree, traitFx, traitLevLocked, traitMarketLocked, traitRefuse } from './liteTraits';
@@ -20,10 +21,10 @@ import { stockOnFees, stockOnLiq } from './stocks';
 import type { Bar } from './feed/types';
 import type { Dir, GameState, LastPos, Position, Res, RunState } from './types';
 
-import { recordQuote, recordLines, type ExitKind } from './tradeReplay';
+import { recordQuote, recordLines, type ExitKind, type TradeFinish } from './tradeReplay';
 
-import { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee, liqDistPct, dangerOf } from './futuresMath';
-export { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, exitFee, liqDistPct, dangerOf };
+import { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, freeBack, exitFee, liqDistPct, dangerOf } from './futuresMath';
+export { pnlOf, entryFee, liqPrice, marginFromPct, closeBack, freeBack, exitFee, liqDistPct, dangerOf };
 const T = balance.trading;
 /** 기사회생의 문턱(재미 확장 4번, data/balance.json trading.comeback) */
 const COMEBACK = (T as unknown as { comeback: { danger: number; minRoe: number } }).comeback;
@@ -294,8 +295,8 @@ export function marginCallDone(g: GameState): Res {
 // ── 정리·청산 ───────────────────────────────────────────────────────────
 function finish(g: GameState, p: Position, price: number, kind: ExitKind): void {
   const run = g.run;
-  // 강제 청산이면 돌아오는 돈이 없다. 비상금 주머니(C2)가 켜져 있으면 넣은 증거금의 일부만 돌아온다.
-  const refund = kind === 'liq' ? liqRefund(run, p.margin0, p.marginAdded ?? 0) : 0;
+  // 강제 청산이면 돌아오는 돈이 없다. 액막이부(두꺼비 점집 부적)가 있으면 넣은 증거금(물타기 돈까지 margin0 에 들어 있다)의 일부만 돌아온다. 길잡이 판은 없다
+  const refund = kind === 'liq' && !p.tut ? wardRefund(g, p.margin0) : 0;
   // 손으로 닫았든 예약에 닿았든: 나올 때 수수료와 단타 중독의 환급까지 셈한 돈(closeBackNow)
   const feeBack = kind !== 'liq' && scalpWindow(run, p) ? p.feesPaid : 0;
   const exitFree = kind !== 'liq' && traitExitFree(run, p);
@@ -310,8 +311,14 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind): void 
   run.cash += back;
   if (feeBack > 0) bump(run, 'scalpRefund', feeBack);
   const pnl = back - p.margin0 - p.feesPaid + (kind === 'liq' ? 0 : 0);
-  // 고배율 축하금(B3a, U-47): 거래 손익과 따로 현금에 얹는다(거래 기록의 손익 · 수익률은 시세가 낸 그대로)
-  const bonus = kind === 'liq' ? 0 : winBonus(run, p.lev, pnl);
+  // 명줄부가 얹은 공짜 증거금(p.free): 갚지 않는다. 판에 남은 몫이 거래 손익과 따로 현금에 들어온다(강제 청산이면 함께 사라진다)
+  const life = kind === 'liq' ? 0 : freeBack(p, price, exitMulOf(run, p, kind));
+  if (life > 0) {
+    run.cash += life;
+    bump(run, 'lifeline', life);
+  }
+  // 재물부: 따고 닫은 판의 손익에 얹는다. 거래 손익과 따로 현금에 얹는다(거래 기록의 손익, 수익률은 시세가 낸 그대로)
+  const bonus = kind === 'liq' || p.tut ? 0 : wealthBonus(g, pnl);
   if (bonus > 0) {
     run.cash += bonus;
     bump(run, 'winBonus', bonus);
@@ -323,20 +330,31 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind): void 
   const stopRoll = kind === 'sl' ? nextRandom({ rng: run.rng ^ run.tick ^ run.futures.closedTrades }) : undefined;
   const netRoe = (pnl / Math.max(1, p.margin0)) * 100;
   const portrait = finishPortraitFor(kind, netRoe, stopRoll);
-  // 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 수수료를 내고도 따고 나왔다. 돈은 주지 않는다(도장과 가문의 기록뿐)
+  // 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 수수료를 내고도 따고 나왔다. 도장과 가문의 기록. 기사회생부가 있으면 손익에 얹는다(재물부와 겹친다)
   const savePct = !p.tut && kind !== 'liq' && pnl > 0 && netRoe >= COMEBACK.minRoe && (p.maxDanger ?? 0) >= COMEBACK.danger ? p.minLiqDistPct ?? 0 : undefined;
+  const comeback = savePct !== undefined ? comebackBonus(g, pnl) : 0;
+  if (comeback > 0) {
+    run.cash += comeback;
+    bump(run, 'comebackBonus', comeback);
+  }
   if (savePct !== undefined) {
     bump(run, 'comebacks', 1);
     const best = g.family.bestSave;
     if (!best || savePct < best.pct) g.family.bestSave = { pct: savePct, market: p.market, lev: p.lev, roe: netRoe, at: g.family.generation };
   }
+  // 이 판이 닫히며 부적이 현금으로 준 돈(결과 카드가 읽는다). 0 인 효과는 넣지 않는다
+  const charm: NonNullable<TradeFinish['talisman']> = {};
+  if (bonus > 0) charm.wealth = bonus;
+  if (comeback > 0) charm.comeback = comeback;
+  if (refund > 0) charm.ward = refund;
+  if (life > 0) charm.life = life;
   if (!p.tut) {
     const lines = replayLines(p, run.tick);
     if (p.trace) recordLines(p.trace, lines);
     (run.recentFinishes ??= {})[p.market] = { market: p.market, dir: p.dir, lev: p.lev,
       openTick: p.openTick, sec: lines.sec, kind, portrait, exit: price, pnl, back, roe: kind === 'liq' ? -100 : roePct(p, price),
       margin: p.margin0, settlementShort: settlementShort(g), lines, trace: p.trace, ...(savePct !== undefined ? { savePct } : {}),
-      ...(exitFree ? { exitFree: true as const } : {}), ...(feeBack > 0 ? { feeBack } : {}) };
+      ...(exitFree ? { exitFree: true as const } : {}), ...(feeBack > 0 ? { feeBack } : {}), ...(Object.keys(charm).length ? { talisman: charm } : {}) };
     // 연승, 연속 청산(4번): 길잡이 판은 세지 않는다. 딴 판이 연속 청산을 끊고, 그냥 진 판은 연승만 끊는다
     if (kind === 'liq') {
       run.liqStreak = (run.liqStreak ?? 0) + 1;
@@ -387,8 +405,9 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind): void 
   else if (kind === 'tp') logEvent(run, 'tp', `${name} ${side} 익절`, pnl);
   else if (kind === 'sl') logEvent(run, 'sl', `${name} ${side} 손절`, pnl);
   else logEvent(run, 'close', `${name} ${side} 포지션 청산`, pnl);
-  if (refund > 0) logEvent(run, 'liq:refund', `증거금 일부가 돌아왔다(비상금 주머니, 물타기)`, refund);
-  if (bonus > 0) logEvent(run, 'bonus', `오소리 대부의 고배율 축하금`, bonus);
+  if (refund > 0) logEvent(run, 'liq:refund', '액막이부가 증거금 일부를 돌려줬다', refund);
+  if (bonus > 0) logEvent(run, 'bonus', '재물부가 딴 돈에 얹었다', bonus);
+  if (comeback > 0) logEvent(run, 'bonus', '기사회생부가 딴 돈에 얹었다', comeback);
   dealOnFinish(g, p, kind === 'liq', pnl); // 내기 판이었으면 여기서 가린다(inbox.ts)
   leadOnFinish(g, p, kind === 'liq', pnl); // 리딩방: 초대할 때인지 보고, 픽이 붙은 판이면 방이 떠든다(leadroom.ts)
   if (kind === 'liq') {
@@ -423,7 +442,8 @@ export function halfClose(g: GameState, market: string): Res {
   if (!inAct2(g)) return refuse('locked', '아직 없는 단추입니다.');
   if (run.marketStatus !== 'open') return refuse('status', '시세가 멈춘 동안에는 나눠 청산할 수 없습니다.');
   if ((p.buf ?? 0) > 0) return refuse('held', '오소리가 대신 넣은 돈이 있는 포지션은 나눠 청산할 수 없습니다.');
-  const half: Position = { ...p, margin: p.margin / 2, margin0: p.margin0 / 2, notional: p.notional / 2, buf: 0, feesPaid: p.feesPaid / 2 };
+  // 명줄부 돈(p.free)은 남는 쪽에 그대로 둔다: 닫는 반쪽은 공짜 증거금을 빼고 나눈다
+  const half: Position = { ...p, margin: (p.margin - (p.free ?? 0)) / 2, margin0: p.margin0 / 2, notional: p.notional / 2, buf: 0, free: 0, feesPaid: p.feesPaid / 2 };
   if (half.margin0 < T.minMargin) return refuse('min', '반으로 나누기엔 포지션이 작습니다.');
   const price = run.prices[market];
   const back = closeBackNow(run, half, price);
@@ -460,20 +480,20 @@ function touched(p: Position, price: number): 'liq' | 'sl' | 'tp' | null {
   return null;
 }
 
-/** 한 번 버티기(B1, U-47): 이 포지션이 처음 청산가에 닿았다 — 오소리가 증거금의 일부를 대신 넣는다(포지션마다 한 번). 넣었으면 true.
- *  넣은 돈(p.buf)은 정리할 때 먼저 돌려준다(closeBack). 끝내 청산되면 오소리가 떼인다. */
+/** 명줄부(두꺼비 점집 부적): 이 포지션이 처음 청산가에 닿았다. 넣은 증거금의 일부를 공짜 증거금(p.free)으로 얹는다(포지션마다 한 번, 길잡이 판은 없다). 얹었으면 true.
+ *  갚지 않는 돈이다: 닫을 때 남은 몫이 따로 현금으로 돌아오고(freeBack), 끝내 청산되면 함께 사라진다. */
 function holdOnce(g: GameState, p: Position): boolean {
   const run = g.run;
-  if (p.held) return false;
-  const buf = holdBuffer(run, p.margin0);
-  if (buf < 1) return false;
+  if (p.held || p.tut) return false;
+  const amt = lifelineAmt(g, p.margin0);
+  if (amt < 1) return false;
   p.held = true;
-  p.buf = (p.buf ?? 0) + buf; // 전화로 넣을 때 오소리가 얹어 준 돈(B2 꼬리)이 있으면 더한다: 정리할 때 둘 다 돌려준다
-  p.margin += buf;
-  resetDanger(p); // 오소리가 넣은 돈으로 청산가가 멀어졌다: 닿았던 거리 0 은 지우고 옮겨진 청산가로 다시 잰다
+  p.free = (p.free ?? 0) + amt;
+  p.margin += amt;
+  resetDanger(p); // 명줄부 돈으로 청산가가 멀어졌다: 닿았던 거리 0 은 지우고 옮겨진 청산가로 다시 잰다
   bump(run, 'holdSaves', 1);
-  run.stats.lastHold = { market: p.market, tick: run.tick, amount: buf };
-  logEvent(run, 'hold', `${marketById[p.market].name} 청산 직전, 오소리 대부가 ${buf.toLocaleString('ko-KR')} 대신 넣음`, buf);
+  run.stats.lastHold = { market: p.market, tick: run.tick, amount: amt };
+  logEvent(run, 'hold', `${marketById[p.market].name} 청산 직전, 명줄부가 ${amt.toLocaleString('ko-KR')} 얹음`, amt);
   return true;
 }
 
@@ -513,7 +533,7 @@ function trackDanger(p: Position, price: number): void {
   p.maxDanger = Math.max(p.maxDanger ?? 0, dangerOf(dist, p.lev));
   p.minLiqDistPct = Math.min(p.minLiqDistPct ?? Infinity, dist);
 }
-/** 청산가가 옮겨졌다(추가 진입, 물타기, 한 번 버티기): 그 전의 기록을 지운다 */
+/** 청산가가 옮겨졌다(추가 진입, 물타기, 명줄부): 그 전의 기록을 지운다 */
 function resetDanger(p: Position): void {
   delete p.maxDanger;
   delete p.minLiqDistPct;
@@ -557,7 +577,7 @@ export function processPrice(g: GameState, market: string, price: number): void 
   treeRide(g, p, price, roe);
   let hit = touched(p, price);
   if (hit === 'liq' && holdOnce(g, p)) hit = touched(p, price);
-  // 청산가에 닿아 오소리가 버텨 준 틱은 옮겨진 청산가로 잰다(holdOnce 가 그 전 기록을 지운다)
+  // 청산가에 닿아 명줄부가 붙잡은 틱은 옮겨진 청산가로 잰다(holdOnce 가 그 전 기록을 지운다)
   if (hit !== 'liq') trackDanger(p, price);
   trackLines(p, run.tick);
   trackQuote(g, p, price);
@@ -579,7 +599,7 @@ export function processBar(g: GameState, bar: Bar): void {
   const crossed = (price: number, level: number) => (p.dir === 1 ? price <= level : price >= level);
   const crossedFav = (price: number, level: number) => (p.dir === 1 ? price >= level : price <= level);
   if (crossed(unfav, liqPrice(p)) && !(holdOnce(g, p) && !crossed(unfav, liqPrice(p)))) return finish(g, p, liqPrice(p), 'liq');
-  // 봉 안에서 불리한 쪽 끝까지 갔다 온 것으로 친다(청산 검사와 같은 가정): 그 거리도 판에 적는다. 오소리가 버텨 준 봉은 옮겨진 청산가로 잰다
+  // 봉 안에서 불리한 쪽 끝까지 갔다 온 것으로 친다(청산 검사와 같은 가정): 그 거리도 판에 적는다. 명줄부가 붙잡은 봉은 옮겨진 청산가로 잰다
   trackDanger(p, unfav);
   if (p.slRoe !== null && crossed(unfav, stopPrice(p, p.slRoe))) return finish(g, p, stopPrice(p, p.slRoe), 'sl');
   if (p.tpRoe !== null && crossedFav(fav, stopPrice(p, p.tpRoe))) return finish(g, p, stopPrice(p, p.tpRoe), 'tp');

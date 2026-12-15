@@ -27,6 +27,7 @@ export type Input =
 export function newFamily(): FamilyState {
   return {
     generation: balance.start.generation, skill: {}, skillPick: {}, liteBook: {}, fruit: 0, fruitEarned: 0,
+    talisman: { lv: {}, draws: 0, pity: 0, tokens: 0, free: 0, rng: 0 },
   };
 }
 

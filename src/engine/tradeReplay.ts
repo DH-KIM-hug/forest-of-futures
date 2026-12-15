@@ -38,6 +38,8 @@ export interface TradeFinish {
   feeBack?: number;
   /** 기사회생(재미 확장 4번): 청산가 코앞까지 갔다가 따고 나온 판에만. 들고 있는 동안 청산가까지 가장 가까웠던 거리(%) */
   savePct?: number;
+  /** 이 판이 닫히며 두꺼비 점집 부적이 현금으로 준 돈(재물부, 액막이부, 명줄부의 남은 몫, 기사회생부). back 과 pnl 에는 들지 않는다. 0 인 효과는 넣지 않고, 하나도 없으면 칸이 없다 */
+  talisman?: Partial<Record<'wealth' | 'ward' | 'life' | 'comeback', number>>;
 }
 
 const LIMIT = 320;

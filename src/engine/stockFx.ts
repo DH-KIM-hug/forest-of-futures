@@ -282,12 +282,17 @@ export function stockRebate(run: RunState): number {
   for (const d of STOCKS) if (d.feeBack && d.shares) back += floorS(acc * (stockSettled(run, d.id) / d.shares) * d.feeBack);
   return back;
 }
-/** 다음 정산에 주식에서 들어올 돈(배당 + 환급) */
-export function stockIncome(run: RunState): number {
+/** 다음 정산에 들어올 배당만(수수료 환급은 뺀다). 곳간부(두꺼비 점집 부적)가 이 몫에 붙는다 */
+export function stockDividends(run: RunState): number {
   if (!run.stocks) return 0;
-  let v = stockRebate(run);
+  let v = 0;
   for (const d of STOCKS) v += stockDivOf(run, d.id);
   return v;
+}
+/** 다음 정산에 주식에서 들어올 돈(배당 + 환급). 곳간부 몫은 들지 않는다(가문을 읽는 자리, stocks.ts stocksPay 가 더한다) */
+export function stockIncome(run: RunState): number {
+  if (!run.stocks) return 0;
+  return stockRebate(run) + stockDividends(run);
 }
 /** 정산에 돈이 모자랄 때 주식이 메워 줄 수 있는 돈: 들어올 배당 + 급매로 손에 쥘 돈 */
 export function stockCushion(run: RunState): number {

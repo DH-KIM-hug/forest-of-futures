@@ -14,9 +14,13 @@ export function marginFromPct(cash: number, lev: number, pct: number, rate: numb
   if (pct >= 100) return floorS(cash / (1 + lev * rate));
   return floorS((cash * pct) / 100);
 }
-/** 지금 값에 정리하면 돌려받는 돈. exitMul = 나올 때 수수료에 곱하는 값(스킬트리 A2·C1 의 꼬리, 기본 1). */
-/** 한 번 버티기(B1)로 오소리가 대신 넣어 준 돈(p.buf)은 정리할 때 먼저 돌려준다 */
-export const closeBack = (p: Pick<Position, 'entry' | 'dir' | 'margin' | 'notional' | 'buf' | 'feeRate'>, price: number, exitMul = 1): number => floorS(Math.max(0, p.margin + pnlOf(p, price) - exitFee(p, exitMul) - (p.buf ?? 0)));
+/** 지금 값에 정리하면 돌려받는 돈. exitMul = 나올 때 수수료에 곱하는 값(스킬트리 A2, C1 의 꼬리, 기본 1).
+ *  오소리가 대신 넣어 준 돈(옛 저장의 p.buf)은 정리할 때 먼저 돌려준다. 명줄부의 공짜 증거금(p.free)은 여기 넣지 않는다: 남은 몫은 freeBack 이 따로 셈한다 */
+export const closeBack = (p: Pick<Position, 'entry' | 'dir' | 'margin' | 'notional' | 'buf' | 'free' | 'feeRate'>, price: number, exitMul = 1): number =>
+  floorS(Math.max(0, p.margin + pnlOf(p, price) - exitFee(p, exitMul) - (p.buf ?? 0) - (p.free ?? 0)));
+/** 닫을 때 명줄부 돈(p.free) 가운데 남아 돌아오는 몫(0 ~ p.free). 공짜 증거금까지 까먹은 판은 남은 만큼만 준다 */
+export const freeBack = (p: Pick<Position, 'entry' | 'dir' | 'margin' | 'notional' | 'buf' | 'free' | 'feeRate'>, price: number, exitMul = 1): number =>
+  floorS(Math.max(0, p.margin + pnlOf(p, price) - exitFee(p, exitMul) - (p.buf ?? 0))) - closeBack(p, price, exitMul);
 /** 나올 때 수수료 */
 export const exitFee = (p: Pick<Position, 'notional' | 'feeRate'>, exitMul = 1): number => entryFee(p.notional, (p.feeRate ?? T.feeRate) * exitMul);
 

@@ -135,7 +135,7 @@ export function HomePops() {
   );
 }
 
-/** 한 번 버티기(나무 B1)가 잡은 순간(U-50): 청산 도장이 찍힐 자리에 금빛 숨. 붉게 번지던 가장자리가 걷히고, "한 번 더 산다"가 찍히고, 오소리가 넣은 돈이 보인다.
+/** 명줄부(두꺼비 점집 부적)가 잡은 순간(U-50 → U-89): 청산 도장이 찍힐 자리에 금빛 숨. 붉게 번지던 가장자리가 걷히고, "한 번 더 산다"가 찍히고, 명줄부가 얹은 돈이 보인다.
  *  시세 · 청산 공식은 그대로다(엔진의 holdOnce 가 한 일을 크게 보여 줄 뿐) */
 export function SecondWind() {
   const w = useProto((s) => s.wind);
@@ -149,10 +149,10 @@ export function SecondWind() {
   }, [w?.k]);
   if (!w) return null;
   return (
-    <div key={w.k} className="pr-wind" data-wind={w.amount} role="status" aria-live="assertive" aria-label={`한 번 더 산다, 오소리 대부가 증거금 ${comma(w.amount)}을 넣었다`}>
+    <div key={w.k} className="pr-wind" data-wind={w.amount} role="status" aria-live="assertive" aria-label={`한 번 더 산다, 명줄부가 증거금 ${comma(w.amount)}을 얹었다`}>
       <i className="ring" aria-hidden="true" />
       <div className="stamp">한 번 더 산다</div>
-      <b className="amt">오소리 대부 +{comma(w.amount)}</b>
+      <b className="amt">명줄부 +{comma(w.amount)}</b>
       <p>{w.name} 청산이 한 칸 물러났다.</p>
     </div>
   );

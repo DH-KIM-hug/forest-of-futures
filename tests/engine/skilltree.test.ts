@@ -8,10 +8,11 @@ import {
 } from '../../src/engine/skilltree';
 import { defaultSl } from '../../src/engine/kit';
 import { closeBack, entryFee, levCapNow, liqPrice, marginFromPct, waiverAvailable } from '../../src/engine/futures';
+import { lifelineAmt, talismanFx, talismanId, wardRefund, wealthBonus } from '../../src/engine/talisman';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { migrate } from '../../src/engine/save';
 import { orderPreview } from '../../src/ui/vm/trade';
-import type { GameState } from '../../src/engine/types';
+import type { GameState, TalismanFx } from '../../src/engine/types';
 
 const T = balance.trading;
 /** 오픈 기념 무료 거래(첫 10거래)를 다 쓴 뒤의 기본 수수료율(0.01%). 나무의 할인은 여기서부터 붙는다 */
@@ -21,6 +22,10 @@ const ref = 68000;
 function on(g: GameState, levels: Record<string, number>): void {
   g.family.skill = { ...levels };
   applyBirth(g);
+}
+/** 두꺼비 점집 부적: 그 효과의 세 장을 모두 레벨 lv 로 */
+function give(g: GameState, fx: TalismanFx, lv = 400): void {
+  for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId(fx, t)] = lv;
 }
 function trader(levels: Record<string, number> = {}): GameState {
   const g = bare();
@@ -291,43 +296,47 @@ describe('배율 단계(U-47: 나무는 배율을 열지 않는다)', () => {
   });
 });
 
-describe('B1 한 번 버티기(U-47)', () => {
-  const b1 = (lv: number) => 0.3 * (1 - 0.85 ** lv);
-  it('청산가에 처음 닿으면 넣은 증거금 × 효과를 오소리가 대신 넣어 버틴다. 포지션마다 한 번', () => {
-    const g = trader({ B1: 5 });
+// 옛 B1 한 번 버티기, B3a 고배율 축하금, C2 비상금 주머니의 돈은 두꺼비 점집 부적으로 옮겼다(U-89, engine/talisman.ts). 같은 자리를 부적으로 본다
+describe('명줄부(옛 B1 한 번 버티기 자리)', () => {
+  it('청산가에 처음 닿으면 넣은 증거금 × 효과를 공짜 증거금으로 얹어 버틴다. 포지션마다 한 번', () => {
+    const g = trader();
+    give(g, 'life');
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     const p = g.run.positions.DTC;
     const liq0 = liqPrice(p);
-    const buf = Math.floor(10000 * b1(5) + 1e-9);
-    tickN(g, 1, { DTC: ref * 0.9955 }); // 청산가(약 −0.4%) 아래: 나무 없는 판이면 여기서 끝난다
+    const amt = lifelineAmt(g, 10000);
+    expect(amt).toBe(Math.floor(10000 * talismanFx(g, 'life') + 1e-9));
+    tickN(g, 1, { DTC: ref * 0.9959 }); // 청산가(약 −0.4%) 아래: 부적 없는 판이면 여기서 끝난다
     const q = g.run.positions.DTC;
     expect(q).toBeDefined();
     expect(q.held).toBe(true);
-    expect(q.buf).toBe(buf);
-    expect(q.margin).toBe(10000 + buf);
+    expect(q.free).toBe(amt);
+    expect(q.buf).toBeUndefined();
+    expect(q.margin).toBe(10000 + amt);
     expect(liqPrice(q)).toBeLessThan(liq0); // 청산가가 멀어졌다
     expect(g.run.stats.holdSaves).toBe(1);
-    expect(g.run.eventLog.some((e) => e.kind === 'hold' && e.amount === buf)).toBe(true);
+    expect(g.run.eventLog.some((e) => e.kind === 'hold' && e.amount === amt)).toBe(true);
     // 두 번째로 닿으면 더는 없다
     tickN(g, 1, { DTC: liqPrice(q) * 0.999 });
     expect(g.run.positions.DTC).toBeUndefined();
     expect(g.run.lastClose!.liq).toBe(true);
     expect(g.run.stats.holdSaves).toBe(1);
   });
-  it('버틴 뒤 정리하면 대신 넣은 돈은 먼저 돌려준다(손에 오는 돈은 넣은 돈이 없던 셈과 같다)', () => {
-    const g = trader({ B1: 5 });
+  it('버틴 뒤 정리하면 공짜 증거금은 갚지 않는다: 거래로 돌려받는 돈은 부적이 없던 셈과 같고, 명줄부 돈은 따로 들어온다', () => {
+    const g = trader();
+    give(g, 'life');
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
-    tickN(g, 1, { DTC: ref * 0.9955 });
+    tickN(g, 1, { DTC: ref * 0.9959 });
     const q = g.run.positions.DTC;
-    expect(q.buf).toBeGreaterThan(0);
+    expect(q.free).toBeGreaterThan(0);
     tickN(g, 1, { DTC: ref }); // 제자리로 돌아왔다
     const want = closeBack(q, ref);
-    expect(want).toBe(Math.floor(10000 + q.buf! - q.buf! - entryFee(q.notional, q.feeRate)));
+    expect(want).toBe(Math.floor(10000 - entryFee(q.notional, q.feeRate)));
     const before = g.run.cash;
     expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true);
-    expect(g.run.cash).toBe(before + want);
+    expect(g.run.cash).toBe(before + want + q.free!);
   });
-  it('노드가 없으면 버티지 않는다', () => {
+  it('부적이 없으면 버티지 않는다', () => {
     const g = trader();
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.9955 });
@@ -336,10 +345,10 @@ describe('B1 한 번 버티기(U-47)', () => {
   });
 });
 
-describe('B3a 고배율 축하금(U-47)', () => {
-  const tail1 = 0.1 * (1 - 0.85);
-  function winAt(levels: Record<string, number>, lev: number): { g: GameState; pnl: number; cash0: number } {
-    const g = trader(levels);
+describe('재물부(옛 B3a 고배율 축하금 자리)', () => {
+  function winAt(wealth: boolean, lev: number): { g: GameState; pnl: number; cash0: number } {
+    const g = trader();
+    if (wealth) give(g, 'wealth');
     const cash0 = g.run.cash;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev, margin: 10000 }).ok).toBe(true);
     tickN(g, 1, { DTC: ref * 1.002 });
@@ -348,28 +357,31 @@ describe('B3a 고배율 축하금(U-47)', () => {
     expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true);
     return { g, pnl, cash0 };
   }
-  it('100배 이상으로 이긴 판: 수익 × 꼬리만큼 현금에 더 얹는다. 거래 손익은 그대로', () => {
-    const { g, pnl, cash0 } = winAt({ B1: 1, B2: 1, B3a: 1 }, 200);
+  it('따고 닫은 판: 수익 × 효과만큼 현금에 더 얹는다. 거래 손익은 그대로', () => {
+    const { g, pnl, cash0 } = winAt(true, 200);
     expect(pnl).toBeGreaterThan(0);
-    const bonus = Math.floor(pnl * tail1 + 1e-9);
+    const bonus = wealthBonus(g, pnl);
+    expect(bonus).toBe(Math.floor(pnl * talismanFx(g, 'wealth') + 1e-9));
     expect(bonus).toBeGreaterThan(0);
     expect(g.run.stats.winBonus).toBe(bonus);
     expect((g.run.stats.lastBonus as { amount: number }).amount).toBe(bonus);
     expect(g.run.cash).toBe(cash0 + pnl + bonus);
-    const plain = winAt({}, 200);
-    expect(plain.pnl).toBe(pnl); // 시세가 낸 손익은 나무와 무관
+    const plain = winAt(false, 200);
+    expect(plain.pnl).toBe(pnl); // 시세가 낸 손익은 부적과 무관
     expect(plain.g.run.cash).toBe(plain.cash0 + pnl);
   });
-  it('50배로 이긴 판, 진 판, 청산된 판에는 없다', () => {
-    const fifty = winAt({ B1: 1, B2: 1, B3a: 1 }, 50);
+  it('배율의 문턱은 없다(50배도 받는다). 진 판, 청산된 판에는 없다', () => {
+    const fifty = winAt(true, 50);
     expect(fifty.pnl).toBeGreaterThan(0);
-    expect(fifty.g.run.stats.winBonus).toBeUndefined();
-    const g = trader({ B1: 1, B2: 1, B3a: 1 });
+    expect(fifty.g.run.stats.winBonus).toBe(wealthBonus(fifty.g, fifty.pnl));
+    const g = trader();
+    give(g, 'wealth');
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     tickN(g, 1, { DTC: 67000 });
     expect(g.run.positions.DTC).toBeUndefined();
     expect(g.run.stats.winBonus).toBeUndefined();
-    const h = trader({ B1: 1, B2: 1, B3a: 1 });
+    const h = trader();
+    give(h, 'wealth');
     A(h, { type: 'open', market: 'DTC', dir: 1, lev: 100, margin: 10000 });
     tickN(h, 1, { DTC: ref * 0.999 });
     A(h, { type: 'close', market: 'DTC' });
@@ -377,16 +389,18 @@ describe('B3a 고배율 축하금(U-47)', () => {
   });
 });
 
-describe('C2 비상금 주머니', () => {
+describe('액막이부(옛 C2 비상금 주머니 자리)', () => {
   it('강제 청산 때 넣은 증거금 × 효과가 돌아온다', () => {
-    const g = trader({ C2: 1 });
+    const g = trader();
+    give(g, 'ward');
     g.run.futures.levCap = 200;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     const cash = g.run.cash;
     tickN(g, 1, { DTC: 67000 });
     expect(g.run.positions.DTC).toBeUndefined();
-    const back = Math.floor(10000 * 0.3 * 0.15);
-    expect(back).toBe(450);
+    const back = wardRefund(g, 10000);
+    expect(back).toBe(Math.floor(10000 * talismanFx(g, 'ward') + 1e-9));
+    expect(back).toBeGreaterThan(0);
     expect(g.run.cash).toBe(cash + back);
     const ev = g.run.eventLog.find((e) => e.kind === 'liq:refund')!;
     expect(ev.amount).toBe(back);

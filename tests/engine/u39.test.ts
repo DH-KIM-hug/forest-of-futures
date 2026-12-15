@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { A, bare, fresh, kitOn, openFutures, tickN } from './helpers';
 import { balance, lenderById, skillById, skillNodes } from '../../src/engine/data';
-import { addFeeMul, applyBirth, exitFeeMul, feeRate, liqRefund, nextCost, tailAt, tailRun, treeView } from '../../src/engine/skilltree';
+import { addFeeMul, applyBirth, exitFeeMul, feeRate, nextCost, tailAt, tailRun, treeView } from '../../src/engine/skilltree';
+import { talismanFx, talismanId, wardRefund } from '../../src/engine/talisman';
 import { closeBack, entryFee, exitFee, liqPrice } from '../../src/engine/futures';
 import { fixedInterest, interestDue } from '../../src/engine/selectors';
 import { createLiteGame } from '../../src/engine/lite';
@@ -108,19 +109,29 @@ describe('켜고 끄는 노드의 숫자 꼬리 (U-39 ⑨)', () => {
     expect(g.run.positions.DTC.feesPaid - f0).toBe(entryFee(100000, BASE * addFeeMul(g.run)));
     expect(g.run.positions.DTC.feesPaid - f0).toBeLessThan(f0);
   });
-  it('B3b = 물타기로 더 넣은 증거금은 청산돼도 일부 돌아온다(처음 넣은 돈은 아니다)', () => {
-    const g = kitOn(trader({ B3b: 4 })); // 물타기는 완납 선물(U-90)
+  it('B3b 의 꼬리(청산 때 물타기 돈 일부)는 액막이부로 옮겼다(U-89): 나무만으로는 돌아오지 않고, 액막이부는 넣은 돈 전부(margin0)에서 한 번 셈한다', () => {
+    const tree = kitOn(trader({ B3b: 4 })); // 물타기는 완납 선물(U-90)
+    tree.run.futures.levCap = 200;
+    A(tree, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
+    A(tree, { type: 'addMargin', market: 'DTC', amount: 4000 });
+    expect(tree.run.positions.DTC.marginAdded).toBe(4000);
+    const cash0 = tree.run.cash;
+    tickN(tree, 1, { DTC: 66000 });
+    expect(tree.run.positions.DTC).toBeUndefined();
+    expect(tree.run.cash).toBe(cash0);
+
+    const g = kitOn(trader({ B3b: 4 }));
+    for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId('ward', t)] = 4;
     g.run.futures.levCap = 200;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     A(g, { type: 'addMargin', market: 'DTC', amount: 4000 });
-    expect(g.run.positions.DTC.marginAdded).toBe(4000);
-    expect(liqRefund(g.run, 14000, 4000)).toBe(Math.floor(4000 * tail('B3b', 4)));
-    expect(liqRefund(g.run, 14000, 0)).toBe(0);
+    expect(g.run.positions.DTC.margin0).toBe(14000);
     const cash = g.run.cash;
     tickN(g, 1, { DTC: 66000 });
     expect(g.run.positions.DTC).toBeUndefined();
     expect(g.run.lastClose!.liq).toBe(true);
-    expect(g.run.cash).toBe(cash + Math.floor(4000 * tail('B3b', 4)));
+    expect(g.run.cash).toBe(cash + wardRefund(g, 14000));
+    expect(wardRefund(g, 14000)).toBe(Math.floor(14000 * talismanFx(g, 'ward') + 1e-9));
   });
   it('원칙: 꼬리를 전부 Lv40 까지 키워도 수수료는 0보다 크고, 청산가와 청산되는 틱은 나무 없는 판과 같다', () => {
     const all = Object.fromEntries(skillNodes.map((n) => [n.id, 40]));

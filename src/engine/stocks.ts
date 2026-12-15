@@ -15,8 +15,9 @@ import { livingDue } from './selectors';
 import { floorS, nextRandom } from './rng';
 import { bump } from './stats';
 import { logEvent } from './util';
+import { barnExtra } from './talisman';
 import {
-  STOCKS, STOCK_EARN, STOCK_NEWS, STOCK_RULES, STOCK_UI, gaussRandom, paperOwner, sampleReturn, seated, stakePct, stockById, stockCost, stockDivOf, stockDps, stockEarnOn, stockGain, stockIncome,
+  STOCKS, STOCK_EARN, STOCK_NEWS, STOCK_RULES, STOCK_UI, gaussRandom, paperOwner, sampleReturn, seated, stakePct, stockById, stockCost, stockDivOf, stockDividends, stockDps, stockEarnOn, stockGain, stockIncome,
   stockLnGross, stockMoodMul, stockPx, stockRebate, stockValue, walkFair, walkPrior, type StockDef, type StockGroup,
 } from './stockFx';
 import type { FamilyState, GameState, Res, RunState, StockNews, StockQuote, StockRunState } from './types';
@@ -111,12 +112,14 @@ export function setPaperAd(g: GameState, text: string): Res {
 }
 
 // ── 정산 ──────────────────────────────────────────────────────────────────
+/** 다음 정산에 주식에서 들어올 돈 = 배당 + 환급 + 곳간부(두꺼비 점집 부적)가 배당에 얹는 몫. 정산(stocksPay), 정산 예고(settlement.ts), 증권 탭이 같은 값을 쓴다 */
+export const stockIncomeOf = (g: GameState): number => stockIncome(g.run) + barnExtra(g, stockDividends(g.run));
 /** 정산의 첫머리: 배당과 수수료 환급이 손에 들어온다. 들어온 돈을 돌려준다 */
 export function stocksPay(g: GameState): number {
   const run = g.run;
   const s = run.stocks;
   if (!s) return 0;
-  const got = stockIncome(run);
+  const got = stockIncomeOf(g);
   delete s.feeAcc;
   s.lastDiv = got;
   if (got > 0) {
@@ -468,7 +471,7 @@ export function stockViews(g: GameState): StockView[] {
 /** 탭 머리의 한 줄: 주식 평가액, 다음 정산에 들어올 돈(배당 + 환급), 나갈 생활비 */
 export function stockSummary(g: GameState): { value: number; cost: number; gain: number; div: number; rebate: number; living: number } {
   const run = g.run;
-  return { value: stockValue(run), cost: stockCost(run), gain: stockGain(run), div: stockIncome(run), rebate: stockRebate(run), living: livingDue(g) };
+  return { value: stockValue(run), cost: stockCost(run), gain: stockGain(run), div: stockIncomeOf(g), rebate: stockRebate(run), living: livingDue(g) };
 }
 
 /** 소식 한 줄(가장 새 것부터) */

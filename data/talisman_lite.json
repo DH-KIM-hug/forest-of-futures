@@ -1,0 +1,6 @@
+{ "version": 2,
+  "_doc":"두꺼비 점집 부적(U-89, docs/design/TALISMAN_SHOP_DESIGN_2026-12-11.md 4.2~4.4절). 효과 = 장의 상한 × (1 − decay^레벨). 한 효과의 세 장을 합친 상한 5%",
+  "decay": 0.85, "fee": { "base": 10000, "step": 1000 }, "pity": 10,
+  "tiers": [ { "id": "silver", "cap": 0.01, "w": 70 }, { "id": "blue", "cap": 0.015, "w": 25 }, { "id": "purple", "cap": 0.025, "w": 5 } ],
+  "effects": [ { "id": "wealth", "name": "재물부" }, { "id": "ward", "name": "액막이부" }, { "id": "life", "name": "명줄부" },
+               { "id": "comeback", "name": "기사회생부" }, { "id": "interest", "name": "이자막이부" }, { "id": "barn", "name": "곳간부" } ] }

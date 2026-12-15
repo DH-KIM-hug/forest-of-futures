@@ -804,15 +804,15 @@ export function startWatch(): void {
     // 배율이 열렸다 · 확인서에 도장을 찍었다
     if (sameLife && !run.over) {
       // U-47: 처음부터 50배(계좌를 연 순간), 발도장을 찍으면 그 자리에서 200배. 찍은 뒤에는 한 줄만
-      // 한 번 버티기(나무 B1): 청산가에 닿은 순간 오소리가 대신 넣었다
+      // 명줄부(두꺼비 점집 부적): 청산가에 닿은 순간 공짜 증거금을 얹었다. 갚는 돈이 아니다
       const lh = run.stats.lastHold as { market: string; tick: number; amount: number } | undefined, plh = prev.run.stats.lastHold as typeof lh;
       if (lh && (!plh || plh.tick !== lh.tick || plh.market !== lh.market)) {
         // U-50: 두 번째 숨 — 화면 가득 금빛(SecondWind), 심장이 한 박 멈췄다가 다시 뛴다
         const P0 = useProto.getState();
         P0.patch({ wind: { k: (P0.wind?.k ?? 0) + 1, market: lh.market, amount: lh.amount, name: marketById[lh.market]?.name ?? lh.market } });
         play('paw_stamp'); later(220, () => play('saved_phew'));
-        later(900, () => pushPop('오소리가 잡았다!', 'saved', lh.market, undefined, `한 번 버티기 +${comma(lh.amount)}`));
-        later(2300, () => say(`오소리 대부: 한 번은 잡아 드렸어요. ${marketById[lh.market]?.name ?? lh.market} 증거금 +${comma(lh.amount)}, 포지션 청산할 때 돌려주세요.`, 5500));
+        later(900, () => pushPop('명줄이 붙었다!', 'saved', lh.market, undefined, `명줄부 +${comma(lh.amount)}`));
+        later(2300, () => say(`명줄부가 붙잡았다. +${comma(lh.amount)}`, 5500));
       }
       // 따라오는 손절(완납 선물, U-50): 손절이 본전 위로 처음 올라온 순간, 그 뒤로는 20%p 를 더 올라올 때마다 팝
       const lt = run.stats.lastTrail as { market: string; tick: number; sl: number; first: boolean } | undefined, plt = prev.run.stats.lastTrail as typeof lt;

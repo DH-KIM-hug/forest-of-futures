@@ -10,6 +10,7 @@ import { openAccount, signWaiver } from './progression';
 import { addMargin, addToPosition, closePosition, halfClose, marginCallDone, openPosition, setStops } from './futures';
 import { buyNode, pickNode } from './skilltree';
 import { setDayLimit } from './kit';
+import { drawTalisman } from './talisman';
 import { chooseBranch, estateNext, startNextGeneration, type ChoiceBranch } from './generation';
 
 export type Action =
@@ -45,7 +46,11 @@ export type Action =
   | { type: 'stock'; op: 'buy' | 'sell'; id: string; qty: number }
   | { type: 'stockAd'; text: string }
   /** 실적 발표(U-87): 화면이 그날의 전광판 날짜를 넣는다 */
-  | { type: 'stockDay'; date: string };
+  | { type: 'stockDay'; date: string }
+  /** 두꺼비 점집(talisman.ts): 복채를 내고 한 장, 큰 부적 표로 보라 한 장, 공짜 뽑기 한 번 */
+  | { type: 'talismanDraw' }
+  | { type: 'talismanBig' }
+  | { type: 'talismanFree' };
 
 export function act(g: GameState, a: Action): Res {
   switch (a.type) {
@@ -75,5 +80,8 @@ export function act(g: GameState, a: Action): Res {
     case 'stock': return tradeStock(g, a.op, a.id, a.qty);
     case 'stockAd': return setPaperAd(g, a.text);
     case 'stockDay': return stocksDay(g, a.date);
+    case 'talismanDraw': return drawTalisman(g, 'paid');
+    case 'talismanBig': return drawTalisman(g, 'big');
+    case 'talismanFree': return drawTalisman(g, 'free');
   }
 }

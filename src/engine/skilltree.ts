@@ -186,16 +186,10 @@ export function effectiveLevCapsRun(run: RunState): LevCapStep[] {
   return balance.progression.futures.levCaps as LevCapStep[];
 }
 
-// ── B1 한 번 버티기 · B3a 고배율 축하금(U-47) ───────────────────────────
-/** B1: 청산가에 처음 닿은 포지션에 오소리가 대신 넣어 주는 돈(넣은 증거금 × 효과). 없으면 0 */
-export const holdBuffer = (run: RunState, margin0: number): number => Math.floor(margin0 * effectRun(run, 'B1') + 1e-9);
-/** B3a: 100배 이상으로 이긴 판의 축하금(수익 × 꼬리). 없으면 0 */
-export function winBonus(run: RunState, lev: number, pnl: number): number {
-  if (!hasRun(run, 'B3a') || pnl <= 0 || lev < ((skillMeta as { bonusLev?: number }).bonusLev ?? 100)) return 0;
-  return Math.floor(pnl * tailRun(run, 'B3a') + 1e-9);
-}
+// ── B2 마진콜 전화의 꼬리 ───────────────────────────────────────────────
+// 옛 B1 한 번 버티기, B3a 고배율 축하금, C2 비상금 주머니는 두꺼비 점집 부적(talisman.ts 명줄부, 재물부, 액막이부)으로 옮겼다(U-89)
 /** B2 마진콜 전화의 꼬리(2026-12-08 라이트에 맞춤): 전화를 받아 넣는 돈(amt)에 오소리가 얹어 주는 돈(amt × 꼬리).
- *  B1 처럼 오소리 몫이다(p.buf): 정리할 때 먼저 돌려주고, 끝내 청산되면 오소리가 떼인다. 없으면 0 */
+ *  오소리 몫이다(p.buf): 정리할 때 먼저 돌려주고, 끝내 청산되면 오소리가 떼인다. 없으면 0 */
 export const callTopUp = (run: RunState, amt: number): number => (hasRun(run, 'B2') ? Math.floor(Math.max(0, amt) * tailRun(run, 'B2') + 1e-9) : 0);
 /** A3a 초봉 차트의 긴 창(초): 2분 + 꼬리(상한 8분, 기록은 10분어치까지). 나무가 없으면 2분 */
 export const longChartSec = (run: RunState): number => 120 + Math.round(tailRun(run, 'A3a'));
@@ -216,9 +210,6 @@ export const popRateCap = (): number => popMeta().base + popMeta().cap;
 export const popBonusAt = (): number[] => popMeta().at;
 /** 이 판이 고비 하나를 넘을 때 받는 보상(도토리). 없으면 0 */
 export const popBonusAmt = (run: RunState, margin0: number): number => Math.floor(margin0 * popBonusRate(run) + 1e-9);
-/** C2 비상금 주머니: 강제 청산 때 돌아오는 돈(넣은 증거금 × 효과). B3b 물타기의 꼬리: 나중에 더 넣은 증거금(added)의 일부도 돌아온다. */
-export const liqRefund = (run: RunState, margin0: number, added = 0): number =>
-  Math.floor(margin0 * effectRun(run, 'C2') + 1e-9) + Math.floor(Math.max(0, Math.min(added, margin0)) * tailRun(run, 'B3b') * (1 - effectRun(run, 'C2')) + 1e-9);
 
 // ── C4 장부 정리(2026-12-08 라이트에 맞춤: 라이트에는 압류도 설비도 없다) ─────────────
 /** 오소리 장부의 코인 빚 줄을 갚은 돈에 더 지워 주는 몫(base + 꼬리). 없으면 0 */

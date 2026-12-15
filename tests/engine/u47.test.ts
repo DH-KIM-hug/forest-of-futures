@@ -1,16 +1,20 @@
 // U-47: 정산 한 번 = 60초, 정산당 돈은 1/3(초당 흐름은 그대로).
-// 배율은 처음부터 50배, 위험 고지 확인서에 발도장을 찍는 순간 200배. B1 = 한 번 버티기, B3a = 고배율 축하금.
+// 배율은 처음부터 50배, 위험 고지 확인서에 발도장을 찍는 순간 200배. 한 번 버티기와 딴 판의 웃돈은 두꺼비 점집 부적(명줄부, 재물부)이 맡는다.
 // 날다람쥐코인(FLY)이 여섯째 종목으로 들어오고, 포지션은 종목마다 하나씩 거래할 수 있는 종목 수(6)만큼.
 import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures, settleOnce, tickN } from './helpers';
 import { balance, marketDefs } from '../../src/engine/data';
 import { settleSec } from '../../src/engine/pace';
 import { MAX_POSITIONS, levCapNow, liqPrice, waiverAvailable } from '../../src/engine/futures';
-import { holdBuffer } from '../../src/engine/skilltree';
+import { lifelineAmt, talismanId } from '../../src/engine/talisman';
 import { SimFeed, SIM_FLY_EPOCH } from '../../src/engine/feed/simFeed';
 import { flyPrice } from '../../src/engine/feed/fly';
-import type { GameState } from '../../src/engine/types';
+import type { GameState, TalismanFx } from '../../src/engine/types';
 
+/** 두꺼비 점집 부적: 그 효과의 세 장을 모두 레벨 lv 로 */
+function give(g: GameState, fx: TalismanFx, lv: number): void {
+  for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId(fx, t)] = lv;
+}
 /** 거래만 보는 판: 현금 100만, 계좌 열림(상한 50, 확인서 없음) */
 function trader(): GameState {
   const g = bare();
@@ -50,18 +54,19 @@ describe('배율 (U-47): 처음 50배, 확인서 발도장으로 바로 200배',
   });
 });
 
-describe('B1 한 번 버티기 (U-47)', () => {
-  const setup = (lvl = 10) => {
+// 옛 B1 한 번 버티기와 B3a 고배율 축하금은 두꺼비 점집 부적(명줄부, 재물부)으로 옮겼다(U-89, engine/talisman.ts)
+describe('명줄부: 한 번 버티기 (U-47 → U-89)', () => {
+  const setup = (lv = 10) => {
     const g = trader();
-    g.run.skill = { R: 1, B1: lvl };
+    give(g, 'life', lv);
     const p0 = g.run.prices.BTH;
     expect(A(g, { type: 'open', market: 'BTH', dir: 1, lev: 50, margin: 10000 }).ok).toBe(true);
     const p = g.run.positions.BTH;
-    const buf = holdBuffer(g.run, 10000);
-    return { g, p0, p, buf, liq0: liqPrice(p) };
+    const amt = lifelineAmt(g, 10000);
+    return { g, p0, p, amt, liq0: liqPrice(p) };
   };
 
-  it('나무가 없으면 청산가에 닿는 틱에 청산된다', () => {
+  it('부적이 없으면 청산가에 닿는 틱에 청산된다', () => {
     const g = trader();
     A(g, { type: 'open', market: 'BTH', dir: 1, lev: 50, margin: 10000 });
     const liq0 = liqPrice(g.run.positions.BTH);
@@ -69,16 +74,16 @@ describe('B1 한 번 버티기 (U-47)', () => {
     expect(g.run.positions.BTH).toBeUndefined();
   });
 
-  it('처음 닿을 때 증거금 × 효과만큼 대신 넣어 버티고(포지션마다 한 번), 두 번째로 닿으면 청산된다', () => {
-    const { g, p, buf, liq0 } = setup();
-    expect(buf).toBe(Math.floor(10000 * 0.3 * (1 - 0.85 ** 10)));
-    expect(buf).toBeGreaterThan(0);
+  it('처음 닿을 때 증거금 × 효과만큼 공짜 증거금을 얹어 버티고(포지션마다 한 번), 두 번째로 닿으면 청산된다', () => {
+    const { g, p, amt, liq0 } = setup();
+    expect(amt).toBe(Math.floor(10000 * (0.01 + 0.015 + 0.025) * (1 - 0.85 ** 10) + 1e-9));
+    expect(amt).toBeGreaterThan(0);
     tickN(g, 1, { BTH: liq0 * 0.9999 }); // 첫 청산가는 지났지만, 버틴 뒤의 청산가보다는 위
     const q = g.run.positions.BTH;
     expect(q).toBeDefined();
     expect(q.held).toBe(true);
-    expect(q.buf).toBe(buf);
-    expect(q.margin).toBe(10000 + buf);
+    expect(q.free).toBe(amt);
+    expect(q.margin).toBe(10000 + amt);
     expect(liqPrice(q)).toBeLessThan(liq0);
     expect(g.run.stats.holdSaves).toBe(1);
     void p;
@@ -87,19 +92,19 @@ describe('B1 한 번 버티기 (U-47)', () => {
     expect(g.run.stats.holdSaves).toBe(1);
   });
 
-  it('버틴 뒤 정리하면 대신 넣은 돈을 먼저 돌려준다: 받는 돈 = 버티기가 없던 것과 같다', () => {
-    const { g, p0, buf, liq0 } = setup();
+  it('버틴 뒤 정리하면 명줄부 돈은 갚지 않는다: 받는 돈 = 버티기가 없던 것 + 명줄부 돈', () => {
+    const { g, p0, amt, liq0 } = setup();
     tickN(g, 1, { BTH: liq0 * 0.9999 });
-    expect(g.run.positions.BTH.buf).toBe(buf);
+    expect(g.run.positions.BTH.free).toBe(amt);
     tickN(g, 1, { BTH: p0 });
     const q = g.run.positions.BTH;
     const exitFee = Math.ceil(q.notional * (q.feeRate ?? balance.trading.feeRate) - 1e-9);
     const c0 = g.run.cash;
     expect(A(g, { type: 'close', market: 'BTH' }).ok).toBe(true);
     const back = g.run.cash - c0;
-    expect(back).toBeGreaterThanOrEqual(10000 - exitFee - 1);
-    expect(back).toBeLessThanOrEqual(10000 - exitFee + 1);
-    expect(back).toBeLessThan(10000 + buf - exitFee); // 오소리 몫은 돌려줬다
+    expect(back).toBe(10000 + amt - exitFee);
+    expect(g.run.recentFinishes!.BTH.back).toBe(10000 - exitFee); // 거래 기록에는 시세가 낸 돈만
+    expect(g.run.stats.lifeline).toBe(amt);
   });
 
   it('한 번에 크게 지나 버틴 청산가까지 넘으면 그 틱에 청산된다(버티기는 시세를 이기게 해 주지 않는다)', () => {
@@ -109,12 +114,12 @@ describe('B1 한 번 버티기 (U-47)', () => {
   });
 });
 
-describe('B3a 고배율 축하금 (U-47)', () => {
-  /** 오르는 판에 lev 배율로 들어가 +0.5% 에 정리. 축하금 · 현금 변화를 돌려준다 */
-  const win = (lev: number, skill: Record<string, number>) => {
+describe('재물부: 딴 판의 웃돈 (U-47 → U-89)', () => {
+  /** 오르는 판에 lev 배율로 들어가 +0.5% 에 정리. 웃돈 · 현금 변화를 돌려준다 */
+  const win = (lev: number, wealth: boolean) => {
     const g = trader();
     A(g, { type: 'signWaiver' });
-    g.run.skill = skill;
+    if (wealth) give(g, 'wealth', 1);
     const p0 = g.run.prices.BTH;
     expect(A(g, { type: 'open', market: 'BTH', dir: 1, lev, margin: 10000 }).ok).toBe(true);
     tickN(g, 1, { BTH: p0 * 1.005 });
@@ -123,24 +128,24 @@ describe('B3a 고배율 축하금 (U-47)', () => {
     return { g, got: g.run.cash - c0, bonus: (g.run.stats.winBonus as number | undefined) ?? 0 };
   };
 
-  it('100배 이상으로 이기면 수익 × 꼬리만큼 현금에 더 얹는다(거래 손익은 그대로)', () => {
-    const plain = win(100, {});
-    const withB = win(100, { B3a: 1 });
+  it('이기면 수익 × 효과만큼 현금에 더 얹는다(거래 손익은 그대로). 배율이 크면 수익이 커서 웃돈도 크다', () => {
+    const plain = win(100, false);
+    const withW = win(100, true);
     expect(plain.bonus).toBe(0);
     const pnl = plain.got - 10000; // 받은 돈 − 넣은 증거금(나올 때 수수료는 이미 빠졌다)
     expect(pnl).toBeGreaterThan(0);
-    expect(withB.bonus).toBeGreaterThan(0);
-    expect(withB.got - plain.got).toBe(withB.bonus);
-    expect(withB.g.run.stats.lastBonus).toEqual(expect.objectContaining({ market: 'BTH', amount: withB.bonus }));
-    const w200 = win(200, { B3a: 1 });
-    expect(w200.bonus).toBeGreaterThan(withB.bonus);
+    expect(withW.bonus).toBeGreaterThan(0);
+    expect(withW.got - plain.got).toBe(withW.bonus);
+    expect(withW.g.run.stats.lastBonus).toEqual(expect.objectContaining({ market: 'BTH', amount: withW.bonus }));
+    const w200 = win(200, true);
+    expect(w200.bonus).toBeGreaterThan(withW.bonus);
   });
 
-  it('50배로 이기면 없다, 진 판도 없다, 청산도 없다', () => {
-    expect(win(50, { B3a: 1 }).bonus).toBe(0);
+  it('50배로 이겨도 받는다. 진 판과 청산에는 없다', () => {
+    expect(win(50, true).bonus).toBeGreaterThan(0);
     const g = trader();
     A(g, { type: 'signWaiver' });
-    g.run.skill = { B3a: 1 };
+    give(g, 'wealth', 1);
     const p0 = g.run.prices.BTH;
     A(g, { type: 'open', market: 'BTH', dir: 1, lev: 100, margin: 10000 });
     tickN(g, 1, { BTH: p0 * 0.997 });

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { A, bare, fresh, kitOn, openFutures, tickN } from './helpers';
 import { applyBirth, longChartSec } from '../../src/engine/skilltree';
 import { closeBack, liqPrice } from '../../src/engine/futures';
-import type { GameState } from '../../src/engine/types';
+import { lifelineAmt, talismanId } from '../../src/engine/talisman';
+import type { GameState, TalismanFx } from '../../src/engine/types';
 
 /** 이번 생에 켜진 노드를 바로 정한다 */
 function on(g: GameState, levels: Record<string, number>): void {
@@ -19,6 +20,10 @@ function trader(levels: Record<string, number> = {}): GameState {
   return g;
 }
 const tail = (cap: number, lv: number) => cap * (1 - 0.85 ** lv);
+/** 두꺼비 점집 부적(U-89): 그 효과의 세 장을 모두 레벨 lv 로 */
+function give(g: GameState, fx: TalismanFx, lv: number): void {
+  for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId(fx, t)] = lv;
+}
 
 describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 얹어 준다', () => {
   // 전화와 물타기의 문은 완납 선물(U-90, kitOn). 꼬리의 숫자는 아직 나무의 것이다
@@ -54,8 +59,9 @@ describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 �
     expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true);
     expect(g.run.cash).toBe(before + want);
   });
-  it('전화로 넣은 뒤 한 번 버티기(B1)가 잡으면 오소리 몫은 더해진다', () => {
-    const g = kitOn(trader({ B1: 5, B2: 1 }));
+  it('전화로 넣은 뒤 명줄부가 잡으면 오소리 몫은 그대로, 명줄부 돈은 따로 얹힌다', () => {
+    const g = kitOn(trader({ B2: 1 }));
+    give(g, 'life', 5);
     const ref = g.run.prices.DTC;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.925 });
@@ -64,11 +70,13 @@ describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 �
     const q = g.run.positions.DTC;
     expect(q.buf).toBe(lent);
     tickN(g, 1, { DTC: liqPrice(q) * 0.9996 }); // 청산가에 닿았다
-    const held = Math.floor(12000 * tail(0.3, 5) + 1e-9); // 버티기는 넣은 돈(margin0) 기준
+    const held = lifelineAmt(g, 12000); // 명줄부는 넣은 돈(margin0) 기준
+    expect(held).toBeGreaterThan(0);
     const p = g.run.positions.DTC;
     expect(p).toBeDefined();
     expect(p.held).toBe(true);
-    expect(p.buf).toBe(lent + held);
+    expect(p.buf).toBe(lent);
+    expect(p.free).toBe(held);
     expect(p.margin).toBe(12000 + lent + held);
   });
   it('물타기(B3b)로 넣는 돈에는 얹지 않는다. 전화를 받아 넣는 돈만', () => {
@@ -151,13 +159,15 @@ describe('A3a 초봉 차트: 긴 창은 2분 + 꼬리(상한 8분)', () => {
 });
 
 describe('강제 청산 때 돌아온 돈의 기록에 가운데점이 없다', () => {
-  it('비상금 주머니', () => {
-    const g = trader({ C2: 5 });
+  it('액막이부', () => {
+    const g = trader();
+    give(g, 'ward', 5);
     const ref = g.run.prices.DTC;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.8 });
     const e = g.run.eventLog.find((x) => x.kind === 'liq:refund');
     expect(e).toBeDefined();
+    expect(e!.text).toBe('액막이부가 증거금 일부를 돌려줬다');
     expect(e!.text).not.toMatch(/·/);
   });
 });

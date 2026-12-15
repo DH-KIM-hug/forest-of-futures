@@ -8,8 +8,9 @@ import { bump } from './stats';
 import { refreshShark2Open } from './loans';
 import { liteRefer } from './liteRefer';
 import { inboxSettle } from './inbox';
-import { stockCushion } from './stockFx';
+import { stockCushion, stockDividends } from './stockFx';
 import { stockForcedSell, stocksPay, stocksRoll } from './stocks';
+import { barnExtra } from './talisman';
 import { comma, logEvent, notify } from './util';
 import type { GameState, PayId, SettlementReport } from './types';
 
@@ -25,8 +26,8 @@ export function forecast(g: GameState) {
 }
 
 export function settlementShort(g: GameState, { interest, living } = forecast(g)): boolean {
-  // 주식(숲속 증권)이 있으면 들어올 배당과 급매로 쥘 돈까지 친다
-  return g.run.cash + stockCushion(g.run) < Math.round(interest + living);
+  // 주식(숲속 증권)이 있으면 들어올 배당과 급매로 쥘 돈까지 친다. 곳간부가 배당에 얹는 몫도 정산 때 들어온다(stocks.ts stocksPay)
+  return g.run.cash + stockCushion(g.run) + barnExtra(g, stockDividends(g.run)) < Math.round(interest + living);
 }
 
 export function settle(g: GameState): void {

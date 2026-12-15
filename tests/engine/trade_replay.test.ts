@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { A, bare, flatBars, kitOn, openFutures, tickN } from './helpers';
 import { closeBack, liqPrice, processBar, stopPrice } from '../../src/engine/futures';
 import { recordQuote, type TradeTrace } from '../../src/engine/tradeReplay';
+import { talismanId } from '../../src/engine/talisman';
 
 function opened(skill: Record<string, number> = {}) {
   const g = bare();
@@ -47,8 +48,9 @@ it('따라가는 손절선과 실제 양수 손익을 보관한다', () => {
   expect(done.trace?.lines.at(-1)).toMatchObject({ sec: 1, sl });
 });
 
-it('한 번 버틴 뒤에는 같은 판을 계속 기록하고 다음 강제청산에서만 닫는다', () => {
-  const g = opened({ B1: 5 });
+it('명줄부로 한 번 버틴 뒤에는 같은 판을 계속 기록하고 다음 강제청산에서만 닫는다', () => {
+  const g = opened();
+  for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId('life', t)] = 5;
   const p = g.run.positions.BTH;
   A(g, { type: 'stops', market: 'BTH', sl: null, tp: null });
   tickN(g, 1, { BTH: liqPrice(p) });

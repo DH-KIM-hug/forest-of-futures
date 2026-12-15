@@ -4,6 +4,7 @@ import { floorS, ceilS } from './rng';
 import { traitFx, traitLivingMul, traitRateMul } from './liteTraits';
 import { dealLimitCut, dealRateMul } from './dealFx';
 import { stockRateMul, stockValue } from './stockFx';
+import { interestMul } from './talisman';
 import type { DebtId, GameState, LenderId, RunState } from './types';
 import liteJson from '../../data/lite.json';
 /** 생활비(data/lite.json, 정산당 한 값) */
@@ -73,15 +74,16 @@ export function interestDue(g: GameState, id: DebtId): number {
   const due = ceilS((base * rate - inhSave - fixed) * eventRateMult(g) + fixed);
   // 돌발 딜이 건 배수(dealFx.ts): 면제 0, 절반 0.5, 벌 1.5, 2. + 0: 0 일 때 −0 이 나오지 않게
   // 대주주가 된 돈줄(숲속 증권, stockFx.ts): 오소리 대부 51% 면 오소리 이자 절반
-  const dm = dealRateMul(run, id) * stockRateMul(run, id);
+  // 이자막이부(두꺼비 점집 부적): 1 − 효과. 배수가 모두 1 이면 지금 값 그대로다(올림을 한 번 더 하지 않는다)
+  const dm = dealRateMul(run, id) * stockRateMul(run, id) * interestMul(g);
   return dm === 1 ? due : ceilS(due * dm) + 0;
 }
-/** 그 채권처 빚 가운데 고정금리(금리 상한이 붙은 처음 코인 빚)의 이자. 금리 인상에도 그대로다. */
+/** 그 채권처 빚 가운데 고정금리(금리 상한이 붙은 처음 코인 빚)의 이자. 금리 인상에도 그대로다. 이자막이부는 여기에도 곱한다(정산의 이자와 맞게) */
 export function fixedInterest(g: GameState, id: DebtId): number {
   const d = g.run.debts[id];
   if (d.principal <= 0 || d.rateCap == null || !(d.inherited > 0)) return 0;
   if (!(d.rateCap < lenderRate(g, id))) return 0;
-  return Math.min(d.inherited, Math.max(0, d.principal)) * d.rateCap;
+  return Math.min(d.inherited, Math.max(0, d.principal)) * d.rateCap * interestMul(g);
 }
 
 

@@ -11,6 +11,7 @@ import { createLiteGame } from '../../src/engine/lite';
 import { createGame } from '../../src/engine/game';
 import { migrate } from '../../src/engine/save';
 import { dangerOf as uiDanger } from '../../src/ui/proto/tension';
+import { talismanId } from '../../src/engine/talisman';
 import type { GameState } from '../../src/engine/types';
 
 afterEach(() => { eventsMeta.rollProbPerSettlement = 0; });
@@ -24,6 +25,8 @@ function trader(): GameState {
   g.run.debts.shark1.principal = 0; g.run.debts.capital.principal = 0;
   return g;
 }
+/** 명줄부(두꺼비 점집 부적) 세 장을 다 채운다: 넣은 돈의 5% 를 청산가에서 얹는다 */
+const giveLife = (g: GameState) => { for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId('life', t)] = 400; };
 const P0 = (g: GameState) => g.run.refPrice.DTC;
 const open = (g: GameState, lev = 200, dir: 1 | -1 = 1, margin = 10_000) => expect(A(g, { type: 'open', market: 'DTC', dir, lev, margin }).ok).toBe(true);
 /** 시세를 진입가의 k 배로 한 틱 */
@@ -175,12 +178,12 @@ describe('기사회생: 청산가 코앞까지 갔다가 따고 나온 판 (4번
     expect(p.minLiqDistPct).toBeCloseTo(((0.9965 - 0.996) / 0.9965) * 100, 6);
     expect(p.maxDanger).toBeGreaterThanOrEqual(0.85);
   });
-  it('오소리가 대신 버텨 준 판(B1)은 옮겨진 청산가로 잰다: 거리 0 이 찍혀 가문의 기록을 영영 막지 않는다', () => {
+  it('명줄부가 붙잡은 판은 옮겨진 청산가로 잰다: 거리 0 이 찍혀 가문의 기록을 영영 막지 않는다', () => {
     const g = trader();
-    g.run.skill = { R: 1, B1: 1 };
+    giveLife(g);
     open(g);
     const p = g.run.positions.DTC;
-    to(g, 0.9959); // 청산가(0.996)를 지났다. 오소리가 넣은 돈으로 청산가가 더 멀어진다
+    to(g, 0.9959); // 청산가(0.996)를 지났다. 명줄부가 얹은 돈으로 청산가가 더 멀어진다
     expect(g.run.positions.DTC).toBe(p);
     expect(p.held).toBe(true);
     expect(p.minLiqDistPct).toBeGreaterThan(0);
@@ -191,14 +194,14 @@ describe('기사회생: 청산가 코앞까지 갔다가 따고 나온 판 (4번
     expect(first.pct).toBeGreaterThan(0);
     expect(g.run.recentFinishes!.DTC.savePct).toBe(first.pct);
     // 그 뒤의 더 가까운 판이 기록을 바꾼다
-    g.run.skill = {};
+    g.family.talisman.lv = {};
     open(g); to(g, 0.99601); to(g, 1.001); close(g);
     expect(g.family.bestSave!.pct).toBeLessThan(first.pct);
     expect(g.family.bestSave!.pct).toBeGreaterThan(0);
   });
-  it('자리를 비운 사이의 봉에서 오소리가 버텨 준 판도 옮겨진 청산가로 잰다', () => {
+  it('자리를 비운 사이의 봉에서 명줄부가 붙잡은 판도 옮겨진 청산가로 잰다', () => {
     const g = trader();
-    g.run.skill = { R: 1, B1: 1 };
+    giveLife(g);
     open(g);
     const p = g.run.positions.DTC;
     const px = P0(g);

@@ -79,6 +79,8 @@ export interface Position {
   /** 한 번 버티기(B1, U-47): 이미 한 번 버텼다 · 오소리가 대신 넣어 준 돈(정리할 때 먼저 돌려준다) */
   held?: boolean;
   buf?: number;
+  /** 명줄부(두꺼비 점집 부적)가 청산가에서 얹은 공짜 증거금. 거래 손익에 넣지 않고, 닫을 때 남은 몫만 따로 현금으로 돌아온다(futuresMath.ts freeBack) */
+  free?: number;
   /** 고비 보상(나무 R, U-50): 이 포지션이 보상을 받은 가장 높은 고비(ROE %) */
   popBest?: number;
   /** 따라가는 손절(나무 C1, U-50): 손절이 한 번이라도 따라 올라왔다 */
@@ -203,7 +205,18 @@ export interface FamilyState {
   lineage?: { gen: number; endedBy: string }[];
   /** 옛 저장에만 있는 칸: 남은 황금 도토코인(열매로 옮긴다, liteFruit.ts migrateLiteFruit) */
   gold?: number;
+  /** 두꺼비 점집 부적(U-89, engine/talisman.ts): 가진 레벨, 낸 복채 수, 큰 부적까지 센 수, 큰 부적 표, 공짜 뽑기, 뽑기 난수. 파산과 환생을 넘어 남는다 */
+  talisman: TalismanState;
 }
+
+/** 부적의 효과 여섯(data/talisman_lite.json effects) */
+export type TalismanFx = 'wealth' | 'ward' | 'life' | 'comeback' | 'interest' | 'barn';
+/** 부적의 등급 셋: 은, 청, 보라 */
+export type TalismanTier = 'silver' | 'blue' | 'purple';
+export interface TalismanState { lv: Record<string, number>; draws: number; pity: number; tokens: number; free: number; rng: number }
+/** 한 번 뽑은 결과(화면 연출이 읽는다). fxBefore, fxAfter = 그 효과 세 장의 합 */
+export interface TalismanDraw { id: string; fx: TalismanFx; tier: TalismanTier; kind: 'paid' | 'big' | 'free';
+  lvBefore: number; lvAfter: number; fxBefore: number; fxAfter: number; paid: number; bigEarned: boolean }
 
 export interface FuturesState {
   open: boolean;
@@ -517,4 +530,6 @@ export interface Res {
   lent?: number;
   /** 갚을 때 오소리가 장부에서 더 지운 돈(나무 C4 장부 정리). 갚은 돈(paid)에는 들지 않는다 */
   writeOff?: number;
+  /** 두꺼비 점집에서 뽑은 부적(talisman.ts drawTalisman) */
+  talisman?: TalismanDraw;
 }
