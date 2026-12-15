@@ -60,35 +60,6 @@ export function flyAcorns(from: DOMRect | null, n = 3): void {
   }
 }
 
-/** 작은 그림(코인 등)이 from 에서 to 로 날아간다. 동시에 16개까지. */
-export function flyIcons(html: string, from: DOMRect | null, to: DOMRect | null, n = 1, o: { delay?: number; size?: number; onEnd?: () => void } = {}): void {
-  if (!from || !to || reduced()) { if (o.onEnd) o.onEnd(); return; }
-  const size = o.size ?? 16;
-  for (let i = 0; i < n && live < 16; i++) {
-    const el = document.createElement('div');
-    el.className = 'pr-fly';
-    el.style.width = el.style.height = `${size}px`;
-    el.innerHTML = html;
-    const sx = from.left + from.width / 2 + (Math.random() - 0.5) * 10;
-    const sy = from.top + from.height / 2;
-    el.style.left = `${sx - size / 2}px`;
-    el.style.top = `${sy - size / 2}px`;
-    document.body.appendChild(el);
-    live++;
-    const dx = to.left + to.width / 2 - sx, dy = to.top + to.height / 2 - sy;
-    const arc = -26 - Math.random() * 12;
-    const a = el.animate(
-      [
-        { transform: 'translate(0,0) scale(.6)', opacity: 0.5 },
-        { transform: `translate(${dx * 0.4}px,${dy * 0.4 + arc}px) scale(1.1)`, opacity: 1, offset: 0.4 },
-        { transform: `translate(${dx}px,${dy}px) scale(.75)`, opacity: 1 },
-      ],
-      { duration: 460, delay: (o.delay ?? 0) + i * 60, easing: 'cubic-bezier(.4,0,.7,.7)', fill: 'both' },
-    );
-    a.onfinish = () => { el.remove(); live--; if (i === n - 1 && o.onEnd) o.onEnd(); };
-  }
-}
-
 /** 실제 시계에 따른 시간대 색조(§10.3). */
 export interface Tint { name: string; color: string; op: number; night: boolean }
 export function tintAt(d = new Date()): Tint {

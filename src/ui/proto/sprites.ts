@@ -26,7 +26,6 @@ import cHeroWalk from './img/v6/hero/walk.webp';
 import cHeroSad from './img/v6/hero/wailing.webp';
 import cHeroHappy from './img/v6/hero/elation.webp';
 import iWallet from './img/v5/i_wallet.webp';
-import iGoldcoin from './img/v5/i_goldcoin.webp';
 import pOffice from './img/v5/p_office.webp';
 import pCapital from './img/v5/p_capital.webp';
 import pBank from './img/v5/p_bank.webp';
@@ -75,7 +74,6 @@ export type SpriteId =
   | 'collector' | 'boss' | 'weasel' | 'raccoon' | 'owl' | 'viper' | 'snake' //       컷인 반신(snake = 라이트에서 까마귀 사장의 추심원 독사, U-65)
   | 'cCollector' | 'cBoss' | 'cWeasel' | 'cRaccoon' | 'cOwl' | 'cViper' // 전신(집 · 지도의 가게)
   | 'wallet' //    콜드월렛 기기
-  | 'goldcoin' //  황금 실물 도토코인(옛 나무의 화폐 그림)
   | 'pOffice' | 'pCapital' | 'pBank' | 'pAlley' // 가게 안(지도에서 들렀을 때)
   | 'village' //   지도 바탕
   | 'prologue' //  프롤로그: 해 질 녘의 나무 밑동 집
@@ -117,7 +115,6 @@ export const SPRITES: Partial<Record<SpriteId, Sprite>> = {
   heroSad: { src: cHeroSad, w: 233, h: 300 },
   heroHappy: { src: cHeroHappy, w: 270, h: 300 },
   wallet: { src: iWallet, w: 193, h: 220 },
-  goldcoin: { src: iGoldcoin, w: 211, h: 220 },
   pOffice: { src: pOffice, w: 780, h: 1386 },
   pCapital: { src: pCapital, w: 780, h: 1247 },
   pBank: { src: pBank, w: 780, h: 1386 },

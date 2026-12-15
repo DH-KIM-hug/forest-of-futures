@@ -453,7 +453,7 @@
 /* 은퇴 엔딩(U-39 ⑧): 사진에 색이 남아 있고 도장은 금빛이다 */
 .pr-end.retired { background: #4A3F2C; }
 .pr-end.retired .photo { object-position: 50% 70%; }
-/* 금테 수익 인증서(스킬트리 B4) */
+/* 금테 수익 인증서(완납 선물: 2막에서 높은 배율로 딴 판, watch.ts goldCard) */
 .pr-profit.gold { border-color: #C59A2A; box-shadow: 0 0 0 3px #F3D774, 0 8px 16px rgba(40, 40, 20, .3); }
 @media (prefers-reduced-motion: reduce) { .pa-hero.pace, .pa-hero.hopjoy, .pa-hero.phone { animation: none !important; } }
 .pr-hud .debt .hike { white-space: nowrap; }

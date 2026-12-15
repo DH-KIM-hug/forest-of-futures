@@ -208,11 +208,6 @@
 /* U-38 결과 카드: 왜 그 숫자인지(시세 · 수수료) */
 .pt-pl.res .sub b { font-size: 15px; }
 
-/* U-38 거래의 나무가 켜 준 도구 */
-.pt-orders:has(.flip) { grid-template-columns: 1fr 60px 1fr; gap: 8px; }
-.pt-orders .pt-btn.flip { min-width: 0; padding-left: 0; padding-right: 0; background: #E9E2F4; } .pt-orders .pt-btn.flip span { font-size: 20px; }
-.pt-pl.res.legend { border-color: #C59A2A; box-shadow: 0 0 0 3px #F3D774 inset; }
-
 /* ── U-39 ①: 포지션을 들고 있는 동안의 긴장 ── */
 /* 청산까지의 거리를 지난 1분 폭에 견준 한 줄: 점 다섯(가까울수록 찬다) + 글 */
 .pt-pl .sub .shr { font-style: normal; font-size: 12px; font-weight: 800; color: var(--sub); }

@@ -8,7 +8,7 @@
       "perk": "100배, 200배는 수수료 없음", "flaw": "50배 아래 단추가 안 눌려요",
       "lock": { "lev": "폰이 고장 나서 안 눌려요." },
       "effect": { "levMin": 100, "feeFreeLevMin": 100 },
-      "_doc": "levMin 아래 배율로는 새 판을 못 연다. feeFreeLevMin 이상의 배율은 거래소 수수료율 0(비상금 주머니의 보험료는 그대로)."
+      "_doc": "levMin 아래 배율로는 새 판을 못 연다. feeFreeLevMin 이상의 배율은 거래소 수수료율 0."
     },
     {
       "id": "no_seatbelt", "name": "뜯긴 안전벨트",
