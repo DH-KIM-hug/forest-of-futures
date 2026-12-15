@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/ui/proto/lite/talismanShop.css"
+        ],
+        "createdAt": "2026-12-15T17:57:17.541Z",
+        "reason": "Agent: lines 35 and 119 are speech-bubble tails, zero-size ::before/::after triangles made with transparent borders, not an accent border on a card"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/ui/proto/lite/talismanShop.css"
+        ],
+        "createdAt": "2026-12-15T17:57:19.107Z",
+        "reason": "Agent: line 31 is the upward speech-bubble tail, a zero-size ::before triangle made with transparent borders, not an accent border on a rounded card"
+      }
+    ]
+  }
+}
