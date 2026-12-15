@@ -323,7 +323,8 @@ git commit -m "선수 단추는 나무 대신 첫 완납에 열린다(완납 선
   - `src/engine/stockFx.ts`: `stockDividends` 를 더한다.
   - `src/engine/settlement.ts:27-30`: `settlementShort`
   - `src/engine/skilltree.ts`: `winBonus`, `liqRefund`, `holdBuffer` 를 지운다.
-- Modify (화면): `src/ui/proto/watch.ts:803-813`
+  - `src/engine/tradeReplay.ts:19`: `TradeFinish.talisman`
+- Modify (화면): `src/ui/proto/watch.ts:803-813`, `src/ui/proto/Juice.tsx:141-152`(청산선에서 버틴 순간의 글)
 - Test: `tests/engine/talisman.test.ts`, `tests/engine/talisman_hooks.test.ts`
 
 **Interfaces:**
@@ -349,12 +350,19 @@ export function talismanFee(g: Pick<GameState, 'family'>): number;          // f
 export function drawTalisman(g: GameState, kind: 'paid' | 'big' | 'free'): Res;    // ok 면 res.talisman
 export function wealthBonus(g: GameState, pnl: number): number;    // pnl > 0 ? floor(pnl × fx + 1e-9) : 0
 export function comebackBonus(g: GameState, pnl: number): number;  // 같은 셈(comeback)
-export function wardRefund(g: GameState, margin0: number, added = 0): number; // floor((margin0 + added) × fx + 1e-9)
+export function wardRefund(g: GameState, margin0: number): number; // floor(margin0 × fx + 1e-9). margin0 에는 물타기로 넣은 돈이 이미 들어 있다(addMargin 이 margin0 과 marginAdded 를 함께 올린다)
 export function lifelineAmt(g: GameState, margin0: number): number;           // floor(margin0 × fx + 1e-9)
 export function interestMul(g: GameState): number;                 // 1 − fx(interest)
 export function barnExtra(g: GameState, dividends: number): number; // floor(dividends × fx(barn) + 1e-9)
 // src/engine/stockFx.ts
 export function stockDividends(run: RunState): number; // STOCKS 의 stockDivOf 합(수수료 환급 제외)
+// src/engine/futuresMath.ts
+export const freeBack: (p: Position, price: number, exitMul?: number) => number;
+//   닫을 때 명줄부 돈(p.free) 가운데 남아 돌아오는 몫, 0 ~ p.free.
+//   = floorS(max(0, p.margin + 손익 − 나올 때 수수료 − (p.buf ?? 0))) − closeBack(p, price, exitMul). 공짜 증거금까지 까먹은 판은 남은 만큼만 준다
+// src/engine/tradeReplay.ts
+// TradeFinish.talisman?: Partial<Record<'wealth' | 'ward' | 'life' | 'comeback', number>>
+//   이 판이 닫히며 부적이 현금으로 준 돈. 0 인 효과는 넣지 않고, 하나도 없으면 칸을 만들지 않는다. 6번 작업의 결과 카드 한 줄이 읽는다
 ```
 
 `data/talisman_lite.json` 의 숫자(화면 글은 6번 작업에서 `"ui"` 로 더한다):
@@ -387,11 +395,15 @@ export function stockDividends(run: RunState): number; // STOCKS 의 stockDivOf 
 | 효과 | 자리 | 하는 일 |
 |---|---|---|
 | 재물부 | `futures.ts:312-317` | `winBonus` 를 `wealthBonus(g, pnl)` 로 바꾼다. 배율 조건(옛 100배)은 없다. `lastBonus` 통계 이름은 그대로 둔다 |
-| 액막이부 | `futures.ts:296` | `liqRefund` 를 `wardRefund(g, p.margin0, p.marginAdded ?? 0)` 로 바꾼다 |
-| 명줄부 | `futures.ts:461-476` `holdOnce` | 금액은 `lifelineAmt(g, p.margin0)`. `p.buf` 가 아니라 `p.free` 에 넣고 `p.margin += amt`. `closeBack`(`futuresMath.ts:19`)은 `(p.buf ?? 0) + (p.free ?? 0)` 를 뺀다. `finish` 는 강제 청산이 아니면 `p.free` 를 현금에 따로 더하고 `bump(run, 'lifeline', ...)`. 거래 기록의 손익과 수익률은 시세가 낸 그대로라 랭킹 검사가 맞다 |
+| 액막이부 | `futures.ts:296` | `liqRefund` 를 `wardRefund(g, p.margin0)` 로 바꾼다. `p.margin0` 에 물타기 돈이 이미 들어 있으니 `marginAdded` 를 또 더하지 않는다 |
+| 명줄부 | `futures.ts:461-476` `holdOnce` | 금액은 `lifelineAmt(g, p.margin0)`. `p.buf` 가 아니라 `p.free` 에 넣고 `p.margin += amt`. `closeBack`(`futuresMath.ts:19`)은 `(p.buf ?? 0) + (p.free ?? 0)` 를 뺀다. `finish` 는 강제 청산이 아니면 `freeBack(p, price, 같은 나올 때 수수료 배수)` 를 현금에 따로 더하고 `bump(run, 'lifeline', ...)`. 거래 기록의 손익과 수익률은 시세가 낸 그대로라 랭킹 검사가 맞다. 반 익절(`halfClose`)은 명줄부 돈을 남은 반쪽에 그대로 둔다: 떼어 내는 반쪽은 `free: 0`, `margin: (p.margin − (p.free ?? 0)) / 2` |
 | 기사회생부 | `futures.ts:325` | `savePct !== undefined` 인 판에 `comebackBonus(g, pnl)` 를 현금으로, `bump(run, 'comebackBonus', ...)`. 재물부와 겹친다 |
 | 이자막이부 | `selectors.ts` `interestDue` 끝 | 지금의 배수 `dm`(딜 × 대주주)에 `interestMul(g)` 를 곱해 한 번만 올림한다: `dm === 1 ? due : ceilS(due * dm) + 0`. 고정금리 몫(`fixedInterest`, `selectors.ts:80`)에도 `interestMul(g)` 를 곱한다. 금리 인상 소식의 숫자(`model.ts` `interestAfterHike`)가 실제 정산과 맞게 하기 위해서다 |
 | 곳간부 | `stocks.ts` `stocksPay` | `got += barnExtra(g, stockDividends(run))`. 정산 예고도 같은 값을 쓴다: `settlementShort`(`settlement.ts:27-30`)의 들어올 돈과 `stockSummary(g).div`(`stocks.ts:469-472`)에 같은 몫을 더한다 |
+
+닫힌 판의 기록. `finish` 가 `recentFinishes` 에 적는 기록에 `talisman` 을 넣는다: 재물부(`wealth`), 기사회생부(`comeback`), 액막이부(`ward`), 명줄부(`life`, 닫을 때 돌아온 몫)가 이 판에 준 돈이다. 화면은 6번 작업이 붙인다.
+
+이벤트 기록 글. `futures.ts` `finish` 끝의 두 줄도 나무 이름을 버린다: `liq:refund` 는 「액막이부가 증거금 일부를 돌려줬다」, `bonus` 는 「재물부가 딴 돈에 얹었다」. 기사회생부 돈은 `bonus` 로 한 줄 더 적는다(「기사회생부가 딴 돈에 얹었다」).
 
 - [ ] **Step 1: 셈과 뽑기 시험을 쓴다** (`tests/engine/talisman.test.ts`).
 ```ts
@@ -435,6 +447,10 @@ it('이자막이부는 고정금리 몫(fixedInterest)에도 같은 배수', ...
 it('곳간부: 배당 × (1 + 효과), 수수료 환급에는 붙지 않는다', ...);
 it('곳간부 몫은 정산 예고와 증권 탭의 들어올 돈에도 같은 값', ...);  // settlementShort, stockSummary(g).div === 실제 stocksPay 가 넣은 돈
 it('효과는 2막 판정과 상관없이 든다(3.5절)', ...);                        // LX01 없이 레벨만 → wealthBonus > 0
+it('액막이부는 물타기로 넣은 돈을 두 번 세지 않는다', ...);              // 1만에 물타기 5천(LX01 필요) → 청산 환급 === floor(15_000 × fx)
+it('명줄부 돈까지 까먹고 닫으면 남은 만큼만 돌아온다', ...);            // 10배 1만, 명줄부 뒤 옛 청산가를 지난 값에서 닫는다 → 현금에 들어온 돈 === 판에 남은 돈(< p.free)
+it('반 익절한 판의 명줄부 돈은 남은 반쪽에 남는다', ...);              // p.free 가 있는 판을 반 익절 → 남은 판의 free 그대로, 반쪽 손익에 free 가 섞이지 않는다
+it('닫힌 판의 기록에 부적이 준 돈이 적힌다', ...);                      // recentFinishes[market].talisman 이 실제 현금 증가와 같다. 부적이 없으면 칸이 없다
 it('200배 기준 판: 여섯 효과를 다 채워도 평균은 손해다(3.4절)', () => { /* 아래 셈 */ });
 ```
 
@@ -460,7 +476,7 @@ it('200배 기준 판: 여섯 효과를 다 채워도 평균은 손해다(3.4절
 
 - [ ] **Step 7: 여섯 자리에 붙이고 명줄부 글을 고친다.**
   - `skilltree.ts` 의 세 함수와 그 import 를 지운다.
-  - `watch.ts:803-813` 의 「돌려주세요」 줄은 갚지 않는 글로 바꾼다. 제안: 「명줄부가 붙잡았다. +{금액}」.
+  - `watch.ts:803-813` 의 「돌려주세요」 줄은 갚지 않는 글로 바꾼다. 제안: 「명줄부가 붙잡았다. +{금액}」. 같은 순간의 다른 글(`watch.ts` 의 「오소리가 잡았다!」와 「한 번 버티기 +」, `Juice.tsx:152` 의 aria-label)에서도 오소리를 뺀다. 명줄부 돈은 오소리 돈이 아니다.
   - 이벤트 기록 글(`futures.ts:474`)도 바꾼다. 제안: `${이름} 청산 직전, 명줄부가 ${금액} 얹음`.
 
 - [ ] **Step 8: 전체를 돌린다.** `npm test && npx tsc --noEmit`
@@ -727,7 +743,8 @@ git commit -m "환생 나무와 열매를 걷어내고, 옛 열매는 점집 공
   - `src/ui/proto/protoStore.ts:21`: `Who` 에 `'toad'`
   - `src/ui/proto/lite/LiteLoan.tsx:127`: `.ll-list` 뒤
   - `data/talisman_lite.json`: `"ui"`
-- Test: `tests/ui/talisman_shop.test.tsx`
+  - `src/ui/proto/Trade.tsx:204, 392-393, 685` 와 `src/ui/proto/lite/LitePosition.tsx:29-38, 103`: 결과 카드의 부적 돈 한 줄
+- Test: `tests/ui/talisman_shop.test.tsx`, `tests/ui/talisman_paid.test.tsx`
 
 그림 원본
 - 원본은 git 에 없다. 본 작업 트리의 `docs/art/v6/shop/raw/` 에서 읽는다.
@@ -761,8 +778,16 @@ git commit -m "환생 나무와 열매를 걷어내고, 옛 열매는 점집 공
 - 점집 화면은 위에 `p_shop`, 아래에 18칸이다. 은, 파랑, 보라 세 줄이고 줄마다 여섯 효과다. 안 뽑은 칸은 「?」, 뽑은 칸은 그림과 「Lv.n」.
 - 공짜 뽑기가 남아 있으면 「부적 받기」 자리에 「공짜로 받기 (n)」을 먼저 보인다.
 
+부적 돈 한 줄(결과 카드). 부적이 준 돈이 눈에 보여야 산 보람이 있다.
+- 닫힌 판의 결과 카드(`LitePosition`)에 부적이 그 판에 준 돈을 한 줄로 보인다. 엔진이 적어 둔 `recentFinishes[market].talisman`(3번 작업)을 읽는다.
+- 길은 기사회생 줄(`savePct`)과 같다: `Trade.tsx` 의 `Result` 에 담아 `LitePosition` 에 넘긴다.
+- 글: 돈을 준 부적의 이름을 쉼표로 잇고 합친 돈을 붙인다. 예: 「재물부 +120」, 「재물부, 기사회생부 +240」, 「액막이부 +500」. 이름은 `talisman_lite.json` 의 `effects[].name`, 차례도 `effects` 순서다.
+- 부적이 준 돈이 없으면 줄이 없다. 길잡이 판에는 없다(엔진이 적지 않는다).
+- data 속성: `data-talisman-paid={합계}`.
+
 **Interfaces:**
 - Consumes: `drawTalisman` 행동, `talismanFx`, `talismanFee`, `talismanIds`, `TalismanDraw`, `inAct2`.
+- Consumes: `TradeFinish.talisman` (3번 작업).
 - Produces:
 ```ts
 export function TalismanShop({ onClose }: { onClose: () => void }): JSX.Element; // 점집 화면
@@ -786,26 +811,35 @@ it('돈이 모자라면 단추가 잠기고 두꺼비 한 줄', ...);           
 it('화면에 확률과 메타 말이 없다', ...);                         // textContent 에 '확률', '2막' 이 없다
 ```
 
-- [ ] **Step 3: 실패를 본다.** `npx vitest run tests/ui/talisman_shop.test.tsx`
-  Expected: FAIL. `TalismanShop` 이 없다.
+결과 카드 시험(`tests/ui/talisman_paid.test.tsx`).
+```ts
+it('딴 판의 결과 카드에 부적이 준 돈 한 줄', ...);   // 재물부 레벨을 넣고 따고 닫는다 → [data-talisman-paid] 의 글이 '재물부 +N', N === 현금에 더 들어온 돈
+it('두 부적이 함께 주면 이름을 쉼표로 잇고 합친다', ...); // LitePosition 에 { wealth: 120, comeback: 120 } → '재물부, 기사회생부 +240'
+it('부적이 준 돈이 없으면 그 줄이 없다', ...);
+```
+
+- [ ] **Step 3: 실패를 본다.** `npx vitest run tests/ui/talisman_shop.test.tsx tests/ui/talisman_paid.test.tsx`
+  Expected: FAIL. `TalismanShop` 이 없고, 결과 카드에 부적 줄이 없다.
 
 - [ ] **Step 4: 만든다.**
   - 스프라이트 등록: `toad` 반신, `shop`, `t_back`, `t_<fx>`. 반신 표(`BUST_OF`)에 `toad` 를 넣는다.
   - `Who` 에 `'toad'` 를 넣는다.
   - `ShopCard`, `TalismanShop`, CSS 를 만든다.
+  - 결과 카드의 부적 돈 한 줄을 붙인다.
 
-- [ ] **Step 5: 통과를 본다.** `npx vitest run tests/ui/talisman_shop.test.tsx && npm test && npx tsc --noEmit`
+- [ ] **Step 5: 통과를 본다.** `npx vitest run tests/ui/talisman_shop.test.tsx tests/ui/talisman_paid.test.tsx && npm test && npx tsc --noEmit`
   Expected: 모두 PASS.
 
 - [ ] **Step 6: 화면을 찍어 사용자에게 보낸다.**
-  - 빌드를 5291 로 띄우고 390×844 로 찍는다: 1막 마을 탭, 2막 마을 탭, 점집 화면, 연출의 섞기, 번쩍, 결과 카드.
+  - 빌드를 5291 로 띄우고 390×844 로 찍는다: 1막 마을 탭, 2막 마을 탭, 점집 화면, 연출의 섞기, 번쩍, 결과 카드, 그리고 부적 돈 한 줄이 붙은 거래 결과 카드.
   - 한 장으로 붙여 SendUserFile 로 보내고 서버를 끈다.
   - 사용자가 고칠 곳을 말하면 이 작업 안에서 고친다.
 
 - [ ] **Step 7: 커밋한다.**
 ```bash
 git add docs/art/v6/shop/mkweb_shop.py src/ui/proto/img/v6/shop/*.webp src/ui/proto/sprites.ts src/ui/proto/protoStore.ts \
-  src/ui/proto/lite/TalismanShop.tsx src/ui/proto/lite/talismanShop.css src/ui/proto/lite/LiteLoan.tsx data/talisman_lite.json tests/ui/talisman_shop.test.tsx
+  src/ui/proto/lite/TalismanShop.tsx src/ui/proto/lite/talismanShop.css src/ui/proto/lite/LiteLoan.tsx data/talisman_lite.json tests/ui/talisman_shop.test.tsx \
+  src/ui/proto/Trade.tsx src/ui/proto/lite/LitePosition.tsx tests/ui/talisman_paid.test.tsx
 git commit -m "마을에 두꺼비 점집: 부적 18칸, 받기 연출(U-89)"
 ```
 
@@ -889,3 +923,6 @@ git commit -m "두꺼비 표정 둘과 점집 소리 넷"
 10. **2막의 돈줄.** 2막에서는 캐피탈과 까마귀가 모두 마을 탭에 보인다. 소개 문자를 받지 않았어도 그렇다. 까마귀만 열리고 캐피탈이 가려진 사다리는 어색하기 때문이다.
 11. **부적 돈과 예고.** 이자막이부와 곳간부의 몫은 정산 예고, 증권 탭, 금리 인상 소식의 숫자에도 같은 값으로 넣는다. 화면의 숫자가 실제 정산과 어긋나지 않게 하기 위해서다.
 12. **랭킹의 2막 표시.** 첫 생이 2막에서 시작했다고 보낸 기록은 서버가 거절한다.
+13. **부적 돈 한 줄.** 부적이 준 돈은 닫힌 판의 결과 카드에 한 줄로 보인다(예: 「재물부 +120」). 설계에는 명줄부의 순간만 화면에 있었는데, 돈이 들어온 것이 안 보이면 부적을 산 보람이 없다. 엔진 기록은 3번, 화면은 6번 작업이 만든다(2026-12-15, 실행 중에 정함).
+14. **액막이부의 셈.** 액막이부는 넣은 돈(물타기 포함) × 효과다. 처음 계획의 `(margin0 + added)` 는 물타기 돈을 두 번 셌다. 엔진의 `margin0` 에 물타기 돈이 이미 들어 있다(2026-12-15).
+15. **명줄부 돈의 정산.** 명줄부 돈은 닫을 때 남은 만큼만 돌아온다. 낮은 배율에서는 공짜 증거금까지 까먹고도 청산되지 않는 구간이 있어, 그대로 다 주면 없던 돈이 생긴다. 반 익절은 명줄부 돈을 남은 반쪽에 둔다(2026-12-15).
