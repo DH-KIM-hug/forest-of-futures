@@ -112,7 +112,7 @@ export function lookOf(r: number): RankLook {
 }
 
 /** 등급의 수수료(U-56 ③, 사용자 결정): 오픈 기념이 끝난 뒤의 수수료율에서 한 등급마다 0.001%p, 절반까지. "0.009%" */
-import { tierFee, openingEvent } from '../../engine/skilltree';
+import { tierFee, openingEvent } from '../../engine/fees';
 import { balance } from '../../engine/data';
 export function rankFeePct(r: number): number {
   const ev = openingEvent();

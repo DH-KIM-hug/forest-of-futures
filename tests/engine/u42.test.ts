@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bare } from './helpers';
 import { eventById, eventsMeta } from '../../src/engine/data';
 import { rollEvent } from '../../src/engine/events';
-import { exitFeeMul, exitFeeMulLevels, feeEventLeft, feeRateLevels, feeRateRun, baseFeeRate } from '../../src/engine/skilltree';
+import { exitFeeMul, exitFeeMulLevels, feeRateLevels } from '../../src/engine/skilltree';
+import { feeEventLeft, feeRateRun, baseFeeRate } from '../../src/engine/fees';
 
 afterEach(() => { eventsMeta.rollProbPerSettlement = 0; });
 

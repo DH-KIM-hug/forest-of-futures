@@ -2,7 +2,7 @@
 // 라이트 생에만 온다. 한 번에 한 통, expireSec 초 뒤 조용히 사라진다. 받아도 거절해도 놓쳐도 벌은 없다.
 // 시세와 청산 공식은 건드리지 않는다: 딜이 바꾸는 것은 이자, 한도, 배율 상한, 수수료, 정산까지 남은 시간, 작은 빚 탕감뿐이다.
 // 딜을 뽑는 난수는 문자함이 따로 들고 있다(run.inbox.rng): 판의 난수(run.rng)는 한 번도 돌리지 않는다.
-// 딜이 남긴 것을 읽는 셈은 dealFx.ts(selectors, skilltree, futures 가 거기서 읽는다).
+// 딜이 남긴 것을 읽는 셈은 dealFx.ts(selectors, fees, futures 가 거기서 읽는다).
 import dealsJson from '../../data/deals_lite.json';
 import { dealLevCap, happyHourLeft } from './dealFx';
 import { traitAllFree, traitFx } from './liteTraits';
@@ -10,7 +10,7 @@ import { settleSec } from './pace';
 import { nextRandom } from './rng';
 import { lenderLimit, lenderDebtTotal } from './selectors';
 import { settlementShort } from './settlement';
-import { feeEventLeft } from './skilltree';
+import { feeEventLeft } from './fees';
 import { bump, stat } from './stats';
 import { comma, logEvent } from './util';
 import type { DebtId, GameState, InboxDeal, InboxState, Position, Res, RunState } from './types';

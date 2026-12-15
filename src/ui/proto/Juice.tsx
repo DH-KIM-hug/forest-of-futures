@@ -16,7 +16,7 @@ import { useOpenPositions } from './openPositions';
 import { coinLogo } from './coins';
 import { play, later } from './audio';
 import { pushPop } from './popBus';
-import { popBonusAmt } from '../../engine/skilltree';
+import { popBonusAmt } from '../../engine/fees';
 
 /** 0 → v 로 ms 동안 굴러 오른다(처음엔 빠르게, 끝에서 느리게) */
 function useRollFromZero(v: number, ms: number): number {

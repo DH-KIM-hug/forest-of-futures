@@ -65,7 +65,7 @@ export function migrate(raw: unknown): GameState | null {
   const base = createGame({ seed: x.run.seed ?? 1, deviceId: x.deviceId });
   const g = fill(base, x) as GameState;
   discardPaidOffHikes(g.run);
-  // 무료 거래 셈(첫 10거래 무료, 2026-12-08)이 없던 저장에는 기본값 0 을 채우지 않는다: 쓴 수는 끝난 거래 수로 어림한다(skilltree.ts freeTradesUsed)
+  // 무료 거래 셈(첫 10거래 무료, 2026-12-08)이 없던 저장에는 기본값 0 을 채우지 않는다: 쓴 수는 끝난 거래 수로 어림한다(fees.ts freeTradesUsed)
   if (x.run.stats?.freeTradesUsed === undefined) delete g.run.stats.freeTradesUsed;
   g.estate = x.estate ?? null;
   g.pendingEnding = x.pendingEnding ?? null;

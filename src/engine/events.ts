@@ -2,7 +2,7 @@
 import { eventDefs, eventsMeta, eventById, type EventDef } from './data';
 import { nextRandom } from './rng';
 import { totalDebt } from './selectors';
-import { feeEventLeft } from './skilltree';
+import { feeEventLeft } from './fees';
 import { notify } from './util';
 import type { GameState, RunState } from './types';
 

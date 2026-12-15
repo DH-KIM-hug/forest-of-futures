@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { A, bare, fresh, kitOn, openFutures, tickN } from './helpers';
 import { balance, lenderById, skillById, skillNodes } from '../../src/engine/data';
-import { addFeeMul, applyBirth, exitFeeMul, feeRate, nextCost, tailAt, tailRun, treeView } from '../../src/engine/skilltree';
+import { addFeeMul, applyBirth, exitFeeMul, nextCost, tailAt, tailRun, treeView } from '../../src/engine/skilltree';
+import { feeRate } from '../../src/engine/fees';
 import { talismanFx, talismanId, wardRefund } from '../../src/engine/talisman';
 import { closeBack, entryFee, exitFee, liqPrice } from '../../src/engine/futures';
 import { fixedInterest, interestDue } from '../../src/engine/selectors';

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { A, bare, kitOn, openFutures, tickN } from './helpers';
 import { liqPrice } from '../../src/engine/futures';
-import { popBonusAmt, popBonusRate } from '../../src/engine/skilltree';
+import { popBonusAmt, popBonusRate } from '../../src/engine/fees';
 import { trailStop } from '../../src/engine/kit';
 import type { GameState } from '../../src/engine/types';
 

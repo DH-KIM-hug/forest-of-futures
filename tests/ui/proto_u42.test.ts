@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures } from '../engine/helpers';
 import { balance } from '../../src/engine/data';
 import { forecast } from '../../src/engine/settlement';
-import { feeRate } from '../../src/engine/skilltree';
+import { feeRate } from '../../src/engine/fees';
 import { acornStops, fairOdds, keepDueMargin, oddsText, orderCtx } from '../../src/ui/proto/stops';
 import { opensInMin, openHeadsUp, spanText, untilHourMin } from '../../src/ui/proto/market';
 import { repayBuys, interestCut, STAMP_STEP } from '../../src/ui/proto/ledger';

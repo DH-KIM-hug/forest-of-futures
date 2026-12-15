@@ -12,7 +12,7 @@ import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { PLAIN_TRAIT } from '../../src/engine/liteTraits';
 import { interestDue, lenderLimit, netWorth } from '../../src/engine/selectors';
 import { forecast, settlementShort } from '../../src/engine/settlement';
-import { feeRate } from '../../src/engine/skilltree';
+import { feeRate } from '../../src/engine/fees';
 import type { GameState } from '../../src/engine/types';
 
 const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };

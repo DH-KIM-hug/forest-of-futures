@@ -5,7 +5,7 @@ import { createLiteGame } from '../../src/engine/lite';
 import { decayEffects, rollEvent } from '../../src/engine/events';
 import { migrate } from '../../src/engine/save';
 import { eventById } from '../../src/engine/data';
-import { openingEvent } from '../../src/engine/skilltree';
+import { openingEvent } from '../../src/engine/fees';
 
 type G = ReturnType<typeof createLiteGame>;
 /** 정산을 많이 지나며 사건을 굴리고, 새로 알린 사건 이름만 모은다 */

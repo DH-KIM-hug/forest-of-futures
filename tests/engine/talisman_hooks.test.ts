@@ -9,7 +9,7 @@ import { inAct2 } from '../../src/engine/act2';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { fixedInterest, interestDue, lenderRate } from '../../src/engine/selectors';
 import { forecast, settlementShort } from '../../src/engine/settlement';
-import { paidFeeRate } from '../../src/engine/skilltree';
+import { paidFeeRate } from '../../src/engine/fees';
 import { stockCushion, stockDividends } from '../../src/engine/stockFx';
 import { STOCKS, stockState, stockSummary } from '../../src/engine/stocks';
 import { barnExtra, comebackBonus, interestMul, lifelineAmt, talismanFx, talismanId, wardRefund, wealthBonus } from '../../src/engine/talisman';

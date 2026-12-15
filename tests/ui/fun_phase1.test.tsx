@@ -5,7 +5,7 @@ import { act, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RAMEN_LIQS } from '../../src/engine/futures';
-import { feeRate, paidFeeRate } from '../../src/engine/skilltree';
+import { feeRate, paidFeeRate } from '../../src/engine/fees';
 import type { TradeFinish } from '../../src/engine/tradeReplay';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';

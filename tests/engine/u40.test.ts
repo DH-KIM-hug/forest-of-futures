@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { A, bare, kitOn, openFutures, settleOnce, tickN } from './helpers';
 import { balance } from '../../src/engine/data';
-import { applyBirth, feeEventLeft, feeRate, freeTradesUsed, openingEvent, paidFeeRate } from '../../src/engine/skilltree';
+import { applyBirth } from '../../src/engine/skilltree';
+import { feeEventLeft, feeRate, freeTradesUsed, openingEvent, paidFeeRate } from '../../src/engine/fees';
 import { exitFee, liqPrice } from '../../src/engine/futures';
 import { createGame } from '../../src/engine/game';
 import { migrate } from '../../src/engine/save';

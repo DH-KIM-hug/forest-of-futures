@@ -1,5 +1,5 @@
 // 돌발 딜(재미 확장 6번, engine/inbox.ts)이 살림에 남긴 것을 읽는 자리. 셈만 한다(아무것도 바꾸지 않는다).
-// selectors.ts(이자, 한도), skilltree.ts(수수료), futures.ts(배율 상한)가 여기서 읽는다. 다른 엔진 파일을 끌어오지 않는 잎이다.
+// selectors.ts(이자, 한도), fees.ts(수수료), futures.ts(배율 상한)가 여기서 읽는다. 다른 엔진 파일을 끌어오지 않는 잎이다.
 // 어느 값도 시세와 청산 공식에는 닿지 않는다.
 import type { DebtId, LenderId, RunState } from './types';
 

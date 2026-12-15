@@ -4,7 +4,7 @@ import type { RunState } from './types';
 export function initialRunStats(): Record<string, any> {
   return {
     'borrow.shark2': 0, stamps: 0, 'stamps.shark2': 0,
-    // 첫 10거래 무료(2026-12-08): 새 생은 0 에서 센다. 이 칸이 없는 옛 저장은 끝난 거래 수로 어림한다(skilltree.ts freeTradesUsed, save.ts migrate)
+    // 첫 10거래 무료(2026-12-08): 새 생은 0 에서 센다. 이 칸이 없는 옛 저장은 끝난 거래 수로 어림한다(fees.ts freeTradesUsed, save.ts migrate)
     freeTradesUsed: 0,
   };
 }

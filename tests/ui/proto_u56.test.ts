@@ -1,7 +1,7 @@
 // U-56(회차 15): 숲 단타방, 등급 수수료, 연습 시세 날다람쥐의 벽시계, 한 번 누르기 정리
 import { describe, it, expect } from 'vitest';
 import { newRivals, stepRivals, positionHolders, LITE_TRADERS } from '../../src/ui/proto/rivals';
-import { tierFee, TIER_FEE_STEP, baseFeeRate } from '../../src/engine/skilltree';
+import { tierFee, TIER_FEE_STEP, baseFeeRate } from '../../src/engine/fees';
 import { SimFeed, SIM_FLY_EPOCH } from '../../src/engine/feed/simFeed';
 import { flyPrice } from '../../src/engine/feed/fly';
 import { createGame } from '../../src/engine/game';

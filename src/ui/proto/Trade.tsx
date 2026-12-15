@@ -26,7 +26,7 @@ import { comma } from '../../engine/util';
 import { clone } from '../../engine/game';
 import { marketById } from '../../engine/data';
 import { marginFromPct } from '../../engine/futures';
-import { feeRate } from '../../engine/skilltree';
+import { feeRate } from '../../engine/fees';
 import { inAct2 } from '../../engine/act2';
 import { price } from '../../engine/selectors';
 import type { Position } from '../../engine/types';
@@ -36,7 +36,7 @@ import { EXIT_PRESETS, acornStops, keepDueMargin, netForRoe, orderCtx, stopLabel
 import { closedInThisLife, ctxOfPosition, plans, reapplyPlan } from './exitPlan';
 import { swingOf, sessionOf, feeEventChip, SESSIONS, sessionHoursKst } from './market';
 import { sparkBoost } from './streak';
-import { feeEventLeft, openingEvent } from '../../engine/skilltree';
+import { feeEventLeft, openingEvent } from '../../engine/fees';
 import { chartModel, chartWins, fmtPrice, levRuler, marketTabs, MARGIN_PCTS, orderPreview, positionView, type PositionView } from '../vm/trade';
 import { fx } from './fx';
 import { ChartGlow, TradeMoments } from './fx/surfaces';

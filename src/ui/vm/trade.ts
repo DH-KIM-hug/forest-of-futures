@@ -5,7 +5,8 @@ import {
 } from '../../engine/futures';
 import { dealLevCap } from '../../engine/dealFx';
 import { traitLevLocked, traitLockText, traitMarketLocked } from '../../engine/liteTraits';
-import { addFeeMul, effectiveLevCaps, feeRate, openingEvent, paidFeeRate } from '../../engine/skilltree';
+import { addFeeMul } from '../../engine/skilltree';
+import { effectiveLevCaps, feeRate, openingEvent, paidFeeRate } from '../../engine/fees';
 import { inAct2 } from '../../engine/act2';
 import { price, refPrice } from '../../engine/selectors';
 import { comma } from '../../engine/util';

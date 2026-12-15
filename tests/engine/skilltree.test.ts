@@ -2,10 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { A, bare, fresh, kitOn, openFutures, settleOnce, tickN } from './helpers';
 import { balance, skillById, skillMeta, skillNodes } from '../../src/engine/data';
-import {
-  activeLevels, applyBirth, buyNode, canBuy, costAt, effectAt, effectiveLevCaps, effectRun, feeRate, has, nextCost,
-  nodeLevel, pickNode, treeView,
-} from '../../src/engine/skilltree';
+import { activeLevels, applyBirth, buyNode, canBuy, costAt, effectAt, effectRun, has, nextCost, nodeLevel, pickNode, treeView } from '../../src/engine/skilltree';
+import { effectiveLevCaps, feeRate } from '../../src/engine/fees';
 import { defaultSl } from '../../src/engine/kit';
 import { closeBack, entryFee, levCapNow, liqPrice, marginFromPct, waiverAvailable } from '../../src/engine/futures';
 import { lifelineAmt, talismanFx, talismanId, wardRefund, wealthBonus } from '../../src/engine/talisman';

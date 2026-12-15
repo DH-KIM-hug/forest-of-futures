@@ -9,7 +9,8 @@ import { LITE_TRAITS, PLAIN_TRAIT, TRAIT_FEATURES, drawTraitOffer, liteTraitById
 import { migrate } from '../../src/engine/save';
 import { interestDue, lenderLimit, lenderRate, livingDue, netWorth } from '../../src/engine/selectors';
 import { forecast } from '../../src/engine/settlement';
-import { exitFeeMul, feeEventLeft, feeRate, paidFeeRate, popBonusRate, popRateCap } from '../../src/engine/skilltree';
+import { exitFeeMul, popRateCap } from '../../src/engine/skilltree';
+import { feeEventLeft, feeRate, paidFeeRate, popBonusRate } from '../../src/engine/fees';
 import type { GameState } from '../../src/engine/types';
 
 afterEach(() => { TRAIT_FEATURES.leadroom = true; });
