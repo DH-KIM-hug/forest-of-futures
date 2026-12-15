@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createLiteGame, liteNewLife, liteStartRun } from '../../src/engine/lite';
 import { inAct2 } from '../../src/engine/act2';
+import { balance } from '../../src/engine/data';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { migrate } from '../../src/engine/save';
 import { totalDebt } from '../../src/engine/selectors';
@@ -48,6 +49,7 @@ describe('2막', () => {
     expect(totalDebt(g.run)).toBe(0);
     expect(g.run.cash).toBe(100_000);
     expect(g.run.futures.open).toBe(true);
+    expect(g.run.futures.levCap).toBe(balance.progression.futures.levCaps[0].cap);
     expect(g.run.shark2Open).toBe(true);
     expect(g.run.act2).toBe(true);
   });

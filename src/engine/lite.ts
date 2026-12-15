@@ -3,8 +3,8 @@
 import liteJson from '../../data/lite.json';
 import { act } from './actions';
 import { createGame, type NewGameOpts } from './game';
-import { balance } from './data';
 import { settleSec } from './pace';
+import { grantFuturesAccount } from './progression';
 import { netWorth } from './selectors';
 import { inAct2 } from './act2';
 import { applyLitePerks } from './liteFruit';
@@ -59,8 +59,8 @@ export function liteStartAct2(g: GameState): void {
   const run = g.run;
   for (const id of Object.keys(run.debts) as (keyof RunState['debts'])[]) run.debts[id] = { principal: 0, inherited: 0, overdue: 0 };
   run.cash = LITE.act2Cash;
-  // FRX 앱이 열린 채: 엔진 행동 openAccount 는 오소리에게 빌린 적이 있어야 열리므로(progression.ts) 같은 값을 바로 넣는다
-  if (!run.futures.open) { run.futures.open = true; run.futures.levCap = balance.progression.futures.levCaps[0].cap as number; }
+  // FRX 앱이 열린 채: 엔진 행동 openAccount 는 오소리에게 빌린 적이 있어야 열리므로 검사 없는 쪽으로 연다
+  if (!run.futures.open) grantFuturesAccount(run);
   applyLitePerks(g);
   offerLiteTraits(g);
   run.settleIn = settleSec(run);
