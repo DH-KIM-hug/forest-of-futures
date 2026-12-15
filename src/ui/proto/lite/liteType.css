@@ -16,13 +16,6 @@
 /* ── 숲 게시판 ── */
 .pr.lite .fb-face.news b { font-size: 11px; }
 
-/* ── 환생 나무 ── */
-.pr.lite .pr-tree .tr-paths small { font-size: 11px; line-height: 1.2; white-space: normal; }
-.pr.lite .pr-tree .nd em { font-size: 11px; max-width: 50px; white-space: normal; word-break: keep-all; text-align: center; }
-/* 선택 고리(outline 3px, 간격 2px)가 원 밑 5px까지 내려온다. 두 줄 이름의 첫 줄이 그 선에 걸리지 않게 이름만 내린다(선택된 노드만). 배치(relative)라 원과 다른 노드 자리는 그대로 */
-.pr.lite .pr-tree .nd.sel em { position: relative; top: 6px; }
-.pr.lite .pr-tree .tr-info .buy small { font-size: 11px; line-height: 1.2; }
-
 /* ── 지도 핀, 띠, 타일 글(라이트에서 보이는 자리) ── */
 .pr.lite .pr-tile .cap u { font-size: 11px; }
 

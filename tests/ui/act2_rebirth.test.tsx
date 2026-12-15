@@ -5,7 +5,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { liteScene } from '../../src/ui/proto/lite/liteDev';
-import { liteDevPick } from '../../src/engine/liteEndings';
+import { liteDevPick, LITE_ENDING_TOTAL } from '../../src/engine/liteEndings';
+import { liteSeenCount } from '../../src/engine/liteFruit';
 import { useGame } from '../../src/store/gameStore';
 import { useProto } from '../../src/ui/proto/protoStore';
 import { EndingFlow } from '../../src/ui/proto/Ending';
@@ -26,18 +27,19 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-function rebirthText(g: GameState): string {
+function rebirthHost<T>(g: GameState, read: (host: HTMLElement) => T): T {
   useGame.getState().setGame(g);
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
   try {
     act(() => root.render(<EndingFlow />));
-    return host.querySelector('.re-top')?.textContent ?? '';
+    return read(host);
   } finally {
     act(() => root.unmount());
     host.remove();
   }
 }
+const rebirthText = (g: GameState): string => rebirthHost(g, (host) => host.querySelector('.re-top')?.textContent ?? '');
 
 describe('2막의 화면', () => {
   it('2막 생의 환생 화면 글', () => {
@@ -49,6 +51,21 @@ describe('2막의 화면', () => {
     const act2 = rebirthText(withClear(liteScene('lite_rebirth', fresh())));
     expect(act2).toContain('장부가 비어 있다. 까마귀 문자가 먼저 와 있다.');
     expect(act2).not.toContain('장부에 40만');
+  });
+
+  it('환생 화면에는 나무와 열매가 없고, 도감 한 줄과 지난 생과 시작 단추가 남는다(U-90)', () => {
+    const g = liteScene('lite_rebirth', fresh());
+    const seen = liteSeenCount(g.family.liteBook);
+    rebirthHost(g, (host) => {
+      expect(host.querySelector('[data-tree]')).toBeNull();
+      expect(host.querySelector('[data-fruit-award]')).toBeNull();
+      expect(host.querySelector('.fruit-ic')).toBeNull();
+      expect(host.textContent).not.toMatch(/열매|나무|가지/);
+      expect(host.querySelector('[data-rebirth-book]')?.textContent).toMatch(new RegExp(`^도감 ${seen} / ${LITE_ENDING_TOTAL}, `));
+      expect(host.querySelector('.re-stat')?.textContent).toMatch(/^지난 생: 정산 \d+번/);
+      expect(host.querySelector('[data-rank-rebirth]')).toBeTruthy();
+      expect(host.querySelector('[data-next-life]')?.textContent).toMatch(/번째 생 시작$/);
+    });
   });
 
   it('2막 생의 아침 만화에는 추심원의 이자 말이 없다', () => {

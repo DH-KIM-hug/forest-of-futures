@@ -197,7 +197,6 @@ export function liteScene(name: string, base: GameState): GameState {
       g.run.cash = 0; g.run.debts.shark1.overdue = 1; g.run.settleIn = 1;
       stepMut(g, { type: 'tick', tick: { n: g.run.tick + 1, st: 'open', p: Object.fromEntries(Object.entries(g.run.prices).map(([k, v]) => [k, [v, 1, 0.5] as [number, number, number]])) } });
       if (g.run.over) { A(g, { type: 'estateNext' }); A(g, { type: 'inherit', branch: 'renounce' }); }
-      g.family.fruit = new URLSearchParams(window.location.search).get('pfruit') ? +new URLSearchParams(window.location.search).get('pfruit')! : 4; // 라이트 나무의 열매(U-62)
       return g;
     }
     case 'lite_end': case 'lite_book': {
@@ -209,7 +208,7 @@ export function liteScene(name: string, base: GameState): GameState {
       const pre = name === 'lite_book' ? 14 : +(q.get('pseen') ?? 0);
       if (pre > 0) { g.family.liteBook ??= {}; for (const e of [...liteEndings].reverse().filter((x) => x.id !== want).slice(0, pre)) g.family.liteBook[e.id] = { count: 1, firstAt: 1 }; }
       if (want && liteEndingById[want]) liteDevPick.id = want;
-      if (want && liteEndingById[want] && q.get('prepeat') === '1') (g.family.liteBook ??= {})[want] = { count: 1, firstAt: 1 }; // 다시 본 엔딩(열매 0)
+      if (want && liteEndingById[want] && q.get('prepeat') === '1') (g.family.liteBook ??= {})[want] = { count: 1, firstAt: 1 }; // 다시 본 엔딩
       useUpCapital(g);
       g.run.cash = 0; g.run.debts.shark1.overdue = 1; g.run.settleIn = 1;
       stepMut(g, { type: 'tick', tick: { n: g.run.tick + 1, st: 'open', p: Object.fromEntries(Object.entries(g.run.prices).map(([k, v]) => [k, [v, 1, 0.5] as [number, number, number]])) } });

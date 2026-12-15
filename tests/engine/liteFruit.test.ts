@@ -12,7 +12,7 @@ import { liteDevPick, liteEndings, LITE_ENDING_TOTAL } from '../../src/engine/li
 import { CLEAR_ID, COMPLETE_ID, GIFT_PAIRS, MILESTONES, liteSeenCount, litePerks, nextMilestone, recordLiteReward } from '../../src/engine/liteFruit';
 import { buyNode, canBuy, costAt, nextCost, treeWallet } from '../../src/engine/skilltree';
 import { totalDebt, interestDue } from '../../src/engine/selectors';
-import { giftText, nextText, rebirthFruit } from '../../src/ui/proto/lite/fruitText';
+import { nextText } from '../../src/ui/proto/lite/fruitText';
 import { repayBuys } from '../../src/ui/proto/ledger';
 import type { GameState } from '../../src/engine/types';
 
@@ -47,8 +47,6 @@ describe('열매: 새 엔딩만', () => {
     expect(g2.pendingEnding!.isNew).toBe(false);
     expect(g2.pendingEnding!.lite!.reward!.fruit).toBe(0);
     expect(g2.family.fruit).toBe(1);
-    expect(rebirthFruit(g2.pendingEnding).main).toBe('새 엔딩 없음');
-    expect(rebirthFruit(g.pendingEnding).main).toBe('이번 생에 새 엔딩 1개');
   });
 });
 
@@ -87,7 +85,6 @@ describe('공짜 가지(죽은 모양에 맞는 노드)', () => {
     dieLite(g, 'LE02');
     const r = g.pendingEnding!.lite!.reward!;
     expect(r.gift).toMatchObject({ node: 'B1', kind: 'open', level: 1 });
-    expect(giftText(r.gift!)).toBe('「한 번 버티기」 열림');
     expect(g.family.skill.B1).toBe(1);
     expect(g.family.fruit).toBe(1); // 열매는 따로
     const h = createLiteGame();
@@ -198,13 +195,13 @@ describe('라이트 화면에 황금 도토코인이 없다', () => {
       expect(src, f).not.toMatch(/황금/);
     }
   });
-  it('갚으러 가는 단추 글, 은퇴 글, 환생 줄, 엔딩 데이터 글에 황금과 가운데점이 없다', () => {
+  it('갚으러 가는 단추 글, 은퇴 글, 엔딩 데이터 글에 황금과 가운데점이 없다', () => {
     const g = createLiteGame();
     liteAfterLoan(g);
     g.run.cash = 300_000;
     const t = repayBuys(g, 0)!.text;
     expect(t).not.toMatch(/황금/);
-    const texts = [t, rebirthFruit(null).main, ...rebirthFruit(null).sub, ...MILESTONES.flatMap((m) => [m.name, m.text])];
+    const texts = [t, ...MILESTONES.flatMap((m) => [m.name, m.text])];
     for (const e of liteEndings) { const gift = (e as { gift?: { line: string } }).gift; if (gift) texts.push(gift.line); }
     for (const x of texts) { expect(x).not.toMatch(/황금|·/); }
   });

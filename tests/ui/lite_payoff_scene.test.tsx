@@ -36,7 +36,7 @@ it('첫 완납 대사에만 영수증과 남은 돈이 붙는다', () => {
   startWith(25_000);
   const clear = () => useProto.getState().scenes.find(sc => sc.id === 'clear')!;
   expect(clear().lines.slice(-4).map(l => l.text)).toEqual([
-    '완납 영수증을 받았다. 열매 한 알은 나무에.', '완납 손님 전용 단추요. 이제 선수시네.', CROW_WELCOME, '다음 도장까지 75,000 도토리.',
+    '완납 영수증을 받았다.', '완납 손님 전용 단추요. 이제 선수시네.', CROW_WELCOME, '다음 도장까지 75,000 도토리.',
   ]);
   expect(clear().choices?.map(c => c.label)).toEqual(['계속하기']);
   clear().choices![0].run();

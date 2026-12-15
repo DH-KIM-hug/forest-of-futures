@@ -1,24 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useGame } from '../../store/gameStore';
-import { comma } from '../../engine/util';
 import { lifeNo } from './model';
 import { rebirthOverride } from './dev';
 import { sprite } from './sprites';
-import { activeLevels, popRateAt, popRateCap, treeView, type NodeView } from '../../engine/skilltree';
-import { flyIcons, reduced } from './fx';
-import { later } from './audio';
-import { nodeOdds, treeOddsLine } from './odds';
-import { marketById, skillById } from '../../engine/data';
-import { play } from './audio';
 import { RankRebirth } from './RankingBoard';
 import { LiteEndingCard } from './lite/LiteEnding';
 import { despairThenRebirth } from './lite/liteBeats';
-import { FruitIcon, FRUIT_SVG } from './lite/Fruit';
-import { liteClue, nextDetail, nextText, rebirthFruit, seenOf } from './lite/fruitText';
-import { treeWallet } from '../../engine/skilltree';
-import { GIFT_PAIRS } from '../../engine/liteFruit';
+import { nextText, seenOf } from './lite/fruitText';
 import { inAct2 } from '../../engine/act2';
-import { LITE_ENDING_TOTAL, liteEndingById } from '../../engine/liteEndings';
+import { LITE_ENDING_TOTAL } from '../../engine/liteEndings';
 
 /** 엔딩 카드 → 환생(상속포기 갈래 자동) → 다음 생. */
 export function EndingFlow() {
@@ -37,7 +27,7 @@ export function EndingFlow() {
   if (e.step === 'statement') return <div className="pr-end"><p className="sub">…</p></div>;
   const run = g.run;
   return (
-    <div className="pr-end re tree" role="dialog" aria-label="환생">
+    <div className="pr-end re" role="dialog" aria-label="환생">
       <div className="re-top">
         <img src={sprite('hero')!.src} alt="" width={42} height={56} />
         <div>
@@ -45,139 +35,10 @@ export function EndingFlow() {
           <p>{inAct2(g) ? '폰 화면이 꺼졌다가 켜진다. 장부가 비어 있다. 까마귀 문자가 먼저 와 있다.' : '폰 화면이 꺼졌다가 켜진다. 손에 오소리의 봉투, 장부에 40만. 또 그 아침이다.'}</p>
         </div>
       </div>
-      {(() => {
-        // 나무는 엔딩 도감으로 자란다(U-62). 새 엔딩마다 열매 하나
-        const fr = rebirthFruit(g.pendingEnding);
-        return (
-          <div className={'award fruit' + (fr.fruit > 0 ? '' : ' none')} data-award={fr.fruit} data-fruit-award={fr.fruit}>
-            <FruitIcon size={34} className="coin" />
-            <span>{fr.main}{fr.sub.map((t, i) => <small key={i}><br />{t}</small>)}<small className="nx"><br />도감 {seenOf(g)} / {LITE_ENDING_TOTAL}, {nextText(seenOf(g))}</small></span>
-            <b>+{fr.fruit}</b>
-          </div>
-        );
-      })()}
-      <SkillTree />
+      <p className="re-book" data-rebirth-book>도감 {seenOf(g)} / {LITE_ENDING_TOTAL}, {nextText(seenOf(g))}</p>
       <p className="re-stat">지난 생: 정산 {run.settleNo}번, 거래 {run.futures.closedTrades}건, 청산 {(run.stats.liqCount as number | undefined) ?? 0}번</p>
       <RankRebirth />
       <button className="go" data-next-life onClick={() => { if (act({ type: 'nextGeneration' }).ok) rebirthOverride(); }}>{lifeNo(g) + 1}번째 생 시작</button>
     </div>
-  );
-}
-
-const PATHS: { id: 'A' | 'B' | 'C'; name: string; sub: string }[] = [
-  { id: 'A', name: '단타꾼', sub: '빨리 들어가고 빨리 나온다' },
-  { id: 'B', name: '고배율꾼', sub: '크게 걸고 크게 망한다' },
-  { id: 'C', name: '버티는 자', sub: '손실을 줄이고 오래 버틴다' },
-];
-const COLX = { A: 17, B: 50, C: 83 } as const;
-const ROWY = [91, 73, 54, 34, 13]; // 단계 0(뿌리) ~ 4, 아래에서 위로 자란다
-const posOf = (v: NodeView): { x: number; y: number } => {
-  if (v.tier === 0) return { x: 50, y: ROWY[0] };
-  const x = COLX[v.path as 'A' | 'B' | 'C'];
-  // 3단계는 가지가 둘로 갈라진다(a 가 왼쪽)
-  return { x: v.tier === 3 ? x + (v.id.endsWith('a') ? -8.5 : 8.5) : x, y: ROWY[v.tier] };
-};
-const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
-/** 켜고 끄는 노드의 숫자 꼬리 표기(U-39 ⑨) */
-const tailFmt = (id: string, x: number): string =>
-  id === 'A3a' ? `+${Math.round(x)}초` : id === 'B3b' || id === 'B3a' || id === 'B2' ? `${(x * 100).toFixed(1)}%` : id === 'C4' ? `+${(x * 100).toFixed(1)}%p` : `−${(x * 100).toFixed(1)}%`;
-/** 노드 효과 한 줄: 지금 → 다음 */
-function effectText(v: NodeView): string {
-  // 뿌리(U-50): 고비 보상이 먼저(판에서 보이는 것), 수수료 꼬리는 뒤에
-  if (v.id === 'R') return `고비 보상 넣은 돈의 ${v.level > 0 ? pct(popRateAt(v.level)) : '없음'} → ${pct(popRateAt(v.level + 1))} (상한 ${pct(popRateCap())}). ${v.tail ? `10배 이하 수수료 ${v.level > 0 ? tailFmt(v.id, v.tail.now) : '0'}${v.tail.next !== null ? ` → ${tailFmt(v.id, v.tail.next)}` : ''}` : ''}`;
-  if (v.tail) return `${v.tail.text} ${v.level > 0 ? `지금 ${tailFmt(v.id, v.tail.now)}` : '열면'}${v.tail.next !== null ? ` → ${tailFmt(v.id, v.tail.next)}` : ''}`;
-  if (v.kind !== 'scaled') return v.level > 0 ? '열림' : '';
-  const what = v.id === 'C2' ? '청산 때 돌려받는 증거금' : v.id === 'B1' ? '청산 직전 대신 넣어 주는 증거금' : '거래 수수료';
-  const sign = v.id === 'C2' || v.id === 'B1' ? '' : '−';
-  return `${what} ${sign}${pct(v.effect)}${v.nextEffect !== null ? ` → ${sign}${pct(v.nextEffect)}` : ''} (상한 ${sign}${pct(v.cap ?? 0)})`;
-}
-
-/** 영구 스킬트리(docs/gdd/SKILLTREE_TRADE.md): 뿌리에서 세 가지가 뻗는 나무 한 그루. 환생 화면에서만 산다. 산 노드는 지금 시작하는 생부터 켜진다. */
-function SkillTree() {
-  const g = useGame((s) => s.g);
-  const act = useGame((s) => s.act);
-  const [sel, setSel] = useState<string>('R');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
-  const nodes = treeView(g);
-  const byId = Object.fromEntries(nodes.map((v) => [v.id, v]));
-  const cur = byId[sel] ?? nodes[0];
-  const gold = treeWallet(g); // 열매(U-62)
-  const edges: [string, string][] = [];
-  for (const v of nodes) for (const r of skillById[v.id].requires) edges.push([r, v.id]);
-  const active = activeLevels(g);
-  const od = nodeOdds(active, cur.id, cur.level);
-  /** 레벨이 오른 순간(U-50): 열매가 터지고, 황금이 날아가 박히고, "Lv2 → Lv3"이 솟고, 효과 줄이 금빛으로 바뀐다 */
-  const [up, setUp] = useState<{ k: number; id: string; from: number; to: number; was: string } | null>(null);
-  const goldRef = useRef<HTMLSpanElement>(null);
-  const buy = () => {
-    const from = cur.level, was = effectText(cur);
-    const fromRect = goldRef.current?.getBoundingClientRect() ?? null;
-    const r = act({ type: 'treeBuy', id: cur.id });
-    if (!r.ok) { play('insufficient'); setMsg(r.msg ?? '살 수 없다'); return; }
-    setMsg(null);
-    const id = cur.id;
-    const toEl = document.querySelector(`[data-node="${id}"] i`);
-    flyIcons(`<span style="display:block;width:20px;height:20px">${FRUIT_SVG}</span>`, fromRect, toEl?.getBoundingClientRect() ?? null, Math.min(6, 2 + from), { size: 20 });
-    play('new_equipment');
-    later(reduced() ? 0 : 520, () => { setUp((u) => ({ k: (u?.k ?? 0) + 1, id, from, to: from + 1, was })); play(from === 0 ? 'win_fanfare' : 'milestone_up'); if (from > 0) later(160, () => play('goal_complete')); });
-  };
-  useEffect(() => { if (!up) return; const t = window.setTimeout(() => setUp(null), 2600); return () => window.clearTimeout(t); }, [up?.k]);
-  const pick = () => { const r = act({ type: 'treePick', id: cur.id }); if (r.ok) play('ui_tap'); };
-  return (
-    <section className="pr-tree" data-tree aria-label="스킬트리">
-      <div className="tr-h"><b>거래의 나무</b><span className="gold fruit" data-gold={gold} data-fruit={gold} ref={goldRef}><FruitIcon size={18} className="coin" />{`열매 ${comma(gold)}개`}</span></div>
-      <p className="tr-odds" data-tree-odds>{treeOddsLine(active)}</p>
-      <p className="tr-fruit" data-tree-fruit>새 엔딩을 볼 때마다 열매가 하나 열린다. {nextDetail(seenOf(g))}</p>
-      <div className="tr-paths">{PATHS.map((p) => <span key={p.id} className={'p-' + p.id}><b>{p.name}</b><small>{p.sub}</small></span>)}</div>
-      <div className="tr-box">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {edges.map(([a, b]) => { const A = posOf(byId[a]), B = posOf(byId[b]); const on = byId[a].level > 0 && byId[b].level > 0; return <line key={a + b} x1={A.x} y1={A.y} x2={B.x} y2={B.y} className={on ? 'on' : ''} vectorEffect="non-scaling-stroke" />; })}
-        </svg>
-        {nodes.map((v) => {
-          const p = posOf(v);
-          const cls = 'nd p-' + v.path + (v.level > 0 ? ' own' : '') + (v.canBuy ? ' can' : '') + (v.level > 0 && !v.picked ? ' off' : '') + (v.id === sel ? ' sel' : '') + (up?.id === v.id ? ' lvup' : '');
-          return (
-            <button key={v.id} className={cls} data-node={v.id} data-level={v.level} style={{ left: `${p.x}%`, top: `${p.y}%` }} onClick={() => { setSel(v.id); setMsg(null); setHint(null); play('ui_tap'); }}
-              aria-label={`${v.name}${v.level > 0 ? ` 레벨 ${v.level}` : ' 잠김'}`}>
-              <i key={up?.id === v.id ? 'u' + up.k : 'n'}>{v.level > 0 ? (v.kind === 'scaled' || v.tail ? v.level : '✓\uFE0E') : v.cost ?? ''}</i>
-              <em>{v.name}</em>
-              {up?.id === v.id && <span key={'f' + up.k} className="lvf" aria-hidden="true">{up.from === 0 ? '열림!' : `Lv${up.from} → ${up.to}`}</span>}
-              {up?.id === v.id && !reduced() && <span key={'s' + up.k} className="spark" aria-hidden="true">{Array.from({ length: 8 }, (_, j) => <u key={j} style={{ ['--a' as string]: `${j * 45}deg` }} />)}</span>}
-            </button>
-          );
-        })}
-      </div>
-      <div className="tr-info" data-info={cur.id}>
-        <div className="l">
-          <b>{cur.name}{cur.level > 0 && (cur.kind === 'scaled' || cur.tail) ? ` Lv${cur.level}` : ''}</b>
-          <p>{cur.desc}</p>
-          {effectText(cur) && (cur.kind === 'scaled' || cur.tail) && <small key={up?.id === cur.id ? 'e' + up.k : 'e'} className={up?.id === cur.id ? 'just' : ''} data-effect>{effectText(cur)}</small>}
-          {up?.id === cur.id && <small className="lvnote" data-lvup={up.to} role="status">{up.from === 0 ? '다음 생부터 거래에서 켜진다.' : `Lv${up.to}. 다음 생의 거래가 이만큼 달라진다.`}</small>}
-          {/* 이 노드가 예시 한 판(5만 200배, 익절 · 손절 ±15,500)을 얼마나 바꾸는가(U-42 ④): 수수료가 기울인 승률을 지금 → 다음 레벨로. 시세는 그대로다 */}
-          {od && cur.cost !== null && <small className={'odds' + ((od.next.p ?? 0) < (od.now.p ?? 0) ? ' worse' : '')} data-odds={cur.id}>{od.text}</small>}
-          {cur.level > 0 && !cur.picked && <small>짝 가지가 켜져 있다. 한 생에 하나만.</small>}
-          {msg && <small className="bad">{msg}</small>}
-        </div>
-        {cur.level > 0 && cur.pair && !cur.picked
-          ? <button className="buy on" data-pick onClick={pick}><span>이번 생에 켠다</span></button>
-          : cur.cost !== null
-            ? <button className={'buy' + (cur.canBuy ? ' on' : '')} data-buy disabled={!cur.canBuy} onClick={buy}><span>{cur.level > 0 ? '키운다' : '연다'}</span><small>{cur.canBuy ? `열매 ${cur.cost}개` : cur.reason ?? ''}</small></button>
-            : <span className="have">열림</span>}
-      </div>
-      {(() => {
-        // 이 가지를 공짜로 여는 엔딩(U-62). 봤으면 제목, 못 봤으면 ????
-        const ends = GIFT_PAIRS.filter((x) => x.node === cur.id);
-        if (!ends.length) return null;
-        const book = g.family.liteBook ?? {};
-        return (
-          <div className={'tr-ends p-' + cur.path} data-gift-ends={cur.id}>
-            <b>이 가지를 여는 엔딩</b>
-            <span>{ends.map((x) => <button key={x.ending} className={book[x.ending] ? 'got' : ''} data-end={x.ending} data-got={book[x.ending] ? '1' : '0'} onClick={() => { play('ui_tap'); setHint(book[x.ending] ? `「${liteEndingById[x.ending].title}」 ${liteEndingById[x.ending].lines.join(' ')}` : `???? ${liteClue(liteEndingById[x.ending].w, (c) => marketById[c]?.name ?? c)} 망하면 이 가지가 공짜로 열린다.`); }}>{book[x.ending] ? liteEndingById[x.ending].title : '????'}</button>)}</span>
-            {hint && <small data-end-hint>{hint}</small>}
-          </div>
-        );
-      })()}
-    </section>
   );
 }

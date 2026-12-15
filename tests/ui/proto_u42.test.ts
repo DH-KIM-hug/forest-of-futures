@@ -1,11 +1,10 @@
-// U-42(회차 5) 화면 쪽: 장에 맞춘 출구 · 수수료가 기울인 승률(주문 줄 · 나무) · 정산 빼고 전부 · 정산 빼고 갚기 · 본장까지 남은 시간 · 연달아 이긴/진 판의 줄 · 들고 있는 동안 굴린 돈.
+// U-42(회차 5) 화면 쪽: 장에 맞춘 출구 · 수수료가 기울인 승률(주문 줄) · 정산 빼고 전부 · 정산 빼고 갚기 · 본장까지 남은 시간 · 연달아 이긴/진 판의 줄 · 들고 있는 동안 굴린 돈.
 import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures } from '../engine/helpers';
-import { balance, skillById } from '../../src/engine/data';
+import { balance } from '../../src/engine/data';
 import { forecast } from '../../src/engine/settlement';
 import { feeRate } from '../../src/engine/skilltree';
 import { acornStops, fairOdds, keepDueMargin, oddsText, orderCtx } from '../../src/ui/proto/stops';
-import { betOdds, nodeOdds, treeOddsLine, REF_BET } from '../../src/ui/proto/odds';
 import { opensInMin, openHeadsUp, spanText, untilHourMin } from '../../src/ui/proto/market';
 import { repayBuys, interestCut, STAMP_STEP } from '../../src/ui/proto/ledger';
 import { STORY } from '../../src/ui/proto/text';
@@ -25,31 +24,6 @@ describe('수수료가 기울인 승률 (U-42 ④)', () => {
     expect(oddsText(fairOdds(free))).toBeNull();
     expect(fairOdds(paid)!).toBeCloseTo(0.5 - 2000 / 15_500, 2); // 0.5 − (한쪽 수수료 ÷ 건 돈)
     expect(oddsText(fairOdds(paid))).toBe('익절 37 : 손절 63');
-  });
-  it('나무: 0.02% 에서 노드 없이 37.1% · 판당 −4,000, 단골 수수료 Lv1 → 38.1% · −3,700(봉으로 센 값 36.8~38.8%). U-46 의 0.01% 에서는 43.5% · −2,000 → 44.0% · −1,850(봉 43.4~44.2%)', () => {
-    const bare0 = betOdds({}, 0.0002);
-    expect(bare0.p! * 100).toBeCloseTo(37.1, 1); expect(bare0.ev).toBe(-4000); expect(bare0.ratePct).toBeCloseTo(0.02, 6);
-    const a1 = betOdds({ R: 1, A1: 1 }, 0.0002);
-    expect(a1.p! * 100).toBeCloseTo(38.1, 1); expect(a1.ev).toBe(-3700);
-    expect(betOdds({}, 0).p!).toBeCloseTo(0.5, 3);
-    const b1 = betOdds({}, 0.0001), b2 = betOdds({ R: 1, A1: 1 }, 0.0001);
-    expect(b1.p! * 100).toBeCloseTo(43.5, 1); expect(b1.ev).toBe(-2000); expect(b2.p! * 100).toBeCloseTo(44.0, 1); expect(b2.ev).toBe(-1850);
-  });
-  it('노드 설명: 수수료 노드는 지금 → 다음 승률을 적고, 그 판을 안 바꾸는 노드는 적지 않는다. 어떤 노드도 반반을 넘기지 못한다', () => {
-    const own = { R: 1 };
-    const a1 = nodeOdds(own, 'A1', 0)!;
-    expect(a1.text).toMatch(/익절 확률 43\.5% → 44\.0%\n한 거래 평균 −2,000 → −1,850/); // U-46: 끝난 뒤 수수료 0.01%
-    // U-47: B1(한 번 버티기)은 수수료를 건드리지 않는다 — 이 판의 승률도 그대로라 적지 않는다
-    for (const id of ['R', 'A3a', 'B1', 'B2', 'B3a', 'B4', 'C3a', 'C4']) expect(nodeOdds(own, id, id === 'R' ? 1 : 0)).toBeNull();
-    // 비상금 주머니는 보험료(+0.01%p)만큼 이 판을 더 기울인다 — 그것도 적는다
-    const c2 = nodeOdds({ R: 1, C1: 1 }, 'C2', 0)!;
-    expect(c2.next.p!).toBeLessThan(c2.now.p!);
-    // 전부 100레벨씩 올려도 반반에는 못 미친다(수수료는 0이 되지 않는다)
-    const all = Object.fromEntries(Object.keys(skillById).filter((k) => k !== 'C2' && k !== 'A3a' && k !== 'B3b' && k !== 'C3a').map((k) => [k, 100]));
-    expect(betOdds(all).p!).toBeLessThan(0.5);
-    expect(treeOddsLine(own)).toMatch(/수수료 0\.01%\. 5만 200배, 익절과 손절을 ±15,500에 걸면 익절 44 : 손절 56/); // U-46: 「이자 한 번 걸기」 이름 없이 · 0.01%
-    expect(treeOddsLine({ R: 1, A1: 5, A4: 5 })).toMatch(/익절 46 : 손절 54 \(나무 없이는 44 : 56\)/);
-    expect(REF_BET).toMatchObject({ margin: 50_000, lev: 200, claim: 15_500 });
   });
 });
 

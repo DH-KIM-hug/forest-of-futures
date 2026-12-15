@@ -35,11 +35,10 @@ describe('장면 건너뛰기: 파산 장면은 엔딩에 닿는다', () => {
     expect(g.run.over).toBe(true);
     expect(Object.keys(g.family.liteBook ?? {}).length).toBeGreaterThanOrEqual(14);
   });
-  it('lite_rebirth 는 파산을 지나 환생 화면의 나무까지 간다(열매 4)', () => {
+  it('lite_rebirth 는 파산을 지나 환생 화면까지 간다', () => {
     const g = liteScene('lite_rebirth', fresh());
     expect(g.run.over).toBe(true);
     expect(g.estate?.step).toBe('tree');
-    expect(g.family.fruit).toBe(4);
   });
   it('lite_broke 는 정산 종이 치면 파산한다(3초 뒤)', () => {
     const g = liteScene('lite_broke', fresh());

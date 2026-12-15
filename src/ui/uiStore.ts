@@ -15,7 +15,7 @@ export type Sheet =
   | { k: 'visit' }
   | { k: 'futuresOpen' }
   | null;
-export type Overlay = null | 'archive' | 'board' | 'tree' | 'away';
+export type Overlay = null | 'archive' | 'board' | 'away';
 
 interface UI {
   sheet: Sheet;

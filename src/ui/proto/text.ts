@@ -37,10 +37,10 @@ export function lossRunLines(o: { sum: number; spins: number | null; due: number
 /** 가문이 처음 빚을 다 갚은 날(U-89)부터 까마귀가 먼저 문자를 보낸다. 2막의 새 생도 이 문자로 연다 */
 export const CROW_WELCOME = '[까마귀 대부] 깨끗한 신용 축하드립니다. 까마귀 대부는 언제든 열려 있습니다.';
 
-/** 다 갚은 장면 끝의 영수증: 열매 한 알, 오소리 대부의 완납 선물 한 줄, 까마귀의 문자, 다음 도장까지 남은 돈 */
+/** 다 갚은 장면 끝의 영수증: 오소리 대부의 완납 선물 한 줄, 까마귀의 문자, 다음 도장까지 남은 돈 */
 export function receiptLines(debtFreeCash: number): Line[] {
   const left = SAVINGS[0].at - Math.floor(debtFreeCash);
-  const lines = [L('note', '완납 영수증을 받았다. 열매 한 알은 나무에.'), L('boss', '완납 손님 전용 단추요. 이제 선수시네.'), L('sms', CROW_WELCOME)];
+  const lines = [L('note', '완납 영수증을 받았다.'), L('boss', '완납 손님 전용 단추요. 이제 선수시네.'), L('sms', CROW_WELCOME)];
   if (left > 0) lines.push(L('note', `다음 도장까지 ${man(left)} 도토리.`));
   return lines;
 }

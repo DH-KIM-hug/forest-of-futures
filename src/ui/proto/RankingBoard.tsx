@@ -285,7 +285,7 @@ export function RankRebirth() {
   const named = useRank((s) => !!s.name);
   const net = useGame((s) => s.net);
   const locked = useUnlock((s) => !s.rec);
-  const ask = !named && !locked && (rankOffReason(net) === null || pdev === 'rebirth' || pdev === 'tree');
+  const ask = !named && !locked && (rankOffReason(net) === null || pdev === 'rebirth');
   return (
     <div className="rk-rebirth" data-rank-rebirth>
       {ask && <RankNameAsk compact />}

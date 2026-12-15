@@ -171,9 +171,6 @@
 .pr-end.re .card { position: relative; z-index: 1; padding: 28px 16px 16px; text-align: center; background: var(--card); animation-delay: .2s; }
 .pr-end.re h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; }
 .pr-end.re .line { margin: 4px 0 12px; }
-.pr-end .award { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; border-radius: 14px; background: #FFF3C4; border: 2.5px solid var(--o); font-size: 14px; font-weight: 700; }
-.pr-end .award b { font-family: var(--font-display); font-weight: 400; font-size: 30px; color: #8A6410; }
-.pr-end .award .coin { width: 30px; height: 30px; border-radius: 50%; background: var(--gold); border: 2.5px solid var(--o); box-shadow: inset 0 0 0 4px #F3D774; animation: coinSpin 1.6s .5s ease-in-out 2; }
 .pr-end .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .pr-end .stats div { padding: 6px 8px; border-radius: 10px; background: #fff; border: 2px solid rgba(74, 70, 64, .3); display: flex; flex-direction: column; }
 .pr-end .stats small { font-size: 12px; color: var(--sub); } .pr-end .stats b { font-family: var(--font-display); font-weight: 400; font-size: 17px; }
@@ -219,7 +216,6 @@
 @keyframes redFlash { 0% { background: rgba(200, 85, 61, .45); } 30% { background: rgba(200, 85, 61, .2); } 85% { opacity: 1; } 100% { background: rgba(200, 85, 61, 0); opacity: 0; } }
 @keyframes sunrise { from { transform: translateY(120px); opacity: 0; } }
 @keyframes sprout { from { transform: translateY(30px) scale(.6); opacity: 0; } }
-@keyframes coinSpin { 50% { transform: scaleX(.15); } }
 
 @media (prefers-reduced-motion: reduce) {
   .pr *, .pr *::before, .pr *::after { animation-duration: .15s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .15s !important; }
@@ -419,45 +415,14 @@
 /* 웅얼거림 대사(U-36): 아직 안 나온 글자는 자리만 차지한다(줄바꿈이 흔들리지 않게) */
 .untyped { opacity: 0; }
 
-/* ── U-38 환생 화면: 거래의 나무(SKILLTREE_TRADE.md) ── */
-.pr-end.re.tree { gap: 9px; padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px); justify-content: flex-start; }
-.pr-end.re.tree > :first-child { margin-top: 0; } .pr-end.re.tree > :last-child { margin-bottom: 0; }
+/* ── U-38 환생 화면 ── */
+.pr-end.re { gap: 9px; padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px); }
 .pr-end .re-top { display: flex; align-items: center; gap: 10px; width: 100%; }
 .pr-end .re-top img { flex: 0 0 auto; animation: breathe 2.4s ease-in-out infinite; }
 .pr-end .re-top h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 22px; line-height: 1.1; }
 .pr-end .re-top p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; color: #6B4A35; }
-.pr-end.tree .award { width: 100%; justify-content: space-between; padding: 6px 12px; text-align: left; line-height: 1.25; }
-.pr-end.tree .award span { flex: 1; font-size: 13px; } .pr-end.tree .award small { font-size: 11px; color: var(--sub); }
-.pr-end.tree .award b { font-size: 26px; } .pr-end.tree .award b.sm { font-size: 15px; color: var(--o); }
+.pr-end .re-book { margin: 0; font-size: 13px; font-weight: 700; color: #6B4A35; }
 .pr-end .re-stat { margin: 0; font-size: 12px; font-weight: 700; color: #6B4A35; }
-.pr-tree { width: 100%; flex: 0 0 auto; background: var(--card); border: 2.5px solid var(--o); border-radius: 16px; padding: 8px 10px 10px; }
-.pr-tree .tr-h { display: flex; align-items: center; justify-content: space-between; }
-.pr-tree .tr-h b { font-family: var(--font-display); font-weight: 400; font-size: 17px; }
-.pr-tree .gold { display: flex; align-items: center; gap: 5px; font-family: var(--font-display); font-size: 16px; color: #8A6410; }
-.pr-tree .coin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF2B0, #E8B93A 70%); border: 2px solid var(--o); }
-.pr-tree .tr-paths { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-top: 4px; text-align: center; }
-.pr-tree .tr-paths span { display: flex; flex-direction: column; padding: 3px 2px; border-radius: 9px; }
-.pr-tree .tr-paths b { font-family: var(--font-display); font-weight: 400; font-size: 14px; } .pr-tree .tr-paths small { font-size: 9.5px; font-weight: 700; color: var(--sub); white-space: nowrap; }
-.pr-tree .p-A { --pc: #9AD0C2; } .pr-tree .p-B { --pc: #EFA79A; } .pr-tree .p-C { --pc: #B9C98E; } .pr-tree .p-R { --pc: #E9C99A; }
-.pr-tree .tr-paths span { background: color-mix(in srgb, var(--pc) 45%, transparent); }
-.pr-tree .tr-box { position: relative; height: 318px; margin-top: 2px; }
-.pr-tree .tr-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pr-tree .tr-box line { stroke: #B9A77E; stroke-width: 3; stroke-dasharray: 5 5; }
-.pr-tree .tr-box line.on { stroke: #C59A2A; stroke-dasharray: none; stroke-width: 4; }
-.pr-tree .nd { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; background: none; border: 0; color: var(--o); width: 62px; }
-.pr-tree .nd i { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 2.5px dashed #9C927E; background: #EFE7D2; font-style: normal; font-family: var(--font-display); font-size: 15px; color: #8C8372; }
-.pr-tree .nd em { font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 1.1; white-space: nowrap; background: rgba(255, 253, 246, .85); border-radius: 5px; padding: 0 2px; }
-.pr-tree .nd.can i { border: 2.5px solid var(--o); background: var(--pc); color: var(--o); animation: breathe 1.6s ease-in-out infinite; }
-.pr-tree .nd.own i { border: 2.5px solid var(--o); background: radial-gradient(circle at 35% 30%, #FFF2B0, #E8B93A 72%); color: #6B4A10; box-shadow: 0 2px 0 rgba(74, 70, 64, .35); animation: none; }
-.pr-tree .nd.own.off i { background: #D9CFAF; color: #7d7462; }
-.pr-tree .nd.sel i { outline: 3px solid var(--teal, #2F8F83); outline-offset: 2px; }
-.pr-tree .tr-info { display: flex; align-items: center; gap: 8px; min-height: 76px; margin-top: 2px; padding: 7px 9px; border-radius: 12px; background: #fff; border: 2px solid rgba(74, 70, 64, .3); text-align: left; }
-.pr-tree .tr-info .l { flex: 1; min-width: 0; }
-.pr-tree .tr-info b { font-family: var(--font-display); font-weight: 400; font-size: 15px; }
-.pr-tree .tr-info p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.35; }
-.pr-tree .tr-info small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--sub); } .pr-tree .tr-info small.bad { color: var(--red-ink); }
-.pr-tree .tr-info .buy { flex: 0 0 auto; min-width: 84px; max-width: 112px; } .pr-tree .tr-info .buy small { white-space: normal; font-size: 10.5px; line-height: 1.15; }
-.pr-tree .tr-info .have { font-family: var(--font-display); font-size: 14px; color: #8A6410; padding: 0 8px; }
 .pr-liq .stamp.legend { color: #8A6410; border-color: #C59A2A; box-shadow: 0 0 0 5px #F3D774; }
 
 /* ── U-39 ①: 주인공의 몸과 속마음 ── */
@@ -488,21 +453,10 @@
 /* 은퇴 엔딩(U-39 ⑧): 사진에 색이 남아 있고 도장은 금빛이다 */
 .pr-end.retired { background: #4A3F2C; }
 .pr-end.retired .photo { object-position: 50% 70%; }
-/* 나무: 이 길의 엔딩(U-39 ⑪) */
-.pr-tree .tr-ends { margin-top: 5px; padding: 5px 8px 6px; border-radius: 11px; background: color-mix(in srgb, var(--pc) 30%, #fff); border: 2px solid rgba(74, 70, 64, .3); text-align: left; }
-.pr-tree .tr-ends > b { font-family: var(--font-display); font-weight: 400; font-size: 13px; }
-.pr-tree .tr-ends span { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.pr-tree .tr-ends button { min-height: 26px; padding: 1px 8px; border-radius: 9px; border: 2px dashed #9C927E; background: #F6F1E2; font-family: var(--font-display); font-size: 12px; color: #8C8372; cursor: pointer; }
-.pr-tree .tr-ends button.got { border: 2px solid var(--o); background: #FFF3C4; color: var(--o); }
-.pr-tree .tr-ends small { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 700; line-height: 1.35; color: var(--sub); }
 /* 금테 수익 인증서(스킬트리 B4) */
 .pr-profit.gold { border-color: #C59A2A; box-shadow: 0 0 0 3px #F3D774, 0 8px 16px rgba(40, 40, 20, .3); }
 @media (prefers-reduced-motion: reduce) { .pa-hero.pace, .pa-hero.hopjoy, .pa-hero.phone { animation: none !important; } }
 .pr-hud .debt .hike { white-space: nowrap; }
-
-/* ── U-40 그림: 지도의 마을 · 가게 안 · 황금 도토코인 ── */
-.pr-end .award img.coin.art { width: 38px; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.pr-tree img.coin.art { width: 20px; height: auto; border: 0; border-radius: 0; background: none; vertical-align: -4px; }
 
 /* ── 회차 4(U-41): 누를 수 있는 마을 지도 · 이번 생의 길 · 크게 딴 뒤의 집 ── */
 .pr-cheerlight circle { fill: #FFE27A; stroke: #C98A2B; stroke-width: 1.4; animation: cheerBlink .8s ease-in-out infinite; }
@@ -515,9 +469,6 @@
 
 /* 주인공의 포지션 표시 */
 @media (prefers-reduced-motion: reduce) { .pa-hero.glance { animation: none !important; } }
-.pr-tree .tr-odds { margin: 3px 0 0; padding: 4px 8px; border-radius: 9px; background: #FFF3C4; border: 1.5px dashed #C98A2B; font-size: 11.5px; font-weight: 700; line-height: 1.35; color: #7A4E12; }
-.pr-tree .tr-info small.odds { display: block; white-space: pre-line; margin-top: 2px; color: #2F6B4F; font-weight: 800; }
-.pr-tree .tr-info small.odds.worse { color: #B8432C; }
 /* 어느 쪽도 밀지 않는 고르기(U-42 ⑤): 두 단추가 같은 무게로 살아 있다 */
 .pr-cutin .pick.even .buy { background: #FFF8DC; border-color: var(--o, #4A4640); color: var(--o, #4A4640); }
 .pr-cutin .pick.even .buy small { color: #6B4A35; font-weight: 700; line-height: 1.25; }
@@ -630,19 +581,6 @@
 @keyframes vigBeat { 0%, 100% { opacity: .75; } 14% { opacity: 1; } 28% { opacity: .7; } 42% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .pr-vig.beat { animation: none; } }
 
-/* ── U-50: 나무의 레벨이 오른 순간 ── */
-.pr-tree .nd.lvup { z-index: 5; }
-.pr-tree .nd.lvup i { animation: lvPop .6s cubic-bezier(.2, 1.6, .4, 1) both; box-shadow: 0 0 0 4px #F3D774, 0 0 22px #F3D774; }
-.pr-tree .nd .lvf { position: absolute; left: 50%; top: -20px; transform: translateX(-50%); z-index: 3; padding: 1px 7px; border-radius: 8px; border: 2px solid var(--o); background: linear-gradient(180deg, #FFF2B0, #F3C94A); font-family: var(--font-display); font-size: 13px; color: #6B4A10; white-space: nowrap; pointer-events: none; animation: lvRise 2.4s ease-out forwards; }
-.pr-tree .nd .spark { position: absolute; left: 50%; top: 19px; width: 0; height: 0; pointer-events: none; }
-.pr-tree .nd .spark u { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #F3C94A; border: 1.5px solid #8A6410; transform: rotate(var(--a)) translateY(0); animation: lvSpark .7s ease-out forwards; }
-.pr-tree .tr-info small.just { color: #7A5410; background: #FFF2B0; border-radius: 6px; padding: 1px 4px; animation: lvGlow 1.6s ease-out both; }
-.pr-tree .tr-info small.lvnote { color: #2F4A22; font-weight: 800; animation: fadeIn .3s both; }
-@keyframes lvPop { 0% { transform: scale(.6); } 55% { transform: scale(1.35); } 100% { transform: scale(1); } }
-@keyframes lvRise { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 25% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -16px); } }
-@keyframes lvSpark { 0% { transform: rotate(var(--a)) translateY(0) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-38px) scale(.3); opacity: 0; } }
-@keyframes lvGlow { 0% { background: #F3C94A; } 100% { background: #FFF2B0; } }
-@media (prefers-reduced-motion: reduce) { .pr-tree .nd.lvup i, .pr-tree .nd .lvf, .pr-tree .tr-info small.just { animation-name: fadeIn !important; } }
 /* 목표 막대(U-53): 글이 길면 두 줄로 넘쳐 오른쪽 숫자와 겹치던 것 — 한 줄, 넘치면 말줄임, 숫자는 그대로 */
 .pr-hud .goal > span { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pr-hud .goal > em { flex: 0 0 auto; display: inline-flex; align-items: center; white-space: nowrap; margin-left: 6px; }

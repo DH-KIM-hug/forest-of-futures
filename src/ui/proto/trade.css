@@ -212,7 +212,6 @@
 .pt-orders:has(.flip) { grid-template-columns: 1fr 60px 1fr; gap: 8px; }
 .pt-orders .pt-btn.flip { min-width: 0; padding-left: 0; padding-right: 0; background: #E9E2F4; } .pt-orders .pt-btn.flip span { font-size: 20px; }
 .pt-pl.res.legend { border-color: #C59A2A; box-shadow: 0 0 0 3px #F3D774 inset; }
-.pr .pr-tree .nd { background: none; box-shadow: none; border: 0; min-height: 0; }
 
 /* ── U-39 ①: 포지션을 들고 있는 동안의 긴장 ── */
 /* 청산까지의 거리를 지난 1분 폭에 견준 한 줄: 점 다섯(가까울수록 찬다) + 글 */
