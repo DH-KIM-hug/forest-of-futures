@@ -159,6 +159,7 @@ interface Life {
   done: boolean;
   /** 이미 넣은 닫힌 거래(종목:열린 틱, 반 익절은 :h 번호). 저장에서 이어 간 뒤 같은 판이 다시 닫혀도 두 번 넣지 않는다(U-55) */ closed?: string[];
   /** 라이트 생(서버가 시작 자산을 라이트 것으로 잰다) */ lite?: boolean;
+  /** 2막에서 시작한 생(U-89). 옛 저장에는 없다(없으면 아니다) */ act2?: boolean;
   /** 마지막으로 닫힌 판(실제 시세가 아니어도). 파산 소식에 쓴다 */ last?: LastTrade;
 }
 const CLOSED_KEEP = 60;
@@ -171,7 +172,7 @@ function firstClose(L: Life, k: string): boolean {
   return true;
 }
 const lifeId = (g: GameState): string => `${g.run.seed}:${g.family.generation}`;
-const newLife = (g: GameState): Life => ({ id: lifeId(g), lifeNo: lifeNo(g), settles: g.run.settleNo, trades: [], peak: -Infinity, tainted: false, subSettle: -99, subPeak: -Infinity, open: {}, done: false, lite: !!g.run.lite });
+const newLife = (g: GameState): Life => ({ id: lifeId(g), lifeNo: lifeNo(g), settles: g.run.settleNo, trades: [], peak: -Infinity, tainted: false, subSettle: -99, subPeak: -Infinity, open: {}, done: false, lite: !!g.run.lite, act2: !!g.run.act2 });
 let life: Life | null = null;
 const saveLife = () => { if (life) ls.set(K.life, JSON.stringify(life)); };
 const posKey = (p: Position) => `${p.market}:${p.openTick}${p.openNo === undefined ? '' : ':' + p.openNo}`;
@@ -184,7 +185,7 @@ export const rankNetWorth = (g: GameState): number => lifeNetWorth({
 function submitLife(L: Life): void {
   if (L.tainted || !(L.peak > 0) || L.settles < 1 || L.peak <= L.subPeak) return;
   L.subPeak = L.peak; L.subSettle = L.settles;
-  submit('networth', Math.floor(L.peak), lifeDetail(L.lifeNo, L.settles, L.peak, L.trades, !!L.lite));
+  submit('networth', Math.floor(L.peak), lifeDetail(L.lifeNo, L.settles, L.peak, L.trades, !!L.lite, !!L.act2));
 }
 /** 정산 몇 번에 한 번까지 생 중간 기록을 넣는가 */
 export const LIFE_SUBMIT_EVERY = 15; // U-47: 정산이 60초 — 15분에 한 번

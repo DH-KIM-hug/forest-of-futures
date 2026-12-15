@@ -19,7 +19,7 @@ export interface TradeDetail {
   roe: number;
   pnl: number;
 }
-export interface LifeDetail { lifeNo: number; settles: number; peak: number; trades: TradeDetail[]; /** 라이트 생(U-59): 서버가 시작 재산을 라이트 것(-30만)으로 잰다 */ lite?: true }
+export interface LifeDetail { lifeNo: number; settles: number; peak: number; trades: TradeDetail[]; /** 라이트 생(U-59): 서버가 시작 재산을 라이트 것(-30만)으로 잰다 */ lite?: true; /** 2막에서 시작한 생(U-89): 서버가 시작 재산을 +11만으로 잰다 */ act2?: true }
 
 /** 포지션이 열릴 때 적어 두는 것(엔진 틱은 벽시계가 아니라서, 진입 시각은 화면 쪽이 적는다) */
 export interface OpenMeta {
@@ -67,9 +67,10 @@ export function lifeTrades(all: TradeDetail[]): TradeDetail[] {
   const losses = all.filter((t) => t.pnl <= 0);
   return [...wins, ...losses].slice(0, LIFE_MAX_TRADES);
 }
-export function lifeDetail(lifeNo: number, settles: number, peak: number, trades: TradeDetail[], lite = false): LifeDetail {
+export function lifeDetail(lifeNo: number, settles: number, peak: number, trades: TradeDetail[], lite = false, act2 = false): LifeDetail {
   const d: LifeDetail = { lifeNo, settles, peak: Math.floor(peak), trades: lifeTrades(trades) };
   if (lite) d.lite = true;
+  if (act2) d.act2 = true;
   return d;
 }
 

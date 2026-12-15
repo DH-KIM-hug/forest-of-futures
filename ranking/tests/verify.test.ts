@@ -54,6 +54,22 @@ describe('랭킹 제출 검사', () => {
     expect(checkLifeAgainstCandles(fake, 600000, () => cs)).toMatch(/trade:roeTooHigh/);
     expect(checkLifeShape({ ...life, trades: 'x' as any }, 1, T0)).toBe('trades');
   });
+  it('첫 생은 2막에서 시작했다고 할 수 없다', () => {
+    expect(checkLifeShape({ lifeNo: 1, settles: 1, peak: 1, trades: [], lite: true, act2: true }, 1, T0)).toBe('act2');
+    expect(checkLifeShape({ lifeNo: 2, settles: 1, peak: 1, trades: [], lite: true, act2: true }, 1, T0)).toBeNull();
+    // 참이 아닌 값은 없는 것으로 본다
+    expect(checkLifeShape({ lifeNo: 1, settles: 1, peak: 1, trades: [], lite: true, act2: 'yes' as any }, 1, T0)).toBeNull();
+  });
+  it('2막에서 시작한 생은 +11만에서 센다', () => {
+    const base = { lifeNo: 3, settles: 1, peak: 120_000, trades: [] as TradeDetail[], lite: true };
+    const none = () => [];
+    // 상한은 110,000 + 18,000
+    expect(checkLifeAgainstCandles({ ...base, act2: true }, 120_000, none)).toBeNull();
+    expect(checkLifeAgainstCandles({ ...base, act2: true }, 128_000, none)).toBeNull();
+    expect(checkLifeAgainstCandles({ ...base, act2: true }, 128_001, none)).toMatch(/tooHigh/);
+    // act2 가 없으면 옛 시작(빚 29만)으로 센다
+    expect(checkLifeAgainstCandles(base, 120_000, none)).toMatch(/^tooHigh/);
+  });
   it('날다람쥐코인(FLY): 실제 시장이 없어도 같은 함수로 다시 셈한 봉에 대조한다', () => {
     const e = (FLY_V2_FROM + FLY_GRACE_SEC + 3600) * 1000, x = e + 10 * 60_000;
     const cs = flyCandlesVerified(e / 1000, x / 1000);

@@ -3,7 +3,9 @@
 // 주장한 수익률이 배율 × 그 폭(+여유)을 넘으면 거절한다.
 
 import { trading } from '../../data/balance.json';
-import { premium } from '../../data/skilltree.json';
+
+/** 옛 나무 C2 보험료. 나무는 없어졌지만 옛 기록의 수수료 상한에 그대로 남긴다(U-90) */
+const C2_PREMIUM = 0.0001;
 
 export type Board = 'networth' | 'roe' | 'pnl';
 export const BOARDS: Board[] = ['networth', 'roe', 'pnl'];
@@ -33,6 +35,8 @@ export interface LifeDetail {
   trades: TradeDetail[];
   /** 라이트 생(U-59): 빚 40만, 손에 10만에서 연다. 생마다 같다 */
   lite?: boolean;
+  /** 2막에서 시작한 생(U-89): 빚 0, 손에 10만에서 11만. 둘째 생부터다. true 만 센다 */
+  act2?: boolean;
 }
 export interface Submit {
   roundId?: string;
@@ -92,7 +96,7 @@ export function checkTradeShape(d: TradeDetail, board: Board, value: number, now
   if (board === 'roe' && (d.roe <= 0 || d.pnl <= 0)) return 'notWin';
   if (d.pnl < 0) {
     // 청산 때도 손실은 넣은 증거금과 진입 수수료(추가 진입마다 올림)의 합 이하다.
-    const maxFees = d.margin * d.lev * (trading.feeRate + premium.C2) + Math.ceil(d.margin / trading.minMargin);
+    const maxFees = d.margin * d.lev * (trading.feeRate + C2_PREMIUM) + Math.ceil(d.margin / trading.minMargin);
     if (-d.pnl > d.margin + Math.ceil(maxFees) + 1) return 'loss';
   }
   if (Math.sign(d.pnl) !== Math.sign(d.roe)) return 'pnlRoe';
@@ -134,12 +138,17 @@ export const LIFE = {
   /** 라이트(U-59, data/lite.json): 첫 생도 다음 생도 첫 대출을 받은 자리(빚 40만, 손에 10만)에서 연다. 쳇바퀴 · 알바가 없어 정산당 몫은 남는다.
    *  U-62: 엔딩 도감 5개의 덤으로 새 생의 손에 +1만까지(engine/liteFruit.ts) → −29만 */
   liteStart: -290_000,
+  /** 2막에서 시작한 생(U-89): 빚 없이 손에 10만, 엔딩 도감 덤까지 11만 */
+  act2Start: 110_000,
   // U-47: 정산이 60초(튜토리얼 20초)가 되어 정산당 상한도 1/3
   mineMaxPerSettle: 17_000, // 쳇바퀴 6대 × 2,170 + 최대 탭(12회/초 × 60초 × 2) + 여유
   eventMaxPerSettle: 1_000, // 마을 사건(지원금 등) 평균 상한
-  /** 고배율 축하금(나무 B3a): 이긴 거래 수익의 최대 몫(현금에 따로 얹힌다) */
+  /** 이긴 거래 수익에 현금으로 따로 얹히는 몫의 상한: 두꺼비 점집 부적 가운데 재물부(이긴 판 손익의 5%까지)와 기사회생부(5%까지). 둘을 합쳐 10% 를 넘지 않는다.
+   *  명줄부(청산선의 공짜 증거금, 넣은 돈의 5%까지), 액막이부(청산 환급, 5%까지), 곳간부(배당 +5%까지), 이자막이부(이자 -5%까지)는 따로 항을 두지 않는다.
+   *  진 판의 손실을 빼지 않고 정산당 여유가 있어 그 안에 든다고 본다 */
   winBonusMax: 0.1,
-  /** 고비 보상(나무 R, U-50): 들고 있는 판이 고비(+50%, 두 배 …)를 처음 넘을 때마다 넣은 돈의 몫(상한 1% + 2%). 진 판에서도 받는다 */
+  /** 고비 보상(U-50): 들고 있는 판이 고비(+50%, 두 배 …)를 처음 넘을 때마다 넣은 돈의 몫. 진 판에서도 받는다.
+   *  이제는 이번 생의 사정 카드에서만 나온다. 상한 값은 그대로 둔다(옛 기록도 이 값으로 본다) */
   popRateMax: 0.03,
   popAt: [50, 100, 200, 300, 500, 1000],
   maxTrades: 600,
@@ -156,6 +165,7 @@ export function popAllowance(t: TradeDetail, candles: Candle[]): number {
 export function checkLifeShape(d: LifeDetail, value: number, now: number): string | null {
   if (!(value > 0 && value <= LIMITS.maxNetworth)) return 'networth';
   if (!(Number.isInteger(d.lifeNo) && d.lifeNo >= 1)) return 'lifeNo';
+  if (d.act2 === true && d.lifeNo < 2) return 'act2'; // 2막에서 시작한 생은 둘째 생부터다
   if (!(Number.isInteger(d.settles) && d.settles >= 1 && d.settles <= 100_000)) return 'settles';
   if (!Array.isArray(d.trades) || d.trades.length > LIFE.maxTrades) return 'trades';
   for (const t of d.trades) {
@@ -179,7 +189,7 @@ export function checkLifeAgainstCandles(d: LifeDetail, value: number, candlesOf:
     if (why) return `trade:${why}`;
     wins += t.pnl;
   }
-  const start = d.lite === true ? LIFE.liteStart : d.lifeNo >= 2 ? LIFE.rebornStart : LIFE.start;
+  const start = d.act2 === true ? LIFE.act2Start : d.lite === true ? LIFE.liteStart : d.lifeNo >= 2 ? LIFE.rebornStart : LIFE.start;
   const bound = start + wins * (1 + LIFE.winBonusMax) + pops + d.settles * (LIFE.mineMaxPerSettle + LIFE.eventMaxPerSettle);
   if (value > bound) return `tooHigh(${Math.round(value)} > ${Math.round(bound)})`;
   return null;
