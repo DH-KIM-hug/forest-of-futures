@@ -8,6 +8,9 @@ import { lifeNo } from '../model';
 import { pushSeq } from './liteStore';
 import { releaseTraitDeck } from './traitDeck';
 import { useUI } from '../../uiStore';
+import { useProto } from '../protoStore';
+import { CROW_WELCOME } from '../text';
+import { inAct2 } from '../../../engine/act2';
 import { temptPanels, despairPanel, rebirthPanels } from './manga';
 import type { GameState, LenderId, SettlementReport } from '../../../engine/types';
 
@@ -40,8 +43,12 @@ export function despairThenRebirth(g: GameState, rebirth: () => void): void {
 
 /** 장면 E: 새 생이 열리면 「다시, 어느 날」 */
 export function rebirthSeq(): void {
+  const g = useGame.getState().g;
   // 이자 말은 정산 줄(LiteHud 의 forecast)과 같은 값: 새 생의 실제 빚으로 센다
   // 이 만화가 끝난 자리에서 이번 생의 사정 카드를 내민다(재미 확장 2번, LiteTraitPick.tsx)
-  pushSeq({ id: 'reborn', label: '다시, 어느 날', panels: rebirthPanels(forecast(useGame.getState().g).interest), onEnd: releaseTraitDeck });
+  // 2막(U-89)의 빚 없는 생: 만화 뒤에 까마귀 문자 한 줄, 그 문자를 닫으면 사정 카드(카드와 문자가 겹치지 않게)
+  const act2 = inAct2(g);
+  const crow = (): void => useProto.getState().pushScene({ id: 'crowWelcome', again: true, lines: [{ who: 'sms', text: CROW_WELCOME }], onEnd: releaseTraitDeck });
+  pushSeq({ id: 'reborn', label: '다시, 어느 날', panels: rebirthPanels(forecast(g).interest, act2), onEnd: act2 ? crow : releaseTraitDeck });
   useUI.getState().setTrade({ market: 'FLY' }); // 새 생도 날다람쥐코인부터
 }

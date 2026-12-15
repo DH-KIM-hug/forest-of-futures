@@ -3,6 +3,7 @@
 //   도감 5 / 10 / 20 / 30 / 40 개에 닿으면 열매를 더 주고 작은 덤이 켜진다. 완납은 황금 대신 특별한 결말 「완납 영수증」.
 // 숫자와 글은 data/endings_lite.json(fruit, endings[].gift). 라이트가 아닌 생은 이 파일을 지나지 않는다.
 import liteEndingsJson from '../../data/endings_lite.json';
+import { CLEAR_ID, inAct2 } from './act2';
 import { DEBT_IDS, skillById } from './data';
 import { lenderDebtTotal, totalDebt } from './selectors';
 import { maxLevelOf, nodeLevel } from './skilltree';
@@ -19,8 +20,9 @@ export const MILESTONES: Milestone[] = FRUIT.milestones;
 export const LITE_SPECIALS: LiteSpecial[] = FRUIT.specials;
 export const SAVINGS = FRUIT.savings;
 export const liteSpecialById: Record<string, LiteSpecial> = Object.fromEntries(LITE_SPECIALS.map((s) => [s.id, s]));
-/** 완납 영수증 · 도감 완성 */
-export const CLEAR_ID = 'LX01', COMPLETE_ID = 'LX02';
+/** 완납 영수증(act2.ts 에 있다), 도감 완성 */
+export { CLEAR_ID };
+export const COMPLETE_ID = 'LX02';
 
 /** 엔딩의 공짜 가지(없으면 null) */
 export const giftOf = (id: string): { node: string; line: string } | null =>
@@ -135,6 +137,8 @@ export function stampSavings(g: GameState): number[] {
 export function checkLitePayoff(g: GameState): void {
   if (g.run.over) return;
   const receipt = grantClearReceipt(g);
+  // 갚는 그 행동에서 2막이 된다: 까마귀가 조건 없이 열린다(stepMut 은 refreshShark2Open 을 이보다 먼저 부른다)
+  if (inAct2(g)) g.run.shark2Open = true;
   const savings = stampSavings(g);
   if (receipt || savings.length) {
     g.run.lastLiteGift = { k: (g.run.lastLiteGift?.k ?? 0) + 1, receipt, savings };

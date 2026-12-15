@@ -238,10 +238,13 @@ export function prologuePages(): Panel[] {
 }
 
 
-/** 장면 E 환생: 다시, 어느 날 → 문 앞에서 눈을 뜬다. interest = 다음 정산에 걷는 이자(정산 줄과 같은 엔진 값, liteBeats.ts rebirthSeq) */
-export function rebirthPanels(interest: number): Panel[] {
+/** 장면 E 환생: 다시, 어느 날 → 문 앞에서 눈을 뜬다. interest = 다음 정산에 걷는 이자(정산 줄과 같은 엔진 값, liteBeats.ts rebirthSeq).
+ *  act2 = 빚 없는 생(U-89): 문 앞의 추심원이 없다. 카드 한 장만 */
+export function rebirthPanels(interest: number, act2 = false): Panel[] {
+  const again: Panel = { id: 'again', alt: '다시, 어느 날', balloons: [], card: '다시, 어느 날' };
+  if (act2) return [again];
   return [
-    { id: 'again', alt: '다시, 어느 날', balloons: [], card: '다시, 어느 날' },
+    again,
     {
       id: 'm2r', src: m2, alt: '같은 문 앞. 추심원은 장부를 든 채 그대로 서 있다.',
       balloons: [

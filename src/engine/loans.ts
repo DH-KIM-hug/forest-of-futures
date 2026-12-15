@@ -1,4 +1,5 @@
 // 돈줄 대출과 갚기 도장(GDD_v2 3.5). 라이트의 돈줄은 금리가 하나다(U-65): 같은 돈줄에서 다시 빌려도 금리가 같다.
+import { inAct2 } from './act2';
 import { balance, lenderById, lendersMeta } from './data';
 import { ceilS, floorS } from './rng';
 import { lenderLimit, sharkDebt, totalDebt, interestDue, upfrontBase } from './selectors';
@@ -9,8 +10,9 @@ import type { DebtId, GameState, LenderId, Res } from './types';
 
 export const refuse = (code: string, msg: string): Res => ({ ok: false, code, msg });
 
-/** 반짝 전당포(엔진 자리 shark2)가 열려 있는가: 연체, 총부채 50만. 소개(liteRefer.ts)로도 열린다 */
+/** 반짝 전당포(엔진 자리 shark2)가 열려 있는가: 연체, 총부채 50만. 소개(liteRefer.ts)로도 열린다. 2막이면 조건 없이 열린다(U-89) */
 export function refreshShark2Open(g: GameState): void {
+  if (inAct2(g)) { g.run.shark2Open = true; return; }
   const run = g.run;
   if (run.shark2Open) return;
   const c = lendersMeta.shark2Open;

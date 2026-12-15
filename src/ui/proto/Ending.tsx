@@ -17,6 +17,7 @@ import { FruitIcon, FRUIT_SVG } from './lite/Fruit';
 import { liteClue, nextDetail, nextText, rebirthFruit, seenOf } from './lite/fruitText';
 import { treeWallet } from '../../engine/skilltree';
 import { GIFT_PAIRS } from '../../engine/liteFruit';
+import { inAct2 } from '../../engine/act2';
 import { LITE_ENDING_TOTAL, liteEndingById } from '../../engine/liteEndings';
 
 /** 엔딩 카드 → 환생(상속포기 갈래 자동) → 다음 생. */
@@ -41,7 +42,7 @@ export function EndingFlow() {
         <img src={sprite('hero')!.src} alt="" width={42} height={56} />
         <div>
           <h2>다시 눈을 뜬다</h2>
-          <p>폰 화면이 꺼졌다가 켜진다. 손에 오소리의 봉투, 장부에 40만. 또 그 아침이다.</p>
+          <p>{inAct2(g) ? '폰 화면이 꺼졌다가 켜진다. 장부가 비어 있다. 까마귀 문자가 먼저 와 있다.' : '폰 화면이 꺼졌다가 켜진다. 손에 오소리의 봉투, 장부에 40만. 또 그 아침이다.'}</p>
         </div>
       </div>
       {(() => {

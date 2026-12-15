@@ -9,6 +9,7 @@ import { act as engineAct } from '../../engine/actions';
 import { lenderById } from '../../engine/data';
 import { interestDue, lenderLimit, lenderRate, upfrontBase } from '../../engine/selectors';
 import { clearCost } from '../../engine/loans';
+import { inAct2 } from '../../engine/act2';
 import type { GameState, LenderId } from '../../engine/types';
 import { comma } from '../../engine/util';
 import { forecast } from '../../engine/settlement';
@@ -20,8 +21,10 @@ import { play } from './audio';
 export const LENDER_IDS = ['shark1', 'capital', 'bank', 'shark2'] as const;
 export const manTxt = (x: number) => (x >= 10000 && x % 10000 === 0 ? `${x / 10000}만` : comma(x));
 
-/** 아는 돈줄: 오소리 사무소는 늘, 캐피탈은 문자나 소개 뒤, 까마귀(shark2)는 캐피탈의 소개 뒤(U-65). 조합은 없다 */
+/** 아는 돈줄: 오소리 사무소는 늘, 캐피탈은 문자나 소개 뒤, 까마귀(shark2)는 캐피탈의 소개 뒤(U-65). 조합은 없다.
+ *  2막(U-89)이면 캐피탈과 까마귀를 처음부터 안다(사용자 「페이즈 2로 넘어가면 불법 사채도 그냥 열리게」) */
 export function knownLenders(g: GameState, s: { capitalKnown: boolean; viperKnown: boolean }): LenderId[] {
+  if (inAct2(g)) return ['shark1', 'capital', 'shark2'];
   return LENDER_IDS.filter((id) => id !== 'bank' && (id === 'shark1' || (id === 'shark2' ? s.viperKnown && g.run.shark2Open : s.capitalKnown)));
 }
 

@@ -272,6 +272,8 @@ export interface RunState {
   /** 라이트 모드의 생(engine/lite.ts): 쳇바퀴가 없어도 시세와 주문 칸이 열린다(selectors stage) */
   lite?: boolean;
   lastLiteGift?: { k: number; receipt: LiteReward | null; savings: number[] };
+  /** 이 생이 2막(가문의 첫 완납 뒤, U-89)에서 시작했다. engine/lite.ts liteStartAct2 만 켠다 */
+  act2?: boolean;
   /** 연승(재미 확장 4번): 수수료를 내고도 딴 판이 이어진 수. 길잡이 판은 세지 않는다. 진 판(청산 포함)이 끊는다. stats.winStreak(길잡이 판도 세는 엔딩 조건용)과 다르다 */
   winStreak?: number;
   /** 연속 청산(4번): 강제 청산이 이어진 수. 딴 판이 끊고, 그냥 진 판은 끊지 않는다. stats.liqStreak(어떤 정리든 끊는 엔딩 조건용)과 다르다 */

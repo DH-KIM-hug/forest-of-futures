@@ -3,8 +3,10 @@
 import liteJson from '../../data/lite.json';
 import { act } from './actions';
 import { createGame, type NewGameOpts } from './game';
+import { balance } from './data';
 import { settleSec } from './pace';
 import { netWorth } from './selectors';
+import { inAct2 } from './act2';
 import { applyLitePerks } from './liteFruit';
 import { offerLiteTraits } from './liteTraits';
 import type { GameState, RunState } from './types';
@@ -16,6 +18,8 @@ export interface LiteData {
   livingPerSettle: number;
   firstVisitSec: number;
   rebirthLoans: number;
+  /** 2막의 새 생이 손에 들고 시작하는 돈(U-89) */
+  act2Cash: number;
 }
 export const LITE = liteJson as unknown as LiteData;
 
@@ -48,4 +52,25 @@ export function liteAfterLoan(g: GameState): void {
   applyLitePerks(g); // 도감 덤(U-62): 5개 = 손에 +1만, 10개 = 코인 빚 이자 −10%
   offerLiteTraits(g); // 이번 생의 사정(재미 확장 2번): 둘째 생부터 카드 세 장을 내민다. 고르는 것은 화면이 pickTrait 로
   run.settleIn = settleSec(run);
+}
+
+/** 2막의 다음 생(U-89): 빚 없이 손에 10만(도감 5개 덤이면 +1만), FRX 앱이 열린 채. 첫 대출 자리를 거치지 않는다. liteStartRun 뒤에 부른다 */
+export function liteStartAct2(g: GameState): void {
+  const run = g.run;
+  for (const id of Object.keys(run.debts) as (keyof RunState['debts'])[]) run.debts[id] = { principal: 0, inherited: 0, overdue: 0 };
+  run.cash = LITE.act2Cash;
+  // FRX 앱이 열린 채: 엔진 행동 openAccount 는 오소리에게 빌린 적이 있어야 열리므로(progression.ts) 같은 값을 바로 넣는다
+  if (!run.futures.open) { run.futures.open = true; run.futures.levCap = balance.progression.futures.levCaps[0].cap as number; }
+  applyLitePerks(g);
+  offerLiteTraits(g);
+  run.settleIn = settleSec(run);
+  run.shark2Open = true; // 2막의 생에는 까마귀가 조건 없이 열려 있다
+  run.act2 = true;
+  run.peakNetWorth = netWorth(run);
+}
+
+/** 다음 생을 여는 자리: 가문이 2막이면 빚 없는 생, 아니면 첫 대출을 받은 자리 */
+export function liteNewLife(g: GameState): void {
+  if (inAct2(g)) liteStartAct2(g);
+  else liteAfterLoan(g);
 }
