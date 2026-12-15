@@ -43,6 +43,7 @@ import { play, later } from './audio';
 import { pushPop } from './popBus';
 import { rankOfRun, lookOf } from './frxRank';
 import type { FinishPortrait } from '../../tradePortrait';
+import type { TradeFinish } from '../../engine/tradeReplay';
 import { LitePosition } from './lite/LitePosition';
 import { InboxMark } from './lite/PhoneInbox';
 import { happyHourLeft } from '../../engine/dealFx';
@@ -200,7 +201,7 @@ export const CLOSE_GUARD_MS = 300;
 const CHART_SEC = 120;
 const winLabel = (w: number): string => (w === 30 ? '30초' : '2분');
 /** 방금 닫힌 판(손익 자리에 잠깐 보인다). pnl = 이 거래로 늘거나 준 돈(들어갈 때와 나올 때 수수료 포함) */
-interface Result { k: number; tick: number; market: string; kind: 'close' | 'tp' | 'sl' | 'liq'; pnl: number; roe: number; portrait?: FinishPortrait; savePct?: number }
+interface Result { k: number; tick: number; market: string; kind: 'close' | 'tp' | 'sl' | 'liq'; pnl: number; roe: number; portrait?: FinishPortrait; savePct?: number; talisman?: TradeFinish['talisman'] }
 
 const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
 /** 화면 확인용(?pshot=…): up=수익 중, win/loss=방금 청산. 시세 기록도 2분어치 채운다. */
@@ -389,7 +390,8 @@ export function ProtoTrade() {
       const finish = run.recentFinishes?.[was.p.market];
       const portrait = !was.p.tut && finish?.openTick === was.p.openTick ? finish.portrait : undefined;
       const savePct = !was.p.tut && finish?.openTick === was.p.openTick ? finish.savePct : undefined;
-      setResult((r) => ({ portrait, savePct, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind: cm0.kind, pnl, roe: (pnl / Math.max(1, was.p.margin0)) * 100 }));
+      const talisman = !was.p.tut && finish?.openTick === was.p.openTick ? finish.talisman : undefined;
+      setResult((r) => ({ portrait, savePct, talisman, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind: cm0.kind, pnl, roe: (pnl / Math.max(1, was.p.margin0)) * 100 }));
       // 청산 소리와 이긴 판의 등급 소리는 watch.ts 가 낸다(U-49: 어느 탭에서든)
       if (!liq && !burstTier(pnl, was.p.margin0)) play(pnl > 0 ? 'close_profit' : 'close_loss');
       // 닫힌 판의 속마음은 지나간 일이다(U-48: 닫은 뒤에도 "지금 닫으면 …"이 남아 있던 것)
@@ -681,7 +683,7 @@ export function ProtoTrade() {
         amount={closed?.pnl ?? (pos ? netNow : Math.floor(run.cash))}
         roe={pos ? netRoe : closed?.roe ?? null}
         label={closed ? { liq: '강제 청산', close: '포지션 청산 완료', tp: '익절', sl: '손절' }[closed.kind] : pos ? '평가 손익' : '주문 가능 금액'}
-        leverage={pos?.lev ?? null} result={closed?.kind} finishPortrait={closed?.portrait} savePct={closed?.savePct} spark={sparkBoost(run.winStreak)} winStreak={run.winStreak} settlementShort={settlementShort(g, fc)}
+        leverage={pos?.lev ?? null} result={closed?.kind} finishPortrait={closed?.portrait} savePct={closed?.savePct} talisman={closed?.talisman} spark={sparkBoost(run.winStreak)} winStreak={run.winStreak} settlementShort={settlementShort(g, fc)}
         danger={danger} direction={side}
         liquidation={fmtPrice(market, pos?.liq ?? prev.liq)} panelRef={plRef}
         executionKey={closed ? 'close-' + closed.tick : pos && entered ? 'open-' + entered : ''} />

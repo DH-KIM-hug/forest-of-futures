@@ -7,6 +7,7 @@ import { detailsFor, expressionFor, stageFor, type Portrait } from './positionPo
 import { pnlPoses, type PnlPose } from '../../../tradePortrait';
 import { DaromiSprite } from './DaromiSprite';
 import { SAVE_STAMP, saveLine } from '../streak';
+import talismanJson from '../../../../data/talisman_lite.json';
 import './elation.css';
 
 interface Props {
@@ -27,15 +28,26 @@ interface Props {
   panelRef: RefObject<HTMLDivElement>;
   /** 기사회생(재미 확장 4번): 방금 끝난 판이 청산가에 가장 가까웠던 거리(%). 있으면 결과 줄에 도장과 그 거리 한 줄 */
   savePct?: number;
+  /** 부적이 그 판에 준 돈(tradeReplay TradeFinish.talisman). 0보다 큰 것이 있으면 결과 줄 밑에 이름들과 합계 한 줄 */
+  talisman?: Partial<Record<string, number>>;
   /** 연승 중 다로미 둘레의 불꽃 배수(streak.ts sparkBoost). 없으면 1 */
   spark?: number;
   /** 현재 연승 수(3: 별핀, 5: 미니 왕관, 10: 선글라스 소품 오버레이) */
   winStreak?: number;
 }
 
-export function LitePosition({ amount, roe, label, leverage, result, finishPortrait, idle, filledAt, settlementShort, danger, liquidation, direction, positionKey, executionKey, panelRef, savePct, spark, winStreak }: Props) {
+/** 부적 이름은 data/talisman_lite.json effects 순서. 0 이하는 빼고, 없으면 null */
+function talismanPaid(t?: Partial<Record<string, number>>): { names: string[]; sum: number } | null {
+  if (!t) return null;
+  const hit = talismanJson.effects.filter((e) => (t[e.id] ?? 0) > 0);
+  const sum = hit.reduce((a, e) => a + Math.round(t[e.id]!), 0);
+  return hit.length && sum > 0 ? { names: hit.map((e) => e.name), sum } : null;
+}
+
+export function LitePosition({ amount, roe, label, leverage, result, finishPortrait, idle, filledAt, settlementShort, danger, liquidation, direction, positionKey, executionKey, panelRef, savePct, talisman, spark, winStreak }: Props) {
   const held = leverage !== null;
   const saved = !held && !!result && savePct !== undefined;
+  const paid = !held && !!result ? talismanPaid(talisman) : null;
   const stage = stageFor(danger);
   const lastHeld = useRef<{ key?: string; pose?: PnlPose }>({});
   const previous = lastHeld.current.key === positionKey ? lastHeld.current.pose : undefined;
@@ -102,6 +114,7 @@ export function LitePosition({ amount, roe, label, leverage, result, finishPortr
           {(held || result || frame) && line && <q>{line}</q>}
           {saved ? <b className="lt-save-line">{saveLine(savePct!)}</b>
             : <>{held && stage === 'near' && <b>청산 주의 </b>}{held ? '청산가' : '예상 청산가'} {liquidation}</>}
+          {paid && <b className="lt-talisman-line" data-talisman-paid={paid.sum}>{paid.names.join(', ')} +{comma(paid.sum)}</b>}
         </span>
       </div>
       {saved && <b key={executionKey} className="lt-save" aria-hidden="true">{SAVE_STAMP}</b>}

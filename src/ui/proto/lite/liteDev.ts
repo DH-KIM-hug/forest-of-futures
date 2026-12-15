@@ -166,6 +166,8 @@ export function liteScene(name: string, base: GameState): GameState {
     case 'lite_save': case 'lite_streak': {
       const g = ready(base);
       P.patch({ closes: 6, wins: 5 });
+      // &plv=가진 부적(lite_shop 과 같은 글). 닫으면 결과 카드에 부적이 준 돈 한 줄
+      for (const kv of (new URLSearchParams(window.location.search).get('plv') ?? '').split(',').filter(Boolean)) { const [id, lv] = kv.split(':'); g.family.talisman.lv[id] = +(lv ?? 1); }
       fly200(g, 1, 25, 0.9985);
       const p = g.run.positions.FLY;
       if (p && name === 'lite_save') { p.maxDanger = 0.9; p.minLiqDistPct = 0.04; }

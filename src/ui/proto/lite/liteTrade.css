@@ -160,6 +160,7 @@
   font: 400 15px/22px var(--font-display); letter-spacing: .06em; white-space: nowrap;
   transform: rotate(-8deg); opacity: .92;
 }
+.pr.lite .lt-talisman-line { display: block; color: var(--ink);font-weight: 600; font-variant-numeric: tabular-nums; }
 .pr.lite .lt-save-line { color: var(--up); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* 체결 결과 목도장 세트 (강제청산 / 대풍년 +100%↑ / 전설의 도토리 +500%↑) */
 .pr.lite .lt-verdict-stamp {
