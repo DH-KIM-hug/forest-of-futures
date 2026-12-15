@@ -2,7 +2,7 @@
 // 2026-12-08(재미 확장 선행 작업): 정산 60번 무료 → 「첫 10거래 무료」. 생마다 처음 열 번의 거래(새로 연 판)는 들어갈 때도 나올 때도 무료다.
 // 길잡이 판과 추가 진입은 세지 않고, 무료로 연 판은 무료 거래를 다 쓴 뒤에도 추가 진입과 출구가 무료다.
 import { describe, expect, it } from 'vitest';
-import { A, bare, openFutures, settleOnce, tickN } from './helpers';
+import { A, bare, kitOn, openFutures, settleOnce, tickN } from './helpers';
 import { balance } from '../../src/engine/data';
 import { applyBirth, feeEventLeft, feeRate, freeTradesUsed, openingEvent, paidFeeRate } from '../../src/engine/skilltree';
 import { exitFee, liqPrice } from '../../src/engine/futures';
@@ -155,7 +155,7 @@ describe('오픈 기념 수수료 무료: 첫 10거래 (U-40, 2026-12-08)', () =
     expect(g.run.stats.eventNotional).toBe(1_500_000);
   });
   it('반 익절을 한 판의 추가 진입은 수수료를 낸다, 무료 거래가 남아 있어도(판 하나를 넣었다 뺐다 하며 끝없이 무료로 거래할 수 없다)', () => {
-    const g = trader({ R: 1, A1: 1 });
+    const g = kitOn(trader({ R: 1, A1: 1 })); // 반 익절은 완납 선물(U-90)
     g.run.stats.freeTradesUsed = 8;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true);
     expect(feeEventLeft(g.run)).toBe(1);

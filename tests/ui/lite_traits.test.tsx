@@ -23,7 +23,7 @@ import { ProtoTrade } from '../../src/ui/proto/Trade';
 import { useUI } from '../../src/ui/uiStore';
 import { closedMath, startWatch } from '../../src/ui/proto/watch';
 import { levRuler, marketTabs, orderPreview, positionView } from '../../src/ui/vm/trade';
-import { A, clone, tickN } from '../engine/helpers';
+import { A, clone, kitOn, tickN } from '../engine/helpers';
 
 const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
 
@@ -326,6 +326,7 @@ describe('주문 화면의 잠긴 단추 (Trade.tsx)', () => {
   it('야수의 심장: 든 판의 반 익절, 물타기 단추는 흐리고, 누르면 카드의 한 줄을 말한다', () => {
     const g = withTrait('beast_heart', { waiver: true });
     g.run.skill = { R: 1, A1: 1, B3b: 1 };
+    kitOn(g); // 반 익절, 물타기는 완납 선물(U-90)
     expect(A(g, { type: 'open', market: 'FLY', dir: 1, lev: 10, margin: 10_000 }).ok).toBe(true);
     tickN(g, 1, { FLY: g.run.refPrice.FLY * 1.01 });
     show(g);
@@ -341,6 +342,7 @@ describe('주문 화면의 잠긴 단추 (Trade.tsx)', () => {
   it('평범한 생: 같은 나무면 반 익절, 물타기 단추가 그대로다', () => {
     const g = withTrait('plain', { waiver: true });
     g.run.skill = { R: 1, A1: 1, B3b: 1 };
+    kitOn(g); // 반 익절, 물타기는 완납 선물(U-90)
     expect(A(g, { type: 'open', market: 'FLY', dir: 1, lev: 10, margin: 10_000 }).ok).toBe(true);
     tickN(g, 1, { FLY: g.run.refPrice.FLY * 1.01 });
     show(g);

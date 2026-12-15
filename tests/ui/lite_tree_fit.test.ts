@@ -4,6 +4,7 @@ import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { act } from '../../src/engine/actions';
 import { applyBirth, longChartSec } from '../../src/engine/skilltree';
 import { lenderById } from '../../src/engine/data';
+import { CLEAR_ID } from '../../src/engine/act2';
 import { lenderLimit } from '../../src/engine/selectors';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';
@@ -20,10 +21,11 @@ function on(g: GameState, levels: Record<string, number>): GameState {
 }
 
 describe('A3a 초봉 차트: 차트 창', () => {
-  it('나무가 없으면 늘 2분, 있으면 2분 → 30초 → 긴 창', () => {
+  it('완납 선물이 없으면 늘 2분, 있으면 2분 ⇄ 30초(긴 창은 뺐다, U-90)', () => {
     expect(chartWins(fresh())).toEqual([120]);
     const g = on(fresh(), { A3a: 3 });
-    expect(chartWins(g)).toEqual([120, 30, longChartSec(g.run)]);
+    g.family.liteBook![CLEAR_ID] = { count: 1, firstAt: g.family.generation };
+    expect(chartWins(g)).toEqual([120, 30]);
     expect(longChartSec(g.run)).toBeGreaterThan(120);
   });
 });

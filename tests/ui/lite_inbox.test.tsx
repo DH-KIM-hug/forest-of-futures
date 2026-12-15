@@ -22,7 +22,7 @@ import { useProto } from '../../src/ui/proto/protoStore';
 import { ProtoTrade } from '../../src/ui/proto/Trade';
 import { useUI } from '../../src/ui/uiStore';
 import { levRuler, orderPreview } from '../../src/ui/vm/trade';
-import { A, settleOnce, tickN } from '../engine/helpers';
+import { A, kitOn, settleOnce, tickN } from '../engine/helpers';
 
 const act1 = (on: boolean) => { if (on) (balance as { act1?: unknown }).act1 = { friends: false }; else delete (balance as { act1?: unknown }).act1; };
 const META0 = { ...DEAL_META };
@@ -558,6 +558,7 @@ describe('끼운 자리 (LiteHud.tsx, Trade.tsx)', () => {
   it('거래 탭: 약속 중에는 약속보다 높은 배율로 든 판에 뒤집기 단추가 없다(닫히기만 하고 반대쪽은 못 여니까)', () => {
     const g = grown();
     g.run.skill = { ...(g.run.skill ?? {}), A3b: 1 };
+    kitOn(g); // 뒤집기는 완납 선물(U-90)
     expect(open(g, { lev: 100 }).ok).toBe(true);
     show(g);
     expect($('[data-flip]')).toBeTruthy();

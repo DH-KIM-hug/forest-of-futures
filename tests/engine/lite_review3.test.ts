@@ -1,7 +1,7 @@
 // 재미 확장 3단계(폰 문자함, 리딩방)를 새 눈으로 검토해 찾은 결함을 고친 자리(2026-12-08).
 // 규칙의 본문은 tests/engine/lite_deals.test.ts, tests/engine/lite_leadroom.test.ts. 여기는 그 틈만 본다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { A, flatBars, settleOnce, tickN } from './helpers';
+import { A, flatBars, kitOn, settleOnce, tickN } from './helpers';
 import { happyHourLeft } from '../../src/engine/dealFx';
 import { DEAL_META, dealById, dealView, offerDeal } from '../../src/engine/inbox';
 import { LEAD, issuePick, leadState, leadView, vipOffer } from '../../src/engine/leadroom';
@@ -211,6 +211,7 @@ describe('리딩방: 특약 픽이 나오는 종목과 다시 권하는 때', ()
     const bill = (half: boolean): number => {
       const { g, dir, market } = vipRide({ margin: 40_000 });
       g.run.skill = { ...(g.run.skill ?? {}), A1: 1 };
+      kitOn(g); // 반 익절은 완납 선물(U-90)
       to(g, dir === 1 ? 1.02 : 0.98, market);
       if (half) expect(A(g, { type: 'half', market }).ok).toBe(true);
       expect(close(g, market).ok).toBe(true);
@@ -238,6 +239,7 @@ describe('한 판 내기: 걸어야 내기다', () => {
   it('3만을 걸고 반 익절로 줄여 나와도, 처음 건 돈으로 가린다', () => {
     const g = bet();
     g.run.skill = { ...(g.run.skill ?? {}), A1: 1 };
+    kitOn(g); // 반 익절은 완납 선물(U-90)
     expect(open(g, { lev: 100, margin: 30_000 }).ok).toBe(true);
     to(g, 1.008);
     expect(A(g, { type: 'half', market: 'FLY' }).ok).toBe(true);

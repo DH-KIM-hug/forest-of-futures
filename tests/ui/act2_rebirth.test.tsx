@@ -71,6 +71,6 @@ describe('2막의 화면', () => {
     const lines = receiptLines(0);
     const crow = lines.filter((l) => l.who === 'sms' && l.text === CROW_WELCOME);
     expect(crow).toHaveLength(1);
-    expect(lines.indexOf(crow[0])).toBe(1);
+    expect(lines.indexOf(crow[0])).toBe(2); // 영수증, 오소리 대부의 완납 선물 한 줄(U-90) 다음
   });
 });

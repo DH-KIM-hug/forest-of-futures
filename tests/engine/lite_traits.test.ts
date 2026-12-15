@@ -2,7 +2,7 @@
 // 둘째 생부터 카드 세 장(무작위 둘 + 평범한 다로미) 가운데 하나를 고른다. 카드는 수수료, 생활비, 빌릴 수 있는 돈, 쓸 수 있는 단추만 바꾼다.
 // 시세와 청산 공식은 어떤 카드도 건드리지 않고, 고른다고 재산이 늘지도 않는다(전광판 검증 ranking/src/verify.ts 의 시작 재산 그대로).
 import { afterEach, describe, expect, it } from 'vitest';
-import { A, settleOnce, tickN } from './helpers';
+import { A, kitOn, settleOnce, tickN } from './helpers';
 import { closeBackNow, exitFee, exitMulKept, exitMulOf, feesIfClosed, liqPrice } from '../../src/engine/futures';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { LITE_TRAITS, PLAIN_TRAIT, TRAIT_FEATURES, drawTraitOffer, liteTraitById, traitAllFree, traitOf, traitPending } from '../../src/engine/liteTraits';
@@ -333,6 +333,7 @@ describe('야수의 심장: 청산 코앞까지 간 판은 나올 때 수수료 
     const g = withTrait('beast_heart');
     waiver(g);
     g.run.skill = { R: 1, A1: 1, B2: 1, B3b: 1 };
+    kitOn(g); // 반 익절, 물타기, 마진콜 전화는 완납 선물(U-90)
     expect(open(g).ok).toBe(true);
     to(g, 1.002);
     expect(A(g, { type: 'half', market: 'FLY' })).toMatchObject({ ok: false, code: 'trait' });
@@ -416,6 +417,7 @@ describe('화면과 엔진이 같은 숫자를 쓴다', () => {
     const g = withTrait('scalper', { paid: true });
     waiver(g);
     g.run.skill = { R: 1, A1: 1 };
+    kitOn(g); // 반 익절은 완납 선물(U-90)
     expect(open(g, { margin: 20_000 }).ok).toBe(true);
     const fee = g.run.positions.FLY.feesPaid;
     to(g, 1.002);
@@ -453,6 +455,7 @@ describe('첫 10거래 무료와 함께', () => {
     const g = withTrait('broken_phone');
     waiver(g);
     g.run.skill = { R: 1, A1: 1 };
+    kitOn(g); // 반 익절은 완납 선물(U-90)
     expect(open(g, { lev: 100, margin: 20_000 }).ok).toBe(true);
     to(g, 1.004);
     expect(A(g, { type: 'half', market: 'FLY' }).ok).toBe(true);

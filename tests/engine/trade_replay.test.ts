@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { A, bare, flatBars, openFutures, tickN } from './helpers';
+import { A, bare, flatBars, kitOn, openFutures, tickN } from './helpers';
 import { closeBack, liqPrice, processBar, stopPrice } from '../../src/engine/futures';
 import { recordQuote, type TradeTrace } from '../../src/engine/tradeReplay';
 
@@ -36,7 +36,7 @@ it('시세와 함께 순수익률과 그때의 정산금 부족 여부를 남긴
 });
 
 it('따라가는 손절선과 실제 양수 손익을 보관한다', () => {
-  const g = opened({ C1: 1 });
+  const g = kitOn(opened({ C1: 1 })); // 따라오는 손절은 완납 선물(U-90)
   const p = g.run.positions.BTH;
   tickN(g, 1, { BTH: p.entry * 1.018 });
   const sl = stopPrice(p, p.slRoe!);

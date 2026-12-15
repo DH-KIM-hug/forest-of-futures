@@ -1,7 +1,7 @@
 // 재미 확장 1단계(docs/design/FUN_EXPANSION_PLAN_2026-12-08.md 4번): 기사회생 도장, 연승과 연속 청산, 오소리 대부의 라면값. 라이트의 조용한 정산 5번.
 // 수수료 무료 10거래(선행 작업)는 u40.test.ts 가 본다.
 import { afterEach, describe, expect, it } from 'vitest';
-import { A, bare, openFutures, settleOnce, tickN } from './helpers';
+import { A, bare, kitOn, openFutures, settleOnce, tickN } from './helpers';
 import { balance, eventsMeta } from '../../src/engine/data';
 import { dangerOf, liqDistPct, liqPrice, processBar, RAMEN_LIQS } from '../../src/engine/futures';
 import { forecast } from '../../src/engine/settlement';
@@ -229,7 +229,7 @@ describe('기사회생: 청산가 코앞까지 갔다가 따고 나온 판 (4번
     expect(g.run.recentFinishes!.DTC.savePct).toBeGreaterThan(0);
   });
   it('물타기(B3b)로 증거금을 더 넣어 청산가를 민 판도 그 전의 아슬아슬함은 지운다', () => {
-    const g = trader();
+    const g = kitOn(trader()); // 물타기는 완납 선물(U-90)
     g.run.skill = { R: 1, B3b: 1 };
     open(g);
     to(g, 0.9965);

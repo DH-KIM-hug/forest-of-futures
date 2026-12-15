@@ -78,7 +78,7 @@
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 38%, transparent 78%);
 }
 .pr.lite .lt-market .plot { flex: 1; border: 0; background: transparent; border-radius: 0; }
-/* 초봉 차트(나무 A3a)의 창 단추: 차트 칸 왼쪽 아래 귀퉁이에 얹는다(차트 크기는 그대로, U-76). 누르는 자리는 보이는 칩보다 넓다 */
+/* 차트 창 단추(완납 선물): 차트 칸 왼쪽 아래 귀퉁이에 얹는다(차트 크기는 그대로, U-76). 누르는 자리는 보이는 칩보다 넓다 */
 .pr.lite .lt-market .plot .pt-zoom {
   position: absolute; left: 0; bottom: 4px; z-index: 2; height: 26px; padding: 0 10px;
   border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); color: var(--ink);
@@ -350,6 +350,14 @@
   100% { transform: none; }
 }
 .pr.lite .lt-tools button[aria-pressed=true] { text-decoration: underline 2px var(--action); text-underline-offset: 3px; }
+/* 완납 선물(U-90): 첫 완납 뒤 처음 보는 새 단추가 한 번 반짝인다(Trade.tsx kit-new) */
+@media (prefers-reduced-motion: no-preference) {
+  .pr.lite .pt .lt-tools button.kit-new, .pr.lite .lt-market .plot .pt-zoom.kit-new { animation: lt-kit-new 900ms ease-out 2; }
+}
+@keyframes lt-kit-new {
+  0% { border-color: #b87c14; background: #fff6d2; box-shadow: 0 0 0 0 rgba(232, 194, 74, .9); }
+  100% { box-shadow: 0 0 0 10px rgba(232, 194, 74, 0); }
+}
 
 .pr.lite.tab-phone:not(:has([data-ft="settle"])) .pr-hud > .lite-settle { display: none; }
 @media (max-height: 620px) {

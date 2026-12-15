@@ -1,8 +1,9 @@
 // U-50(회차 9): 나무가 판의 손맛을 바꾼다 — R 고비 보상, C1 따라가는 손절. 시세 · 청산가는 그대로다.
 import { describe, expect, it } from 'vitest';
-import { A, bare, openFutures, tickN } from './helpers';
+import { A, bare, kitOn, openFutures, tickN } from './helpers';
 import { liqPrice } from '../../src/engine/futures';
-import { popBonusAmt, popBonusRate, trailStop } from '../../src/engine/skilltree';
+import { popBonusAmt, popBonusRate } from '../../src/engine/skilltree';
+import { trailStop } from '../../src/engine/kit';
 import type { GameState } from '../../src/engine/types';
 
 function trader(skill: Record<string, number> = {}): GameState {
@@ -61,18 +62,18 @@ describe('R 고비 보상 (U-50)', () => {
 
 describe('C1 따라가는 손절 (U-50)', () => {
   it('셈: +30% 아래면 그대로, 넘으면 max(+5, 최고 − 30), 지금 ROE 보다 1%p 위로는 안 올린다, 내리지 않는다', () => {
-    const run = trader({ R: 1, C1: 1 }).run;
-    expect(trailStop(run, -50, 29, 29)).toBeNull();
-    expect(trailStop(run, -50, 31, 31)).toBe(5);
-    expect(trailStop(run, 5, 80, 80)).toBe(50);
-    expect(trailStop(run, 50, 70, 60)).toBeNull(); // 최고 − 30 = 40 < 50: 내리지 않는다
-    expect(trailStop(run, -50, 80, 20)).toBe(19); // 최고는 80 이었지만 지금 20: 19 까지만
-    expect(trailStop(run, null, 80, 80)).toBeNull(); // 손절을 끈 판은 따라가지 않는다
-    expect(trailStop(trader({ R: 1 }).run, -50, 80, 80)).toBeNull(); // C1 이 없으면
+    const g = kitOn(trader({ R: 1, C1: 1 })); // 따라오는 손절은 완납 선물(U-90)
+    expect(trailStop(g, -50, 29, 29)).toBeNull();
+    expect(trailStop(g, -50, 31, 31)).toBe(5);
+    expect(trailStop(g, 5, 80, 80)).toBe(50);
+    expect(trailStop(g, 50, 70, 60)).toBeNull(); // 최고 − 30 = 40 < 50: 내리지 않는다
+    expect(trailStop(g, -50, 80, 20)).toBe(19); // 최고는 80 이었지만 지금 20: 19 까지만
+    expect(trailStop(g, null, 80, 80)).toBeNull(); // 손절을 끈 판은 따라가지 않는다
+    expect(trailStop(trader({ R: 1 }), -50, 80, 80)).toBeNull(); // 완납 전이면
   });
 
   it('틱마다 손절이 따라 올라오고, 되돌아오면 그 손절에서 닫힌다(본전 위)', () => {
-    const g = trader({ R: 1, C1: 1 });
+    const g = kitOn(trader({ R: 1, C1: 1 }));
     const at = long50(g);
     A(g, { type: 'stops', market: 'BTH', sl: -50, tp: null });
     tickN(g, 1, { BTH: at(40) });

@@ -17,7 +17,7 @@ import { saveStamp } from '../../src/ui/proto/shareCard';
 import { HOT_SPARK, HOT_STREAK, RUMOR_STREAK, SAVE_STAMP, saveLine, sparkBoost, streakBeats, streaksOf } from '../../src/ui/proto/streak';
 import { startWatch } from '../../src/ui/proto/watch';
 import { orderPreview } from '../../src/ui/vm/trade';
-import { A, bare, clone, openFutures, tickN } from '../engine/helpers';
+import { A, bare, clone, kitOn, openFutures, tickN } from '../engine/helpers';
 
 
 describe('연승과 연속 청산의 한 줄 (streak.ts)', () => {
@@ -178,7 +178,7 @@ describe('추가 진입의 예상 수수료는 엔진이 떼는 돈과 같다 (v
     expect(addAndCheck(g).fee).toBe(0);
   });
   it('반 익절을 한 판의 추가 진입은 무료 거래가 남아 있어도 낸다', () => {
-    const g = held(4);
+    const g = kitOn(held(4)); // 반 익절은 완납 선물(U-90)
     g.run.skill = { R: 1, A1: 1 };
     tickN(g, 1, { DTC: g.run.refPrice.DTC * 1.002 });
     expect(A(g, { type: 'half', market: 'DTC' }).ok).toBe(true);

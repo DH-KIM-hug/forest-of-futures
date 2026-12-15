@@ -5,7 +5,8 @@ import {
 } from '../../engine/futures';
 import { dealLevCap } from '../../engine/dealFx';
 import { traitLevLocked, traitLockText, traitMarketLocked } from '../../engine/liteTraits';
-import { addFeeMul, effectiveLevCaps, feeRate, hasRun, longChartSec, openingEvent, paidFeeRate } from '../../engine/skilltree';
+import { addFeeMul, effectiveLevCaps, feeRate, openingEvent, paidFeeRate } from '../../engine/skilltree';
+import { inAct2 } from '../../engine/act2';
 import { price, refPrice } from '../../engine/selectors';
 import { comma } from '../../engine/util';
 import type { GameState, Position } from '../../engine/types';
@@ -14,8 +15,8 @@ const T = balance.trading;
 export const LEV_OPTIONS = T.leverageOptions as number[];
 export const MARGIN_PCTS = T.marginPctOptions as number[];
 export const CHART_SECONDS = 120;
-/** 차트에 보이는 시간(초)의 차례: 늘 2분. 나무의 초봉 차트(A3a)가 있으면 누를 때마다 2분 → 30초 → 긴 창(2분 + 꼬리) */
-export const chartWins = (g: GameState): number[] => (hasRun(g.run, 'A3a') ? [CHART_SECONDS, 30, longChartSec(g.run)] : [CHART_SECONDS]);
+/** 차트에 보이는 시간(초)의 차례: 늘 2분. 완납 선물이 열렸으면 누를 때마다 2분 ⇄ 30초 */
+export const chartWins = (g: GameState): number[] => (inAct2(g) ? [CHART_SECONDS, 30] : [CHART_SECONDS]);
 
 export const fmtPrice = (market: string, p: number): string => {
   const d = marketById[market]?.decimals ?? 0;

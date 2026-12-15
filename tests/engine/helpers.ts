@@ -1,6 +1,7 @@
 import { createGame, stepMut, clone } from '../../src/engine/game';
 import type { Action } from '../../src/engine/actions';
 import { eventsMeta } from '../../src/engine/data';
+import { CLEAR_ID } from '../../src/engine/act2';
 import type { Tick } from '../../src/engine/feed/types';
 import type { GameState } from '../../src/engine/types';
 
@@ -38,6 +39,12 @@ export function noDebts(g: GameState): void {
 }
 export { clone };
 
+/** 완납 선물을 연다(U-90): 가문의 도감에 완납 영수증(LX01)을 적는다(liteFruit.ts grantClearReceipt 처럼). 그 가문은 2막이다 */
+export function kitOn(g: GameState): GameState {
+  g.family.liteBook ??= {};
+  g.family.liteBook[CLEAR_ID] = { count: 1, firstAt: g.family.generation };
+  return g;
+}
 /** 선물 계좌가 열린 상태로 만든다(배율 상한 200). */
 export function openFutures(g: GameState, cap = 200): void {
   g.run.futures.open = true;

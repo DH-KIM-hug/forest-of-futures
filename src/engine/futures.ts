@@ -9,7 +9,9 @@ import { bump } from './stats';
 import { logEvent, notify, josa } from './util';
 import { totalDebt } from './selectors';
 import { settlementShort } from './settlement';
-import { addFeeMul, callTopUp, dayLimitHit, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, paidFeeRateRun, popBonusAmt, popBonusAt, popBonusRate, spendFreeTrade, trailStop, winBonus } from './skilltree';
+import { addFeeMul, callTopUp, effectiveLevCapsRun, exitFeeMul, feeEventLeft, feeRateRun, hasRun, holdBuffer, liqRefund, openingEvent, paidFeeRateRun, popBonusAmt, popBonusAt, popBonusRate, spendFreeTrade, winBonus } from './skilltree';
+import { dayLimitHit, trailStop } from './kit';
+import { inAct2 } from './act2';
 import { beastExit, scalpWindow, traitExitFree, traitFx, traitLevLocked, traitMarketLocked, traitRefuse } from './liteTraits';
 import { dealLevCap } from './dealFx';
 import { dealOnFinish, dealOnOpen } from './inbox';
@@ -250,16 +252,16 @@ export function setStops(g: GameState, market: string, sl: number | null, tp: nu
 
 const DAY_LIMIT_MSG = '하루 한도에 닿았습니다. 다음 아침에 풀립니다.';
 
-/** 증거금만 더 넣는다(물타기 B3b, 또는 마진콜 전화 B2 를 받은 포지션). 크기(명목)는 그대로, 청산가가 멀어지고 걸린 돈이 커진다. 수수료 없음. */
+/** 증거금만 더 넣는다(물타기, 또는 마진콜 전화를 받은 포지션. 둘 다 완납 선물, kit.ts). 크기(명목)는 그대로, 청산가가 멀어지고 걸린 돈이 커진다. 수수료 없음. */
 export function addMargin(g: GameState, market: string, amount: number): Res {
   const run = g.run;
   if (run.over) return { ok: false };
   const p = run.positions[market];
   if (!p) return refuse('none', '열린 포지션이 없습니다.');
-  const called = hasRun(run, 'B2') && run.marginCall?.market === market;
+  const called = inAct2(g) && run.marginCall?.market === market;
   // 야수의 심장(이번 생의 사정): 물타기를 못 한다. 마진콜 전화를 받아 넣는 돈은 된다
   if (!called && traitFx(run).noWater) return traitRefuse(run, 'water');
-  if (!(hasRun(run, 'B3b') || called)) return refuse('tree', '증거금을 더 넣을 수 없습니다.');
+  if (!(inAct2(g) || called)) return refuse('locked', '증거금을 더 넣을 수 없습니다.');
   const amt = floorS(amount);
   if (!(amt >= 1)) return refuse('min', '넣을 돈이 없습니다.');
   if (amt > run.cash) return refuse('cash', '현금 부족');
@@ -409,7 +411,7 @@ export function closePosition(g: GameState, market: string): Res {
   return { ok: true };
 }
 
-/** 반 익절(나무 A1 단골 수수료의 도구, U-51): 이익 중인 포지션의 절반을 지금 값에 닫는다.
+/** 반 익절(완납 선물, U-51 → U-90): 이익 중인 포지션의 절반을 지금 값에 닫는다.
  *  증거금 · 명목 · 들어갈 때 낸 수수료를 반으로 나눠, 닫는 쪽은 돈이 되어 손에 들어오고 남는 쪽은 같은 진입가로 계속 간다(증거금 ÷ 명목이 같아 청산가도 같다).
  *  시세 · 청산 공식은 그대로다. 손에 들어온 돈 = 반쪽 증거금 + 반쪽 손익 − 그 몫의 나올 때 수수료 */
 export function halfClose(g: GameState, market: string): Res {
@@ -418,7 +420,7 @@ export function halfClose(g: GameState, market: string): Res {
   const p = run.positions[market];
   if (!p) return refuse('none', '열린 포지션이 없습니다.');
   if (traitFx(run).noHalf) return traitRefuse(run, 'half'); // 야수의 심장(이번 생의 사정)
-  if (!hasRun(run, 'A1')) return refuse('tree', '반 익절은 나무의 단골 수수료에서 열린다.');
+  if (!inAct2(g)) return refuse('locked', '아직 없는 단추입니다.');
   if (run.marketStatus !== 'open') return refuse('status', '시세가 멈춘 동안에는 나눠 청산할 수 없습니다.');
   if ((p.buf ?? 0) > 0) return refuse('held', '오소리가 대신 넣은 돈이 있는 포지션은 나눠 청산할 수 없습니다.');
   const half: Position = { ...p, margin: p.margin / 2, margin0: p.margin0 / 2, notional: p.notional / 2, buf: 0, feesPaid: p.feesPaid / 2 };
@@ -477,7 +479,7 @@ function holdOnce(g: GameState, p: Position): boolean {
 
 /** 들고 있는 동안 나무가 하는 일(U-50). 시세 · 청산가는 그대로다.
  *  R 고비 보상: 지금 닫으면 늘 돈(수수료 포함)의 비율이 고비를 처음 넘으면 FRX 가 넣은 돈의 몇 %를 현금으로 얹는다(포지션마다 고비당 한 번).
- *  C1 따라가는 손절: 손절이 걸려 있고 가장 높았던 ROE 가 +30% 를 넘었으면 손절을 본전 위로, 그 뒤 30%p 뒤를 따라 올린다(내리지 않는다). */
+ *  따라오는 손절(완납 선물, kit.ts): 손절이 걸려 있고 가장 높았던 ROE 가 +30% 를 넘었으면 손절을 본전 위로, 그 뒤 30%p 뒤를 따라 올린다(내리지 않는다). */
 function treeRide(g: GameState, p: Position, price: number, roe: number): void {
   const run = g.run;
   if (popBonusRate(run) > 0) { // 뿌리 R 이 켜진 생, 또는 이번 생의 사정이 몫을 얹은 생(외길 인생)
@@ -496,7 +498,7 @@ function treeRide(g: GameState, p: Position, price: number, roe: number): void {
       }
     }
   }
-  const sl = trailStop(run, p.slRoe, p.peakRoe, roe);
+  const sl = trailStop(g, p.slRoe, p.peakRoe, roe);
   if (sl !== null) {
     const first = !p.trailed;
     p.slRoe = sl;
@@ -544,10 +546,10 @@ export function processPrice(g: GameState, market: string, price: number): void 
     p.marginCalled = true;
     bump(run, 'marginCalls', 1);
   }
-  // 마진콜 전화(B2): 포지션마다 한 번. 받을지 말지는 화면이 묻는다(addMargin · marginCallDone).
+  // 마진콜 전화(완납 선물): 포지션마다 한 번. 받을지 말지는 화면이 묻는다(addMargin, marginCallDone).
   // 전화가 오는 때 = 청산까지 가는 길의 60%를 지났을 때(ROE 기준). 고정 −70% 로는 200배에서 청산(약 −80%)까지 틈이 0.05% 뿐이라 전화보다 청산이 먼저 온다(U-38).
   // 여러 종목을 함께 들 때(U-47): 다른 포지션의 전화를 받는 중이면 이 포지션은 기다린다(끊으면 다음 틱에 이쪽 전화가 온다)
-  if (!p.called && !run.marginCall && hasRun(run, 'B2') && roe <= roePct(p, liqPrice(p)) * 0.6) {
+  if (!p.called && !run.marginCall && inAct2(g) && roe <= roePct(p, liqPrice(p)) * 0.6) {
     p.called = true;
     run.marginCall = { market, tick: run.tick };
   }

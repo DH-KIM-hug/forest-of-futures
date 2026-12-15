@@ -8,7 +8,8 @@ import { setPaperAd, stocksDay, tradeStock } from './stocks';
 import type { GameState, LenderId, DebtId, Res, Dir } from './types';
 import { openAccount, signWaiver } from './progression';
 import { addMargin, addToPosition, closePosition, halfClose, marginCallDone, openPosition, setStops } from './futures';
-import { buyNode, pickNode, setDayLimit } from './skilltree';
+import { buyNode, pickNode } from './skilltree';
+import { setDayLimit } from './kit';
 import { chooseBranch, estateNext, startNextGeneration, type ChoiceBranch } from './generation';
 
 export type Action =

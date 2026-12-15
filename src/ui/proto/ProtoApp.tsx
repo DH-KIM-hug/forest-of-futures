@@ -25,7 +25,7 @@ import { startPresence } from './presence';
 import { dayBars } from './daynote';
 import { comma } from '../../engine/util';
 import { interestDue } from '../../engine/selectors';
-import { has } from '../../engine/skilltree';
+import { inAct2 } from '../../engine/act2';
 import { useUI } from '../uiStore';
 import { balance } from '../../engine/data';
 import { SoundLab, useAudioDirector } from './AudioUi';
@@ -95,7 +95,7 @@ function TabBar() {
 /** 강제 청산: 장면 흔들림 + 붉은 '청산' 도장(대 등급) */
 function LiqStamp({ onShake }: { onShake: () => void }) {
   const [hit, setHit] = useState<{ k: number; name: string; lost?: number; lev?: number } | null>(null);
-  const legend = useGame((s) => has(s.g, 'B4'));
+  const legend = useGame((s) => inAct2(s.g)); // 특별판 청산 도장(완납 선물)
   // 같은 순간 이긴 판의 상자가 떠 있으면(U-55) 도장은 상자 밑으로 내려 찍는다: 상자는 위(30%), 도장은 아래 — 둘 다 읽힌다
   const both = useProto((s) => !!s.burst);
   useFx((e) => {

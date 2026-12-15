@@ -201,11 +201,9 @@ export const callTopUp = (run: RunState, amt: number): number => (hasRun(run, 'B
 export const longChartSec = (run: RunState): number => 120 + Math.round(tailRun(run, 'A3a'));
 export const effectiveLevCaps = (g: GameState): LevCapStep[] => effectiveLevCapsRun(g.run);
 
-// ── R 고비 보상 · C1 따라가는 손절(U-50: 나무가 판의 손맛을 바꾼다) ─────────────
+// ── R 고비 보상(U-50: 나무가 판의 손맛을 바꾼다. 따라오는 손절은 완납 선물로 옮겼다, kit.ts) ─────────────
 interface PopMeta { base: number; cap: number; at: number[] }
-interface TrailMeta { start: number; gap: number; floor: number }
 const popMeta = (): PopMeta => (skillMeta as unknown as { popBonus: PopMeta }).popBonus;
-export const trailMeta = (): TrailMeta => (skillMeta as unknown as { trail: TrailMeta }).trail;
 /** 고비 보상의 몫(넣은 돈에 곱한다): 뿌리 R 이 켜진 생만. Lv1 = base, 그 뒤 cap 에 다가간다(닿지 않는다). 없으면 0 */
 export function popRateAt(lv: number): number {
   if (lv <= 0) return 0;
@@ -218,18 +216,6 @@ export const popRateCap = (): number => popMeta().base + popMeta().cap;
 export const popBonusAt = (): number[] => popMeta().at;
 /** 이 판이 고비 하나를 넘을 때 받는 보상(도토리). 없으면 0 */
 export const popBonusAmt = (run: RunState, margin0: number): number => Math.floor(margin0 * popBonusRate(run) + 1e-9);
-/** 따라가는 손절(C1): 지금 손절(ROE %), 가장 높았던 ROE, 지금 ROE → 새 손절. 올릴 것이 없으면 null */
-export function trailStop(run: RunState, sl: number | null, peak: number, roe: number): number | null {
-  if (!hasRun(run, 'C1') || sl === null) return null;
-  const t = trailMeta();
-  if (peak < t.start) return null;
-  const want = Math.min(Math.max(t.floor, Math.floor(peak - t.gap + 1e-6)), Math.floor(roe + 1e-6) - 1);
-  return want > sl ? want : null;
-}
-
-/** C1 손절 습관: 새 포지션의 기본 손절(ROE %). 없으면 null. */
-export const defaultSl = (g: GameState): number | null => (hasRun(g.run, 'C1') ? (skillMeta.defaultSlRoe as number) : null);
-
 /** C2 비상금 주머니: 강제 청산 때 돌아오는 돈(넣은 증거금 × 효과). B3b 물타기의 꼬리: 나중에 더 넣은 증거금(added)의 일부도 돌아온다. */
 export const liqRefund = (run: RunState, margin0: number, added = 0): number =>
   Math.floor(margin0 * effectRun(run, 'C2') + 1e-9) + Math.floor(Math.max(0, Math.min(added, margin0)) * tailRun(run, 'B3b') * (1 - effectRun(run, 'C2')) + 1e-9);
@@ -255,17 +241,6 @@ export function clearCostFor(principal: number, inherited: number, r: number): n
   while (x > 0 && x - 1 + writeOffFor(principal, inherited, x - 1, r) >= principal) x--;
   while (x < principal && x + writeOffFor(principal, inherited, x, r) < principal) x++;
   return x;
-}
-
-/** C3b 하루 한도에 닿았는가. */
-export const dayLimitHit = (run: RunState): boolean =>
-  hasRun(run, 'C3b') && run.dayLossLimit !== null && run.dayLossLimit !== undefined && (run.stats.dayLoss ?? 0) >= run.dayLossLimit;
-/** 하루 손실 한도를 정한다(C3b). null = 끔. */
-export function setDayLimit(g: GameState, value: number | null): Res {
-  if (!hasRun(g.run, 'C3b')) return no('tree', '하루 한도를 쓸 수 없습니다.');
-  if (value !== null && !(value > 0)) return no('value', '한도는 0보다 커야 합니다.');
-  g.run.dayLossLimit = value === null ? null : Math.floor(value);
-  return { ok: true };
 }
 
 // ── 화면용 ──────────────────────────────────────────────────────────────

@@ -29,7 +29,8 @@ import { ledgerBeat, ledgerRows, repayBuys } from './ledger';
 import { temptOnRefer } from './lite/liteBeats';
 import { doorKnock, doorLine, owedLenders } from './lite/Collectors';
 import { useUI } from '../uiStore';
-import { defaultSl } from '../../engine/skilltree';
+import { KIT, defaultSl } from '../../engine/kit';
+import { inAct2 } from '../../engine/act2';
 import { lenderDebtTotal, interestDue, lenderRate, totalDebt, netWorth } from '../../engine/selectors';
 import { settle } from '../../engine/settlement';
 import { clone } from '../../engine/game';
@@ -84,12 +85,14 @@ export function noteClose(c: ShareClose): void {
   } else P.patch({ wins, closes, profit: data, profitQueue: [] });
 }
 
+/** 금박 인증서(완납 선물): 완납 뒤 KIT.goldLev(100배) 이상으로 이긴 판 */
+const goldCard = (g: GameState, lev: number, pnl: number): boolean => inAct2(g) && lev >= KIT.goldLev && pnl > 0;
 function noteFinish(g: GameState, finish: TradeFinish, prevBest: number, sameBatch: boolean) {
   noteClose({ market: finish.market, dir: finish.dir, lev: finish.lev, kind: finish.kind, finish,
     roe: finish.roe, pnl: finish.pnl, margin: finish.margin, entry: finish.lines.entry, exit: finish.exit,
     heldSec: finish.sec, gen: lifeNo(g), sameBatch, record: prevBest > 0 && finish.pnl > prevBest,
     tutorial: useProto.getState().flyTut === 'run',
-    gold: !!g.run.skill?.B4 || (!!g.run.skill?.B3a && finish.lev >= 100 && finish.pnl > 0) });
+    gold: goldCard(g, finish.lev, finish.pnl) });
 }
 
 // 한꺼번에 따라잡은 판은 장면을 재생하지 않는다. 공유 카드는 복귀 보고서를 접으면 보인다.
@@ -126,7 +129,7 @@ export function cheerOn(amount: number, roe: number): void {
   cheerTimer = window.setTimeout(() => useProto.getState().patch({ cheer: null }), CHEER_MS);
 }
 const openSaid = new Set<string>();
-/** 따라가는 손절(U-50): 포지션마다 마지막으로 팝을 띄운 손절(ROE %) */
+/** 따라오는 손절(완납 선물, U-50): 포지션마다 마지막으로 팝을 띄운 손절(ROE %) */
 const trailShown: Record<string, number> = {};
 
 // ── 알림 줄 세우기(U-52): 새 알림이 앞 알림을 덮어 지우지 않는다. 장면(컷인)이 떠 있는 동안에는 기다렸다가 장면이 걷히면 남은 시간만큼 ──
@@ -715,7 +718,7 @@ export function startWatch(): void {
           else noteClose({ kind: endKind, tutorial: !!p.tut || useProto.getState().flyTut === 'run', sameBatch: sharedClose,
             record: pnl > 0 && prevBest > 0 && pnl > prevBest, market: lc.market, dir: p.dir, lev: p.lev,
             roe: lc.liq ? -100 : roePct(p, exit), pnl, margin: p.margin0, entry: p.entry, exit,
-            heldSec: lc.tick - p.openTick, gen: lifeNo(g), gold: !!run.skill?.B4 || (!!run.skill?.B3a && p.lev >= 100 && pnl > 0) });
+            heldSec: lc.tick - p.openTick, gen: lifeNo(g), gold: goldCard(g, p.lev, pnl) });
           sharedClose ||= !!useProto.getState().profit;
           // 세상이 그 거래에 반응한다(react.ts): 크기는 넣은 돈에 견준다(ROE, 11-28 결정. 다음 정산 청구액에 견주지 않는다)
           const P = useProto.getState();
@@ -778,8 +781,8 @@ export function startWatch(): void {
       // 기사회생: 종료 컷에 도장이 찍히는 소리
       if (((run.stats.comebacks as number | undefined) ?? 0) > ((prev.run.stats.comebacks as number | undefined) ?? 0)) later(320, () => play('paw_stamp'));
     }
-    // 마진콜 전화(스킬트리 B2): 청산이 코앞일 때 한 번, 오소리 대부가 전화한다. 받는 동안 시계가 멈춘다.
-    if (sameLife && !run.over && run.marginCall && !prev.run.marginCall) {
+    // 마진콜 전화(완납 선물): 청산이 코앞일 때 한 번, 오소리 대부가 전화한다. 받는 동안 시계가 멈춘다.
+    if (sameLife && !run.over && inAct2(g) && run.marginCall && !prev.run.marginCall) {
       const mk = run.marginCall.market;
       const p = run.positions[mk];
       if (p) {
@@ -811,7 +814,7 @@ export function startWatch(): void {
         later(900, () => pushPop('오소리가 잡았다!', 'saved', lh.market, undefined, `한 번 버티기 +${comma(lh.amount)}`));
         later(2300, () => say(`오소리 대부: 한 번은 잡아 드렸어요. ${marketById[lh.market]?.name ?? lh.market} 증거금 +${comma(lh.amount)}, 포지션 청산할 때 돌려주세요.`, 5500));
       }
-      // 따라가는 손절(나무 C1, U-50): 손절이 본전 위로 처음 올라온 순간, 그 뒤로는 20%p 를 더 올라올 때마다 팝
+      // 따라오는 손절(완납 선물, U-50): 손절이 본전 위로 처음 올라온 순간, 그 뒤로는 20%p 를 더 올라올 때마다 팝
       const lt = run.stats.lastTrail as { market: string; tick: number; sl: number; first: boolean } | undefined, plt = prev.run.stats.lastTrail as typeof lt;
       if (lt && (!plt || plt.tick !== lt.tick || plt.market !== lt.market || plt.sl !== lt.sl)) {
         const key = lt.market + ':' + (run.positions[lt.market]?.openTick ?? -1);
@@ -836,6 +839,11 @@ export function startWatch(): void {
       if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) rankCleared();
       // 증권 탭(사용자 2026-11-29): 원금을 다 갚고 순자산이 100만 원을 넘으면 열린다. 한 번 열리면 계속 있다(stockUnlock.ts)
       stockCheck(lenderDebtTotal(run), netWorth(run));
+      // 완납 영수증(가문의 첫 완납): 완납 선물이 열린다. 손절 칸에 기본 손절을 넣고, 거래 화면이 새 단추를 한 번 반짝이게 표시한다(Trade.tsx kit-new)
+      if (gift?.receipt) {
+        useUI.getState().setTrade({ sl: defaultSl(g) });
+        useProto.getState().patch({ seen: { ...useProto.getState().seen, kitNew: true } });
+      }
       if (gift?.receipt || (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0)) scene({ id: 'clear',
         lines: [...STORY.clear(), ...(gift?.receipt ? receiptLines(totalDebt(run) === 0 ? run.cash : 0) : [])], hold: true, choices: [
         { id: 'continue', label: '계속하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },

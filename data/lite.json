@@ -30,5 +30,7 @@
   "_docAct2": "U-89(사용자 2026-12-14 「추천대로」): 가문이 처음 빚을 다 갚은 뒤(완납 영수증 LX01)의 새 생은 빚 없이 손에 10만, FRX 열린 채 시작한다. 도감 5개 덤(+1만)은 그 위에 붙는다. engine/lite.ts liteStartAct2.",
   "upfront": {
     "shark2": 0.2
-  }
+  },
+  "kit": { "defaultSlRoe": -50, "trail": { "start": 30, "gap": 30, "floor": 5 }, "goldLev": 100 },
+  "_docKit": "U-90 완납 선물: 가문이 처음 빚을 다 갚으면(완납 영수증 LX01) 숫자가 아닌 단추와 습관이 한꺼번에 열리고 계속 남는다. defaultSlRoe = 새 포지션의 기본 손절(ROE %). trail = 따라오는 손절(가장 높은 ROE 가 start 를 넘으면 손절 = max(floor, 최고 − gap), 지금 ROE 보다 1%p 위로는 올리지 않는다). goldLev = 금박 인증서를 주는 배율(이긴 판). engine/kit.ts"
 }

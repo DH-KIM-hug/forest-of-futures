@@ -1,11 +1,12 @@
 // 영구 스킬트리: 거래 한 갈래(docs/gdd/SKILLTREE_TRADE.md). 값·효과·조건·재화·엔진 연결.
 import { describe, expect, it } from 'vitest';
-import { A, bare, fresh, openFutures, settleOnce, tickN } from './helpers';
+import { A, bare, fresh, kitOn, openFutures, settleOnce, tickN } from './helpers';
 import { balance, skillById, skillMeta, skillNodes } from '../../src/engine/data';
 import {
-  activeLevels, applyBirth, buyNode, canBuy, costAt, defaultSl, effectAt, effectiveLevCaps, effectRun, feeRate, has, nextCost,
+  activeLevels, applyBirth, buyNode, canBuy, costAt, effectAt, effectiveLevCaps, effectRun, feeRate, has, nextCost,
   nodeLevel, pickNode, treeView,
 } from '../../src/engine/skilltree';
+import { defaultSl } from '../../src/engine/kit';
 import { closeBack, entryFee, levCapNow, liqPrice, marginFromPct, waiverAvailable } from '../../src/engine/futures';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { migrate } from '../../src/engine/save';
@@ -165,7 +166,7 @@ describe('사기·고르기', () => {
 
 describe('다음 생으로 넘어가는 나무', () => {
   it('다음 생으로 넘어가도 나무와 열매는 그대로, 산 가지가 새 생에 켜진다', () => {
-    const g = bare();
+    const g = kitOn(bare()); // 기본 손절은 완납 선물(U-90)
     declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
     g.family.fruit = 3; g.family.skill = {}; g.family.skillPick = {}; // 처음 본 엔딩의 상(열매, 공짜 가지)은 빼고 센다
     expect(A(g, { type: 'treeBuy', id: 'R' }).ok).toBe(true);
@@ -404,7 +405,7 @@ describe('C2 비상금 주머니', () => {
 
 describe('증거금 추가(물타기 B3b · 마진콜 전화 B2)', () => {
   it('B3b: 증거금만 늘고 청산가가 멀어진다. 크기와 진입가는 그대로', () => {
-    const g = trader({ B3b: 1 });
+    const g = kitOn(trader({ B3b: 1 }));
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     const p = g.run.positions.DTC;
     const liq0 = liqPrice(p), n0 = p.notional, e0 = p.entry, cash = g.run.cash;
@@ -420,7 +421,7 @@ describe('증거금 추가(물타기 B3b · 마진콜 전화 B2)', () => {
     expect(A(g, { type: 'addMargin', market: 'BTH', amount: 100 }).ok).toBe(false);
     expect(A(g, { type: 'addMargin', market: 'DTC', amount: 0 }).ok).toBe(false);
     // 숏은 청산가가 위로 멀어진다
-    const s = trader({ B3b: 1 });
+    const s = kitOn(trader({ B3b: 1 }));
     A(s, { type: 'open', market: 'DTC', dir: -1, lev: 10, margin: 10000 });
     const l0 = liqPrice(s.run.positions.DTC);
     A(s, { type: 'addMargin', market: 'DTC', amount: 5000 });
@@ -434,9 +435,9 @@ describe('증거금 추가(물타기 B3b · 마진콜 전화 B2)', () => {
     expect(g.run.positions.DTC.margin).toBe(10000);
   });
   it('B2: 청산까지 가는 길의 60%를 지나면 포지션마다 한 번 전화가 온다. 그 포지션에만 넣을 수 있다', () => {
-    const g = trader({ B2: 1 });
+    const g = kitOn(trader({ B2: 1 }));
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
-    expect(A(g, { type: 'addMargin', market: 'DTC', amount: 1000 }).ok).toBe(false); // 전화가 오기 전
+    // 완납 선물(U-90)은 물타기와 전화를 함께 연다: 전화가 오기 전에도 넣을 수 있어서, 전화 없이는 못 넣는다는 줄은 뺐다
     tickN(g, 1, { DTC: ref * 0.95 }); // ROE −50%: 10배의 청산(약 −99%)까지 아직 60%를 못 갔다
     expect(g.run.marginCall).toBeNull();
     tickN(g, 1, { DTC: ref * 0.925 }); // ROE −75%
@@ -449,10 +450,9 @@ describe('증거금 추가(물타기 B3b · 마진콜 전화 B2)', () => {
     tickN(g, 1, { DTC: ref * 0.90 }); // 다시 깊어져도 두 번은 안 온다
     expect(g.run.positions.DTC).toBeDefined(); // 넣은 덕에 아직 살아 있다
     expect(g.run.marginCall).toBeNull();
-    expect(A(g, { type: 'addMargin', market: 'DTC', amount: 1000 }).ok).toBe(false);
   });
   it('B2: 200배에서도 청산(약 −0.4%)보다 전화가 먼저 온다(−0.3% = ROE −60%, 문턱은 청산 ROE −80% 의 60% = −48%)', () => {
-    const g = trader({ B2: 1 });
+    const g = kitOn(trader({ B2: 1 }));
     openFutures(g, 200);
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.998 }); // ROE −40%
@@ -462,13 +462,13 @@ describe('증거금 추가(물타기 B3b · 마진콜 전화 B2)', () => {
     expect(g.run.marginCall?.market).toBe('DTC');
   });
   it('B2: 끊으면(marginCallDone) 닫히고, 포지션이 닫혀도 지워진다. 노드가 없으면 전화는 없다', () => {
-    const g = trader({ B2: 1 });
+    const g = kitOn(trader({ B2: 1 }));
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.925 });
     expect(g.run.marginCall?.market).toBe('DTC');
     expect(A(g, { type: 'marginCallDone' }).ok).toBe(true);
     expect(g.run.marginCall).toBeNull();
-    const h = trader({ B2: 1 });
+    const h = kitOn(trader({ B2: 1 }));
     A(h, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(h, 1, { DTC: ref * 0.925 });
     tickN(h, 1, { DTC: ref * 0.89 }); // 청산
@@ -486,7 +486,7 @@ describe('C3b 하루 한도', () => {
   it('노드가 있어야 정할 수 있다', () => {
     const g = trader();
     expect(A(g, { type: 'setDayLimit', value: 5000 }).ok).toBe(false);
-    const h = trader({ C3b: 1 });
+    const h = kitOn(trader({ C3b: 1 }));
     expect(A(h, { type: 'setDayLimit', value: 0 }).ok).toBe(false);
     expect(A(h, { type: 'setDayLimit', value: 5000 }).ok).toBe(true);
     expect(h.run.dayLossLimit).toBe(5000);
@@ -494,7 +494,7 @@ describe('C3b 하루 한도', () => {
     expect(h.run.dayLossLimit).toBeNull();
   });
   it('하루 손실이 한도를 넘으면 진입이 잠기고, 다음 아침에 풀린다', () => {
-    const g = trader({ C3b: 1 });
+    const g = kitOn(trader({ C3b: 1 }));
     A(g, { type: 'setDayLimit', value: 5000 });
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
     tickN(g, 1, { DTC: 67000 }); // 청산 −10,000
@@ -517,11 +517,11 @@ describe('C3b 하루 한도', () => {
     expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true);
   });
   it('한도를 안 정했거나 노드가 없으면 잠기지 않는다', () => {
-    const g = trader({ C3b: 1 });
+    const g = kitOn(trader({ C3b: 1 }));
     g.run.stats.dayLoss = 1e9;
     expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 5000 }).ok).toBe(true);
     const n = trader();
-    n.run.dayLossLimit = 1;
+    expect(A(n, { type: 'setDayLimit', value: 1 }).ok).toBe(false); // 완납 선물(U-90) 전에는 한도를 걸 수 없다
     n.run.stats.dayLoss = 1e9;
     expect(A(n, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 5000 }).ok).toBe(true);
   });
@@ -529,7 +529,7 @@ describe('C3b 하루 한도', () => {
 
 describe('저장', () => {
   it('새 칸이 그대로 돌아온다', () => {
-    const g = trader({ R: 1, B1: 2, B2: 1, B3b: 1 });
+    const g = kitOn(trader({ R: 1, B1: 2, B2: 1, B3b: 1 })); // 마진콜 전화는 완납 선물(U-90)
     g.family.fruit = 7;
     g.family.fruitEarned = 12;
     g.family.skillPick = { B: 'B3b' };

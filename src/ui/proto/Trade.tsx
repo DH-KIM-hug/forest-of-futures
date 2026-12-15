@@ -26,7 +26,8 @@ import { comma } from '../../engine/util';
 import { clone } from '../../engine/game';
 import { marketById } from '../../engine/data';
 import { marginFromPct } from '../../engine/futures';
-import { has, feeRate } from '../../engine/skilltree';
+import { feeRate } from '../../engine/skilltree';
+import { inAct2 } from '../../engine/act2';
 import { price } from '../../engine/selectors';
 import type { Position } from '../../engine/types';
 import { historyOf, liveHistoryOf, markLive } from '../priceHistory';
@@ -196,9 +197,9 @@ export function PChart({ market, hist, pos, win = 120, corner = null }: { market
 // ── 화면 ────────────────────────────────────────────────────────────────
 /** 한 번 누르기 정리(U-56 ①): 카드나 한곳 정리 판이 뜬 뒤 이 시간 안의 누름은 흘린다(잘못 누름 막기, 확인 단계는 없다) */
 export const CLOSE_GUARD_MS = 300;
-/** 차트에 보이는 시간(초): 늘 2분. 나무의 초봉 차트(A3a)가 있으면 창 단추로 30초, 긴 창도 본다(vm/trade.ts chartWins) */
+/** 차트에 보이는 시간(초): 늘 2분. 완납 선물이 열렸으면 창 단추로 30초도 본다(vm/trade.ts chartWins) */
 const CHART_SEC = 120;
-const winLabel = (w: number): string => (w === 30 ? '30초' : w === CHART_SEC ? '2분' : `긴 창 ${(w / 60).toFixed(1)}분`);
+const winLabel = (w: number): string => (w === 30 ? '30초' : '2분');
 /** 방금 닫힌 판(손익 자리에 잠깐 보인다). pnl = 이 거래로 늘거나 준 돈(들어갈 때와 나올 때 수수료 포함) */
 interface Result { k: number; tick: number; market: string; kind: 'close' | 'tp' | 'sl' | 'liq'; pnl: number; roe: number; portrait?: FinishPortrait; savePct?: number }
 
@@ -252,9 +253,19 @@ export function ProtoTrade() {
   const [note, setNote] = useState<{ text: string; bad: boolean; k: number } | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [entered, setEntered] = useState(0);
-  // 스킬트리(거래의 나무)가 이번 생에 켜 준 도구들. 시세·청산 공식은 건드리지 않는다.
-  const sk = { half: has(g, 'A1'), flip: has(g, 'A3b'), water: has(g, 'B3b'), split: has(g, 'C3a'), dayLimit: has(g, 'C3b') };
-  /** 초봉 차트(A3a): 차트 창의 차례(2분 → 30초 → 긴 창) 가운데 지금 몇 번째 */
+  // 완납 선물(U-90): 가문이 처음 빚을 다 갚으면 열리는 도구들(반 익절, 뒤집기, 물타기, 쪼개 넣기, 하루 한도, 차트 창). 시세, 청산 공식은 건드리지 않는다
+  const kitOn = inAct2(g);
+  // 완납 영수증을 받은 그 순간(watch.ts 가 seen.kitNew 를 켠다): 이 화면이 새 단추를 한 번 반짝이고 표시를 끈다. 다시 그리면 반짝이지 않는다
+  const kitNewSeen = useProto((s0) => !!s0.seen.kitNew);
+  const [kitFlash, setKitFlash] = useState(false);
+  useEffect(() => {
+    if (!kitNewSeen) return;
+    setKitFlash(true);
+    const P = useProto.getState();
+    P.patch({ seen: { ...P.seen, kitNew: false } });
+  }, [kitNewSeen]);
+  const kitCls = kitFlash ? 'kit-new' : undefined;
+  /** 차트 창의 차례(2분 ⇄ 30초) 가운데 지금 몇 번째 */
   const [winAt, setWinAt] = useState(0);
   /** 종목 소개 카드(보기만 한다): 시세 줄의 종목 이름, 또는 이미 고른 종목 꼬리표를 한 번 더 누르면 */
   const [info, setInfo] = useState<string | null>(null);
@@ -419,8 +430,8 @@ export function ProtoTrade() {
   };
   const doOpen = (dir: 1 | -1) => {
     const lev = lev0;
-    // 쪼개 넣기(C3a): 고른 증거금을 셋으로 나눠, 지금 한 번 + 2초 간격으로 두 번 더 넣는다. 평균 단가는 엔진이 낸다.
-    const part = sk.split && split ? Math.floor(marginFromPct(run.cash, lev, pct, feeRate(g, lev)) / 3) : 0;
+    // 쪼개 넣기(완납 선물): 고른 증거금을 셋으로 나눠, 지금 한 번 + 2초 간격으로 두 번 더 넣는다. 평균 단가는 엔진이 낸다.
+    const part = kitOn && split ? Math.floor(marginFromPct(run.cash, lev, pct, feeRate(g, lev)) / 3) : 0;
     const r = part > 0 ? act({ type: 'open', market, dir, lev, margin: part, sl: ordSl, tp: ordTp }) : act({ type: 'open', market, dir, lev, marginPct: pct, sl: ordSl, tp: ordTp });
     if (!r.ok) { say(r.msg ?? '주문할 수 없어요'); play('insufficient'); return; }
     // 걸어 둔 익절 폭이 지난 기록에 한 번도 없었다(조용한 장): 이번 생에 한 번, 오소리 대부가 있는 그대로 말한다 — 기다리는 동안에도 정산은 온다(U-41 ⑩)
@@ -461,7 +472,7 @@ export function ProtoTrade() {
     if (!r.ok) say(r.msg ?? '청산할 수 없습니다');
     else if (r.code === 'reserved') say('시세 지연. 요청은 받아 뒀어요. 시세가 돌아오면 청산해요.', false);
   };
-  /** 반 익절(나무 A1, U-51): 이익 중인 포지션의 절반을 지금 닫는다. 돈은 바로 손에, 나머지 절반은 같은 진입가 · 같은 청산가로 계속 간다 */
+  /** 반 익절(완납 선물, U-51): 이익 중인 포지션의 절반을 지금 닫는다. 돈은 바로 손에, 나머지 절반은 같은 진입가, 같은 청산가로 계속 간다 */
   const doHalf = () => {
     if (!pos || !rawPos) return;
     const r = act({ type: 'half', market });
@@ -482,7 +493,7 @@ export function ProtoTrade() {
     play(dir === 1 ? 'order_long' : 'order_short');
     setEntered((k) => k + 1);
   };
-  /** 물타기(B3b): 포지션은 그대로 두고 증거금만 더 넣는다. 청산가가 멀어지고, 걸린 돈이 커진다. */
+  /** 물타기(완납 선물): 포지션은 그대로 두고 증거금만 더 넣는다. 청산가가 멀어지고, 걸린 돈이 커진다. */
   const waterAmt = Math.floor((run.cash * pct) / 100);
   const doWater = () => {
     const r = act({ type: 'addMargin', market, amount: waterAmt });
@@ -524,7 +535,7 @@ export function ProtoTrade() {
     if (roe === null || !sctx || !(baseM > 0)) return false;
     return Math.abs(Math.abs(netForRoe(roe, sctx, kind)) - k * baseM) <= Math.max(3, baseM * 0.01);
   };
-  // 따라가는 손절(나무 C1, U-50): 손절이 올라온 판이면 그렇다고 적는다
+  // 따라오는 손절(완납 선물, U-50): 손절이 올라온 판이면 그렇다고 적는다
   const slTxt = stopLabel(curSl, sctx, 'sl') + (rawPos?.trailed ? ' 따라감' : '');
   const tpTxt = stopLabel(curTp, sctx, 'tp');
   const pctOf = (v: number | null) => (v === null ? '' : `${v >= 0 ? '+' : '−'}${Math.abs(v) >= 100 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(Math.abs(v) % 1 > 0.04 ? 1 : 0)}%`);
@@ -596,9 +607,9 @@ export function ProtoTrade() {
   const wins = chartWins(g);
   const win = wins[winAt % wins.length];
   const chartHist = flyChart ? flySeconds(flySec!, Math.max(win, CHART_SEC)) : hist;
-  // 초봉 차트(A3a): 누를 때마다 다음 창. 차트 칸 귀퉁이에 얹어 차트를 줄이지 않는다
+  // 차트 창(완납 선물): 누를 때마다 다음 창. 차트 칸 귀퉁이에 얹어 차트를 줄이지 않는다
   const winBtn = wins.length > 1 ? (
-    <button className="pt-zoom" data-zoom={win} aria-label={`차트 창 바꾸기, 지금 ${winLabel(win)}`} onClick={() => { play('ui_tap'); setWinAt((i) => (i + 1) % wins.length); }}>{winLabel(win)} ⇄</button>
+    <button className={'pt-zoom' + (kitFlash ? ' kit-new' : '')} data-zoom={win} aria-label={`차트 창 바꾸기, 지금 ${winLabel(win)}`} onClick={() => { play('ui_tap'); setWinAt((i) => (i + 1) % wins.length); }}>{winLabel(win)} ⇄</button>
   ) : null;
   const chart = <PChart market={market} hist={chartHist} pos={pos} win={win} corner={winBtn} />;
 
@@ -703,14 +714,14 @@ export function ProtoTrade() {
         <summary aria-disabled={tfx.noStops || undefined} onClick={tfx.noStops ? (e) => { e.preventDefault(); traitSay('stops')(); } : undefined}><span>익절 <b>{tfx.noStops ? '없음' : tpTxt}</b></span> <span>손절 <b>{tfx.noStops ? '없음' : slTxt}</b></span><Chev /></summary>
         {!tfx.noStops && stopRow('tp')}{!tfx.noStops && stopRow('sl')}
       </details>
-      {(sk.split || sk.dayLimit || (pos && (sk.water || (sk.flip && pos.lev <= levCapNow(g.run)) || sk.half))) && <div className="lt-tools">
-        {!pos && sk.split && <button data-split aria-pressed={split} onClick={() => setSplit(!split)}>쪼개 넣기</button>}
-        {pos && sk.water && (tfx.noWater ? <button data-water data-trait-lock="water" aria-disabled="true" onClick={traitSay('water')}>물타기</button>
-          : <button data-water disabled={waterAmt < 1} onClick={doWater}>물타기</button>)}
-        {pos && sk.flip && pos.lev <= levCapNow(g.run) && <button data-flip onClick={doFlip}>뒤집기</button>}
-        {pos && sk.half && (tfx.noHalf ? <button data-half="off" data-trait-lock="half" aria-disabled="true" onClick={traitSay('half')}>반 익절</button>
-          : <button data-half={canHalf ? 'on' : 'off'} disabled={!canHalf} onClick={doHalf}>반 익절</button>)}
-        {sk.dayLimit && <button data-daylimit onClick={() => act({ type: 'setDayLimit', value: stepOf(DAY_OPTS, dayLim, 1) })}>하루 한도 {dayLim === null ? '없음' : comma(dayLim)}</button>}
+      {kitOn && <div className="lt-tools">
+        {!pos && <button className={kitCls} data-split aria-pressed={split} onClick={() => setSplit(!split)}>쪼개 넣기</button>}
+        {pos && (tfx.noWater ? <button className={kitCls} data-water data-trait-lock="water" aria-disabled="true" onClick={traitSay('water')}>물타기</button>
+          : <button className={kitCls} data-water disabled={waterAmt < 1} onClick={doWater}>물타기</button>)}
+        {pos && pos.lev <= levCapNow(g.run) && <button className={kitCls} data-flip onClick={doFlip}>뒤집기</button>}
+        {pos && (tfx.noHalf ? <button className={kitCls} data-half="off" data-trait-lock="half" aria-disabled="true" onClick={traitSay('half')}>반 익절</button>
+          : <button className={kitCls} data-half={canHalf ? 'on' : 'off'} disabled={!canHalf} onClick={doHalf}>반 익절</button>)}
+        <button className={kitCls} data-daylimit onClick={() => act({ type: 'setDayLimit', value: stepOf(DAY_OPTS, dayLim, 1) })}>하루 한도 {dayLim === null ? '없음' : comma(dayLim)}</button>
       </div>}
       {!pos && <WeekGapChip />}
     </section>

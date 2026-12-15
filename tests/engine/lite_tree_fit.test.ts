@@ -1,7 +1,7 @@
 // 라이트에서 아무 일도 하지 않던 나무 노드를 라이트에 맞춘다(2026-12-08 사용자 지시 「맞춰서 바꾸기」).
 // B2 꼬리: 전화로 넣는 돈에 오소리가 얹어 준다. C4 장부 정리: 코인 빚 줄을 갚으면 장부에서 더 지운다. A3a 초봉 차트: 긴 창의 길이.
 import { describe, expect, it } from 'vitest';
-import { A, bare, fresh, openFutures, tickN } from './helpers';
+import { A, bare, fresh, kitOn, openFutures, tickN } from './helpers';
 import { applyBirth, longChartSec } from '../../src/engine/skilltree';
 import { closeBack, liqPrice } from '../../src/engine/futures';
 import type { GameState } from '../../src/engine/types';
@@ -21,8 +21,9 @@ function trader(levels: Record<string, number> = {}): GameState {
 const tail = (cap: number, lv: number) => cap * (1 - 0.85 ** lv);
 
 describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 얹어 준다', () => {
+  // 전화와 물타기의 문은 완납 선물(U-90, kitOn). 꼬리의 숫자는 아직 나무의 것이다
   it('얹은 돈은 오소리 몫(buf)이다. 증거금은 그만큼 늘지만 넣은 돈(margin0)에는 들지 않는다', () => {
-    const g = trader({ B2: 3 });
+    const g = kitOn(trader({ B2: 3 }));
     const ref = g.run.prices.DTC;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.925 }); // 청산까지 가는 길의 60%를 지났다: 전화가 온다
@@ -40,7 +41,7 @@ describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 �
     expect(g.run.eventLog.some((e) => e.kind === 'callLend' && e.amount === lent)).toBe(true);
   });
   it('정리하면 얹은 돈은 먼저 돌려준다(손에 오는 돈은 얹은 돈이 없던 셈과 같다)', () => {
-    const g = trader({ B2: 3 });
+    const g = kitOn(trader({ B2: 3 }));
     const ref = g.run.prices.DTC;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.925 });
@@ -54,7 +55,7 @@ describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 �
     expect(g.run.cash).toBe(before + want);
   });
   it('전화로 넣은 뒤 한 번 버티기(B1)가 잡으면 오소리 몫은 더해진다', () => {
-    const g = trader({ B1: 5, B2: 1 });
+    const g = kitOn(trader({ B1: 5, B2: 1 }));
     const ref = g.run.prices.DTC;
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     tickN(g, 1, { DTC: ref * 0.925 });
@@ -71,7 +72,7 @@ describe('B2 마진콜 전화의 꼬리: 전화로 넣는 돈에 오소리가 �
     expect(p.margin).toBe(12000 + lent + held);
   });
   it('물타기(B3b)로 넣는 돈에는 얹지 않는다. 전화를 받아 넣는 돈만', () => {
-    const g = trader({ B2: 3, B3b: 1 });
+    const g = kitOn(trader({ B2: 3, B3b: 1 }));
     A(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 10000 });
     const r = A(g, { type: 'addMargin', market: 'DTC', amount: 5000 });
     expect(r.ok).toBe(true);

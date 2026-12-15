@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { act as engineAct } from '../../src/engine/actions';
 import { clone } from '../../src/engine/game';
+import { CLEAR_ID } from '../../src/engine/act2';
 import { interestDue } from '../../src/engine/selectors';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';
@@ -41,6 +42,7 @@ describe('장부의 「갚으면 이자 −X」', () => {
 
 it('마진콜 전화의 「빌려서 넣기」에 적힌 금리는 실제로 붙는 금리다', () => {
   const g = firstLoan();
+  g.family.liteBook![CLEAR_ID] = { count: 1, firstAt: g.family.generation }; // 마진콜 전화는 완납 선물(U-90)
   expect(engineAct(g, { type: 'open', market: 'DTC', dir: 1, lev: 10, margin: 20_000 }).ok).toBe(true);
   useGame.getState().setGame(g);
   startWatch();
