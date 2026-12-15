@@ -112,6 +112,18 @@ describe('액막이부', () => {
     expect(g.run.eventLog.some((e) => e.kind === 'liq:refund' && e.text === '액막이부가 증거금 일부를 돌려줬다')).toBe(true);
   });
 
+  it('액막이부는 길잡이 판의 강제 청산에 없다', () => {
+    const g = trader('ward');
+    g.run.tutTrade = true;
+    open(g, 'BTH', 50);
+    expect(g.run.positions.BTH.tut).toBe(true);
+    const c0 = g.run.cash;
+    to(g, 'BTH', liqPrice(g.run.positions.BTH) * 0.99);
+    expect(g.run.positions.BTH).toBeUndefined();
+    expect(g.run.cash).toBe(c0);
+    expect(g.run.eventLog.some((e) => e.kind === 'liq:refund')).toBe(false);
+  });
+
   it('액막이부는 물타기로 넣은 돈을 두 번 세지 않는다', () => {
     const g = kitOn(trader('ward'));
     open(g, 'BTH', 50);
@@ -170,6 +182,17 @@ describe('명줄부', () => {
     expect(g.run.stats.holdSaves).toBe(1);
     expect(g.run.cash).toBe(c0);
     expect(fin(g, 'BTH').talisman).toBeUndefined();
+  });
+
+  it('명줄부는 길잡이 판을 청산선에서 붙잡지 않는다', () => {
+    const g = trader('life');
+    g.run.tutTrade = true;
+    open(g, 'BTH', 50);
+    expect(g.run.positions.BTH.tut).toBe(true);
+    to(g, 'BTH', liqPrice(g.run.positions.BTH) * 0.9999);
+    expect(g.run.positions.BTH).toBeUndefined();
+    expect(g.run.stats.holdSaves).toBeUndefined();
+    expect(g.run.stats.lastHold).toBeUndefined();
   });
 
   it('옛 p.buf 는 닫을 때 지금처럼 빠진다(명줄부 0)', () => {

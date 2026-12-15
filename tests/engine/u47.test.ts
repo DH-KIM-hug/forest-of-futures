@@ -115,7 +115,7 @@ describe('명줄부: 한 번 버티기 (U-47 → U-89)', () => {
 });
 
 describe('재물부: 딴 판의 웃돈 (U-47 → U-89)', () => {
-  /** 오르는 판에 lev 배율로 들어가 +0.5% 에 정리. 웃돈 · 현금 변화를 돌려준다 */
+  /** 오르는 판에 lev 배율로 들어가 +0.5% 에 정리. 웃돈, 현금 변화를 돌려준다 */
   const win = (lev: number, wealth: boolean) => {
     const g = trader();
     A(g, { type: 'signWaiver' });
