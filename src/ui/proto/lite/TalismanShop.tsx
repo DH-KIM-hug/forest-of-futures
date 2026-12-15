@@ -198,8 +198,14 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
       <div className="ts-scroll">
         <div className="ts-pic">
           {den && <img src={den.src} alt="" draggable={false} />}
-          {sigh && <img className="ts-sigh" src={sigh.src} alt="" draggable={false} data-talisman-toad="sigh" />}
-          {toadSays && <p className={'ts-say' + (sigh ? ' with-face' : '')} role="status" data-talisman-say>{toadSays}</p>}
+          {sigh && toadSays
+            ? (
+              <div className="ts-sayrow">
+                <img className="ts-sigh" src={sigh.src} alt="" draggable={false} data-talisman-toad="sigh" />
+                <p className="ts-say" role="status" data-talisman-say>{toadSays}</p>
+              </div>
+            )
+            : toadSays && <p className="ts-say alone" role="status" data-talisman-say>{toadSays}</p>}
         </div>
         <div className="ts-grid">
           {TIERS.map((tier) => EFFECTS.map(({ id: fx }) => {
@@ -240,7 +246,7 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
           )}
           {st.stage === 'reveal' && (
             <div className="ts-reveal" data-talisman-reveal={draw.id}>
-              {toad && <img className="ts-reveal-toad" src={toad.src} alt="" draggable={false} {...(draw.tier === 'purple' ? { 'data-talisman-toad': 'happy' } : {})} />}
+              {toad && <img className="ts-reveal-toad" src={toad.src} alt="" draggable={false} data-talisman-toad={draw.tier === 'purple' ? 'happy' : undefined} />}
               {draw.tier === 'purple' && <p className="ts-lucky" data-talisman-lucky>{UI.lucky}</p>}
               <div className="ts-reveal-card"><Front fx={draw.fx} tier={draw.tier} /></div>
               <b>{NAME[draw.fx]} Lv.{draw.lvAfter}</b>
