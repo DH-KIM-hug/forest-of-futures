@@ -11,7 +11,7 @@ export const BOSS_NAME = '오소리 대부';
 
 export const WHO_NAME: Record<Who, string> = {
   collector: COLLECTOR_NAME, boss: BOSS_NAME, weasel: '족제비 상인', hero: '다로미', sms: '문자', note: '',
-  raccoon: '창구 너구리', viper: '까마귀 사장', owl: '부엉이 지점장', news: '도토리일보', snake: '독사 추심원',
+  raccoon: '창구 너구리', viper: '까마귀 사장', owl: '부엉이 지점장', news: '도토리일보', snake: '독사 추심원', toad: '두꺼비 점쟁이',
 };
 
 /** 돈줄의 이야기 쪽 이름(엔진 채권처 id → 가게와 사람). 데이터의 채권처 이름과 다르다. 불법 사채(shark2)는 엔진 자리 그대로, 이름과 얼굴만 까마귀다 */

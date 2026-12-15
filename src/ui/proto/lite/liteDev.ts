@@ -144,6 +144,22 @@ export function liteScene(name: string, base: GameState): GameState {
       g.run.cash = 250_000;
       return g;
     }
+    // 두꺼비 점집(U-89): 첫 완납 뒤(2막) 빚 없는 생, 마을 탭. &pcash=손의 돈(기본 20만), &pfree=공짜 뽑기 수, &ptok=큰 부적 수,
+    // &plv=가진 부적(예: wealth.silver:3,ward.blue:1). &pgreet=1 이면 두꺼비 인사를 이미 본 것으로
+    case 'lite_shop': {
+      const g = ready(base);
+      const q = new URLSearchParams(window.location.search);
+      g.family.liteBook = { ...g.family.liteBook, LX01: { count: 1, firstAt: 1 } };
+      for (const d of Object.values(g.run.debts)) { d.principal = 0; d.inherited = 0; d.overdue = 0; }
+      g.run.shark2Open = true; g.run.act2 = true;
+      g.run.cash = +(q.get('pcash') ?? 200_000);
+      const t = g.family.talisman;
+      t.free = +(q.get('pfree') ?? 0);
+      t.tokens = +(q.get('ptok') ?? 0);
+      for (const kv of (q.get('plv') ?? '').split(',').filter(Boolean)) { const [id, lv] = kv.split(':'); t.lv[id] = +(lv ?? 1); }
+      P.patch({ tab: 'map', mapFocus: null, seen: { ...useProto.getState().seen, capitalSms: true, viperSms: true, ...(q.get('pgreet') === '1' ? { toadGreet: true } : {}) } });
+      return g;
+    }
     case 'lite_liq': { const g = ready(base); P.patch({ closes: 2, wins: 1 }); fly200(g, 1, 100, 1.02); return g; }
     // 재미 확장 4번 확인용: lite_save = 청산가 0.04% 앞까지 갔다 와서 +30%쯤 딴 200배 롱. [포지션 청산]을 누르면 결과 줄에 붉은 도장「기사회생」, 거래 일지에도 찍힌다
     // lite_streak = 4연승 중에 +30%쯤 딴 200배 롱(다로미 둘레의 불꽃 1.3배). 닫으면 5연승 알림. 0.7초 뒤 시계를 멈춘다(판에 적힌 가장 가까웠던 거리는 확인용으로 써 넣는다)

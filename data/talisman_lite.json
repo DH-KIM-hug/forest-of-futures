@@ -3,4 +3,7 @@
   "decay": 0.85, "fee": { "base": 10000, "step": 1000 }, "pity": 10,
   "tiers": [ { "id": "silver", "cap": 0.01, "w": 70 }, { "id": "blue", "cap": 0.015, "w": 25 }, { "id": "purple", "cap": 0.025, "w": 5 } ],
   "effects": [ { "id": "wealth", "name": "재물부" }, { "id": "ward", "name": "액막이부" }, { "id": "life", "name": "명줄부" },
-               { "id": "comeback", "name": "기사회생부" }, { "id": "interest", "name": "이자막이부" }, { "id": "barn", "name": "곳간부" } ] }
+               { "id": "comeback", "name": "기사회생부" }, { "id": "interest", "name": "이자막이부" }, { "id": "barn", "name": "곳간부" } ],
+  "ui": { "title": "두꺼비 점집", "closed": "빚을 다 갚은 날 문을 엽니다.", "greet": "빚 없는 넋이 왔구나.", "open": "들어가기", "close": "나가기",
+          "fee": "복채", "pity": "큰 부적까지 {n}번", "draw": "부적 받기", "free": "공짜로 받기 ({n})", "big": "큰 부적 {n}", "short": "복채가 모자라네.",
+          "line": { "wealth": "딴 돈 +", "ward": "청산 때 돌려받기 +", "life": "청산선에서 한 숨 +", "comeback": "기사회생 축하금 +", "interest": "이자 −", "barn": "배당 +" } } }

@@ -49,6 +49,16 @@ import cHeroWalkFront from './img/v6/hero/walk_front.webp';
 import cHeroWalkBackB from './img/v6/hero/walk_back_b.webp';
 import cHeroWalkFrontB from './img/v6/hero/walk_front_b.webp';
 import cHeroWalkEmptyB from './img/v6/hero/walk_empty_b.webp';
+// 두꺼비 점집(U-89): docs/art/v6/shop/raw/ → img/v6/shop/*.webp (docs/art/v6/shop/mkweb_shop.py)
+import bToad from './img/v6/shop/b_toad.webp';
+import pShop from './img/v6/shop/p_shop.webp';
+import tBack from './img/v6/shop/t_back.webp';
+import tWealth from './img/v6/shop/t_wealth.webp';
+import tWard from './img/v6/shop/t_ward.webp';
+import tLife from './img/v6/shop/t_life.webp';
+import tComeback from './img/v6/shop/t_comeback.webp';
+import tInterest from './img/v6/shop/t_interest.webp';
+import tBarn from './img/v6/shop/t_barn.webp';
 
 export type SpriteId =
   | 'home' //      집 그림(바닥 전체). 집 단계별 그림이 생기면 HOME_BY_LEVEL 에
@@ -73,6 +83,9 @@ export type SpriteId =
   | 'endRetire1' | 'endRetire2' | 'endRetire4' // 은퇴 엔딩 넷의 사진(END-R01~R04)
   | 'heroWalkBackB' | 'heroWalkFrontB' | 'heroWalkEmptyB' // 걷기 둘째 걸음(U-46)
   | 'heroWalkBack' | 'heroWalkFront' //   주인공: 멀어지며 걷는다(등) · 다가오며 걷는다(앞). 빈손
+  | 'toad' //      컷인 반신: 두꺼비 점쟁이(U-89)
+  | 'shop' //      두꺼비 점집 안(점집 화면 위)
+  | 'tBack' | 'tWealth' | 'tWard' | 'tLife' | 'tComeback' | 'tInterest' | 'tBarn' // 부적 뒷면, 앞면 여섯(효과마다 하나, 등급 테두리는 CSS)
   | 'village2'; //    지도 바탕: 빈터 다섯(조합 · 사무소 · 캐피탈 · 집 · 뒷골목)이 떨어져 있어 누를 수 있다
 
 /** src = 파일, w·h = 그림 비율(가로/세로를 재는 데만 쓴다). n = 띠 그림의 칸 수(w·h 는 한 칸) */
@@ -122,9 +135,18 @@ export const SPRITES: Partial<Record<SpriteId, Sprite>> = {
   heroWalkBackB: { src: cHeroWalkBackB, w: 198, h: 300 },
   heroWalkFrontB: { src: cHeroWalkFrontB, w: 229, h: 300 },
   heroWalkEmptyB: { src: cHeroWalkEmptyB, w: 243, h: 300 },
+  toad: { src: bToad, w: 545, h: 420 },
+  shop: { src: pShop, w: 780, h: 585 },
+  tBack: { src: tBack, w: 111, h: 160 },
+  tWealth: { src: tWealth, w: 96, h: 160 },
+  tWard: { src: tWard, w: 96, h: 160 },
+  tLife: { src: tLife, w: 96, h: 160 },
+  tComeback: { src: tComeback, w: 94, h: 160 },
+  tInterest: { src: tInterest, w: 94, h: 160 },
+  tBarn: { src: tBarn, w: 94, h: 160 },
 };
 /** 컷인에 나오는 사람 → 반신 그림 */
-export const BUST_OF: Partial<Record<string, SpriteId>> = { collector: 'collector', boss: 'boss', weasel: 'weasel', raccoon: 'raccoon', owl: 'owl', viper: 'viper', snake: 'snake' };
+export const BUST_OF: Partial<Record<string, SpriteId>> = { collector: 'collector', boss: 'boss', weasel: 'weasel', raccoon: 'raccoon', owl: 'owl', viper: 'viper', snake: 'snake', toad: 'toad' };
 /** 집 단계(run.house)별 집 그림. 지금은 전부 나무 밑동 집 하나. */
 export const HOME_BY_LEVEL: Sprite[] = [SPRITES.home!];
 

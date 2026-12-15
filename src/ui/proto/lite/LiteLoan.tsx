@@ -14,6 +14,7 @@ import { PLACE, STORY } from '../text';
 import { sprite, type SpriteId } from '../sprites';
 import { say } from '../watch';
 import { LENDER_IDS, borrowAt, borrowExtra, borrowRoom, payAllLabel, payAmounts, cheapestOpen, knownLenders, manTxt, payAt, payOneShown, upfrontOf, type QuickWhy } from '../loanActs';
+import { ShopCard } from './TalismanShop';
 import './liteLoan.css';
 
 /** 대출 탭으로 간다. focus 가 있으면 그 돈줄의 칸으로 굴리고 잠깐 빛낸다(사무소로 간다, 갚으러 간다, 정산 추심원) */
@@ -126,6 +127,8 @@ export function LiteLoan() {
           );
         })}
       </div>
+      {/* 두꺼비 점집(U-89): 1막에는 닫힌 문, 2막(첫 완납 뒤)에 문을 연다 */}
+      <ShopCard />
     </section>
   );
 }

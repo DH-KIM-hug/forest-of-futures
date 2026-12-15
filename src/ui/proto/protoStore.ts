@@ -17,8 +17,8 @@ export interface Wind { k: number; market: string; amount: number; name: string 
 export type Tab = 'lot' | 'phone' | 'map' | 'stock';
 
 /** 컷인에 나오는 사람(§7.7). hero = 주인공 속마음, sms = 폰 문자, note = 지문 */
-/** raccoon = 숲속 캐피탈 창구 너구리, viper = 뒷골목 독사 대부, owl = 숲속중앙조합 부엉이 지점장, news = 도토리일보 속보(소리 없음) */
-export type Who = 'collector' | 'boss' | 'weasel' | 'hero' | 'sms' | 'note' | 'raccoon' | 'viper' | 'owl' | 'news' | 'snake';
+/** raccoon = 숲속 캐피탈 창구 너구리, viper = 뒷골목 독사 대부, owl = 숲속중앙조합 부엉이 지점장, news = 도토리일보 속보(소리 없음), toad = 두꺼비 점집의 점쟁이(U-89) */
+export type Who = 'collector' | 'boss' | 'weasel' | 'hero' | 'sms' | 'note' | 'raccoon' | 'viper' | 'owl' | 'news' | 'snake' | 'toad';
 /** tip = 튜토리얼 설명 줄의 이름(guide.ts, 평생 한 번만 나온다). hl = 그 줄이 비추는 화면 조각 */
 /** textOf = 줄이 뜰 때 읽는 글(현금처럼 장면이 대기열에 있는 동안 바뀌는 숫자는 뜰 때 다시 셈한다). 없으면 text */
 export interface Line { who: Who; text: string; mood?: 'smile' | 'flat'; tip?: string; hl?: HlKey; textOf?: () => string }
