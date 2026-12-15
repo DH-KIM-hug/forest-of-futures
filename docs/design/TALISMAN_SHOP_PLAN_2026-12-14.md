@@ -116,6 +116,7 @@ git
   - `src/ui/proto/lite/manga.ts:242`: `rebirthPanels`
   - `src/ui/proto/lite/liteBeats.ts:42`: `rebirthSeq`
   - `src/ui/proto/text.ts:38-43`: `receiptLines`
+  - `src/ui/proto/loanActs.ts:24`: `knownLenders`
 - Modify (기록): `docs/gdd/DECISIONS_LOG.md`
 - Test: `tests/engine/act2.test.ts`, `tests/ui/act2_rebirth.test.tsx`
 
@@ -182,6 +183,7 @@ it('LX01 이 있는 옛 저장은 읽자마자 2막', ...);  // migrate(LX01 이
     - LX01 이 있으면 글에 「장부가 비어 있다. 까마귀 문자가 먼저 와 있다.」가 있고 「장부에 40만」은 없다.
     - LX01 이 없으면 지금 글 그대로다.
   - `it('2막 생의 아침 만화에는 추심원의 이자 말이 없다')`: `rebirthPanels(0, true)` 의 말풍선 어디에도 「이자 날」이 없다.
+  - `it('2막이면 마을 탭에 캐피탈과 까마귀가 아는 돈줄이다')`: `knownLenders(g, { capitalKnown: false, viperKnown: false })` 가 LX01 이 있으면 `['shark1', 'capital', 'shark2']`, 없으면 `['shark1']`.
   - `it('첫 완납 영수증에 까마귀 문자가 붙는다')`: `receiptLines(0)` 가운데 `CROW_WELCOME` 을 말하는 sms 줄이 하나 있다.
 
 - [ ] **Step 6: 실패를 본다.** `npx vitest run tests/ui/act2_rebirth.test.tsx`
@@ -192,6 +194,7 @@ it('LX01 이 있는 옛 저장은 읽자마자 2막', ...);  // migrate(LX01 이
   - `Ending.tsx:44`: 2막이면 「폰 화면이 꺼졌다가 켜진다. 장부가 비어 있다. 까마귀 문자가 먼저 와 있다.」
   - `rebirthPanels(interest, act2 = false)`: act2 이면 「다시, 어느 날」 카드 한 장만 돌려준다.
   - `rebirthSeq`: `inAct2(g)` 를 넘긴다. 2막이면 만화가 끝난 뒤 `L('sms', CROW_WELCOME)` 한 줄 장면을 띄운다.
+  - `knownLenders`: `inAct2(g)` 이면 화면의 `seen` 값(`capitalSms`, `viperSms`)이나 `run.shark2Open` 과 상관없이 캐피탈과 까마귀를 아는 돈줄로 돌려준다. 마을 탭은 이 함수로 줄을 그린다(`LiteLoan.tsx:72, 90`). 사용자 말 「페이즈 2로 넘어가면 불법 사채도 그냥 열리게」에 맞춘 것이다.
   - `receiptLines`: 첫 줄 뒤에 `L('sms', CROW_WELCOME)` 를 붙인다.
 
 - [ ] **Step 8: 전체를 돌린다.** `npm test && npx tsc --noEmit`
@@ -203,7 +206,7 @@ it('LX01 이 있는 옛 저장은 읽자마자 2막', ...);  // migrate(LX01 이
 ```bash
 git add src/engine/act2.ts src/engine/liteFruit.ts src/engine/loans.ts src/engine/lite.ts src/engine/types.ts data/lite.json \
   src/ui/proto/dev.ts src/ui/proto/Ending.tsx src/ui/proto/lite/manga.ts src/ui/proto/lite/liteBeats.ts src/ui/proto/text.ts \
-  docs/gdd/DECISIONS_LOG.md tests/engine/act2.test.ts tests/ui/act2_rebirth.test.tsx
+  src/ui/proto/loanActs.ts docs/gdd/DECISIONS_LOG.md tests/engine/act2.test.ts tests/ui/act2_rebirth.test.tsx <Step 8 에서 고친 시험 파일들>
 git commit -m "첫 완납 뒤를 2막으로: 빚 없는 새 생, 까마귀가 열린다(U-89)"
 ```
 
@@ -222,7 +225,7 @@ git commit -m "첫 완납 뒤를 2막으로: 빚 없는 새 생, 까마귀가 �
   - `src/engine/actions.ts:68`
 - Modify (화면):
   - `src/ui/proto/Trade.tsx:199-201, 256, 423, 480, 528, 596-603, 706-713`
-  - `src/ui/proto/vm/trade.ts:16-18`
+  - `src/ui/vm/trade.ts:16-18`
   - `src/ui/proto/watch.ts:92, 130, 546-549, 718, 781-801, 814-823, 839`
   - `src/ui/proto/ProtoApp.tsx:28, 98`
   - `src/ui/proto/text.ts`: `receiptLines`
@@ -238,7 +241,7 @@ export function defaultSl(g: GameState): number | null;                      // 
 export function trailStop(g: GameState, sl: number | null, peak: number, roe: number): number | null; // 셈은 지금 그대로
 export function setDayLimit(g: GameState, value: number | null): Res;          // 1막이면 refuse('locked', '아직 없는 단추입니다.')
 export function dayLimitHit(run: RunState): boolean;                          // run.dayLossLimit 만 본다(문은 setDayLimit 에)
-// src/ui/proto/vm/trade.ts
+// src/ui/vm/trade.ts
 export function chartWins(g: GameState): number[];                           // inAct2 ? [120, 30] : [120]
 ```
 
@@ -264,6 +267,7 @@ it('LX01 이 있는 옛 저장은 읽자마자 열려 있다', ...);
 
 - [ ] **Step 3: 만든다.**
   - 네 함수를 `kit.ts` 로 옮기고 문을 `inAct2(g)` 로 바꾼다.
+  - `kit.ts` 는 `data/lite.json` 을 직접 읽는다. `lite.ts` 를 가져오면 돌림 가져오기가 된다(`lite.ts` → `actions.ts` → `futures.ts` → `kit.ts`).
   - `futures.ts` 에서 위 줄들의 `hasRun(run, 'A1' | 'B2' | 'B3b' | 'C1' | 'C3b')` 를 `inAct2(g)` 로 바꾼다.
   - `trailStop` 을 부르는 곳에는 `g` 를 넘긴다.
   - 엔진의 숫자 꼬리(`callTopUp`, `flip`, `addFeeMul`)는 아직 두고, 5번 작업에서 지운다.
@@ -289,7 +293,7 @@ it('LX01 이 있는 옛 저장은 읽자마자 열려 있다', ...);
   - `watch.ts:839` 영수증 갈래에서 두 가지를 한다:
     - `useUI.getState().setTrade({ sl: defaultSl(g) })`
     - `receiptLines` 에 `L('boss', '완납 손님 전용 단추요. 이제 선수시네.')` 를 더한다.
-  - `kit-new` 반짝임은 `useProto` 의 `seen.kitSeen` 으로 한 번만 보인다.
+  - `kit-new` 반짝임은 영수증을 받은 그 순간에만 보인다. `watch.ts:839` 영수증 갈래에서 `seen.kitNew` 를 켜고, 거래 화면이 한 번 보여 준 뒤 끈다. 새 생에서는 `resetLife` 가 `seen` 을 지우므로 다시 반짝이지 않는다.
 
 - [ ] **Step 8: 전체를 돌린다.** `npm test && npx tsc --noEmit`
   Expected: 모두 통과. 나무 노드로 단추를 켜던 옛 시험이 깨지면 이 단계에서 문을 `LX01` 로 바꿔 고친다. 고친 파일 이름은 작업 기록에 적는다. 5번 작업은 그 줄을 건너뛴다.
@@ -297,7 +301,7 @@ it('LX01 이 있는 옛 저장은 읽자마자 열려 있다', ...);
 - [ ] **Step 9: 커밋한다.**
 ```bash
 git add src/engine/kit.ts src/engine/skilltree.ts src/engine/futures.ts src/engine/actions.ts data/lite.json \
-  src/ui/proto/Trade.tsx src/ui/proto/vm/trade.ts src/ui/proto/watch.ts src/ui/proto/ProtoApp.tsx src/ui/proto/text.ts \
+  src/ui/proto/Trade.tsx src/ui/vm/trade.ts src/ui/proto/watch.ts src/ui/proto/ProtoApp.tsx src/ui/proto/text.ts \
   tests/engine/payoff_kit.test.ts tests/ui/payoff_kit.test.tsx <Step 8 에서 고친 시험 파일들>
 git commit -m "선수 단추는 나무 대신 첫 완납에 열린다(완납 선물, U-90)"
 ```
@@ -317,6 +321,7 @@ git commit -m "선수 단추는 나무 대신 첫 완납에 열린다(완납 선
   - `src/engine/selectors.ts:61-77`
   - `src/engine/stocks.ts:113-126`
   - `src/engine/stockFx.ts`: `stockDividends` 를 더한다.
+  - `src/engine/settlement.ts:27-30`: `settlementShort`
   - `src/engine/skilltree.ts`: `winBonus`, `liqRefund`, `holdBuffer` 를 지운다.
 - Modify (화면): `src/ui/proto/watch.ts:803-813`
 - Test: `tests/engine/talisman.test.ts`, `tests/engine/talisman_hooks.test.ts`
@@ -385,8 +390,8 @@ export function stockDividends(run: RunState): number; // STOCKS 의 stockDivOf 
 | 액막이부 | `futures.ts:296` | `liqRefund` 를 `wardRefund(g, p.margin0, p.marginAdded ?? 0)` 로 바꾼다 |
 | 명줄부 | `futures.ts:461-476` `holdOnce` | 금액은 `lifelineAmt(g, p.margin0)`. `p.buf` 가 아니라 `p.free` 에 넣고 `p.margin += amt`. `closeBack`(`futuresMath.ts:19`)은 `(p.buf ?? 0) + (p.free ?? 0)` 를 뺀다. `finish` 는 강제 청산이 아니면 `p.free` 를 현금에 따로 더하고 `bump(run, 'lifeline', ...)`. 거래 기록의 손익과 수익률은 시세가 낸 그대로라 랭킹 검사가 맞다 |
 | 기사회생부 | `futures.ts:325` | `savePct !== undefined` 인 판에 `comebackBonus(g, pnl)` 를 현금으로, `bump(run, 'comebackBonus', ...)`. 재물부와 겹친다 |
-| 이자막이부 | `selectors.ts` `interestDue` 끝 | `m = interestMul(g)`. `m === 1` 이면 지금 값 그대로, 아니면 `ceilS(due * m) + 0` |
-| 곳간부 | `stocks.ts` `stocksPay` | `got += barnExtra(g, stockDividends(run))` |
+| 이자막이부 | `selectors.ts` `interestDue` 끝 | 지금의 배수 `dm`(딜 × 대주주)에 `interestMul(g)` 를 곱해 한 번만 올림한다: `dm === 1 ? due : ceilS(due * dm) + 0`. 고정금리 몫(`fixedInterest`, `selectors.ts:80`)에도 `interestMul(g)` 를 곱한다. 금리 인상 소식의 숫자(`model.ts` `interestAfterHike`)가 실제 정산과 맞게 하기 위해서다 |
+| 곳간부 | `stocks.ts` `stocksPay` | `got += barnExtra(g, stockDividends(run))`. 정산 예고도 같은 값을 쓴다: `settlementShort`(`settlement.ts:27-30`)의 들어올 돈과 `stockSummary(g).div`(`stocks.ts:469-472`)에 같은 몫을 더한다 |
 
 - [ ] **Step 1: 셈과 뽑기 시험을 쓴다** (`tests/engine/talisman.test.ts`).
 ```ts
@@ -426,14 +431,16 @@ it('명줄부: 판마다 한 번 청산선에서 공짜 증거금, 닫을 때 �
 it('옛 p.buf 는 닫을 때 지금처럼 빠진다(명줄부 0)', ...);                 // Review Focus 3: p.buf 500 인 열린 판을 닫으면 back 이 500 적다
 it('기사회생부: 기사회생 판에 손익 × 효과, 재물부와 겹친다', ...);
 it('이자막이부: 이자 × (1 − 효과), 레벨 0 이면 지금 값과 같다', ...);
+it('이자막이부는 고정금리 몫(fixedInterest)에도 같은 배수', ...);
 it('곳간부: 배당 × (1 + 효과), 수수료 환급에는 붙지 않는다', ...);
+it('곳간부 몫은 정산 예고와 증권 탭의 들어올 돈에도 같은 값', ...);  // settlementShort, stockSummary(g).div === 실제 stocksPay 가 넣은 돈
 it('효과는 2막 판정과 상관없이 든다(3.5절)', ...);                        // LX01 없이 레벨만 → wealthBonus > 0
 it('200배 기준 판: 여섯 효과를 다 채워도 평균은 손해다(3.4절)', () => { /* 아래 셈 */ });
 ```
 
 200배 기준 판의 셈. 실패 검사는 이 판 하나로만 한다(설계 3.7절).
 - 여섯 효과 18장을 모두 레벨 400 으로 둔다. `stats.freeTradesUsed = 10` 으로 수수료를 낸다.
-- `m = 10_000`, `fee1 = m * 200 * paidFeeRate(g, 200)` (기대 400, 한쪽 0.01%).
+- `m = 10_000`, `fee1 = m * 200 * paidFeeRate(g, 200)` (기대 200, 한쪽 0.01%. 오가며 400 = 넣은 돈의 4%).
 - `d` = 엔진의 청산가 함수로 잰 청산까지의 값 거리(기대 0.004).
 - A. 손절을 청산선 바로 앞에, 익절을 같은 거리에 둔 판:
   - `x = m * 200 * (d - 0.00005)`
@@ -444,7 +451,7 @@ it('200배 기준 판: 여섯 효과를 다 채워도 평균은 손해다(3.4절
   - 익절은 넣은 돈 +100%(값 거리 0.005)다.
   - 명줄부가 늘린 청산 거리 `d2 = d + lifelineAmt(g, m) / (m * 200)`
   - 이길 확률 `p = d2 / (0.005 + d2)` (기울지 않는 값의 도박꾼 파산 셈)
-  - 이긴 판 `W = m − 2*fee1 + wealthBonus(g, m − 2*fee1)`
+  - 이긴 판(상한으로 잡는다: 이긴 판마다 기사회생부와 명줄부 돈까지 받았다고 친다) `W = m − 2*fee1 + wealthBonus(g, m − 2*fee1) + comebackBonus(g, m − 2*fee1) + lifelineAmt(g, m)`
   - 청산 판 `Q = −m − fee1 + wardRefund(g, m)`
   - `expect(p * W + (1 − p) * Q).toBeLessThan(0)`
 
@@ -494,6 +501,7 @@ git commit -m "두꺼비 점집 부적 엔진: 18장, 복채, 큰 부적, 여섯
 const C2_PREMIUM = 0.0001; // 옛 나무 C2 보험료. 나무는 없어졌지만 옛 기록의 수수료 상한에 남긴다(U-90)
 LifeDetail.act2?: boolean;  // 2막에서 시작한 생(빚 0, 손에 10만에서 11만)
 LIFE.act2Start = 110_000;
+// checkLifeShape: d.act2 === true 인데 d.lifeNo < 2 이면 'act2' 로 거절한다(2막에서 시작한 생은 둘째 생부터다)
 // start = d.act2 === true ? LIFE.act2Start : d.lite === true ? LIFE.liteStart : …(지금 그대로)
 // src/ui/proto/rankingCore.ts
 export function lifeDetail(lifeNo: number, settles: number, peak: number, trades: TradeDetail[], lite = false, act2 = false): LifeDetail;
@@ -501,6 +509,7 @@ export function lifeDetail(lifeNo: number, settles: number, peak: number, trades
 ```
 
 - [ ] **Step 1: 서버 시험을 쓴다** (`ranking/tests/verify.test.ts`).
+  - `it('첫 생은 2막에서 시작했다고 할 수 없다')`: `checkLifeShape({ lifeNo: 1, settles: 1, peak: 1, trades: [], lite: true, act2: true }, 1, now)` 가 `'act2'`.
   - `it('2막에서 시작한 생은 +11만에서 센다')`
     - 판 `{ lifeNo: 3, settles: 1, peak: 120_000, trades: [], lite: true, act2: true }`, 값 120,000 → `checkLifeAgainstCandles(...)` 가 null 이다. 상한은 110,000 + 18,000 이다.
     - 같은 판에서 `act2` 가 없으면 `tooHigh` 로 시작한다.
@@ -566,7 +575,7 @@ export function legacyFruitEarned(raw: any, g: GameState): number; // 옛 저장
 3. `protoSave.ts:47` 의 `LEGACY_SAVE_STUBS.family` 에 `fruit: 0` 을 넣는다. 옛 빌드로 돌아가도 열매를 다시 주지 않게 하기 위해서다.
 4. 환생 단계 이름 `'tree'` 는 그대로 둔다. 바꾸면 저장된 단계를 옮겨야 한다. 주석만 고친다.
 
-**지울 곳과 바꿀 곳.** 2026-12-14 검토자 조사를 옮긴다. 줄 번호는 이 계획을 쓴 때의 것이다.
+**지울 곳과 바꿀 곳.** 2026-12-14 검토자 조사를 옮긴다. 줄 번호는 이 계획을 쓴 때의 것이다. 엔진 표의 파일은 `src/engine/` 아래, 화면 표의 파일은 따로 적지 않으면 `src/ui/proto/` 아래다(`LiteEnding.tsx`, `fruitText.ts`, `liteDev.ts` 는 `src/ui/proto/lite/`).
 
 엔진
 
@@ -593,7 +602,7 @@ export function legacyFruitEarned(raw: any, g: GameState): number; // 옛 저장
 
 | 자리 | 바꿈 |
 |---|---|
-| `Trade.tsx:357`, `vm/trade.ts:82` | 수수료 셈에서 `exitFeeMul` 과 `addFeeMul` 을 지운다 |
+| `Trade.tsx:357`, `src/ui/vm/trade.ts:82` | 수수료 셈에서 `exitFeeMul` 과 `addFeeMul` 을 지운다 |
 | `Trade.tsx:480` | `flip: true` 인자를 지운다(단추는 2번 작업 그대로) |
 | `watch.ts:318` | `exitFeeMul` 을 지우고 `exitFree` 는 둔다 |
 | `watch.ts:789` | `r.lent` 글을 지운다 |
@@ -664,7 +673,7 @@ it('엔딩 보상에 열매와 가지가 없다', ...);  // recordLiteReward 결
 - [ ] **Step 2: 실패를 본다.** `npx vitest run tests/engine/tree_removed.test.ts`
   Expected: FAIL. 할인된 수수료, free 0, 남은 키.
 
-- [ ] **Step 3: `fees.ts` 를 만든다.** `skilltree.ts` 의 남길 함수를 옮기고, import 하던 곳을 모두 `fees.ts`, `kit.ts`, `talisman.ts` 로 바꾼다. 그다음 `skilltree.ts` 와 `data/skilltree.json` 을 지운다.
+- [ ] **Step 3: `fees.ts` 를 만든다.** `skilltree.ts` 의 남길 함수를 옮기고, import 하던 곳을 모두 `fees.ts`, `kit.ts`, `talisman.ts` 로 바꾼다. 그다음 `skilltree.ts` 와 `data/skilltree.json` 을 지운다. `fees.ts` 는 `data/lite.json` 을 직접 읽는다(`lite.ts` 를 가져오면 돌림 가져오기가 된다).
 
 - [ ] **Step 4: 위 엔진 표와 데이터 표를 고친다.** 저장 옮기기도 넣는다.
 
@@ -743,7 +752,7 @@ git commit -m "환생 나무와 열매를 걷어내고, 옛 열매는 점집 공
 마을 칸과 점집 화면
 - 1막: 마을 칸은 닫힌 문과 「빚을 다 갚은 날 문을 엽니다.」 한 줄이다.
 - 2막: 두꺼비 얼굴, 「두꺼비 점집」, 열기 단추가 보인다.
-- 2막에서 처음 열면 두꺼비 컷인 「빚 없는 넋이 왔구나.」를 띄운다(`seen.toadGreet`).
+- 부적이 아직 하나도 없는 가문이 점집을 열면 두꺼비 컷인 「빚 없는 넋이 왔구나.」를 띄운다. 한 생에 한 번만 띄운다(`seen.toadGreet`). 첫 부적을 받은 뒤로는 띄우지 않는다.
 - 점집 화면은 위에 `p_shop`, 아래에 18칸이다. 은, 파랑, 보라 세 줄이고 줄마다 여섯 효과다. 안 뽑은 칸은 「?」, 뽑은 칸은 그림과 「Lv.n」.
 - 공짜 뽑기가 남아 있으면 「부적 받기」 자리에 「공짜로 받기 (n)」을 먼저 보인다.
 
@@ -872,3 +881,6 @@ git commit -m "두꺼비 표정 둘과 점집 소리 넷"
 7. **2막 새 생의 아침.** 추심원 컷 대신 「다시, 어느 날」 카드와 까마귀 문자 한 줄이다.
 8. **부적 테두리.** 등급 테두리는 그림 없이 CSS 로 그린다.
 9. **계획의 자리.** 설계 문서 옆(`docs/design/`)에 둔다. 이 저장소의 문서 자리를 따른 것이다.
+10. **2막의 돈줄.** 2막에서는 캐피탈과 까마귀가 모두 마을 탭에 보인다. 소개 문자를 받지 않았어도 그렇다. 까마귀만 열리고 캐피탈이 가려진 사다리는 어색하기 때문이다.
+11. **부적 돈과 예고.** 이자막이부와 곳간부의 몫은 정산 예고, 증권 탭, 금리 인상 소식의 숫자에도 같은 값으로 넣는다. 화면의 숫자가 실제 정산과 어긋나지 않게 하기 위해서다.
+12. **랭킹의 2막 표시.** 첫 생이 2막에서 시작했다고 보낸 기록은 서버가 거절한다.
