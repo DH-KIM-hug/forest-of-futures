@@ -1,8 +1,8 @@
-// 생이 끝난 뒤: 엔딩 카드 -> 재산 명세서(갈래는 상속포기 하나, 화면이 자동으로 고른다) -> 나무 -> 다음 생.
+// 생이 끝난 뒤: 엔딩 카드 -> 재산 명세서(갈래는 상속포기 하나, 화면이 자동으로 고른다) -> 다음 생.
+// 마지막 단계의 이름은 'tree' 그대로다(나무는 U-90 에 걷어냈다. 저장된 단계를 옮기지 않으려고 이름을 두었다).
 // 다음 생의 살림(빚, 손의 돈, 거래소)은 화면이 바로 첫 대출을 받은 자리로 덮는다(ui/proto/dev.ts rebirthOverride). 여기서는 시세와 시계를 잇고 씨앗을 뜬다.
 import { clone, newRun } from './game';
 import { refuse } from './loans';
-import { applyBirth } from './skilltree';
 import type { Estate, GameState, Res } from './types';
 
 export type ChoiceBranch = 'renounce';
@@ -28,7 +28,7 @@ export function chooseBranch(g: GameState, branch: ChoiceBranch): Res {
   return { ok: true };
 }
 
-/** 다음 생의 판. 시세, 시계, 봉은 이어 가고, 씨앗은 지난 생의 난수와 세대 번호로 뜬다. 나무에서 산 가지를 켠다 */
+/** 다음 생의 판. 시세, 시계, 봉은 이어 가고, 씨앗은 지난 생의 난수와 세대 번호로 뜬다 */
 export function startNextGeneration(g: GameState): Res {
   const e = g.estate;
   if (!g.run.over || !e || e.step !== 'tree' || !e.chosen) return refuse('step', '아직 갈래를 고르지 않았습니다.');
@@ -43,6 +43,5 @@ export function startNextGeneration(g: GameState): Res {
   g.family.generation += 1;
   g.pendingEnding = null;
   g.estate = null;
-  applyBirth(g); // 가문의 스킬트리 노드를 새 생에 켠다
   return { ok: true };
 }

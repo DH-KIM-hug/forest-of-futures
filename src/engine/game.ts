@@ -26,7 +26,7 @@ export type Input =
 
 export function newFamily(): FamilyState {
   return {
-    generation: balance.start.generation, skill: {}, skillPick: {}, liteBook: {}, fruit: 0, fruitEarned: 0,
+    generation: balance.start.generation, liteBook: {},
     talisman: { lv: {}, draws: 0, pity: 0, tokens: 0, free: 0, rng: 0 },
   };
 }
@@ -56,7 +56,7 @@ export function newRun(seed: number, prices?: Record<string, number>): RunState 
     lastPos: null, lastClose: null, report: null, stats: initialRunStats(),
     peakNetWorth: 0, lastSeenTick: 0, over: false,
     notices: [], bankruptcy: null, lastSettlement: null,
-    skill: {}, marginCall: null, dayLossLimit: null,
+    marginCall: null, dayLossLimit: null,
   };
 }
 

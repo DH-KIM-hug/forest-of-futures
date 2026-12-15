@@ -6,7 +6,7 @@ import { sprite } from './sprites';
 import { RankRebirth } from './RankingBoard';
 import { LiteEndingCard } from './lite/LiteEnding';
 import { despairThenRebirth } from './lite/liteBeats';
-import { nextText, seenOf } from './lite/fruitText';
+import { nextText, seenOf } from './lite/bookText';
 import { inAct2 } from '../../engine/act2';
 import { LITE_ENDING_TOTAL } from '../../engine/liteEndings';
 

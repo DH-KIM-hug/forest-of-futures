@@ -179,7 +179,6 @@ describe('추가 진입의 예상 수수료는 엔진이 떼는 돈과 같다 (v
   });
   it('반 익절을 한 판의 추가 진입은 무료 거래가 남아 있어도 낸다', () => {
     const g = kitOn(held(4)); // 반 익절은 완납 선물(U-90)
-    g.run.skill = { R: 1, A1: 1 };
     tickN(g, 1, { DTC: g.run.refPrice.DTC * 1.002 });
     expect(A(g, { type: 'half', market: 'DTC' }).ok).toBe(true);
     const prev = addAndCheck(g);
@@ -313,17 +312,6 @@ describe('세상의 반응 (watch.ts)', () => {
     // 아낀 수수료: 무료로 오간 크기(200만 × 4판) × 0.01% × 2
     expect(sc.lines[1].text).toBe('아낀 수수료 1,600. 이용해 주셔서 고마워요 ♥');
     expect(said(/무료 거래가/)).toHaveLength(1);
-  });
-  it('다 썼다는 문자의 수수료율은 보통 주문의 것이다: 10배 이하에만 붙는 할인(나무 R)은 적지 않는다', () => {
-    start({ used: 9 });
-    const stepKeep = (f: (g: GameState) => void) => { const g = clone(useGame.getState().g); f(g); useGame.getState().setGame(g); };
-    stepKeep((g) => { g.run.skill = { R: 4 }; });
-    stepKeep((g) => { expect(A(g, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10_000 }).ok).toBe(true); });
-    stepKeep((g) => tickN(g, 1));
-    stepKeep((g) => { expect(A(g, { type: 'close', market: 'DTC' }).ok).toBe(true); });
-    const g = useGame.getState().g;
-    expect(feeRate(g, 10)).toBeLessThan(feeRate(g, 200));
-    expect(useProto.getState().scenes.find((x) => x.id === 'feeEventEnd')!.lines[0].text).toBe('[FRX 숲거래소] 무료 10거래를 다 쓰셨어요. 다음 주문부터 수수료 0.01%.');
   });
   it('다 썼다는 문자가 뜨기 전에 새 판을 열면 문자는 그 판이 닫힐 때까지 다시 기다린다(든 판을 가리지 않는다)', () => {
     start({ used: 9 });

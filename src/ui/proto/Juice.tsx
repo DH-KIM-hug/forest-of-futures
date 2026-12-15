@@ -16,7 +16,7 @@ import { useOpenPositions } from './openPositions';
 import { coinLogo } from './coins';
 import { play, later } from './audio';
 import { pushPop } from './popBus';
-import { popBonusAmt } from '../../engine/fees';
+import { popBonusAmt, popBonusRate } from '../../engine/fees';
 
 /** 0 → v 로 ms 동안 굴러 오른다(처음엔 빠르게, 끝에서 느리게) */
 function useRollFromZero(v: number, ms: number): number {
@@ -108,8 +108,8 @@ export function usePosPops(): void {
       const ms = nextMilestone(mk.best, p.netRoe);
       if (ms) {
         mk.best = ms.at;
-        // 고비 보상(나무 R, U-50): 엔진이 이 고비에 보상을 얹었으면 팝 둘째 줄에 적고, 도토리가 팝에서 머리의 숫자로 날아간다
-        const bon = (raw.popBest ?? 0) >= ms.at ? popBonusAmt(g.run, raw.margin0) : 0;
+        // 고비 보상(U-50, 이번 생의 사정이 몫을 얹은 생만): 엔진이 이 고비에 보상을 얹었으면 팝 둘째 줄에 적고, 도토리가 팝에서 머리의 숫자로 날아간다
+        const bon = popBonusRate(g.run) > 0 && (raw.popBest ?? 0) >= ms.at ? popBonusAmt(g.run, raw.margin0) : 0;
         pushPop(ms.text, ms.at >= 100 ? 'gold' : 'up', p.market, () => { play('milestone_up'); if (ms.at >= 100) later(140, () => play('goal_complete')); if (bon > 0) later(260, () => play('buy')); }, bon > 0 ? `고비 보상 +${comma(bon)}` : undefined);
         if (bon > 0) { later(180, () => flyAcorns(document.querySelector('.pt-pops .pop:last-child')?.getBoundingClientRect() ?? null, 4)); }
         continue;

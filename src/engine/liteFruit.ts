@@ -1,41 +1,33 @@
-// 라이트 나무의 열매(U-62, 사용자 결정 「황금 도토코인 없애기」): 엔딩 도감이 곧 성장이다.
-//   처음 보는 엔딩마다 열매 1개(다시 본 엔딩은 0). 몇몇 엔딩은 죽은 모양에 맞는 가지를 공짜로 연다(가졌으면 한 레벨).
-//   도감 5 / 10 / 20 / 30 / 40 개에 닿으면 열매를 더 주고 작은 덤이 켜진다. 완납은 황금 대신 특별한 결말 「완납 영수증」.
-// 숫자와 글은 data/endings_lite.json(fruit, endings[].gift). 라이트가 아닌 생은 이 파일을 지나지 않는다.
+// 엔딩 도감이 곧 성장이다(U-62): 처음 보는 엔딩이 도감에 적히고, 도감 5 / 10 / 20 / 30 / 40 개에 닿으면 작은 덤이 켜진다.
+// 완납은 특별한 결말 「완납 영수증」(LX01), 40개를 다 보면 「도감 완성」(LX02). 빚 없는 현금은 저축 도장을 찍는다.
+// 열매와 공짜 가지는 환생 나무와 함께 걷어냈다(U-90). 옛 저장의 받은 열매는 두꺼비 점집 공짜 뽑기가 된다(legacyFruitEarned, save.ts).
+// 숫자와 글은 data/endings_lite.json(fruit 칸: 이름은 옛것 그대로). 라이트가 아닌 생은 이 파일을 지나지 않는다.
 import liteEndingsJson from '../../data/endings_lite.json';
 import { CLEAR_ID, inAct2 } from './act2';
-import { DEBT_IDS, skillById } from './data';
+import { DEBT_IDS } from './data';
 import { lenderDebtTotal, totalDebt } from './selectors';
-import { maxLevelOf, nodeLevel } from './skilltree';
-import { liteEndingById, liteEndings, recordLite, type LiteBookEntry } from './liteEndings';
+import { liteEndings, recordLite, type LiteBookEntry } from './liteEndings';
 import type { GameState, LiteReward } from './types';
 
 export type PerkKind = 'cash' | 'rate' | 'case' | 'title' | 'complete';
-export interface Milestone { at: number; fruit: number; perk: PerkKind; value: number; name: string; text: string }
+export interface Milestone { at: number; perk: PerkKind; value: number; name: string; text: string }
 export interface LiteSpecial { id: string; title: string; lines: string[]; stamp: string }
-interface FruitData { perNew: number; milestones: Milestone[]; specials: LiteSpecial[]; savings: { at: number; name: string; stamp: string }[] }
-const FRUIT = (liteEndingsJson as unknown as { fruit: FruitData }).fruit;
-export const FRUIT_PER_NEW = FRUIT.perNew;
-export const MILESTONES: Milestone[] = FRUIT.milestones;
-export const LITE_SPECIALS: LiteSpecial[] = FRUIT.specials;
-export const SAVINGS = FRUIT.savings;
+interface BookData { milestones: Milestone[]; specials: LiteSpecial[]; savings: { at: number; name: string; stamp: string }[] }
+const BOOK = (liteEndingsJson as unknown as { fruit: BookData }).fruit;
+export const MILESTONES: Milestone[] = BOOK.milestones;
+export const LITE_SPECIALS: LiteSpecial[] = BOOK.specials;
+export const SAVINGS = BOOK.savings;
 export const liteSpecialById: Record<string, LiteSpecial> = Object.fromEntries(LITE_SPECIALS.map((s) => [s.id, s]));
 /** 완납 영수증(act2.ts 에 있다), 도감 완성 */
 export { CLEAR_ID };
 export const COMPLETE_ID = 'LX02';
-
-/** 엔딩의 공짜 가지(없으면 null) */
-export const giftOf = (id: string): { node: string; line: string } | null =>
-  (liteEndingById[id] as { gift?: { node: string; line: string } } | undefined)?.gift ?? null;
-/** 공짜 가지가 붙은 엔딩들(데이터 순서) */
-export const GIFT_PAIRS: { ending: string; node: string }[] = liteEndings.flatMap((e) => (giftOf(e.id) ? [{ ending: e.id, node: giftOf(e.id)!.node }] : []));
 
 /** 도감에서 본 배드 엔딩 수(특별한 결말은 세지 않는다) */
 export const liteSeenCount = (book: Record<string, unknown> | undefined): number => liteEndings.filter((e) => !!book?.[e.id]).length;
 /** 다음 도감 보상: 몇 개째에, 몇 개 남았나. 다 받았으면 null */
 export function nextMilestone(seen: number): { at: number; left: number; text: string; m: Milestone } | null {
   const m = MILESTONES.find((x) => x.at > seen);
-  return m ? { at: m.at, left: m.at - seen, text: `${m.text}, 열매 +${m.fruit}`, m } : null;
+  return m ? { at: m.at, left: m.at - seen, text: m.text, m } : null;
 }
 /** 도감 수에 따라 켜지는 덤 */
 export interface LitePerks { cash: number; rateMul: number; inkCase: boolean; title: string | null; complete: boolean }
@@ -51,51 +43,21 @@ export function litePerks(book: Record<string, unknown> | undefined): LitePerks 
   };
 }
 
-/** 공짜 가지 하나: 없으면 연다(짝 가지면 이번에 켜는 쪽으로), 가졌으면 한 레벨. 다 자란 노드면 열매 1개로 */
-function giveNode(g: GameState, id: string): { kind: 'open' | 'level' | 'fruit'; level: number } {
-  const def = skillById[id];
-  const f = g.family;
-  const lv = nodeLevel(g, id);
-  if (!def || lv >= maxLevelOf(def)) { f.fruit = (f.fruit ?? 0) + 1; f.fruitEarned = (f.fruitEarned ?? 0) + 1; return { kind: 'fruit', level: lv }; }
-  f.skill[id] = lv + 1;
-  if (def.pair && lv === 0) f.skillPick[def.path as 'A' | 'B' | 'C'] = id;
-  return { kind: lv === 0 ? 'open' : 'level', level: lv + 1 };
-}
-
-const addFruit = (g: GameState, n: number): void => {
-  g.family.fruit = (g.family.fruit ?? 0) + n;
-  g.family.fruitEarned = (g.family.fruitEarned ?? 0) + n;
-};
-
-/** 엔딩 하나를 도감에 적고 상을 준다. 처음이면 열매, 공짜 가지, 도감 보상. 다시 본 것은 열매 0 */
+/** 엔딩 하나를 도감에 적고 상을 준다. 처음이면 도감 보상(닿았을 때) */
 export function recordLiteReward(g: GameState, id: string): { isNew: boolean; reward: LiteReward } {
   const f = g.family;
   f.liteBook ??= {};
   const before = liteSeenCount(f.liteBook);
   const isNew = recordLite(f.liteBook as Record<string, LiteBookEntry>, id, f.generation);
-  const reward: LiteReward = { fruit: 0, newCount: 0, gift: null, milestone: null, seen: before, next: null };
+  const reward: LiteReward = { newCount: 0, milestone: null, seen: before, next: null };
   if (isNew) {
-    addFruit(g, FRUIT_PER_NEW);
-    reward.fruit += FRUIT_PER_NEW;
     reward.newCount = 1;
-    const gift = giftOf(id);
-    if (gift && skillById[gift.node]) {
-      const r = giveNode(g, gift.node);
-      if (r.kind === 'fruit') reward.fruit += 1;
-      reward.gift = { node: gift.node, name: skillById[gift.node].name, kind: r.kind, level: r.level, line: gift.line };
-    }
     const after = liteSeenCount(f.liteBook);
     const m = MILESTONES.find((x) => before < x.at && x.at <= after);
     if (m) {
-      addFruit(g, m.fruit);
-      reward.fruit += m.fruit;
-      reward.milestone = { at: m.at, fruit: m.fruit, name: m.name, text: m.text };
-      // 40 개: 특별한 결말 「도감 완성」이 도감에 같이 적힌다(그 몫의 열매도)
-      if (m.perk === 'complete' && recordLite(f.liteBook as Record<string, LiteBookEntry>, COMPLETE_ID, f.generation)) {
-        addFruit(g, FRUIT_PER_NEW);
-        reward.fruit += FRUIT_PER_NEW;
-        reward.newCount += 1;
-      }
+      reward.milestone = { at: m.at, name: m.name, text: m.text };
+      // 40 개: 특별한 결말 「도감 완성」이 도감에 같이 적힌다
+      if (m.perk === 'complete' && recordLite(f.liteBook as Record<string, LiteBookEntry>, COMPLETE_ID, f.generation)) reward.newCount += 1;
     }
   }
   reward.seen = liteSeenCount(f.liteBook);
@@ -171,23 +133,21 @@ export function migrateLitePayoff(g: GameState, seenSavings = 0): boolean {
   return restoreSavingsSeen(g, seenSavings) || stamped.length > 0 || changed;
 }
 
-/** 옛 라이트 저장(열매 칸이 없음): 남은 황금 도토코인은 1개 = 열매 1개(올림), 이미 본 엔딩도 열매와 공짜 가지와 도감 보상을 소급해 준다.
- *  rawFruit = 저장에 적혀 있던 열매(숫자면 이미 옮긴 저장). 옮겼으면 true */
-export function migrateLiteFruit(g: GameState, rawFruit: unknown): boolean {
-  if (!g.run.lite || typeof rawFruit === 'number') return false; // 저장 읽기: 옛 클리커 판의 저장은 옮기지 않는다
-  const f = g.family;
-  const book = f.liteBook ?? {};
-  f.fruit = 0; f.fruitEarned = 0;
-  addFruit(g, Math.ceil(Math.max(0, f.gold ?? 0)));
-  delete f.gold;
-  const seen = liteEndings.filter((e) => book[e.id]);
-  addFruit(g, seen.length * FRUIT_PER_NEW);
-  for (const e of seen) { const gift = giftOf(e.id); if (gift && skillById[gift.node]) giveNode(g, gift.node); }
-  for (const m of MILESTONES) if (seen.length >= m.at) {
-    addFruit(g, m.fruit);
-    if (m.perk === 'complete' && recordLite(book as Record<string, LiteBookEntry>, COMPLETE_ID, f.generation)) addFruit(g, FRUIT_PER_NEW);
-  }
-  if (book[CLEAR_ID]) addFruit(g, FRUIT_PER_NEW);
-  f.liteBook = book;
-  return true;
+/** 옛 저장에서 가문이 받은 열매의 합(U-90: 두꺼비 점집 공짜 뽑기 한 번 = 열매 한 알). 나무에 쓴 열매도 들어 있다.
+ *  raw = 읽은 그대로의 저장. 받은 합(fruitEarned)이 적혀 있으면 그 값, 남은 열매만 적혀 있으면 그 값.
+ *  둘 다 없는 더 옛 라이트 저장은 그때의 열매 셈을 다시 한다: 남은 황금 도토코인(올림) + 본 엔딩마다 1 + 닿은 도감 보상(5개 1, 10개 2, 20개 3, 30개 4, 40개 5와 도감 완성 1) + 완납 영수증 1. 공짜 가지는 세지 않는다.
+ *  라이트가 아닌 판은 0 */
+const OLD_MILESTONE_FRUIT: Record<number, number> = { 5: 1, 10: 2, 20: 3, 30: 4, 40: 5 + 1 };
+export function legacyFruitEarned(raw: any, g: GameState): number {
+  const f = raw?.family ?? {};
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.floor(x)) : null);
+  const earned = n(f.fruitEarned) ?? n(f.fruit);
+  if (earned !== null) return earned;
+  if (!g.run.lite) return 0;
+  const seen = liteSeenCount(g.family.liteBook);
+  const gold = typeof f.gold === 'number' && Number.isFinite(f.gold) ? Math.ceil(Math.max(0, f.gold)) : 0;
+  let sum = gold + seen;
+  for (const m of MILESTONES) if (seen >= m.at) sum += OLD_MILESTONE_FRUIT[m.at] ?? 0;
+  if (g.family.liteBook?.[CLEAR_ID]) sum += 1;
+  return sum;
 }

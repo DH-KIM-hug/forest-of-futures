@@ -34,7 +34,7 @@
       "perk": "날다람쥐 수수료 없음, 고비 보상 더", "flaw": "다른 종목은 못 사요",
       "lock": { "market": "이번 생은 날다람쥐코인만." },
       "effect": { "onlyMarket": "FLY", "feeFreeMarket": "FLY", "popPlus": 0.005 },
-      "_doc": "onlyMarket 밖의 종목에는 새 판을 못 연다. 그 종목의 거래소 수수료율 0. 고비 보상의 몫 + popPlus(나무의 상한 3% 는 넘지 않는다: ranking/src/verify.ts popRateMax). 나무에 고비 보상이 없는 생도 이 몫은 받는다."
+      "_doc": "onlyMarket 밖의 종목에는 새 판을 못 연다. 그 종목의 거래소 수수료율 0. 고비 보상의 몫 = popPlus(engine/fees.ts popBonusRate). 전광판 검증의 상한 3% 안이다(ranking/src/verify.ts popRateMax)."
     },
     {
       "id": "boss_promo", "name": "오소리 특판",
@@ -47,7 +47,7 @@
       "perk": "죽다 살아난 판은 나올 때 무료", "flaw": "반 익절, 물타기를 못 해요",
       "lock": { "half": "야수는 반만 먹지 않아요.", "water": "야수는 물을 타지 않아요." },
       "effect": { "exitFreeDanger": 0.7, "noHalf": true, "noWater": true },
-      "_doc": "들고 있는 동안 위험(futuresMath.ts dangerOf)이 exitFreeDanger 를 넘겼던 판은 나올 때 수수료 0. 반 익절(나무 A1)과 물타기(나무 B3b)를 못 쓴다. 마진콜 전화(B2)로 넣는 돈은 된다."
+      "_doc": "들고 있는 동안 위험(futuresMath.ts dangerOf)이 exitFreeDanger 를 넘겼던 판은 나올 때 수수료 0. 반 익절과 물타기(완납 선물)를 못 쓴다. 마진콜 전화로 넣는 돈은 된다."
     },
     {
       "id": "weasel_vip", "name": "족제비 지인",

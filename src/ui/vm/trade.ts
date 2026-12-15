@@ -5,7 +5,6 @@ import {
 } from '../../engine/futures';
 import { dealLevCap } from '../../engine/dealFx';
 import { traitLevLocked, traitLockText, traitMarketLocked } from '../../engine/liteTraits';
-import { addFeeMul } from '../../engine/skilltree';
 import { effectiveLevCaps, feeRate, openingEvent, paidFeeRate } from '../../engine/fees';
 import { inAct2 } from '../../engine/act2';
 import { price, refPrice } from '../../engine/selectors';
@@ -77,11 +76,11 @@ export interface OrderPreview {
 export function orderPreview(g: GameState, market: string, dir: 1 | -1, lev: number, pct: number): OrderPreview {
   const run = g.run;
   const p = price(run, market);
-  // 스킬트리 할인·보험료가 든 수수료율. 든 판이 있으면 추가 진입이다: 엔진 addToPosition 과 같은 셈
+  // 이번 생의 사정이 든 수수료율. 든 판이 있으면 추가 진입이다: 엔진 addToPosition 과 같은 셈
   // (오픈 기념이 있는 판: 무료로 연 판은 반 익절 전까지 추가 진입도 무료. 반 익절을 한 판과 수수료를 내고 연 판은 그 판의 수수료율과 내는 수수료율 가운데 큰 쪽)
   const held = run.positions[market];
   const heldRate = held ? held.feeRate ?? T.feeRate : 0;
-  const rate = held ? (!openingEvent() || freeAddOn(held) ? heldRate : Math.max(heldRate, paidFeeRate(g, held.lev, { market }))) * addFeeMul(run) : feeRate(g, lev, { allIn: pct >= 100, market });
+  const rate = held ? (!openingEvent() || freeAddOn(held) ? heldRate : Math.max(heldRate, paidFeeRate(g, held.lev, { market }))) : feeRate(g, lev, { market });
   const margin = marginFromPct(run.cash, lev, pct, rate);
   const fee = entryFee(margin * lev, rate);
   const liq = dir === 1 ? p * (1 - 1 / lev + T.maintenanceRate) : p * (1 + 1 / lev - T.maintenanceRate);

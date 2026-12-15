@@ -12,21 +12,20 @@ export interface StopCtx {
   lev: number;
   /** 지금 증거금(펀딩비를 뺀 값. 청산가를 정한다) */ margin: number;
   /** 들어갈 때 낸(낼) 수수료 */ feesIn: number;
-  /** 나올 때 낼 수수료: 익절 · 그냥 정리 */ feeOut: number;
-  /** 나올 때 낼 수수료: 손절(나무 C1 의 할인이 든 값) */ feeOutSl: number;
+  /** 나올 때 낼 수수료 */ feeOut: number;
   /** 유지 증거금율 */ maint: number;
 }
-/** 주문 전의 셈: 증거금 · 배율 · 수수료율(들어갈 때) · 나올 때 곱(나무) */
-export function orderCtx(o: { margin: number; lev: number; feeRate: number; maint: number; exitMul?: number; exitMulSl?: number }): StopCtx {
+/** 주문 전의 셈: 증거금, 배율, 수수료율(들어갈 때와 나올 때) */
+export function orderCtx(o: { margin: number; lev: number; feeRate: number; maint: number }): StopCtx {
   const notional = o.margin * o.lev;
   const fee = (r: number) => Math.ceil(notional * r - 1e-9) + 0;
-  return { notional, lev: o.lev, margin: o.margin, feesIn: fee(o.feeRate), feeOut: fee(o.feeRate * (o.exitMul ?? 1)), feeOutSl: fee(o.feeRate * (o.exitMulSl ?? o.exitMul ?? 1)), maint: o.maint };
+  return { notional, lev: o.lev, margin: o.margin, feesIn: fee(o.feeRate), feeOut: fee(o.feeRate), maint: o.maint };
 }
 
 /** 시세 ROE(%) → 그 값에 닿아 닫히면 이 거래로 늘거나 주는 돈(수수료 포함). 엔진의 stopPrice 와 같은 뜻의 ROE 다(시세 폭 × 배율) */
-export const netForRoe = (roe: number, c: StopCtx, kind: 'tp' | 'sl'): number => ((roe / 100) * c.notional) / c.lev - c.feesIn - (kind === 'sl' ? c.feeOutSl : c.feeOut);
+export const netForRoe = (roe: number, c: StopCtx): number => ((roe / 100) * c.notional) / c.lev - c.feesIn - c.feeOut;
 /** 이 거래로 net 만큼 늘거나 주는(음수) 때의 시세 ROE(%) */
-export const roeForNet = (net: number, c: StopCtx, kind: 'tp' | 'sl'): number => ((net + c.feesIn + (kind === 'sl' ? c.feeOutSl : c.feeOut)) * c.lev * 100) / c.notional;
+export const roeForNet = (net: number, c: StopCtx): number => ((net + c.feesIn + c.feeOut) * c.lev * 100) / c.notional;
 /** 청산가의 ROE(%): −(증거금/명목 − 유지율) × 배율 */
 export const liqRoe = (c: StopCtx): number => -(c.margin / c.notional - c.maint) * c.lev * 100;
 /** ROE(%) → 진입가에서의 시세 폭(%) */
@@ -45,11 +44,11 @@ export function acornStops(c: StopCtx, tpNet: number | null, slNet: number | nul
   if (!(c.notional > 0)) return out;
   if (tpNet !== null && tpNet > 0) {
     // 닿았을 때 적어도 tpNet 이 남게 아주 조금 올려 건다(반올림으로 1 도토리가 모자라지 않게)
-    out.tp = roeForNet(tpNet + 1, c, 'tp');
+    out.tp = roeForNet(tpNet + 1, c);
     out.tpMove = movePct(out.tp, c.lev);
   }
   if (slNet !== null && slNet > 0) {
-    const roe = roeForNet(-slNet, c, 'sl');
+    const roe = roeForNet(-slNet, c);
     if (roe >= 0) out.slWhy = 'fee';
     else if (roe <= liqRoe(c) * SL_LIQ_GAP) out.slWhy = 'liq';
     else { out.sl = roe; out.slMove = movePct(roe, c.lev); }
@@ -89,14 +88,14 @@ export function halfHint(hist: number[], tpMove: number | null): string | null {
 }
 
 /** 출구의 도토리 금액 한 값: 건 ROE 를 이 거래의 셈(netForRoe)으로 되읽어 반올림한다. 칩, 계획 줄, 포지션 카드가 모두 이 식을 쓴다(한 칸이 1 도토리 어긋나지 않게) */
-export const exitAmount = (roe: number, c: StopCtx, kind: 'tp' | 'sl'): number => Math.round(Math.abs(netForRoe(roe, c, kind)));
+export const exitAmount = (roe: number, c: StopCtx): number => Math.round(Math.abs(netForRoe(roe, c)));
 
 /** 출구 단추에 적는 글: 건 값(ROE %)을 도토리로 읽어 준다 */
 export function stopLabel(roe: number | null, c: StopCtx | null, kind: 'tp' | 'sl'): string {
   if (roe === null) return '없음';
   if (!c) return kind === 'sl' ? `−${Math.abs(roe).toFixed(Math.abs(roe) % 1 ? 1 : 0)}%` : `+${roe.toFixed(roe % 1 ? 1 : 0)}%`;
-  const v = netForRoe(roe, c, kind);
-  return `${v >= 0 ? '+' : '−'}${n(exitAmount(roe, c, kind))}`;
+  const v = netForRoe(roe, c);
+  return `${v >= 0 ? '+' : '−'}${n(exitAmount(roe, c))}`;
 }
 
 /** 정산을 넘겨 들고 있으면(포지션 카드의 한 줄): 추심원은 손에 든 돈에서만 걷는다. 포지션은 그대로 간다. 펀딩비만 증거금에서 빠진다. */

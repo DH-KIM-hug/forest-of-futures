@@ -4,10 +4,9 @@ import { closeBack, liqPrice, processBar, stopPrice } from '../../src/engine/fut
 import { recordQuote, type TradeTrace } from '../../src/engine/tradeReplay';
 import { talismanId } from '../../src/engine/talisman';
 
-function opened(skill: Record<string, number> = {}) {
+function opened() {
   const g = bare();
   openFutures(g);
-  g.run.skill = skill;
   expect(A(g, { type: 'open', market: 'BTH', dir: 1, lev: 50, margin: 10000, sl: -50, tp: 100 }).ok).toBe(true);
   return g;
 }
@@ -37,7 +36,7 @@ it('시세와 함께 순수익률과 그때의 정산금 부족 여부를 남긴
 });
 
 it('따라가는 손절선과 실제 양수 손익을 보관한다', () => {
-  const g = kitOn(opened({ C1: 1 })); // 따라오는 손절은 완납 선물(U-90)
+  const g = kitOn(opened()); // 따라오는 손절은 완납 선물(U-90)
   const p = g.run.positions.BTH;
   tickN(g, 1, { BTH: p.entry * 1.018 });
   const sl = stopPrice(p, p.slRoe!);

@@ -1,4 +1,4 @@
-// U-42(회차 5) 화면 쪽: 장에 맞춘 출구 · 수수료가 기울인 승률(주문 줄) · 정산 빼고 전부 · 정산 빼고 갚기 · 본장까지 남은 시간 · 연달아 이긴/진 판의 줄 · 들고 있는 동안 굴린 돈.
+// U-42(회차 5) 화면 쪽: 장에 맞춘 출구, 수수료가 기울인 승률(주문 줄), 정산 빼고 전부, 정산 빼고 갚기, 본장까지 남은 시간, 연달아 이긴/진 판의 줄, 들고 있는 동안 굴린 돈.
 import { describe, expect, it } from 'vitest';
 import { A, bare, openFutures } from '../engine/helpers';
 import { balance } from '../../src/engine/data';

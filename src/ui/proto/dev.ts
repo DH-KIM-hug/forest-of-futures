@@ -11,7 +11,6 @@ import { liteBoot, liteScene, mangaWanted, markMangaSeen } from './lite/liteDev'
 import { rebirthSeq } from './lite/liteBeats';
 import { holdTraitDeck } from './lite/traitDeck';
 import { resetGuide, setGuideOff } from './guide';
-import { applyBirth } from '../../engine/skilltree';
 import type { GameState } from '../../engine/types';
 import { useUI } from '../uiStore';
 import { protoSaveKey } from './protoSave';
@@ -74,7 +73,7 @@ export function endPrologue(): void {
 
 /** 환생(T-1, T-3): 엔진은 상속포기 갈래로 다음 판을 만든다. 그 판을 첫 생과 같은 새 판(코인 빚 30만에서 첫 대출을 받은 자리: 빚 40만, 손에 10만, FRX 열림)으로 덮는다.
  *  가문이 처음 빚을 다 갚은 뒤(2막, U-89)면 빚 없이 손에 10만, FRX 열린 판으로 덮는다.
- *  남기는 것: 가문 기록(열매, 엔딩 장부, 세대 번호)과 시세, 시계. 지우는 것: 지난 생의 빚. */
+ *  남기는 것: 가문 기록(엔딩 도감, 점집 부적, 세대 번호)과 시세, 시계. 지우는 것: 지난 생의 빚. */
 export function rebirthOverride(): void {
   const st = useGame.getState();
   const g = clone(st.g);
@@ -86,7 +85,6 @@ export function rebirthOverride(): void {
   run.settleIn = balance.settlement.intervalSec;
   g.run = run;
   liteStartRun(run); // 코인 빚 30만에서
-  applyBirth(g); // 스킬트리: 지난 생까지 산 노드가 이번 생에 켜진다
   liteNewLife(g); // 첫 대출을 받은 자리(빚 40만, 손에 10만, FRX 열림). 가문이 2막이면 빚 없이 손에 10만, FRX 열림(U-89)
   // 장면 E: 다시, 어느 날. 이번 생의 사정 카드(재미 확장 2번)는 그 만화가 끝난 뒤에 내민다
   holdTraitDeck();

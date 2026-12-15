@@ -14,8 +14,8 @@ export const plans: Record<string, { tp: number | null; sl: number | null }> = {
 export function ctxOfPosition(run: RunState, p: Position): StopCtx {
   return {
     notional: p.notional, lev: p.lev, margin: p.margin, feesIn: p.feesPaid,
-    // 나올 때 수수료: 나무의 할인, 그리고 이번 생의 사정(야수의 심장)이 없앤 판이면 0(futures.ts exitMulKept)
-    feeOut: exitFee(p, exitMulKept(run, p)), feeOutSl: exitFee(p, exitMulKept(run, p, 'sl')), maint: balance.trading.maintenanceRate as number,
+    // 나올 때 수수료: 이번 생의 사정(야수의 심장)이 없앤 판이면 0(futures.ts exitMulKept)
+    feeOut: exitFee(p, exitMulKept(run, p)), maint: balance.trading.maintenanceRate as number,
   };
 }
 /** 걸어 둔 도토리 출구를 지금 포지션에 맞춰 다시 건다. 포지션이 없으면 기억을 지운다. 바뀐 것이 없으면 아무것도 하지 않는다. */
@@ -27,7 +27,7 @@ export function reapplyPlan(market: string): void {
   if (!p) { delete plans[market]; return; }
   if (!pl || (pl.tp === null && pl.sl === null)) return;
   const a = acornStops(ctxOfPosition(run, p), pl.tp, pl.sl);
-  // 따라가는 손절(나무 C1, U-50)로 올라온 손절은 내리지 않는다
+  // 따라가는 손절(완납 선물, U-50)로 올라온 손절은 내리지 않는다
   const sl0 = pl.sl !== null ? a.sl : p.slRoe;
   const sl = p.trailed && sl0 !== null && p.slRoe !== null ? Math.max(sl0, p.slRoe) : sl0, tp = pl.tp !== null ? a.tp : p.tpRoe;
   const same = (x: number | null, y: number | null) => (x === null || y === null ? x === y : Math.abs(x - y) < 1e-9);

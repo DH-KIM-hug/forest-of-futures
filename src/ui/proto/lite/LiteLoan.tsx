@@ -99,7 +99,7 @@ export function LiteLoan() {
               </div>
             );
           }
-          // 도장 한 번의 돈과 전부 갚기로 갚는 돈(손의 돈이 모자라면 있는 만큼). 장부 정리(나무 C4)가 지워 줄 몫은 덜 낸다. 갚기 칸은 두 돈이 다를 때만(payOneShown)
+          // 도장 한 번의 돈과 전부 갚기로 갚는 돈(손의 돈이 모자라면 있는 만큼). 갚기 칸은 두 돈이 다를 때만(payOneShown)
           const { one: payAmt, all: payAll } = payAmounts(g, id);
           const showPay = payOneShown(g, id);
           const more = borrowExtra(g, id);

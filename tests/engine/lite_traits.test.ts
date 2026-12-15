@@ -9,7 +9,6 @@ import { LITE_TRAITS, PLAIN_TRAIT, TRAIT_FEATURES, drawTraitOffer, liteTraitById
 import { migrate } from '../../src/engine/save';
 import { interestDue, lenderLimit, lenderRate, livingDue, netWorth } from '../../src/engine/selectors';
 import { forecast } from '../../src/engine/settlement';
-import { exitFeeMul, popRateCap } from '../../src/engine/skilltree';
 import { feeEventLeft, feeRate, paidFeeRate, popBonusRate } from '../../src/engine/fees';
 import type { GameState } from '../../src/engine/types';
 
@@ -273,18 +272,14 @@ describe('외길 인생: 날다람쥐코인만. 수수료 없음, 고비 보상 
     expect(close(g).ok).toBe(true);
     expect(g.run.cash).toBe(cash0);
   });
-  it('고비 보상이 0.5%p 는다. 나무의 상한(3%)은 넘지 않는다(전광판 검증의 상한)', () => {
+  it('고비 보상의 몫은 0.5%. 전광판 검증의 상한(3%) 안이다', () => {
     const g = withTrait('fly_only');
-    expect(popBonusRate(g.run)).toBeCloseTo(0.005, 12); // 나무의 고비 보상이 없는 생에도 받는다
-    g.run.skill = { R: 1 };
-    expect(popBonusRate(g.run)).toBeCloseTo(0.015, 12);
-    g.run.skill = { R: 60 };
-    expect(popBonusRate(g.run)).toBeLessThanOrEqual(popRateCap());
-    expect(popBonusRate(g.run)).toBeCloseTo(popRateCap(), 6);
+    expect(popBonusRate(g.run)).toBeCloseTo(0.005, 12);
+    expect(popBonusRate(g.run)).toBeLessThanOrEqual(0.03);
     const plain = withTrait('plain');
     expect(popBonusRate(plain.run)).toBe(0);
   });
-  it('나무의 고비 보상이 없는 생도 +50% 고비에서 넣은 돈의 0.5%를 받는다', () => {
+  it('+50% 고비에서 넣은 돈의 0.5%를 받는다', () => {
     const g = withTrait('fly_only');
     waiver(g);
     expect(open(g).ok).toBe(true);
@@ -330,10 +325,9 @@ describe('야수의 심장: 청산 코앞까지 간 판은 나올 때 수수료 
     expect(close(g).ok).toBe(true);
     expect(g.run.cash).toBe(cash0 - 400);
   });
-  it('나무에 반 익절, 물타기가 있어도 쓸 수 없다. 마진콜 전화로 넣는 돈은 그대로 된다', () => {
+  it('완납 선물의 반 익절, 물타기가 있어도 쓸 수 없다. 마진콜 전화로 넣는 돈은 그대로 된다', () => {
     const g = withTrait('beast_heart');
     waiver(g);
-    g.run.skill = { R: 1, A1: 1, B2: 1, B3b: 1 };
     kitOn(g); // 반 익절, 물타기, 마진콜 전화는 완납 선물(U-90)
     expect(open(g).ok).toBe(true);
     to(g, 1.002);
@@ -376,7 +370,7 @@ describe('화면과 엔진이 같은 숫자를 쓴다', () => {
     const net = closeBackNow(g.run, p, g.run.prices.FLY) - p.margin0 - p.feesPaid;
     expect(feesIfClosed(g.run, p)).toBe(0);
     expect(exitMulOf(g.run, p)).toBe(0);
-    expect(exitMulKept(g.run, p)).toBe(exitFeeMul(g.run)); // 걸어 둔 출구의 셈은 곧 끝나는 환급 시간을 치지 않는다
+    expect(exitMulKept(g.run, p)).toBe(1); // 걸어 둔 출구의 셈은 곧 끝나는 환급 시간을 치지 않는다
     expect(close(g).ok).toBe(true);
     const rec = g.run.recentFinishes!.FLY;
     expect(rec.pnl).toBe(net);
@@ -406,18 +400,17 @@ describe('화면과 엔진이 같은 숫자를 쓴다', () => {
     expect(open(g).ok).toBe(true);
     to(g, 0.9971);
     const p = g.run.positions.FLY;
-    expect(exitMulKept(g.run, p, 'sl')).toBe(0);
+    expect(exitMulKept(g.run, p)).toBe(0);
     expect(feesIfClosed(g.run, p)).toBe(200);
     to(g, 1);
     expect(A(g, { type: 'add', market: 'FLY', margin: 10_000 }).ok).toBe(true);
-    expect(exitMulOf(g.run, g.run.positions.FLY)).toBe(exitFeeMul(g.run)); // 크기가 바뀐 판은 처음부터 다시
+    expect(exitMulOf(g.run, g.run.positions.FLY)).toBe(1); // 크기가 바뀐 판은 처음부터 다시
     expect(close(g).ok).toBe(true);
     expect(g.run.recentFinishes!.FLY.exitFree).toBeUndefined();
   });
   it('단타 중독: 20초 안의 반 익절도 그 몫의 수수료를 돌려받는다', () => {
     const g = withTrait('scalper', { paid: true });
     waiver(g);
-    g.run.skill = { R: 1, A1: 1 };
     kitOn(g); // 반 익절은 완납 선물(U-90)
     expect(open(g, { margin: 20_000 }).ok).toBe(true);
     const fee = g.run.positions.FLY.feesPaid;
@@ -455,7 +448,6 @@ describe('첫 10거래 무료와 함께', () => {
   it('무료 거래로 연 고장 난 폰의 판은 반 익절 뒤에 더 넣어도 수수료가 없다', () => {
     const g = withTrait('broken_phone');
     waiver(g);
-    g.run.skill = { R: 1, A1: 1 };
     kitOn(g); // 반 익절은 완납 선물(U-90)
     expect(open(g, { lev: 100, margin: 20_000 }).ok).toBe(true);
     to(g, 1.004);

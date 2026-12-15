@@ -1,6 +1,7 @@
 // 저장된 판(GameState)을 지금 모양으로 연다(migrate). 저장 봉투와 쓰기는 ui/proto/protoSave.ts 가 맡는다.
 // 버전 사슬: 없음(0) -> 2. 옛 메인 게임의 저장(fof.save.v2)은 U-75 로 읽지도 쓰지도 않는다(지우지도 않는다).
-import { migrateLiteFruit, migrateLitePayoff } from './liteFruit';
+import { legacyFruitEarned, migrateLitePayoff } from './liteFruit';
+import { inAct2 } from './act2';
 import { createGame, SAVE_VERSION } from './game';
 import { discardPaidOffHikes } from './events';
 import type { GameState } from './types';
@@ -70,8 +71,16 @@ export function migrate(raw: unknown): GameState | null {
   g.estate = x.estate ?? null;
   g.pendingEnding = x.pendingEnding ?? null;
   g.version = 2;
-  migrateLiteFruit(g, x.family?.fruit); // 옛 라이트 저장: 황금 → 열매, 본 엔딩의 열매 소급(U-62)
   migrateLitePayoff(g);
+  // 환생 나무와 열매를 걷어냈다(U-90). 부적 칸이 없던 옛 저장만 한 번: 받은 열매 한 알 = 점집 공짜 뽑기 한 번.
+  // fill 이 기본 부적 칸을 채우므로 읽은 그대로(x)를 본다. 나무 레벨은 세지 않는다(받은 열매에 나무에 쓴 몫이 들어 있다)
+  if (x.family?.talisman === undefined) g.family.talisman.free = legacyFruitEarned(x, g);
+  // fill 은 모르는 칸도 남기므로 옛 칸은 손으로 지운다
+  const fam = g.family as unknown as Record<string, unknown>;
+  for (const k of ['skill', 'skillPick', 'fruit', 'fruitEarned', 'gold']) delete fam[k];
+  delete (g.run as unknown as Record<string, unknown>).skill;
+  // 완납 전 가문(2막 전): 옛 나무로 걸어 둔 하루 한도와 마진콜 전화는 끌 단추가 없으니 지운다. migrateLitePayoff 가 LX01 을 적을 수 있어 그 뒤에 본다
+  if (!inAct2(g)) { g.run.dayLossLimit = null; g.run.marginCall = null; }
   return g;
 }
 

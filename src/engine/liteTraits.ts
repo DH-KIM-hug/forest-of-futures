@@ -30,7 +30,7 @@ export interface LiteTraitEffect {
   onlyMarket?: string;
   /** 이 종목은 거래소 수수료율 0 */
   feeFreeMarket?: string;
-  /** 고비 보상의 몫에 더한다(나무의 상한은 넘지 않는다) */
+  /** 고비 보상의 몫(fees.ts popBonusRate) */
   popPlus?: number;
   /** 고르는 순간 손의 돈에 더한다 */
   startCash?: number;
@@ -83,11 +83,11 @@ export const traitRefuse = (run: RunState, what: TraitLock): Res => no('trait', 
 export const traitLevLocked = (run: RunState, lev: number): boolean => { const m = traitFx(run).levMin; return m !== undefined && lev < m; };
 /** 새 판을 열 수 없는 종목인가 */
 export const traitMarketLocked = (run: RunState, market: string): boolean => { const m = traitFx(run).onlyMarket; return m !== undefined && market !== m; };
-/** 거래소 수수료율(나무의 할인과 보험료를 붙이기 전): 카드가 0 으로 만들거나 곱한다 */
+/** 거래소 수수료율: 카드가 기본 수수료율을 0 으로 만들거나 곱한다(fees.ts feeRateRun) */
 export function traitFeeBase(run: RunState, base: number, lev: number, market?: string): number {
   const fx = traitFx(run);
   if (fx.feeFreeLevMin !== undefined && lev >= fx.feeFreeLevMin) return 0;
-  // 종목을 모르고 묻는 셈(나무 화면 등): 그 종목밖에 못 여는 생이면 어느 판이든 그 종목이다
+  // 종목을 모르고 묻는 셈(주문 칸의 「전부」 등): 그 종목밖에 못 여는 생이면 어느 판이든 그 종목이다
   if (fx.feeFreeMarket !== undefined && (market === fx.feeFreeMarket || (market === undefined && fx.onlyMarket === fx.feeFreeMarket))) return 0;
   return base * (fx.feeMul ?? 1);
 }

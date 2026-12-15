@@ -21,7 +21,7 @@ export interface CardData {
   coin: string; dir: 1 | -1; lev: number;
   roe: number; pnl: number; entry: number; exit: number;
   heldSec: number; wins: number; closes: number; gen: number; date: Date;
-  /** 금테 인증서(스킬트리 B4 전설의 몰빵) */
+  /** 금테 인증서(완납 선물, kit.ts goldLev) */
   gold?: boolean;
   kind?: TradeFinish['kind'];
   certificate?: boolean;

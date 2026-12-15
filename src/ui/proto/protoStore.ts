@@ -9,8 +9,8 @@ import type { RivalEvent, RivalState } from './rivals';
 /** 이긴 판이 터지는 화면(U-48 → U-49: 어느 탭에서든). market = 닫힌 종목 */
 export interface Burst { k: number; tier: WinTier; pnl: number; margin: number; streak: number; lev: number; market: string; dir: 1 | -1; name: string; how: 'tp' | 'close' | 'sl'; /** 이번 생 가장 크게 딴 판(U-51) */ record?: boolean }
 /** 들고 있는 동안의 고비 팝(+50%, 두 배!, 살았다! …): 어느 탭에서든 뜬다(U-49) */
-export interface Pop { k: number; text: string; cls: string; market: string; /** 둘째 줄(나무가 한 일, U-50: 고비 보상 +n, 따라가는 손절) */ sub?: string }
-/** 한 번 버티기(나무 B1)가 잡은 순간(U-50): 화면 가득 금빛 숨 */
+export interface Pop { k: number; text: string; cls: string; market: string; /** 둘째 줄(U-50: 고비 보상 +n, 따라가는 손절) */ sub?: string }
+/** 명줄부(두꺼비 점집 부적)가 청산가에서 잡은 순간(U-50): 화면 가득 금빛 숨 */
 export interface Wind { k: number; market: string; amount: number; name: string }
 
 /** 탭: 거래('phone', 폰 속 FRX 앱), 마을('map', 빌리고 갚는 곳), 주식('stock'). 'lot' 은 옛 집 탭의 이름이다: 장면이 집으로 가라고 하면 거래 탭으로 바꿔 듣는다(ProtoApp liteTab) */

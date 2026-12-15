@@ -83,11 +83,11 @@ describe('3. 환생 「다시, 어느 날」: 이자 말은 정산 줄과 같은
 
 describe('4. 익절 금액: 칩과 포지션 카드가 같은 반올림 한 식을 쓴다', () => {
   // 넣은 돈 25,000 의 50%(익절 +12,500): 셈 값에 1 도토리 여유를 얹은 ROE 를 건다(acornStops)
-  const c = orderCtx({ margin: 25000, lev: 50, feeRate: 0.0006, maint: 0.005, exitMul: 1 });
+  const c = orderCtx({ margin: 25000, lev: 50, feeRate: 0.0006, maint: 0.005 });
   it('칩의 금액 = 카드의 금액 = exitAmount (같은 셈, 같은 반올림)', () => {
     const a = acornStops(c, 12500, null);
     expect(a.tp).not.toBeNull();
-    const chip = exitAmount(a.tp!, c, 'tp');
+    const chip = exitAmount(a.tp!, c);
     const card = stopLabel(a.tp, c, 'tp'); // 카드가 보여 주는 글 ("+12,501")
     expect(card).toBe(`+${comma(chip)}`);
     expect(chip).toBeGreaterThanOrEqual(12500);
@@ -96,7 +96,7 @@ describe('4. 익절 금액: 칩과 포지션 카드가 같은 반올림 한 식�
   it('손절도 같은 식으로 부호만 다르다', () => {
     const a = acornStops(c, null, 6250);
     expect(a.sl).not.toBeNull();
-    expect(stopLabel(a.sl, c, 'sl')).toBe(`−${comma(exitAmount(a.sl!, c, 'sl'))}`);
+    expect(stopLabel(a.sl, c, 'sl')).toBe(`−${comma(exitAmount(a.sl!, c))}`);
   });
 });
 

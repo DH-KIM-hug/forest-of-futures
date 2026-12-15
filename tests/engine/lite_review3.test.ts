@@ -210,7 +210,6 @@ describe('리딩방: 특약 픽이 나오는 종목과 다시 권하는 때', ()
   it('반 익절로 나눠 닫아도 성공 보수는 그 판에서 번 돈 전부에 붙는다', () => {
     const bill = (half: boolean): number => {
       const { g, dir, market } = vipRide({ margin: 40_000 });
-      g.run.skill = { ...(g.run.skill ?? {}), A1: 1 };
       kitOn(g); // 반 익절은 완납 선물(U-90)
       to(g, dir === 1 ? 1.02 : 0.98, market);
       if (half) expect(A(g, { type: 'half', market }).ok).toBe(true);
@@ -238,7 +237,6 @@ describe('한 판 내기: 걸어야 내기다', () => {
 
   it('3만을 걸고 반 익절로 줄여 나와도, 처음 건 돈으로 가린다', () => {
     const g = bet();
-    g.run.skill = { ...(g.run.skill ?? {}), A1: 1 };
     kitOn(g); // 반 익절은 완납 선물(U-90)
     expect(open(g, { lev: 100, margin: 30_000 }).ok).toBe(true);
     to(g, 1.008);

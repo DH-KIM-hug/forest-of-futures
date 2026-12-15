@@ -90,7 +90,7 @@ export const STORY = {
       L('collector', '이젠 가져갈 것도 없네요. 한 번 더 밀리면 그날로 끝이에요.', 'flat'),
     ];
   },
-  /** 마진콜 전화(거래의 나무 B2) */
+  /** 마진콜 전화(완납 선물, kit.ts) */
   marginCall: (o: { name: string; dir: 1 | -1; lev: number; broke: boolean }): Line[] => [
     L('boss', `오소리예요. ${o.name} 켜 보세요.`, 'smile'),
     L('boss', `${o.dir === 1 ? '롱' : '숏'} ${o.lev}배로 거신 거, 조금만 더 밀리면 청산이에요.`, 'smile'),

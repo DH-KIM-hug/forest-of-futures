@@ -211,7 +211,7 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
       if (!prior || posKey(prior) !== k) L.open[k] = { entryTs: now, real: live };
     } else if (!live) L.open[k].real = false; // 들고 있는 사이 연습 시세로 내려갔다
   }
-  // 반 익절(나무 A1, U-51): 나눠 닫은 몫은 같은 진입 시각의 거래 하나로 넣는다(서버의 재산 상한이 그 몫을 센다)
+  // 반 익절(완납 선물, U-51): 나눠 닫은 몫은 같은 진입 시각의 거래 하나로 넣는다(서버의 재산 상한이 그 몫을 센다)
   for (const p of Object.values(run.positions)) {
     const pp = prev.run.positions[p.market];
     const was = pp && posKey(pp) === posKey(p) ? pp.halfs?.length ?? 0 : 0;

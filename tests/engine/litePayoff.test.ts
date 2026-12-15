@@ -3,6 +3,7 @@ import { createLiteGame, liteStartRun } from '../../src/engine/lite';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { litePerks, liteSeenCount, stampSavings } from '../../src/engine/liteFruit';
 import { migrate } from '../../src/engine/save';
+import { inAct2 } from '../../src/engine/act2';
 import { A, noDebts, openFutures, tickN } from './helpers';
 import type { GameState } from '../../src/engine/types';
 
@@ -12,18 +13,18 @@ function repay(g: GameState, remaining: number) {
 }
 
 describe('완납 영수증과 저축 도장', () => {
-  it('마지막 상환에 열매 한 알. 틱과 재완납은 같은 영수증을 간직한다', () => {
+  it('마지막 상환에 영수증, 그때부터 2막. 틱과 재완납은 같은 영수증을 간직한다', () => {
     const g = createLiteGame();
     repay(g, 0);
     const gen = g.family.generation;
-    expect(g.family).toMatchObject({ liteClearGen: gen, liteBook: { LX01: { count: 1, firstAt: gen } }, fruit: 1, fruitEarned: 1 });
-    expect(g.run.lastLiteGift).toMatchObject({ k: 1, receipt: { fruit: 1 }, savings: [] });
+    expect(g.family).toMatchObject({ liteClearGen: gen, liteBook: { LX01: { count: 1, firstAt: gen } } });
+    expect(inAct2(g)).toBe(true);
+    expect(g.run.lastLiteGift).toMatchObject({ k: 1, receipt: { newCount: 1 }, savings: [] });
     tickN(g, 2);
     expect(A(g, { type: 'borrow', lender: 'shark1' }).ok).toBe(true);
     repay(g, 0);
     expect(g.run.lastLiteGift?.k).toBe(1);
     expect(g.family.liteBook!.LX01.count).toBe(1);
-    expect(g.family.fruit).toBe(1);
     expect(g.run.over).toBe(false);
     expect(g.pendingEnding).toBeNull();
   });
@@ -35,13 +36,13 @@ describe('완납 영수증과 저축 도장', () => {
     g.run.cash = 50_000;
     tickN(g, 1);
     declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
-    const afterBankruptcy = g.family.fruit;
     expect(A(g, { type: 'estateNext' }).ok).toBe(true);
     expect(A(g, { type: 'inherit', branch: 'renounce' }).ok).toBe(true);
     expect(A(g, { type: 'nextGeneration' }).ok).toBe(true);
     liteStartRun(g.run);
     repay(g, 100_000);
-    expect(g.family).toMatchObject({ generation: first + 1, liteClearGen: first, liteSavings: 2, fruit: afterBankruptcy });
+    expect(g.family).toMatchObject({ generation: first + 1, liteClearGen: first, liteSavings: 2 });
+    expect(inAct2(g)).toBe(true);
     expect(g.run.lastLiteGift).toBeUndefined();
   });
 
@@ -69,7 +70,7 @@ describe('완납 영수증과 저축 도장', () => {
     expect(g.run.lastLiteGift?.savings).toEqual(steps);
     expect(g.family.liteSavings ?? 0).toBe(steps.length);
     expect(stampSavings(g)).toEqual([]);
-    expect(g.family.fruit).toBe(1);
+    expect(inAct2(g)).toBe(true);
   });
 
   it('배드 엔딩 네 개에 영수증이 더해져도 다섯 개 보상은 잠겨 있다', () => {
@@ -89,17 +90,18 @@ describe('예전 가문의 영수증', () => {
     g.family.stats = { ...g.family.stats, retires: 1 };
     (g.family.lineage ??= []).push({ gen: 3, endedBy: 'retire' });
     const back = migrate(g)!;
-    expect(back.family).toMatchObject({ liteClearGen: 3, fruit: 1 });
+    expect(back.family).toMatchObject({ liteClearGen: 3 });
+    expect(inAct2(back)).toBe(true);
     expect(back.run.lastLiteGift).toBeUndefined();
     expect(migrate(back)!.family).toEqual(back.family);
   });
 
-  it('옛 영수증의 첫 세대를 살리고 열매 소급을 겹치지 않는다', () => {
+  it('옛 영수증의 첫 세대를 살린다', () => {
     const g = createLiteGame();
     g.family.liteBook!.LX01 = { count: 1, firstAt: 2 };
-    delete g.family.fruit;
     const back = migrate(g)!;
-    expect(back.family).toMatchObject({ liteClearGen: 2, fruit: 1, fruitEarned: 1 });
+    expect(back.family).toMatchObject({ liteClearGen: 2 });
+    expect(inAct2(back)).toBe(true);
     expect(migrate(back)!.family).toEqual(back.family);
   });
 
@@ -110,7 +112,8 @@ describe('예전 가문의 영수증', () => {
     expect(migrate(g)!.family.liteBook).toEqual({});
     g.run.stats['repaid.shark1'] = 1;
     const back = migrate(g)!;
-    expect(back.family).toMatchObject({ fruit: 1, liteSavings: 2 });
+    expect(back.family).toMatchObject({ liteSavings: 2 });
+    expect(inAct2(back)).toBe(true);
     expect(migrate(back)!.family).toEqual(back.family);
     g.run.lite = false;
     expect(migrate(g)!.family.liteBook).toEqual({});
@@ -127,7 +130,7 @@ describe('예전 가문의 영수증', () => {
     seen(3);
     seen(1);
     expect(g.family.liteSavings).toBe(3);
-    expect(g.family.fruit).toBe(1);
+    expect(inAct2(g)).toBe(true);
     expect(g.run.lastLiteGift?.k).toBe(1);
   });
 });

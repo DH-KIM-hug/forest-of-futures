@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { balance } from '../../src/engine/data';
 import { createLiteGame, liteAfterLoan } from '../../src/engine/lite';
 import { LITE_TRAITS, liteTraitById } from '../../src/engine/liteTraits';
-import { exitFeeMul } from '../../src/engine/skilltree';
 import { feeEventLeft } from '../../src/engine/fees';
 import type { GameState } from '../../src/engine/types';
 import { useGame } from '../../src/store/gameStore';
@@ -232,13 +231,13 @@ describe('든 판의 숫자: 화면과 엔진이 같다', () => {
     to(g, 0.9971);
     to(g, 1);
     const p = g.run.positions.FLY;
-    expect(ctxOfPosition(g.run, p)).toMatchObject({ feeOut: 0, feeOutSl: 0 });
+    expect(ctxOfPosition(g.run, p)).toMatchObject({ feeOut: 0 });
     const before = clone(g);
     expect(A(g, { type: 'close', market: 'FLY' }).ok).toBe(true);
     expect(closedMath(g.run, before.run.positions.FLY)).toMatchObject({ pnl: -200, fees: 200 });
     // 안 넘긴 판은 평소대로
     openFly(g);
-    expect(ctxOfPosition(g.run, g.run.positions.FLY).feeOut).toBe(Math.ceil(2_000_000 * 0.0001 * exitFeeMul(g.run) - 1e-9));
+    expect(ctxOfPosition(g.run, g.run.positions.FLY).feeOut).toBe(Math.ceil(2_000_000 * 0.0001 - 1e-9));
   });
 });
 
@@ -326,7 +325,6 @@ describe('주문 화면의 잠긴 단추 (Trade.tsx)', () => {
   });
   it('야수의 심장: 든 판의 반 익절, 물타기 단추는 흐리고, 누르면 카드의 한 줄을 말한다', () => {
     const g = withTrait('beast_heart', { waiver: true });
-    g.run.skill = { R: 1, A1: 1, B3b: 1 };
     kitOn(g); // 반 익절, 물타기는 완납 선물(U-90)
     expect(A(g, { type: 'open', market: 'FLY', dir: 1, lev: 10, margin: 10_000 }).ok).toBe(true);
     tickN(g, 1, { FLY: g.run.refPrice.FLY * 1.01 });
@@ -340,9 +338,8 @@ describe('주문 화면의 잠긴 단추 (Trade.tsx)', () => {
     expect(feedback()).toBe('야수는 물을 타지 않아요.');
     expect(useGame.getState().g.run.positions.FLY.margin0).toBe(margin);
   });
-  it('평범한 생: 같은 나무면 반 익절, 물타기 단추가 그대로다', () => {
+  it('평범한 생: 완납 뒤면 반 익절, 물타기 단추가 그대로다', () => {
     const g = withTrait('plain', { waiver: true });
-    g.run.skill = { R: 1, A1: 1, B3b: 1 };
     kitOn(g); // 반 익절, 물타기는 완납 선물(U-90)
     expect(A(g, { type: 'open', market: 'FLY', dir: 1, lev: 10, margin: 10_000 }).ok).toBe(true);
     tickN(g, 1, { FLY: g.run.refPrice.FLY * 1.01 });

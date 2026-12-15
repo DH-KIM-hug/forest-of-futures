@@ -12,7 +12,7 @@ import { sprite } from '../../src/ui/proto/sprites';
 import type { GameState, Position } from '../../src/engine/types';
 
 const T = balance.trading;
-const ctxOf = (p: Position): StopCtx => ({ notional: p.notional, lev: p.lev, margin: p.margin, feesIn: p.feesPaid, feeOut: exitFee(p), feeOutSl: exitFee(p), maint: T.maintenanceRate });
+const ctxOf = (p: Position): StopCtx => ({ notional: p.notional, lev: p.lev, margin: p.margin, feesIn: p.feesPaid, feeOut: exitFee(p), maint: T.maintenanceRate });
 function trader(cash = 1_000_000): GameState {
   const g = bare();
   openFutures(g);
@@ -30,9 +30,9 @@ describe('출구를 도토리로 (U-41)', () => {
     expect(st.slMove!).toBeCloseTo(-0.155, 2);
     expect(liqRoe(c)).toBeCloseTo(-80, 5);
     expect(st.sl!).toBeGreaterThan(liqRoe(c));
-    expect(netForRoe(st.tp!, c, 'tp')).toBeGreaterThanOrEqual(15_500);
-    expect(netForRoe(st.tp!, c, 'tp')).toBeLessThan(15_503);
-    expect(netForRoe(st.sl!, c, 'sl')).toBeCloseTo(-15_500, 3);
+    expect(netForRoe(st.tp!, c)).toBeGreaterThanOrEqual(15_500);
+    expect(netForRoe(st.tp!, c)).toBeLessThan(15_503);
+    expect(netForRoe(st.sl!, c)).toBeCloseTo(-15_500, 3);
   });
   it('수수료가 있으면 익절은 더 멀고 손절은 더 가깝다(같은 도토리가 되게)', () => {
     const free = acornStops(orderCtx({ margin: 50_000, lev: 200, feeRate: 0, maint: 0.001 }), 15_500, 15_500);
@@ -81,7 +81,7 @@ describe('출구를 도토리로 (U-41)', () => {
     expect(stopLabel(st.sl, c, 'sl')).toBe('−7,750');
     expect(stopLabel(null, c, 'tp')).toBe('없음');
     expect(stopLabel(-25, null, 'sl')).toBe('−25%');
-    expect(roeForNet(0, c, 'tp')).toBe(0);
+    expect(roeForNet(0, c)).toBe(0);
   });
   it('그 폭이 실제로 몇 번 나왔는가: 겹쳐 세지 않고, 오르든 내리든 센다', () => {
     const up = Array.from({ length: 120 }, (_, i) => 100 * (1 + i * 0.0001)); // 2분에 1.19% 오름

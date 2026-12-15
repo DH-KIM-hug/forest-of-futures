@@ -8,7 +8,6 @@ import { setPaperAd, stocksDay, tradeStock } from './stocks';
 import type { GameState, LenderId, DebtId, Res, Dir } from './types';
 import { openAccount, signWaiver } from './progression';
 import { addMargin, addToPosition, closePosition, halfClose, marginCallDone, openPosition, setStops } from './futures';
-import { buyNode, pickNode } from './skilltree';
 import { setDayLimit } from './kit';
 import { drawTalisman } from './talisman';
 import { chooseBranch, estateNext, startNextGeneration, type ChoiceBranch } from './generation';
@@ -17,7 +16,7 @@ export type Action =
   | { type: 'liteSavingsSeen'; step: number }
   | { type: 'openAccount' }
   | { type: 'signWaiver' }
-  | { type: 'open'; market: string; dir: Dir; lev: number; margin?: number; marginPct?: number; sl?: number | null; tp?: number | null; flip?: boolean }
+  | { type: 'open'; market: string; dir: Dir; lev: number; margin?: number; marginPct?: number; sl?: number | null; tp?: number | null }
   | { type: 'add'; market: string; margin?: number; marginPct?: number }
   | { type: 'close'; market: string }
   | { type: 'stops'; market: string; sl: number | null; tp: number | null }
@@ -26,9 +25,6 @@ export type Action =
   | { type: 'estateNext' }
   | { type: 'inherit'; branch: ChoiceBranch }
   | { type: 'nextGeneration' }
-  // 영구 스킬트리(거래 한 갈래): 사고 고르는 것은 환생 화면에서만
-  | { type: 'treeBuy'; id: string }
-  | { type: 'treePick'; id: string }
   | { type: 'addMargin'; market: string; amount: number }
   | { type: 'half'; market: string }
   | { type: 'marginCallDone' }
@@ -66,8 +62,6 @@ export function act(g: GameState, a: Action): Res {
     case 'estateNext': return estateNext(g);
     case 'inherit': return chooseBranch(g, a.branch);
     case 'nextGeneration': return startNextGeneration(g);
-    case 'treeBuy': return g.estate ? buyNode(g, a.id) : { ok: false, code: 'step', msg: '나무는 환생할 때만 키울 수 있습니다.' };
-    case 'treePick': return g.estate ? pickNode(g, a.id) : { ok: false, code: 'step', msg: '나무는 환생할 때만 고를 수 있습니다.' };
     case 'addMargin': return addMargin(g, a.market, a.amount);
     case 'half': return halfClose(g, a.market);
     case 'marginCallDone': return marginCallDone(g);

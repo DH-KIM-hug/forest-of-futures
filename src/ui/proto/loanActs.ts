@@ -96,9 +96,7 @@ export function payAt(id: LenderId, mult: number | 'all', onMsg: (m: string) => 
   const r = useGame.getState().act({ type: 'stamp', lender: id, mult });
   play(r.ok ? 'collector_paid' : 'insufficient');
   const left = useGame.getState().g.run.debts[id].principal;
-  // 장부 정리(나무 C4): 오소리가 장부에서 더 지운 돈도 한 줄에
-  const off = r.writeOff ? ` 장부에서 ${comma(r.writeOff)} 더 지웠다.` : '';
-  onMsg(r.ok ? `${PLACE[id].name}에 ${comma(r.paid ?? 0)} 갚았다.${off} 남은 빚 ${comma(left)}` : r.msg === '현금 부족' ? '도토리가 부족해요' : r.msg ?? '지금은 처리할 수 없어요');
+  onMsg(r.ok ? `${PLACE[id].name}에 ${comma(r.paid ?? 0)} 갚았다. 남은 빚 ${comma(left)}` : r.msg === '현금 부족' ? '도토리가 부족해요' : r.msg ?? '지금은 처리할 수 없어요');
 }
 
 /** 더 빌리면 늘어나는 이자(LITE_LOANS.md): 한 단위를 빌린 판을 엔진으로 돌려 본 이자 차이. 금리 사건, 이번 생의 사정, 딜의 이자 배수까지 그대로 */

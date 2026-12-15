@@ -3,7 +3,6 @@ import balanceJson from '../../data/balance.json';
 import marketsJson from '../../data/markets.json';
 import lendersJson from '../../data/lenders.json';
 import eventsJson from '../../data/events.json';
-import skilltreeJson from '../../data/skilltree.json';
 
 export interface MarketDef {
   id: string;
@@ -42,25 +41,6 @@ export interface EventDef {
   effect: { type: 'rateMultiplier'; value: number; settlements: number };
 }
 
-/** 영구 스킬트리 노드(거래 한 갈래, data/skilltree.json) */
-export interface SkillNodeDef {
-  id: string;
-  path: 'R' | 'A' | 'B' | 'C';
-  tier: number;
-  name: string;
-  desc: string;
-  openCost: number;
-  kind: 'binary' | 'scaled';
-  cap?: number;
-  maxLevel?: number;
-  /** 이 중 하나만 있으면 된다 */
-  requires: string[];
-  /** 3단계의 짝(한 생에 하나만 켜진다) */
-  pair?: string;
-  /** 켜고 끄는 노드의 숫자 꼬리(U-39 ⑨): Lv1 에서 도구가 켜지고, 레벨이 오르면 이 숫자가 상한(cap)에 다가간다 */
-  tail?: { cap: number; text: string };
-}
-
 export const balance = balanceJson as any;
 export const marketDefs = marketsJson.markets as MarketDef[];
 export const simFeedCfg = marketsJson.simFeed as any;
@@ -72,13 +52,10 @@ export const lenderDefs = lendersJson.lenders as unknown as LenderDef[];
 export const lendersMeta = lendersJson as any;
 export const eventDefs = eventsJson.events as unknown as EventDef[];
 export const eventsMeta = eventsJson as any;
-export const skillMeta = skilltreeJson as any;
-export const skillNodes = skilltreeJson.nodes as unknown as SkillNodeDef[];
 
 export const marketById = Object.fromEntries(marketDefs.map((m) => [m.id, m])) as Record<string, MarketDef>;
 export const lenderById = Object.fromEntries(lenderDefs.map((l) => [l.id, l])) as Record<string, LenderDef>;
 export const eventById = Object.fromEntries(eventDefs.map((e) => [e.id, e])) as Record<string, EventDef>;
-export const skillById = Object.fromEntries(skillNodes.map((n) => [n.id, n])) as Record<string, SkillNodeDef>;
 
 export const MARKET_IDS = marketDefs.map((m) => m.id);
 export const LENDER_IDS = ['bank', 'capital', 'shark1', 'shark2'] as const;

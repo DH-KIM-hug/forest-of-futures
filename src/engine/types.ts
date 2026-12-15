@@ -62,7 +62,7 @@ export interface Position {
   closeReserved: boolean; // 시장 지연 중 예약된 정리
   reservedStops: { sl: number | null; tp: number | null } | null;
   revenge: { dir: 'same' | 'opposite'; within: number } | null; // 청산 뒤 다시 들어간 포지션
-  /** 들어갈 때의 수수료율(스킬트리 할인·보험료 포함). 없으면 기본 수수료율 */
+  /** 들어갈 때의 수수료율(사정 카드, 무료 거래 포함). 없으면 기본 수수료율 */
   feeRate?: number;
   /** 무료 거래(첫 10거래 무료, 2026-12-08)로 연 판: 들어갈 때도 나올 때도 거래소 수수료가 없고 추가 진입도 무료다(반 익절을 한 뒤의 추가 진입 몫만 낸다). 예전 저장에는 없다(그때 무료로 연 판은 feeRate 0 으로 같은 대접을 받는다) */
   feeFree?: boolean;
@@ -70,9 +70,9 @@ export interface Position {
   maxDanger?: number;
   /** 들고 있는 동안 청산가까지 가장 가까웠던 거리(그때 값의 %) */
   minLiqDistPct?: number;
-  /** 마진콜 전화(B2)를 이미 받았다 */
+  /** 마진콜 전화(완납 선물)를 이미 받았다 */
   called?: boolean;
-  /** 진입 뒤에 증거금만 더 넣은 돈(물타기 B3b · 마진콜 전화 B2). 물타기의 꼬리(청산 때 일부 환급)가 읽는다 */
+  /** 진입 뒤에 증거금만 더 넣은 돈(물타기, 마진콜 전화) */
   marginAdded?: number;
   /** 리딩방 픽이 살아 있는 동안 그 종목에 들어간 판(재미 확장 1번, engine/leadroom.ts): follow = 픽과 같은 쪽, fade = 반대쪽. vip = 원금 보장 각서가 붙었다(fee = 그 특약의 가입비) */
   leadroom?: { id: number; mode: 'follow' | 'fade'; vip: boolean; fee: number };
@@ -81,11 +81,11 @@ export interface Position {
   buf?: number;
   /** 명줄부(두꺼비 점집 부적)가 청산가에서 얹은 공짜 증거금. 거래 손익에 넣지 않고, 닫을 때 남은 몫만 따로 현금으로 돌아온다(futuresMath.ts freeBack) */
   free?: number;
-  /** 고비 보상(나무 R, U-50): 이 포지션이 보상을 받은 가장 높은 고비(ROE %) */
+  /** 고비 보상(U-50, fees.ts): 이 포지션이 보상을 받은 가장 높은 고비(ROE %) */
   popBest?: number;
-  /** 따라가는 손절(나무 C1, U-50): 손절이 한 번이라도 따라 올라왔다 */
+  /** 따라가는 손절(완납 선물, kit.ts trailStop): 손절이 한 번이라도 따라 올라왔다 */
   trailed?: boolean;
-  /** 반 익절(나무 A1, U-51): 나눠 닫은 몫마다 그때의 증거금(넣은 돈) · 손익 · 틱 */
+  /** 반 익절(완납 선물, U-51): 나눠 닫은 몫마다 그때의 증거금(넣은 돈), 손익, 틱 */
   halfs?: { margin: number; pnl: number; tick: number }[];
 }
 
@@ -182,19 +182,11 @@ export interface Bankruptcy {
 
 export interface FamilyState {
   generation: number;
-  /** 스킬트리 노드 레벨(가진 것). 그 생에 켜진 것은 run.skill */
-  skill: Record<string, number>;
-  /** 길마다 3단계 둘 중 이번에 켤 것 */
-  skillPick: Partial<Record<'A' | 'B' | 'C', string>>;
   /** 엔딩 도감(engine/liteEndings.ts): 엔딩 id → 본 횟수, 처음 본 세대. 생과 저장을 넘어 남는다 */
   liteBook?: Record<string, { count: number; firstAt: number }>;
   /** 완납 영수증을 처음 받은 세대와 빚 없는 현금으로 찍은 최고 도장 단계 */
   liteClearGen?: number;
   liteSavings?: number;
-  /** 나무의 재화 열매(U-62, engine/liteFruit.ts): 처음 보는 엔딩마다 1개 */
-  fruit?: number;
-  /** 지금까지 받은 열매 합 */
-  fruitEarned?: number;
   /** 기사회생(재미 확장 4번): 청산가에 가장 가까이 갔다가 따고 나온 판. pct = 그 거리(%), roe = 수수료까지 넣은 수익률(%), at = 그 판을 닫은 세대. 생과 저장을 넘어 남는다 */
   bestSave?: { pct: number; market: string; lev: number; roe: number; at: number };
   /** 숲속 증권의 훈장(재미 확장 3번): 대주주로 앉아 본 종목, 받은 휴지조각 증서 수, 신문에 싣는 한 줄. 생과 저장을 넘어 남는다 */
@@ -203,8 +195,6 @@ export interface FamilyState {
   stats?: Record<string, number>;
   /** 옛 저장에만 있는 칸: 지난 생들(은퇴한 세대를 찾는다) */
   lineage?: { gen: number; endedBy: string }[];
-  /** 옛 저장에만 있는 칸: 남은 황금 도토코인(열매로 옮긴다, liteFruit.ts migrateLiteFruit) */
-  gold?: number;
   /** 두꺼비 점집 부적(U-89, engine/talisman.ts): 가진 레벨, 낸 복채 수, 큰 부적까지 센 수, 큰 부적 표, 공짜 뽑기, 뽑기 난수. 파산과 환생을 넘어 남는다 */
   talisman: TalismanState;
 }
@@ -272,11 +262,9 @@ export interface RunState {
   notices: Notice[];
   bankruptcy: Bankruptcy | null;
   lastSettlement: SettlementReport | null;
-  /** 이번 생에 켜진 스킬트리 노드 레벨(생이 시작될 때 가문 값에서 뜬다. 그 생에 산 노드는 다음 생부터) */
-  skill: Record<string, number>;
-  /** 마진콜 전화(B2)가 걸려 온 포지션. 받거나 포지션이 닫히면 null */
+  /** 마진콜 전화(완납 선물, kit.ts)가 걸려 온 포지션. 받거나 포지션이 닫히면 null */
   marginCall: { market: string; tick: number } | null;
-  /** 하루 손실 한도(C3b). null = 없음 */
+  /** 하루 손실 한도(완납 선물, kit.ts setDayLimit). null = 없음 */
   dayLossLimit: number | null;
   /** 튜토리얼 판(길잡이, 짜 둔 시세)을 여는 동안 true. 여기서 연 판은 tut 표시를 달고 거래액과 승급 셈에서 빠진다(frxRank.ts). 화면이 켜고 끈다(tutTrade.ts) */
   tutTrade?: boolean;
@@ -455,12 +443,9 @@ export interface InboxState {
 
 /** 라이트 엔딩 하나가 준 것(engine/liteFruit.ts) */
 export interface LiteReward {
-  /** 받은 열매 합(새 엔딩 + 도감 보상, 공짜 가지가 다 자란 노드면 그 몫) */
-  fruit: number;
   /** 새로 도감에 적힌 엔딩 수(이번 카드, 도감 완성 포함) */
   newCount: number;
-  gift: { node: string; name: string; kind: 'open' | 'level' | 'fruit'; level: number; line: string } | null;
-  milestone: { at: number; fruit: number; name: string; text: string } | null;
+  milestone: { at: number; name: string; text: string } | null;
   /** 배드 엔딩 본 수(이번 포함), 다음 보상(없으면 null) */
   seen: number;
   next: { at: number; left: number; text: string } | null;
@@ -476,7 +461,7 @@ export interface PendingEnding {
   peakNetWorth: number;
   /** 엔딩(engine/liteEndings.ts): 글 줄, 모은 수와 전체, 고를 때 본 꼬리표 */
   lite?: { lines: string[]; total: number; tags: string[]; death: boolean;
-    /** 이 엔딩이 준 것(U-62): 열매, 공짜 가지, 도감 보상. 다시 본 엔딩은 열매 0 */
+    /** 이 엔딩이 준 것: 새로 적힌 수, 도감 보상 */
     reward?: LiteReward;
     /** 특별한 결말(완납 영수증 LX01, 도감 완성 LX02)이면 도장 글 */
     stamp?: string;
@@ -490,7 +475,8 @@ export interface Settings {
   guides: Record<string, boolean>;
 }
 
-/** 생이 끝난 뒤: 엔딩 카드 -> 재산 명세서(상속포기) -> 나무 -> 다음 생. 저장되므로 어디서 꺼도 이어진다(AC-v2-148). */
+/** 생이 끝난 뒤: 엔딩 카드 -> 재산 명세서(상속포기) -> 다음 생으로 갈 자리 -> 다음 생. 저장되므로 어디서 꺼도 이어진다(AC-v2-148).
+ *  마지막 단계의 이름 'tree' 는 나무를 걷어낸 뒤에도 그대로 둔다(U-90): 저장된 단계를 옮기지 않으려고 */
 export interface Estate {
   step: 'card' | 'statement' | 'tree';
   chosen: 'renounce' | null;
@@ -526,10 +512,6 @@ export interface Res {
   paid?: number;
   cleared?: boolean;
   amount?: number;
-  /** 마진콜 전화로 넣을 때 오소리가 얹어 준 돈(나무 B2 꼬리). 정리할 때 먼저 돌려준다 */
-  lent?: number;
-  /** 갚을 때 오소리가 장부에서 더 지운 돈(나무 C4 장부 정리). 갚은 돈(paid)에는 들지 않는다 */
-  writeOff?: number;
   /** 두꺼비 점집에서 뽑은 부적(talisman.ts drawTalisman) */
   talisman?: TalismanDraw;
 }

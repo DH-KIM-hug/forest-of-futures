@@ -5,7 +5,6 @@ import { ceilS, floorS } from './rng';
 import { lenderLimit, sharkDebt, totalDebt, interestDue, upfrontBase } from './selectors';
 import { addToSet, bump } from './stats';
 import { isNight, logEvent, notify } from './util';
-import { clearCostFor, writeOffFor, writeOffRate } from './skilltree';
 import type { DebtId, GameState, LenderId, Res } from './types';
 
 export const refuse = (code: string, msg: string): Res => ({ ok: false, code, msg });
@@ -101,14 +100,10 @@ export function stamp(g: GameState, id: DebtId, mult: Mult = 1): Res {
   if (closedNow(g, id)) return closedRes(g, id);
   const d = run.debts[id];
   if (d.principal <= 0) return refuse('none', '빚 없음');
-  // C4 장부 정리: 코인 빚 줄을 갚은 몫에 오소리가 더 지워 준다. 다 갚게 되는 도장은 지워 줄 몫만큼 덜 낸다(전부 갚기로 내도 손해가 없다)
-  const r = writeOffRate(run);
-  const amt = stampAmount(run.cash, clearCostFor(d.principal, d.inherited, r), l.stampUnit, mult);
+  const amt = stampAmount(run.cash, d.principal, l.stampUnit, mult);
   if (amt <= 0) return refuse('cash', '현금 부족');
-  const off = writeOffFor(d.principal, d.inherited, amt, r);
   run.cash -= amt;
-  d.principal -= amt + off;
-  // 지워 준 몫(off)은 갚은 돈이 아니다: 아래 두 합에 넣지 않는다
+  d.principal -= amt;
   bump(run, `repaid.${id}`, amt); // 이번 생에 갚은 원금(장부의 금박 도장 · 환생 때 황금 도토코인의 기준). 다시 빌리면 그만큼 준다(U-56)
   bump(run, `repaidGross.${id}`, amt); // 다시 빌려도 줄지 않는 갚은 합(liteFruit.ts 가 「갚은 적이 있다」를 볼 때 쓴다)
   // 갚은 돈은 새로 빌린 몫부터 줄인다: 처음 코인 빚(고정금리 몫)은 원금이 그보다 작아질 때 함께 준다
@@ -118,17 +113,13 @@ export function stamp(g: GameState, id: DebtId, mult: Mult = 1): Res {
   run.stats.lastStampAmount = amt;
   noteRepay(g, id);
   logEvent(run, `stamp:${id}`, `${l.name}에 도장`, amt);
-  if (off > 0) {
-    bump(run, 'writeOff', off);
-    logEvent(run, `writeOff:${id}`, `${l.name} 장부에서 더 지움`, off);
-  }
   const cleared = d.principal === 0;
   if (cleared) notify(run, `${l.name} 완납`, 'info');
-  return off > 0 ? { ok: true, paid: amt, cleared, writeOff: off } : { ok: true, paid: amt, cleared };
+  return { ok: true, paid: amt, cleared };
 }
 
-/** 이 돈줄을 다 갚는 데 드는 현금(C4 장부 정리가 지워 줄 몫을 뺀 값). 갚기 칸이 읽는다 */
-export const clearCost = (g: GameState, id: DebtId): number => clearCostFor(g.run.debts[id].principal, g.run.debts[id].inherited, writeOffRate(g.run));
+/** 이 돈줄을 다 갚는 데 드는 현금(원금 그대로). 갚기 칸이 읽는다 */
+export const clearCost = (g: GameState, id: DebtId): number => g.run.debts[id].principal;
 
 
 export { addToSet, interestDue, sharkDebt };

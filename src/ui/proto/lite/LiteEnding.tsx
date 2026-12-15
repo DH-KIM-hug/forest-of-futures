@@ -10,7 +10,7 @@ import { play } from '../audio';
 import { reduced } from '../fx';
 import { sprite } from '../sprites';
 import { ReceiptFrame } from './ReceiptFrame';
-import { milestoneShort, nextText } from './fruitText';
+import { milestoneShort, nextText } from './bookText';
 import './liteEnding.css';
 
 const IMGS = import.meta.glob('../img/endings/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

@@ -1,14 +1,13 @@
-// U-51(회차 10): 단타꾼 길 A1 의 도구 = 반 익절. 이익 중인 포지션의 절반을 그 자리에서 닫는다. 시세 · 청산가는 그대로다.
+// U-51(회차 10): 반 익절(옛 나무 A1 의 도구, 지금은 완납 선물 U-90). 이익 중인 포지션의 절반을 그 자리에서 닫는다. 시세, 청산가는 그대로다.
 import { describe, expect, it } from 'vitest';
 import { A, bare, kitOn, openFutures, tickN } from './helpers';
 import { liqPrice } from '../../src/engine/futures';
 import type { GameState } from '../../src/engine/types';
 
-function trader(skill: Record<string, number> = {}): GameState {
+function trader(): GameState {
   const g = bare();
   g.run.cash = 1_000_000;
   openFutures(g, 50);
-  g.run.skill = { ...skill };
   return g;
 }
 function long50(g: GameState, margin = 10000) {
@@ -17,13 +16,13 @@ function long50(g: GameState, margin = 10000) {
   return (roe: number) => e * (1 + roe / 100 / 50);
 }
 
-describe('A1 반 익절 (U-51)', () => {
-  it('나무(A1)가 없으면 안 된다. 손실 중이면 안 된다', () => {
+describe('반 익절 (U-51)', () => {
+  it('완납 전이면 안 된다. 손실 중이면 안 된다', () => {
     const g = trader();
     const at = long50(g);
     tickN(g, 1, { BTH: at(40) });
     expect(A(g, { type: 'half', market: 'BTH' }).ok).toBe(false);
-    const h = kitOn(trader({ R: 1, A1: 1 }));
+    const h = kitOn(trader());
     const ah = long50(h);
     tickN(h, 1, { BTH: ah(-20) });
     expect(A(h, { type: 'half', market: 'BTH' }).ok).toBe(false);
@@ -31,7 +30,7 @@ describe('A1 반 익절 (U-51)', () => {
   });
 
   it('절반을 닫는다: 손에 들어온 돈 = 반쪽 증거금 + 반쪽 손익(수수료 뺌), 나머지는 같은 진입가 · 같은 청산가', () => {
-    const g = kitOn(trader({ R: 1, A1: 1 }));
+    const g = kitOn(trader());
     const at = long50(g);
     tickN(g, 1, { BTH: at(60) });
     const p0 = { ...g.run.positions.BTH };
@@ -55,7 +54,7 @@ describe('A1 반 익절 (U-51)', () => {
   });
 
   it('반 익절 뒤 나머지를 닫으면, 한 번에 닫은 판과 받는 돈이 같다(수수료 할인 없이 나눴을 뿐)', () => {
-    const g = kitOn(trader({ A1: 1 })), h = kitOn(trader({ A1: 1 }));
+    const g = kitOn(trader()), h = kitOn(trader());
     const ag = long50(g), ah = long50(h);
     tickN(g, 1, { BTH: ag(80) }); tickN(h, 1, { BTH: ah(80) });
     const cg = g.run.cash, ch = h.run.cash;
@@ -66,7 +65,7 @@ describe('A1 반 익절 (U-51)', () => {
   });
 
   it('두 번까지 나눌 수 있지만, 절반이 최소 증거금보다 작으면 안 된다', () => {
-    const g = kitOn(trader({ A1: 1 }));
+    const g = kitOn(trader());
     const at = long50(g, 4000);
     tickN(g, 1, { BTH: at(50) });
     expect(A(g, { type: 'half', market: 'BTH' }).ok).toBe(true);

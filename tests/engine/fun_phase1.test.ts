@@ -231,9 +231,8 @@ describe('기사회생: 청산가 코앞까지 갔다가 따고 나온 판 (4번
     to(g, 0.9965); to(g, 1.001); close(g);
     expect(g.run.recentFinishes!.DTC.savePct).toBeGreaterThan(0);
   });
-  it('물타기(B3b)로 증거금을 더 넣어 청산가를 민 판도 그 전의 아슬아슬함은 지운다', () => {
+  it('물타기로 증거금을 더 넣어 청산가를 민 판도 그 전의 아슬아슬함은 지운다', () => {
     const g = kitOn(trader()); // 물타기는 완납 선물(U-90)
-    g.run.skill = { R: 1, B3b: 1 };
     open(g);
     to(g, 0.9965);
     expect(g.run.positions.DTC.maxDanger).toBeGreaterThanOrEqual(0.85);

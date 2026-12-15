@@ -88,7 +88,8 @@ it('저장 봉투에서 지난 저축 대사를 복원하고 다른 가문의 �
   save();
   for (let i = 0; i < 2; i++) {
     expect(restoreProto('old').restored).toBe(true);
-    expect(useGame.getState().g.family).toMatchObject({ liteSavings: 3, fruit: 1 });
+    expect(useGame.getState().g.family).toMatchObject({ liteSavings: 3, liteBook: { LX01: { count: 1 } } });
+    expect(useGame.getState().g.family).not.toHaveProperty('fruit'); // 저장 봉투의 옛 빌드용 열매 0 은 읽을 때 지운다
     expect(useGame.getState().g.run.lastLiteGift).toBeUndefined();
   }
 });

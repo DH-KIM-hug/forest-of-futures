@@ -43,7 +43,6 @@ import { stockDaySync } from './stockDay';
 import { forestTick, forestNewLife } from './forestWatch';
 import { play, later } from './audio';
 import { closeBack, exitFee, roePct } from '../../engine/futures';
-import { exitFeeMul } from '../../engine/skilltree';
 import { feeEventLeft, openingEvent, paidFeeRate } from '../../engine/fees';
 import { traitAllFree, traitFeeBase } from '../../engine/liteTraits';
 import { recentRange } from './tension';
@@ -319,7 +318,7 @@ export function closedMath(run: GameState['run'], p: Position): { kind: 'liq' | 
   const fin = run.recentFinishes?.[p.market];
   const mine = fin && fin.openTick === p.openTick ? fin : null;
   const feeBack = mine?.feeBack ?? 0;
-  const mul = mine?.exitFree ? 0 : exitFeeMul(run, kind === 'sl' ? 'sl' : 'close');
+  const mul = mine?.exitFree ? 0 : 1;
   const xfee = liq ? 0 : exitFee(p, mul);
   const pnl = liq ? refund - p.margin0 - p.feesPaid : closeBack(p, exit, mul) + feeBack - p.margin0 - p.feesPaid;
   const fees = Math.round(p.feesPaid + xfee - feeBack);
@@ -790,7 +789,7 @@ export function startWatch(): void {
         const put = Math.min(Math.floor(run.cash), Math.round(p.margin0 * 0.5));
         const lend = officeOffer(g).lend;
         const done = () => { useGame.getState().act({ type: 'marginCallDone' }); };
-        const add = (amt: number) => { const r = useGame.getState().act({ type: 'addMargin', market: mk, amount: amt }); play(r.ok ? 'buy' : 'insufficient'); say(r.ok ? `증거금 +${comma(amt)}${r.lent ? `(오소리 +${comma(r.lent)})` : ''}. 청산가까지 거리가 늘었다.` : r.msg ?? '넣지 못했다', 4000); done(); };
+        const add = (amt: number) => { const r = useGame.getState().act({ type: 'addMargin', market: mk, amount: amt }); play(r.ok ? 'buy' : 'insufficient'); say(r.ok ? `증거금 +${comma(amt)}. 청산가까지 거리가 늘었다.` : r.msg ?? '넣지 못했다', 4000); done(); };
         scene({
           id: `call${run.marginCall.tick}`, again: true, hold: true, warn: true, lines: STORY.marginCall({ name: marketById[mk]?.name ?? mk, dir: p.dir, lev: p.lev, broke: put < 1000 && lend <= 0 }),
           choices: [
@@ -858,7 +857,6 @@ export function startWatch(): void {
         const left = feeEventLeft(run), was = feeEventLeft(prev.run);
         if (was > FEE_EVENT_WARN_LEFT && left === FEE_EVENT_WARN_LEFT) laterLife(1500, () => sayCalm(`[FRX 숲거래소] 수수료 무료 거래가 ${FEE_EVENT_WARN_LEFT}번 남았어요.`, 6000));
         // 무료 거래가 0 이 된 살림에 한 번(본 살림에는 다시 보내지 않는다). 셈이 없던 옛 저장이 이미 열 판을 넘겼어도 보낸다: 수수료가 말없이 붙지 않게.
-        // 적는 수수료율은 보통 주문의 것(10배 이하에만 붙는 나무 R 의 할인은 뺀다)
         // 이번 생의 사정(재미 확장 2번)으로 어느 판이든 수수료가 없는 생(고장 난 폰, 외길 인생)에는 보내지 않는다. 수수료가 반인 생(뜯긴 안전벨트)은 아낀 돈도 반으로 센다
         if (left === 0 && !useProto.getState().seen.feeEventEnd && !Object.values(run.positions).some((p) => p.feeFree) && !traitAllFree(run))
           sceneCalm({ id: 'feeEventEnd', lines: STORY.feeEventEnd({ ratePct: +(paidFeeRate(g, 200) * 100).toFixed(3), trades: ev.freeTrades, saved: feeSaved((run.stats.eventNotional as number | undefined) ?? 0, traitFeeBase(run, ev.afterFeeRate, 1)), lev: Math.max(10, levCapNow(run)) }) });

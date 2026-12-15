@@ -14,7 +14,6 @@ import { useLiteOpen, lockedHint, LITE_FIRST_MARKET } from './lite/liteUnlock';
 import { dangerOf, burstTier } from './tension';
 import { closedMath, tradeNet, say as toast } from './watch';
 import { freeAddOn, levCapNow, waiverAvailable } from '../../engine/futures';
-import { exitFeeMul } from '../../engine/skilltree';
 import { traitFeeBase, traitFx, traitLevLocked, traitLockText, traitMarketLocked, type TraitLock } from '../../engine/liteTraits';
 import { recentRange } from './tension';
 import { PhoneLane } from './Think';
@@ -365,7 +364,7 @@ export function ProtoTrade() {
   const maint = balance.trading.maintenanceRate as number;
   const sctx: StopCtx | null = rawPos
     ? ctxOfPosition(run, rawPos)
-    : prev.margin >= 1 ? orderCtx({ margin: prev.margin, lev, feeRate: feeRate(g, lev, { allIn: pct >= 100 }), maint, exitMul: exitFeeMul(run), exitMulSl: exitFeeMul(run, 'sl') }) : null;
+    : prev.margin >= 1 ? orderCtx({ margin: prev.margin, lev, feeRate: feeRate(g, lev), maint }) : null;
   // 「이자 한 번 걸기」(한 번 누르기 출구, U-41 · U-42 ①)는 뺐다(U-46 사용자: "이자 한 번 걸기는 제외"). 출구는 시트에서 % 나 도토리로 건다
   const tpK = tr.tpK ?? null, slK = tr.slK ?? null;
   /** 칩의 돈이 기대는 넣은 돈: 들고 있으면 그 판의 증거금, 아니면 다음 주문의 증거금 */
@@ -488,7 +487,7 @@ export function ProtoTrade() {
     const dir = (pos.dir === 1 ? -1 : 1) as 1 | -1, lv = pos.lev;
     const c = act({ type: 'close', market });
     if (!c.ok || c.code === 'reserved') { say(c.msg ?? '뒤집을 수 없습니다'); return; }
-    const r = act({ type: 'open', market, dir, lev: lv, marginPct: pct, sl: ordSl, tp: ordTp, flip: true }); // flip = 반대 단추의 꼬리(뒤집어 들어간 포지션의 수수료 할인)
+    const r = act({ type: 'open', market, dir, lev: lv, marginPct: pct, sl: ordSl, tp: ordTp });
     if (!r.ok) { say(r.msg ?? '반대쪽에 주문할 수 없어요'); return; }
     play(dir === 1 ? 'order_long' : 'order_short');
     setEntered((k) => k + 1);
@@ -533,7 +532,7 @@ export function ProtoTrade() {
     if (!pos) return (kind === 'sl' ? slK : tpK) === k;
     const roe = kind === 'sl' ? pos.slRoe : pos.tpRoe;
     if (roe === null || !sctx || !(baseM > 0)) return false;
-    return Math.abs(Math.abs(netForRoe(roe, sctx, kind)) - k * baseM) <= Math.max(3, baseM * 0.01);
+    return Math.abs(Math.abs(netForRoe(roe, sctx)) - k * baseM) <= Math.max(3, baseM * 0.01);
   };
   // 따라오는 손절(완납 선물, U-50): 손절이 올라온 판이면 그렇다고 적는다
   const slTxt = stopLabel(curSl, sctx, 'sl') + (rawPos?.trailed ? ' 따라감' : '');
@@ -628,7 +627,7 @@ export function ProtoTrade() {
         <b>정산 빼고</b><small>{keepM > 0 ? comma(keepM) : '걸 돈 없음'}</small>
       </button>
       <button role="radio" aria-checked={!keepOn && pct === 100} className={'pt-chip' + (!keepOn && pct === 100 ? ' on' : '')} onClick={() => setTrade({ pct: 100, keep: false })}>
-        <b>전부</b><small>{comma(marginFromPct(run.cash, lev, 100, feeRate(g, lev, { allIn: true })))}</small>
+        <b>전부</b><small>{comma(marginFromPct(run.cash, lev, 100, feeRate(g, lev)))}</small>
       </button>
     </div>
   );

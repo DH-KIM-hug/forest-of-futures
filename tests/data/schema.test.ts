@@ -8,7 +8,7 @@ const files = readdirSync(dataDir).filter((f) => f.endsWith('.json'));
 
 describe('M0 데이터 스키마 (GDD_v2 4장)', () => {
   it('v1 파일과 본편 파일(U-75)은 없고 라이트가 읽는 파일이 모두 있다', () => {
-    for (const f of ['balance', 'markets', 'lenders', 'events', 'skilltree', 'lite', 'endings_lite', 'traits_lite', 'deals_lite', 'leadroom_lite', 'stocks', 'stock_returns', 'coin_info'])
+    for (const f of ['balance', 'markets', 'lenders', 'events', 'talisman_lite', 'lite', 'endings_lite', 'traits_lite', 'deals_lite', 'leadroom_lite', 'stocks', 'stock_returns', 'coin_info'])
       expect(files).toContain(f + '.json');
     for (const f of ['jobs', 'loans', 'equipment', 'upgrades', 'legacy', 'friends', 'housing', 'tips', 'traits', 'heirlooms', 'endings'])
       expect(files).not.toContain(f + '.json');
