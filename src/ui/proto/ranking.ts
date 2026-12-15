@@ -13,6 +13,7 @@ import { lifeNo } from './model';
 import { isCheat, pdev } from './config';
 import { lenderDebtTotal, totalDebt } from '../../engine/selectors';
 import { stockRankValue } from '../../engine/stockFx';
+import { inAct2 } from '../../engine/act2';
 import type { GameState, Position } from '../../engine/types';
 import type { NetInfo } from '../../store/gameStore';
 import {
@@ -202,6 +203,8 @@ export function observe(prev: GameState, g: GameState, net: NetInfo, now = Date.
   }
   const L = life;
   L.lite = true; // 랭킹 서버가 받는 모양 그대로(게임은 라이트 하나)
+  // 환생 단추는 엔진의 맨 판을 먼저 내고 같은 세대로 진짜 새 생을 덮는다(dev.ts rebirthOverride): 생을 맨 판에서 열었어도 덮인 판의 2막 여부를 따른다
+  L.act2 = !!g.run.act2;
   const run = g.run;
   // 새로 열린 포지션: 진입 시각과 그때의 시세 출처를 적는다
   for (const p of Object.values(run.positions)) {
@@ -289,8 +292,9 @@ export function startRanking(opts: { sender?: Sender } = {}): void {
   try { const s = ls.get(K.life); life = s ? (JSON.parse(s) as Life) : null; } catch { life = null; }
   useRank.setState((s) => ({ name: savedName() ?? s.name, rejected: queue.rejected.length, posts: queue.posts, queued: queue.items.length }));
   // U-59: 이 기능 전의 저장에 이미 다 갚은 생이 있으면(옛 저장에 은퇴한 적이 있다, 빚 없이 이어 가는 생) 축하 없이 풀어 둔다
+  // 2막 가문(U-89)은 이미 다 갚았다: 빚 없이 시작하는 생은 빚이 0 이 되는 순간이 없어 여기서 풀지 않으면 계속 잠긴다
   const g0 = useGame.getState().g;
-  rankGrandfather((g0.family.stats?.retires ?? 0) > 0 || (lenderDebtTotal(g0.run) === 0 && ((g0.run.stats['repaid.shark1'] as number | undefined) ?? 0) > 0));
+  rankGrandfather(inAct2(g0) || (g0.family.stats?.retires ?? 0) > 0 || (lenderDebtTotal(g0.run) === 0 && ((g0.run.stats['repaid.shark1'] as number | undefined) ?? 0) > 0));
   if (/[?&]e2e=1/.test(window.location.search)) {
     (window as unknown as { __fofRank?: () => unknown }).__fofRank = () => ({ off: rankOffReason(), posts: queue.posts, queued: queue.items.length, rejected: queue.rejected.length, lifeTrades: life?.trades.length ?? 0, tainted: life?.tainted ?? null, api: RANK_API });
   }

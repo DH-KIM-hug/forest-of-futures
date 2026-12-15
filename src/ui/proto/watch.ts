@@ -836,7 +836,9 @@ export function startWatch(): void {
       }
       // 모든 빚 0: 이 생을 닫을지 고른다(U-39 ⑧). 은퇴 = 엔딩 카드(도감에 남는다) → 환생, 계속 = 2막의 문턱 장면 하나 뒤에 그대로 이어 간다
       // U-59: 처음 다 갚았으면 전광판이 풀린다(축하는 이 장면의 고르는 줄에서 뜬다, RankUnlockCheer)
-      if (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0) rankCleared();
+      // 환생 단추가 먼저 내는 엔진의 맨 판(run.lite 가 없다)은 산 적 없는 판이다: 그 판의 빚에서 2막의 빚 없는 새 생으로 넘어간 것은 완납이 아니다
+      const paidOff = !!prev.run.lite && lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0;
+      if (paidOff) rankCleared();
       // 증권 탭(사용자 2026-11-29): 원금을 다 갚고 순자산이 100만 원을 넘으면 열린다. 한 번 열리면 계속 있다(stockUnlock.ts)
       stockCheck(lenderDebtTotal(run), netWorth(run));
       // 완납 영수증(가문의 첫 완납): 완납 선물이 열린다. 손절 칸에 기본 손절을 넣고, 거래 화면이 새 단추를 한 번 반짝이게 표시한다(Trade.tsx kit-new)
@@ -844,7 +846,7 @@ export function startWatch(): void {
         useUI.getState().setTrade({ sl: defaultSl(g) });
         useProto.getState().patch({ seen: { ...useProto.getState().seen, kitNew: true } });
       }
-      if (gift?.receipt || (lenderDebtTotal(run) === 0 && lenderDebtTotal(prev.run) > 0)) scene({ id: 'clear',
+      if (gift?.receipt || paidOff) scene({ id: 'clear',
         lines: [...STORY.clear(), ...(gift?.receipt ? receiptLines(totalDebt(run) === 0 ? run.cash : 0) : [])], hold: true, choices: [
         { id: 'continue', label: '계속하기', primary: true, run: () => { useProto.getState().patch({ seen: { ...useProto.getState().seen, continued: true } }); scene({ id: 'act2Hook', lines: STORY.act2Hook() }); } },
       ] });
