@@ -3,6 +3,7 @@
 // 행동과 이야기(차용증, 빚의 유혹, 독사의 조건, 처음 다 갚은 축하)는 지도와 같은 길(loanActs.ts)을 쓴다.
 import { useEffect, useState } from 'react';
 import { useGame } from '../../../store/gameStore';
+import { inAct2 } from '../../../engine/act2';
 import { useProto } from '../protoStore';
 import { interestDue } from '../../../engine/selectors';
 import { STOCK_UI, stockRateMul } from '../../../engine/stockFx';
@@ -70,6 +71,7 @@ export function LiteLoan() {
   const run = g.run;
   const trait = traitOf(run);
   const known = knownLenders(g, { capitalKnown, viperKnown });
+  const open2 = inAct2(g);
   const total = LITE_IDS.reduce((a, id) => a + run.debts[id].principal, 0);
   const od = LITE_IDS.reduce((a, id) => a + run.debts[id].overdue, 0);
   const sec = settleSec(run);
@@ -84,6 +86,8 @@ export function LiteLoan() {
       {/* 이번 생의 사정(재미 확장 2번): 고른 카드의 이름 한 줄. 누르면 그 카드의 두 줄을 다시 읽는다 */}
       {trait && <button className="ll-trait" data-loan-trait={trait.id} onClick={() => setMsg(`${trait.perk}. ${trait.flaw}.`)}>이번 생: {trait.name}</button>}
       {msg && <div className="ll-msg" role="status" data-loan-msg>{msg}</div>}
+      {/* 두꺼비 점집(U-89): 2막(첫 완납 뒤)에 문을 연 점집은 2막의 새 곳이라 돈줄 셋보다 위에 둔다(스크롤 없이 보이게) */}
+      {open2 && <ShopCard />}
       <div className="ll-list">
         {LITE_IDS.map((id) => {
           const d = run.debts[id], pl = PLACE[id];
@@ -127,8 +131,8 @@ export function LiteLoan() {
           );
         })}
       </div>
-      {/* 두꺼비 점집(U-89): 1막에는 닫힌 문, 2막(첫 완납 뒤)에 문을 연다 */}
-      <ShopCard />
+      {/* 1막에는 닫힌 문이 돈줄 목록 아래에 */}
+      {!open2 && <ShopCard />}
     </section>
   );
 }

@@ -26,7 +26,6 @@
 .ts-pic { position: relative; flex: 1 0 0; min-height: min(34vh, 292px); max-height: 400px; border-radius: 12px; overflow: hidden; background: #6B4A33; }
 .ts-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
 .ts-say { margin: 0; padding: 6px 14px;
- 
   border: 1px solid var(--ink); border-radius: 14px; background: #FFF8E4; font: 400 16px/22px var(--font-display); box-shadow: 0 2px 6px rgb(0 0 0 / 25%); animation: tsSay .3s cubic-bezier(.3, 1.5, .5, 1) both; }
 .ts-say.alone { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); white-space: nowrap; }
 .ts-say.alone::before { content: ''; position: absolute; left: 50%; top: -8px; margin-left: -7px; border: 7px solid transparent; border-top: 0; border-bottom: 8px solid var(--ink); }
@@ -66,6 +65,14 @@
 .pr .ts-shop .ts-go, .ts-shop .ts-go { border: 1px solid var(--action); background: var(--action); color: #fff; }
 .ts-shop .ts-go b { font-weight: 400; font-variant-numeric: tabular-nums; }
 .pr .ts-shop .ts-big, .ts-shop .ts-big { border: 1px solid var(--ink); background: var(--panel); color: var(--ink); }
+/* 열 번째 복채로 큰 부적 표를 받았다: 결과 카드를 닫으면 큰 부적 단추가 두 번 반짝인다(TalismanShop.tsx data-talisman-big-new, 거래 화면 kit-new 와 같은 결) */
+@media (prefers-reduced-motion: no-preference) {
+  .ts-shop .ts-foot .ts-big[data-talisman-big-new] { animation: tsBigNew 900ms ease-out 2; }
+}
+@keyframes tsBigNew {
+  0% { border-color: #b87c14; background: #fff6d2; box-shadow: 0 0 0 0 rgba(232, 194, 74, .9); }
+  100% { box-shadow: 0 0 0 10px rgba(232, 194, 74, 0); }
+}
 .pr .ts-shop .ts-foot button:disabled, .ts-shop .ts-foot button:disabled { border-color: var(--rule); background: #E7E0D2; color: #8a7f6a; }
 .ts-shop .ts-foot button:active:not(:disabled) { transform: translateY(1px); }
 

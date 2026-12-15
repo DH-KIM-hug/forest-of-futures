@@ -28,13 +28,15 @@ const EFFECTS = J.effects;
 const NAME = Object.fromEntries(EFFECTS.map((e) => [e.id, e.name])) as Record<TalismanFx, string>;
 const FRONT: Record<TalismanFx, SpriteId> = { wealth: 'tWealth', ward: 'tWard', life: 'tLife', comeback: 'tComeback', interest: 'tInterest', barn: 'tBarn' };
 const fill = (s: string, n: number) => s.replace('{n}', String(n));
-/** 효과를 퍼센트로: 1% 아래는 둘째 자리까지 */
-const pct = (x: number) => (x * 100).toFixed(x < 0.01 ? 2 : 1) + '%';
-/** 결과 카드의 둘째 줄: 「딴 돈 +0.15% → +0.28%」. 줄 끝의 부호(+, −)를 뒤 숫자에도 붙인다 */
-function fxLine(d: TalismanDraw): string {
+/** 효과를 퍼센트로: 둘째 자리까지 */
+const pct = (x: number, digits = 2) => (x * 100).toFixed(digits) + '%';
+/** 결과 카드의 둘째 줄: 「딴 돈 +0.15% → +0.28%」. 줄 끝의 부호(+, −)를 뒤 숫자에도 붙인다.
+ *  레벨이 높으면 한 걸음이 0.01 포인트보다 작다: 둘째 자리까지 같으면 둘 다 셋째 자리까지 보여 오른 것이 보이게 한다 */
+export function fxLine(d: TalismanDraw): string {
   const line = UI.line[d.fx];
   const sign = /[+−]$/.test(line) ? line.slice(-1) : '';
-  return `${line}${pct(d.fxBefore)} → ${sign}${pct(d.fxAfter)}`;
+  const digits = pct(d.fxBefore) === pct(d.fxAfter) ? 3 : 2;
+  return `${line}${pct(d.fxBefore, digits)} → ${sign}${pct(d.fxAfter, digits)}`;
 }
 
 // ── 받기 연출의 단계 ─────────────────────────────────────────────
@@ -44,6 +46,10 @@ export type DrawStage = (typeof DRAW_STAGES)[number];
 const STAGE_AT: Record<DrawStage, number> = { dim: 0, shuffle: 300, fly: 1500, flash: 2300, reveal: 2900 };
 /** 칸의 숫자가 올라가는 시간 */
 const BUMP_MS = 600;
+/** 결과 카드가 뜬 뒤 이 시간 안의 누름은 받지 않고, 닫은 뒤 이 시간 동안 받기 단추를 잠근다: 빠른 연타가 결과를 못 본 채 닫거나 복채를 한 번 더 내지 않게 */
+const TAP_GUARD_MS = 400;
+/** 큰 부적 표를 받은 받기를 닫았을 때 큰 부적 단추가 반짝이는 시간 */
+const BIG_NEW_MS = 1800;
 
 /** 단계마다 나는 소리. 어두워짐과 닫기는 조용하다 */
 const STAGE_SOUND: Partial<Record<DrawStage, string>> = { shuffle: 'talisman_shuffle', fly: 'talisman_fly', flash: 'talisman_flash', reveal: 'talisman_reveal' };
@@ -132,6 +138,12 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
   const [draw, setDraw] = useState<TalismanDraw | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [bump, setBump] = useState<string | null>(null);
+  /** 결과 카드를 닫은 직후: 받기 단추가 잠깐 잠겨 있다 */
+  const [rest, setRest] = useState(false);
+  /** 큰 부적 표를 받은 받기를 막 닫았다: 큰 부적 단추가 반짝인다 */
+  const [bigNew, setBigNew] = useState(false);
+  /** 결과 카드가 뜨고 TAP_GUARD_MS 가 지났다 */
+  const revealSeen = useRef(false);
   const busy = useRef(false);
   const st = useDrawStages();
   const animRef = useRef<HTMLDivElement>(null);
@@ -150,6 +162,24 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
     const k = window.setTimeout(() => setBump(null), BUMP_MS);
     return () => window.clearTimeout(k);
   }, [bump]);
+  // 결과 카드가 뜬 직후의 누름은 받지 않는다(건너뛰기와 닫기 사이에 결과를 볼 틈)
+  useEffect(() => {
+    if (st.stage !== 'reveal') return;
+    revealSeen.current = false;
+    const k = window.setTimeout(() => { revealSeen.current = true; }, TAP_GUARD_MS);
+    return () => window.clearTimeout(k);
+  }, [st.stage]);
+  // 닫은 직후: 받기 단추를 잠깐 잠갔다가 푼다
+  useEffect(() => {
+    if (!rest) return;
+    const k = window.setTimeout(() => { busy.current = false; setRest(false); }, TAP_GUARD_MS);
+    return () => window.clearTimeout(k);
+  }, [rest]);
+  useEffect(() => {
+    if (!bigNew) return;
+    const k = window.setTimeout(() => setBigNew(false), BIG_NEW_MS);
+    return () => window.clearTimeout(k);
+  }, [bigNew]);
   // 날아갈 칸의 자리를 잰다
   useLayoutEffect(() => {
     if (st.stage !== 'fly' || !draw) return;
@@ -166,6 +196,7 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
     const r = useGame.getState().act(action);
     if (!r.ok || !r.talisman) { setMsg(r.msg ?? null); return; }
     busy.current = true;
+    revealSeen.current = false;
     setMsg(null);
     setTo(null);
     setDraw(r.talisman);
@@ -174,13 +205,15 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
   const tapAnim = () => {
     if (!draw) return;
     if (st.stage !== 'reveal') { st.skip(); return; }
+    if (!revealSeen.current) return;
     st.close();
     setBump(draw.id);
+    if (draw.bigEarned) setBigNew(true);
     setDraw(null);
-    busy.current = false;
+    setRest(true); // busy 는 잠금이 풀릴 때 내린다
   };
 
-  const locked = draw !== null || g.run.over;
+  const locked = draw !== null || rest || g.run.over;
   const short = t.free < 1 && g.run.cash < fee;
   const toadSays = msg ?? (short && !draw ? UI.short : null);
   const left = Math.max(0, J.pity - t.pity);
@@ -227,7 +260,7 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
         {t.free > 0
           ? <button type="button" className="ts-go" data-talisman-free={t.free} disabled={locked} onClick={() => run({ type: 'talismanFree' })}>{fill(UI.free, t.free)}</button>
           : <button type="button" className="ts-go" data-talisman-draw={fee} disabled={locked || short} onClick={() => run({ type: 'talismanDraw' })}><span>{UI.draw}</span><b>{comma(fee)}</b></button>}
-        <button type="button" className="ts-big" data-talisman-big={t.tokens} disabled={locked || t.tokens < 1} onClick={() => run({ type: 'talismanBig' })}>{fill(UI.big, t.tokens)}</button>
+        <button type="button" className="ts-big" data-talisman-big={t.tokens} data-talisman-big-new={bigNew || undefined} disabled={locked || t.tokens < 1} onClick={() => run({ type: 'talismanBig' })}>{fill(UI.big, t.tokens)}</button>
       </footer>
       {draw && st.stage && (
         <div ref={animRef} className={'ts-anim s-' + st.stage} data-talisman-stage={st.stage} onClick={tapAnim}>

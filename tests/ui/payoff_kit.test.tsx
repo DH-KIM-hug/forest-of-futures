@@ -73,6 +73,24 @@ it('완납 전 거래 화면에는 반 익절 단추가 없고, 완납 뒤에는
   expect($('[data-half]')!.classList.contains('kit-new')).toBe(false);
 });
 
+it('새 단추의 반짝임은 2초 뒤에 끝나고, 그 뒤에 새로 나타난 단추는 반짝이지 않는다', () => {
+  // 완납으로 전광판이 풀린 뒤 판을 닫으면 주간 순위 칩(WeekGapChip)이 서버에 묻는다: 시험은 바깥에 나가지 않는다
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+  start();
+  mount();
+  payOff();
+  expect($('[data-half]')!.classList.contains('kit-new')).toBe(true);
+  act(() => { vi.advanceTimersByTime(2000); });
+  expect($('[data-half]')!.classList.contains('kit-new')).toBe(false);
+  // 판을 닫으면 쪼개 넣기가, 새 판을 열면 반 익절이 나타난다: 같은 화면이 떠 있는 채로
+  act(() => { expect(useGame.getState().act({ type: 'close', market: 'FLY' }).ok).toBe(true); });
+  expect($('[data-split]')).toBeTruthy();
+  expect($('[data-split]')!.classList.contains('kit-new')).toBe(false);
+  act(() => { expect(useGame.getState().act({ type: 'open', market: 'FLY', dir: 1, lev: 10, margin: 10_000 }).ok).toBe(true); });
+  expect($('[data-half]')).toBeTruthy();
+  expect($('[data-half]')!.classList.contains('kit-new')).toBe(false);
+});
+
 it('완납 장면에 오소리 대부의 한 줄', () => {
   start(false);
   payOff();

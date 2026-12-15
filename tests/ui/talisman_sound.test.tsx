@@ -58,7 +58,9 @@ it('뽑기 한 번에 소리가 섞기, 날아감, 번쩍, 결과 차례로 하�
   wait(800);
   wait(600);
   expect(ids()).toEqual(IDS);
+  wait(400); // 결과 카드가 뜬 직후의 누름은 받지 않는다
   click($('[data-talisman-stage]')); // 닫기도 조용하다
+  expect($('[data-talisman-stage]')).toBeNull();
   expect(ids()).toEqual(IDS);
 });
 

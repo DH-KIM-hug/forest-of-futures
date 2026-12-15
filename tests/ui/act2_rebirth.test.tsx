@@ -90,4 +90,8 @@ describe('2막의 화면', () => {
     expect(crow).toHaveLength(1);
     expect(lines.indexOf(crow[0])).toBe(2); // 영수증, 오소리 대부의 완납 선물 한 줄(U-90) 다음
   });
+
+  it('까마귀 문자는 다른 곳과 같은 이름(반짝 전당포)으로 온다', () => {
+    expect(CROW_WELCOME).toBe('[반짝 전당포] 깨끗한 신용 축하드립니다. 반짝 전당포는 언제든 열려 있습니다.');
+  });
 });

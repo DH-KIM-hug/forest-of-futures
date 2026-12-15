@@ -160,7 +160,14 @@ export function liteScene(name: string, base: GameState): GameState {
       P.patch({ tab: 'map', mapFocus: null, seen: { ...useProto.getState().seen, capitalSms: true, viperSms: true, ...(q.get('pgreet') === '1' ? { toadGreet: true } : {}) } });
       return g;
     }
-    case 'lite_liq': { const g = ready(base); P.patch({ closes: 2, wins: 1 }); fly200(g, 1, 100, 1.02); return g; }
+    // lite_liq = 다음 틱에 청산되는 200배 롱. &plv=가진 부적(lite_shop 과 같은 글): 액막이부가 있으면 결과 카드에 돌려준 돈 한 줄
+    case 'lite_liq': {
+      const g = ready(base);
+      P.patch({ closes: 2, wins: 1 });
+      for (const kv of (new URLSearchParams(window.location.search).get('plv') ?? '').split(',').filter(Boolean)) { const [id, lv] = kv.split(':'); g.family.talisman.lv[id] = +(lv ?? 1); }
+      fly200(g, 1, 100, 1.02);
+      return g;
+    }
     // 재미 확장 4번 확인용: lite_save = 청산가 0.04% 앞까지 갔다 와서 +30%쯤 딴 200배 롱. [포지션 청산]을 누르면 결과 줄에 붉은 도장「기사회생」, 거래 일지에도 찍힌다
     // lite_streak = 4연승 중에 +30%쯤 딴 200배 롱(다로미 둘레의 불꽃 1.3배). 닫으면 5연승 알림. 0.7초 뒤 시계를 멈춘다(판에 적힌 가장 가까웠던 거리는 확인용으로 써 넣는다)
     case 'lite_save': case 'lite_streak': {

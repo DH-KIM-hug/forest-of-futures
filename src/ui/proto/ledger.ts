@@ -2,6 +2,7 @@
 // 순수 읽기 모델이다. 규칙은 엔진의 것만 쓴다(금리 = selectors.ts lenderRate, 갚는 순서 = loans.ts stamp: 빌린 돈 → 코인 빚).
 import { balance, lenderById } from '../../engine/data';
 import { lenderRate, rateMult } from '../../engine/selectors';
+import { interestMul } from '../../engine/talisman';
 import type { GameState } from '../../engine/types';
 
 /** 장부 한 줄. first = 빌린 돈(오소리 금리), mom = 코인 빚(처음 30만, 금리 상한 rateCap) */
@@ -28,9 +29,12 @@ export function ledgerRows(g: GameState): LedgerRow[] {
   const rows: LedgerRow[] = [];
   // 코인 빚의 금리 상한이 오소리 금리보다 낮으면 그 몫은 고정금리다: 금리 인상 사건의 배수를 받지 않는다(U-39 ⑥, 엔진 interestDue 와 같은 셈)
   const momFixed = d.rateCap != null && d.rateCap < rate;
+  // 이자막이부(두꺼비 점집 부적): 엔진처럼 금리로 센 이자에 마지막으로 곱한다(selectors.ts interestDue). 금리 숫자(ratePct)는 대부의 금리 그대로
+  const im = interestMul(g);
   const row = (key: LedgerRow['key'], label: string, r: number, left: number, start: number, fixed = false) => {
     if (start <= 0 && left <= 0) return;
-    rows.push({ key, label, ratePct: +(r * 100).toFixed(1), left, start: Math.max(start, left), interest: ceil(left * r * (fixed ? 1 : m)), fixed });
+    const due = ceil(left * r * (fixed ? 1 : m));
+    rows.push({ key, label, ratePct: +(r * 100).toFixed(1), left, start: Math.max(start, left), interest: im === 1 ? due : ceil(due * im), fixed });
   };
   // 빌린 적이 없는데 이 줄에 돈이 있으면 못 낸 이자·생활비가 얹힌 것이다
   row('first', borrows >= 1 ? '처음 빌린 돈' : '밀려서 얹힌 돈', rate, firstLeft, borrows >= 1 ? unit : 0);
@@ -47,7 +51,8 @@ export function interestCut(g: GameState, amount: number): number {
     left -= a;
     cut += a * (r.ratePct / 100) * (r.fixed ? 1 : m);
   }
-  return Math.floor(cut + 1e-9);
+  // 이자막이부가 깎은 뒤의 이자가 준다(줄의 이자와 같은 자리에서 곱한다)
+  return Math.floor(cut * interestMul(g) + 1e-9);
 }
 
 

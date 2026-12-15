@@ -264,6 +264,13 @@ export function ProtoTrade() {
     const P = useProto.getState();
     P.patch({ seen: { ...P.seen, kitNew: false } });
   }, [kitNewSeen]);
+  // 반짝임은 2초로 끝낸다: 화면이 떠 있는 동안 나중에 나타나는 단추(판을 열고 닫을 때마다)가 다시 반짝이지 않게.
+  // 위 효과 안에 두지 않는다: 그 효과의 seen.kitNew 끄기가 효과를 다시 돌려 정리 함수가 시계를 걷는다
+  useEffect(() => {
+    if (!kitFlash) return;
+    const t = window.setTimeout(() => setKitFlash(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [kitFlash]);
   const kitCls = kitFlash ? 'kit-new' : undefined;
   /** 차트 창의 차례(2분 ⇄ 30초) 가운데 지금 몇 번째 */
   const [winAt, setWinAt] = useState(0);
@@ -391,7 +398,9 @@ export function ProtoTrade() {
       const portrait = !was.p.tut && finish?.openTick === was.p.openTick ? finish.portrait : undefined;
       const savePct = !was.p.tut && finish?.openTick === was.p.openTick ? finish.savePct : undefined;
       const talisman = !was.p.tut && finish?.openTick === was.p.openTick ? finish.talisman : undefined;
-      setResult((r) => ({ portrait, savePct, talisman, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind: cm0.kind, pnl, roe: (pnl / Math.max(1, was.p.margin0)) * 100 }));
+      // 카드의 큰 숫자는 부적 줄을 뺀 돈이다(큰 숫자 + 부적 줄 = 현금에 생긴 일). 청산 손익에는 액막이부가 돌려준 돈이 들어 있어 카드에서만 뺀다(세상의 반응은 pnl 그대로)
+      const cardPnl = pnl - (talisman?.ward ?? 0);
+      setResult((r) => ({ portrait, savePct, talisman, k: (r?.k ?? 0) + 1, tick: run.tick, market: was.p.market, kind: cm0.kind, pnl: cardPnl, roe: (cardPnl / Math.max(1, was.p.margin0)) * 100 }));
       // 청산 소리와 이긴 판의 등급 소리는 watch.ts 가 낸다(U-49: 어느 탭에서든)
       if (!liq && !burstTier(pnl, was.p.margin0)) play(pnl > 0 ? 'close_profit' : 'close_loss');
       // 닫힌 판의 속마음은 지나간 일이다(U-48: 닫은 뒤에도 "지금 닫으면 …"이 남아 있던 것)

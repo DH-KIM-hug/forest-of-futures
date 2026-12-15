@@ -7,7 +7,9 @@ import { createLiteGame } from '../../src/engine/lite';
 import { talismanId } from '../../src/engine/talisman';
 import { useGame } from '../../src/store/gameStore';
 import { useProto } from '../../src/ui/proto/protoStore';
-import { startWatch } from '../../src/ui/proto/watch';
+import { closedMath, startWatch } from '../../src/ui/proto/watch';
+import { liqPrice, processPrice } from '../../src/engine/futures';
+import { clone } from '../../src/engine/game';
 import { ProtoTrade } from '../../src/ui/proto/Trade';
 import { LitePosition } from '../../src/ui/proto/lite/LitePosition';
 import { setGuideOff } from '../../src/ui/proto/guide';
@@ -86,4 +88,44 @@ it('준 돈이 없으면 줄이 없고, 기사회생 줄과 함께 나온다', (
   expect(host.querySelector('.lt-save-line')?.textContent).toBe('청산가 0.04% 앞 생환');
   expect(host.querySelector('[data-talisman-paid]')?.textContent).toBe('재물부 +50');
   expect(host.querySelector('.lt-roe')?.textContent).toBe('+42.0%');
+});
+
+/** 청산된 판의 결과 카드: 큰 숫자, 수익률, 부적 줄, 그리고 closedMath 의 pnl */
+function liqCard(wardLv: number) {
+  const g = createLiteGame();
+  openFutures(g);
+  g.run.cash = 1_000_000;
+  if (wardLv) g.family.talisman.lv[talismanId('ward', 'silver')] = wardLv;
+  expect(A(g, { type: 'open', market: 'FLY', dir: 1, lev: 10, margin: 10_000 }).ok).toBe(true);
+  useGame.getState().setGame(g);
+  startWatch();
+  useUI.getState().setTrade({ market: 'FLY', lev: 10, sl: null, tp: null, slK: null, tpK: null });
+  act(() => { root.render(<ProtoTrade />); });
+  const p = useGame.getState().g.run.positions.FLY;
+  const hit = clone(useGame.getState().g);
+  processPrice(hit, 'FLY', liqPrice(hit.run.positions.FLY) * 0.999);
+  expect(hit.run.positions.FLY).toBeUndefined();
+  act(() => { useGame.getState().setGame(hit); });
+  return {
+    p, pnl: closedMath(hit.run, p).pnl,
+    amount: $('.lt-amount strong')!.textContent, roe: $('.lt-roe')!.textContent, line: $('[data-talisman-paid]'),
+  };
+}
+
+it('청산된 판: 액막이부가 돌려준 돈은 큰 숫자에서 빼고 부적 줄에만 적는다', () => {
+  const c = liqCard(300);
+  const lost = c.p.margin0 + c.p.feesPaid;
+  const ward = Number(c.line!.getAttribute('data-talisman-paid'));
+  expect(ward).toBeGreaterThan(0);
+  expect(c.line!.textContent).toBe(`액막이부 +${ward.toLocaleString('en-US')}`);
+  expect(c.amount).toBe(`−${Math.round(lost).toLocaleString('en-US')} 도토리`);
+  expect(-lost + ward).toBe(c.pnl);
+  expect(c.roe).toBe(`−${((lost / c.p.margin0) * 100).toFixed(1)}%`);
+});
+
+it('청산된 판: 액막이부가 없으면 예전 그대로', () => {
+  const c = liqCard(0);
+  expect(c.line).toBeNull();
+  expect(c.amount).toBe(`−${Math.round(-c.pnl).toLocaleString('en-US')} 도토리`);
+  expect(c.pnl).toBe(-(c.p.margin0 + c.p.feesPaid));
 });
