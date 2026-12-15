@@ -178,9 +178,10 @@ let life: Life | null = null;
 const saveLife = () => { if (life) ls.set(K.life, JSON.stringify(life)); };
 const posKey = (p: Position) => `${p.market}:${p.openTick}${p.openNo === undefined ? '' : ':' + p.openNo}`;
 
-/** 전광판 셈의 재산(현금 + 열린 포지션 증거금 − 빚). 주식(숲속 증권)은 번 돈을 뺀 몫만 친다: 주식 이익은 전광판에 안 들어가고 손실은 깎인다(stockFx.ts stockRankValue) */
+/** 전광판 셈의 재산(현금 + 열린 포지션 증거금 − 빚). 주식(숲속 증권)은 번 돈을 뺀 몫만 친다: 주식 이익은 전광판에 안 들어가고 손실은 깎인다(stockFx.ts stockRankValue)
+ *  명줄부가 얹은 공짜 증거금(p.free)은 낸 돈이 아니라 빼고 센다: 서버의 재산 상한은 그 몫을 모른다 */
 export const rankNetWorth = (g: GameState): number => lifeNetWorth({
-  cash: g.run.cash, positionsMargin: Object.values(g.run.positions).reduce((a, p) => a + p.margin, 0), debt: totalDebt(g.run),
+  cash: g.run.cash, positionsMargin: Object.values(g.run.positions).reduce((a, p) => a + p.margin - (p.free ?? 0), 0), debt: totalDebt(g.run),
 }) + stockRankValue(g.run);
 /** 재산 판에 넣는다(값이 0 보다 커야 한다) */
 function submitLife(L: Life): void {

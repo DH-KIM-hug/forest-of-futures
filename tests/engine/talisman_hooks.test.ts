@@ -13,6 +13,7 @@ import { paidFeeRate } from '../../src/engine/fees';
 import { stockCushion, stockDividends } from '../../src/engine/stockFx';
 import { STOCKS, stockState, stockSummary } from '../../src/engine/stocks';
 import { barnExtra, comebackBonus, interestMul, lifelineAmt, talismanFx, talismanId, wardRefund, wealthBonus } from '../../src/engine/talisman';
+import { josa } from '../../src/engine/util';
 import type { GameState, TalismanFx, TalismanTier } from '../../src/engine/types';
 
 const TIERS: TalismanTier[] = ['silver', 'blue', 'purple'];
@@ -133,6 +134,23 @@ describe('액막이부', () => {
     to(g, 'BTH', liqPrice(g.run.positions.BTH) * 0.99);
     expect(fin(g, 'BTH').kind).toBe('liq');
     expect(g.run.cash - c0).toBe(Math.floor(15_000 * talismanFx(g, 'ward') + 1e-9));
+  });
+
+  it('청산 알림: 액막이부가 돌려준 돈이 있으면 그 돈을 말한다', () => {
+    const g = trader('ward');
+    open(g, 'BTH', 50);
+    to(g, 'BTH', liqPrice(g.run.positions.BTH) * 0.99);
+    const refund = fin(g, 'BTH').talisman!.ward!;
+    const text = g.run.notices.filter((n) => n.text.includes('강제 청산')).at(-1)!.text;
+    expect(text).toBe(`밤더리움 롱 50배 강제 청산. 증거금 10,000 가운데 ${josa(refund.toLocaleString('ko-KR'), '은', '는')} 액막이부가 돌려줬습니다.`);
+  });
+
+  it('청산 알림: 액막이부가 없으면 예전 그대로', () => {
+    const g = trader();
+    open(g, 'BTH', 50);
+    to(g, 'BTH', liqPrice(g.run.positions.BTH) * 0.99);
+    const text = g.run.notices.filter((n) => n.text.includes('강제 청산')).at(-1)!.text;
+    expect(text).toBe('밤더리움 롱 50배 강제 청산. 증거금 10,000이 사라졌습니다.');
   });
 });
 

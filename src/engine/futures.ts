@@ -397,7 +397,11 @@ function finish(g: GameState, p: Position, price: number, kind: ExitKind): void 
   dealOnFinish(g, p, kind === 'liq', pnl); // 내기 판이었으면 여기서 가린다(inbox.ts)
   leadOnFinish(g, p, kind === 'liq', pnl); // 리딩방: 초대할 때인지 보고, 픽이 붙은 판이면 방이 떠든다(leadroom.ts)
   if (kind === 'liq') {
-    notify(run, `${name} ${side} 강제 청산. 증거금 ${josa(p.margin0.toLocaleString('ko-KR'), '이', '가')} 사라졌습니다.`, 'warn');
+    // 액막이부가 일부를 돌려줬으면 다 사라졌다고 말하지 않는다
+    const lost = p.margin0.toLocaleString('ko-KR');
+    notify(run, refund > 0
+      ? `${name} ${side} 강제 청산. 증거금 ${lost} 가운데 ${josa(refund.toLocaleString('ko-KR'), '은', '는')} 액막이부가 돌려줬습니다.`
+      : `${name} ${side} 강제 청산. 증거금 ${josa(lost, '이', '가')} 사라졌습니다.`, 'warn');
     checkLiquidationWipeout(g);
   }
 }

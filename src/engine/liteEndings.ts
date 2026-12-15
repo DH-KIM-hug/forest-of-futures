@@ -2,6 +2,7 @@
 // 조건 퍼즐이 없다. 죽은 생에서 읽기 쉬운 사실 몇 개를 꼬리표로 뽑고(tags), 엔딩마다 기본 무게 1 + 맞는 꼬리표의 무게를 더해 제비를 뽑는다.
 // 이미 본 엔딩은 무게에 seenMul 을 곱한다(새 엔딩이 자주 나오게). 도감은 family.liteBook(생과 저장을 넘어 남는다).
 import liteEndingsJson from '../../data/endings_lite.json';
+import liteJson from '../../data/lite.json';
 import { lenderLimit, netWorth, totalDebt } from './selectors';
 import type { GameState, LenderId, Position } from './types';
 
@@ -14,6 +15,8 @@ export const LITE_ENDING_TOTAL = liteEndings.length;
 
 /** 라이트 생의 시작 순자산(손 0, 코인 빚 30만). 한때 이보다 20만 넘게 올랐으면 peak:high */
 export const LITE_START_NW = -300_000;
+/** 2막에서 시작한 생(빚 없이 손에 10만)의 시작 순자산. lite.ts 를 부르면 돌고 도는 import 가 되어 숫자 파일을 바로 읽는다 */
+const ACT2_START_NW = (liteJson as { act2Cash: number }).act2Cash;
 export const PEAK_HIGH_GAIN = 200_000;
 /** 생의 길이(초) 경계: 5분 안 = short, 20분 넘게 = long */
 export const LIFE_SHORT_SEC = 300, LIFE_LONG_SEC = 1200;
@@ -67,7 +70,7 @@ export function liteFacts(g: GameState, now: Date = new Date()): LiteFacts {
   return {
     mode, maxed, lender, ...(leadroom.length ? { leadroom } : {}),
     coin: t?.market ?? null, dir: t ? (t.dir === 1 ? 'long' : 'short') : null, lev: t ? levBand(t.lev) : null,
-    life: lifeBand(run.tick - run.startTick), clock: clockBand(now.getHours()), peakHigh: peak - LITE_START_NW >= PEAK_HIGH_GAIN,
+    life: lifeBand(run.tick - run.startTick), clock: clockBand(now.getHours()), peakHigh: peak - (run.act2 ? ACT2_START_NW : LITE_START_NW) >= PEAK_HIGH_GAIN,
   };
 }
 

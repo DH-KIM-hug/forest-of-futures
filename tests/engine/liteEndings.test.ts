@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { A, settleOnce } from './helpers';
-import { createLiteGame } from '../../src/engine/lite';
+import { createLiteGame, liteNewLife, liteStartRun } from '../../src/engine/lite';
+import { declareBankruptcy } from '../../src/engine/bankruptcy';
+import { tickN } from './helpers';
+import type { GameState } from '../../src/engine/types';
 import { migrate } from '../../src/engine/save';
 import { processPrice } from '../../src/engine/futures';
 import {
@@ -138,5 +141,45 @@ describe('라이트 파산 → 엔딩 → 도감', () => {
     expect(recordLite(b, 'LE01', 2)).toBe(true);
     expect(recordLite(b, 'LE01', 3)).toBe(false);
     expect(b.LE01).toEqual({ count: 2, firstAt: 2 });
+  });
+});
+
+describe('peak:high 는 그 생의 시작에서 잰다', () => {
+  /** 가문이 처음 다 갚고 파산한 뒤 2막에서 시작한 생(손에 10만, 빚 없음) */
+  function act2Life(): GameState {
+    const g = createLiteGame();
+    g.run.cash = g.run.debts.shark1.principal;
+    expect(A(g, { type: 'stamp', lender: 'shark1', mult: 'all' }).ok).toBe(true);
+    tickN(g, 1);
+    declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
+    A(g, { type: 'estateNext' });
+    A(g, { type: 'inherit', branch: 'renounce' });
+    A(g, { type: 'nextGeneration' });
+    liteStartRun(g.run);
+    liteNewLife(g);
+    expect(g.run.act2).toBe(true);
+    return g;
+  }
+  it('2막에서 시작해 잃기만 한 생은 아니다', () => {
+    const g = act2Life();
+    g.run.peakNetWorth = 100_000;
+    g.run.cash = 20_000;
+    expect(liteFacts(g).peakHigh).toBe(false);
+  });
+  it('2막에서 시작해 30만까지 오른 생은 맞다', () => {
+    const g = act2Life();
+    g.run.peakNetWorth = 299_999;
+    g.run.cash = 0;
+    expect(liteFacts(g).peakHigh).toBe(false);
+    g.run.peakNetWorth = 300_000;
+    expect(liteFacts(g).peakHigh).toBe(true);
+  });
+  it('1막에서 시작한 생은 그대로 −30만에서 잰다', () => {
+    const g = createLiteGame();
+    g.run.cash = 0;
+    g.run.peakNetWorth = -100_001;
+    expect(liteFacts(g).peakHigh).toBe(false);
+    g.run.peakNetWorth = -100_000;
+    expect(liteFacts(g).peakHigh).toBe(true);
   });
 });

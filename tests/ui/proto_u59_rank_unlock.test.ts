@@ -167,3 +167,14 @@ describe('U-59 신문 제목', () => {
     expect(rivalHeadline(ev)).toBe('[숲 단타방] 창구 너구리, 날다람쥐 200배 롱 청산. 「점심값이었는데.」');
   });
 });
+
+describe('전광판 자산과 명줄부', () => {
+  it('명줄부가 얹은 공짜 증거금은 자산으로 치지 않는다', () => {
+    const g = base();
+    expect(stepMut(g, { type: 'action', action: { type: 'open', market: 'DTC', dir: 1, lev: 25, marginPct: 25, sl: null, tp: null } }).ok).toBe(true);
+    const plain = rankNetWorth(g);
+    const withFree = clone(g);
+    withFree.run.positions.DTC.free = 500;
+    expect(rankNetWorth(withFree)).toBe(plain - 500);
+  });
+});

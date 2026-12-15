@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createLiteGame, liteStartRun } from '../../src/engine/lite';
+import { createLiteGame, liteNewLife, liteStartRun } from '../../src/engine/lite';
 import { declareBankruptcy } from '../../src/engine/bankruptcy';
 import { litePerks, liteSeenCount, stampSavings } from '../../src/engine/liteFruit';
 import { migrate } from '../../src/engine/save';
@@ -132,5 +132,43 @@ describe('예전 가문의 영수증', () => {
     expect(g.family.liteSavings).toBe(3);
     expect(inAct2(g)).toBe(true);
     expect(g.run.lastLiteGift?.k).toBe(1);
+  });
+});
+
+describe('2막에서 시작한 생의 저축 도장', () => {
+  /** 가문이 빈손으로 다 갚고 파산한 뒤 2막에서 시작한 생(손에 10만, 빚 없음) */
+  function act2Life(): GameState {
+    const g = createLiteGame();
+    repay(g, 0);
+    tickN(g, 1);
+    declareBankruptcy(g, { lastLender: 'shark1', shortfall: 1 });
+    A(g, { type: 'estateNext' });
+    A(g, { type: 'inherit', branch: 'renounce' });
+    A(g, { type: 'nextGeneration' });
+    liteStartRun(g.run);
+    liteNewLife(g);
+    expect(g.run.act2).toBe(true);
+    expect(g.run.cash).toBe(100_000);
+    return g;
+  }
+  it('시작할 때 손에 쥔 10만은 도장으로 치지 않는다', () => {
+    const g = act2Life();
+    tickN(g, 1);
+    expect(g.family.liteSavings ?? 0).toBe(0);
+    expect(g.run.lastLiteGift?.savings ?? []).toEqual([]);
+  });
+  it('그 위로 10만을 더 모으면 첫 도장', () => {
+    const g = act2Life();
+    g.run.cash = 199_999;
+    expect(stampSavings(g)).toEqual([]);
+    g.run.cash = 200_000;
+    expect(stampSavings(g)).toEqual([1]);
+  });
+  it('1막에서 시작해 갚은 생은 그대로 현금 10만에 첫 도장', () => {
+    const g = createLiteGame();
+    repay(g, 0);
+    expect(g.run.act2).toBeFalsy();
+    g.run.cash = 100_000;
+    expect(stampSavings(g)).toEqual([1]);
   });
 });

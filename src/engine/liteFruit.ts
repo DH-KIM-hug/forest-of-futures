@@ -3,6 +3,7 @@
 // 열매와 공짜 가지는 환생 나무와 함께 걷어냈다(U-90). 옛 저장의 받은 열매는 두꺼비 점집 공짜 뽑기가 된다(legacyFruitEarned, save.ts).
 // 숫자와 글은 data/endings_lite.json(fruit 칸: 이름은 옛것 그대로). 라이트가 아닌 생은 이 파일을 지나지 않는다.
 import liteEndingsJson from '../../data/endings_lite.json';
+import liteJson from '../../data/lite.json';
 import { CLEAR_ID, inAct2 } from './act2';
 import { DEBT_IDS } from './data';
 import { lenderDebtTotal, totalDebt } from './selectors';
@@ -88,8 +89,10 @@ export function grantClearReceipt(g: GameState): LiteReward | null {
 
 export function stampSavings(g: GameState): number[] {
   if (!g.family.liteBook?.[CLEAR_ID] || totalDebt(g.run) !== 0) return [];
+  // 2막에서 시작한 생은 손에 쥐고 시작한 돈(act2Cash)을 모은 돈으로 치지 않는다: 첫 1초에 첫 도장이 찍히지 않게. lite.ts 는 이 파일을 불러 숫자 파일을 바로 읽는다
+  const hand = g.run.act2 ? (liteJson as { act2Cash: number }).act2Cash : 0;
   const steps: number[] = [];
-  for (let i = g.family.liteSavings ?? 0; i < SAVINGS.length && g.run.cash >= SAVINGS[i].at; i++) {
+  for (let i = g.family.liteSavings ?? 0; i < SAVINGS.length && g.run.cash - hand >= SAVINGS[i].at; i++) {
     steps.push(i + 1);
   }
   if (steps.length) g.family.liteSavings = steps[steps.length - 1];
