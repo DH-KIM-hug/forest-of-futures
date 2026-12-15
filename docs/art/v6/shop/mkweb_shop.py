@@ -32,6 +32,8 @@ def full(src, name, w, q=80):
     sizes[name] = im.size
 
 cut('b_toad', 'b_toad', 420)
+cut('b_toad_happy', 'b_toad_happy', 420)
+cut('b_toad_sigh', 'b_toad_sigh', 420)
 full('shop_den', 'p_shop', 780)
 cut('talisman_back', 't_back', 160)
 with tempfile.TemporaryDirectory(prefix='mkweb_shop_') as tmp:

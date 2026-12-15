@@ -49,3 +49,7 @@
 | news_alarm_0ec77025.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | Short urgent cartoon news flash jingle, quick three-note xylophone ding ding ding with a tiny whistle, breaking news alert, cute | 1.47s | 2026-11-27 | Creator, 상업 이용 가능 |
 | milestone_up_fc049828.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | Bright rising three-note glockenspiel arpeggio with a coin sparkle, level up, cute and short | 0.79s | 2026-11-27 | Creator, 상업 이용 가능 |
 | hamster_cheer_c492e983.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | Tiny cute hamsters squeaking happily and cheering together, small celebratory squeaks, cartoon | 1.47s | 2026-11-27 | Creator, 상업 이용 가능 |
+| talisman_shuffle_72ef3588.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | soft paper talisman cards shuffling on a wooden table, cozy | 1.13s | 2026-12-15 | Creator, 상업 이용 가능 |
+| talisman_fly_9ce41454.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | light paper whoosh | 0.47s | 2026-12-15 | Creator, 상업 이용 가능 |
+| talisman_flash_8c6bd97a.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | soft magical shimmer sparkle | 0.59s | 2026-12-15 | Creator, 상업 이용 가능 |
+| talisman_reveal_75738a30.mp3 | ElevenLabs Sound Effects (eleven_text_to_sound_v2) | small temple bell chime, warm, gentle | 0.99s | 2026-12-15 | Creator, 상업 이용 가능 |

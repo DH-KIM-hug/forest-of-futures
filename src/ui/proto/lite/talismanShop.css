@@ -101,6 +101,10 @@
   padding: 18px 16px 18px; border-radius: 16px; background: #FFF8E4; border: 1px solid var(--ink); box-shadow: 0 10px 30px rgb(0 0 0 / 45%); text-align: center; animation: tsReveal .35s cubic-bezier(.3, 1.5, .5, 1) both; }
 @keyframes tsReveal { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
 .ts-reveal-toad { position: absolute; right: -6px; top: -58px; width: 96px; height: auto; pointer-events: none; }
+.ts-lucky { position: absolute; right: 94px; top: -44px; margin: 0; padding: 5px 12px; white-space: nowrap; border-radius: 12px; background: #FFF8E4; border: 1px solid var(--ink); font: 600 14px/20px var(--font-body); }
+.ts-lucky::after { content: ''; position: absolute; right: -7px; top: 10px; border: 6px solid transparent; border-right: 0; border-left: 8px solid var(--ink); }
+.ts-pic .ts-sigh { position: absolute; left: 6px; bottom: 4px; width: 100px; height: auto; object-fit: contain; pointer-events: none; }
+.ts-say.with-face { left: calc(50% + 50px); }
 .ts-reveal-card { width: 110px; height: 158px; border-radius: 10px; border: 3px solid var(--tc, #9EA4AB); background: #FFF6D8; overflow: hidden; box-shadow: 0 0 0 4px rgb(255 255 255 / 80%), 0 0 26px 6px rgb(255 226 122 / 70%); }
 .ts-reveal-card .ts-face { --tc: inherit; }
 .ts-reveal:has(.t-blue) .ts-reveal-card { border-color: var(--blue); }

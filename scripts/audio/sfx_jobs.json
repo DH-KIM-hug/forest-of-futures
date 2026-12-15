@@ -290,6 +290,30 @@
       "kind": "sfx",
       "dur": 1.5,
       "prompt": "Tiny cute hamsters squeaking happily and cheering together, small celebratory squeaks, cartoon"
+    },
+    {
+      "id": "talisman_shuffle",
+      "kind": "sfx",
+      "dur": 1.2,
+      "prompt": "soft paper talisman cards shuffling on a wooden table, cozy"
+    },
+    {
+      "id": "talisman_fly",
+      "kind": "sfx",
+      "dur": 0.5,
+      "prompt": "light paper whoosh"
+    },
+    {
+      "id": "talisman_flash",
+      "kind": "sfx",
+      "dur": 0.6,
+      "prompt": "soft magical shimmer sparkle"
+    },
+    {
+      "id": "talisman_reveal",
+      "kind": "sfx",
+      "dur": 1.0,
+      "prompt": "small temple bell chime, warm, gentle"
     }
   ]
 }

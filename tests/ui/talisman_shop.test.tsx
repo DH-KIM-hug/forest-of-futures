@@ -118,8 +118,7 @@ it('받기를 누르면 연출 뒤 결과 카드, 누르면 닫히고 칸이 Lv.
 it('연출 중 두 번 눌러도 한 번만 뽑힌다', () => {
   mountShop(act2());
   const btn = $('[data-talisman-draw]')!;
-  click(btn);
-  click(btn);
+  act(() => { btn.click(); btn.click(); });
   expect(T().draws).toBe(1);
   expect(useGame.getState().g.run.cash).toBe(90_000);
   expect(btn.hasAttribute('disabled')).toBe(true);
@@ -134,6 +133,7 @@ it('돈이 모자라면 단추가 잠기고 두꺼비 한 줄', () => {
   const btn = $('[data-talisman-draw]')!;
   expect(btn.hasAttribute('disabled')).toBe(true);
   expect($('[data-talisman-shop]')!.textContent).toContain('복채가 모자라네.');
+  expect($('[data-talisman-toad="sigh"]')).toBeTruthy();
   click(btn);
   expect(T().draws).toBe(0);
   expect(useGame.getState().g.run.cash).toBe(5_000);
@@ -150,4 +150,48 @@ it('화면에 확률과 메타 말이 없다', () => {
   texts.push($('[data-talisman-shop]')!.textContent!);
   for (const t of texts) for (const bad of ['확률', '2막', '·']) expect(t).not.toContain(bad);
   expect(texts[0]).toContain('Lv.3');
+});
+
+it('보라를 받으면 결과 카드의 두꺼비가 흐뭇한 얼굴과 한 줄', () => {
+  const g = act2();
+  g.family.talisman.tokens = 1;
+  mountShop(g);
+  click($('[data-talisman-big]'));
+  expect(Object.keys(T().lv)[0]).toMatch(/\.purple$/);
+  expect($('[data-talisman-toad="happy"]')).toBeNull(); // 연출 중에는 아직
+  wait(3000);
+  const reveal = $('[data-talisman-reveal]')!;
+  expect(reveal.querySelector('[data-talisman-toad="happy"]')).toBeTruthy();
+  expect(reveal.textContent).toContain('허허, 좋은 걸 받았네.');
+  expect(reveal.textContent).toContain('Lv.1');
+  expect($('[data-talisman-toad="sigh"]')).toBeNull();
+  click($('[data-talisman-stage]'));
+  expect($('[data-talisman-toad="happy"]')).toBeNull();
+});
+
+it('은이나 파랑이면 흐뭇한 얼굴이 없다', () => {
+  mountShop(act2());
+  click($('[data-talisman-draw]'));
+  expect(Object.keys(T().lv)[0]).toMatch(/\.(silver|blue)$/);
+  wait(3000);
+  expect($('[data-talisman-reveal]')).toBeTruthy();
+  expect($('[data-talisman-toad="happy"]')).toBeNull();
+  expect($('[data-talisman-reveal]')!.textContent).not.toContain('허허');
+});
+
+it('돈이 충분하면 한숨 얼굴이 없다', () => {
+  mountShop(act2());
+  expect($('[data-talisman-toad="sigh"]')).toBeNull();
+});
+
+it('인사: 이미 부적이 있거나 이미 들었으면 두꺼비가 다시 인사하지 않는다', () => {
+  const g = act2();
+  g.family.talisman.lv = { 'wealth.silver': 1 };
+  mountShop(g);
+  expect(useProto.getState().scenes.find((sc) => sc.id === 'toadGreet')).toBeUndefined();
+  act(() => root.unmount());
+  root = createRoot(host);
+  useProto.getState().patch({ scenes: [], seen: { toadGreet: true } });
+  mountShop(act2());
+  expect(useProto.getState().scenes.find((sc) => sc.id === 'toadGreet')).toBeUndefined();
 });

@@ -448,5 +448,45 @@
   "max": -3.5,
   "lufs": -15.2,
   "date": "2026-11-27"
+ },
+ "talisman_shuffle": {
+  "file": "talisman_shuffle_72ef3588.mp3",
+  "kind": "sfx",
+  "loop": false,
+  "dur": 1.13,
+  "prompt": "soft paper talisman cards shuffling on a wooden table, cozy",
+  "max": -3.5,
+  "lufs": -25.7,
+  "date": "2026-12-15"
+ },
+ "talisman_fly": {
+  "file": "talisman_fly_9ce41454.mp3",
+  "kind": "sfx",
+  "loop": false,
+  "dur": 0.47,
+  "prompt": "light paper whoosh",
+  "max": -3.2,
+  "lufs": -26.4,
+  "date": "2026-12-15"
+ },
+ "talisman_flash": {
+  "file": "talisman_flash_8c6bd97a.mp3",
+  "kind": "sfx",
+  "loop": false,
+  "dur": 0.59,
+  "prompt": "soft magical shimmer sparkle",
+  "max": -3.6,
+  "lufs": -16.7,
+  "date": "2026-12-15"
+ },
+ "talisman_reveal": {
+  "file": "talisman_reveal_75738a30.mp3",
+  "kind": "sfx",
+  "loop": false,
+  "dur": 0.99,
+  "prompt": "small temple bell chime, warm, gentle",
+  "max": -3.4,
+  "lufs": -15.9,
+  "date": "2026-12-15"
  }
 }

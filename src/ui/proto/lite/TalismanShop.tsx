@@ -12,12 +12,13 @@ import { talismanFee, talismanId } from '../../../engine/talisman';
 import type { Action } from '../../../engine/actions';
 import type { TalismanDraw, TalismanFx, TalismanTier } from '../../../engine/types';
 import { comma } from '../../../engine/util';
+import { play } from '../audio';
 import { sprite, type SpriteId } from '../sprites';
 import './talismanShop.css';
 
 interface ShopUi {
   title: string; closed: string; greet: string; open: string; close: string;
-  fee: string; pity: string; draw: string; free: string; big: string; short: string;
+  fee: string; pity: string; draw: string; free: string; big: string; short: string; lucky: string;
   line: Record<TalismanFx, string>;
 }
 const J = talismanJson as unknown as { pity: number; tiers: { id: TalismanTier }[]; effects: { id: TalismanFx; name: string }[]; ui: ShopUi };
@@ -44,14 +45,18 @@ const STAGE_AT: Record<DrawStage, number> = { dim: 0, shuffle: 300, fly: 1500, f
 /** 칸의 숫자가 올라가는 시간 */
 const BUMP_MS = 600;
 
-/** 연출 단계 기계. 단계가 바뀌는 곳은 enter 하나다(7번 작업이 단계마다 소리 하나, 건너뛰기에 소리 하나를 여기에 붙인다).
+/** 단계마다 나는 소리. 어두워짐과 닫기는 조용하다 */
+const STAGE_SOUND: Partial<Record<DrawStage, string>> = { shuffle: 'talisman_shuffle', fly: 'talisman_fly', flash: 'talisman_flash', reveal: 'talisman_reveal' };
+
+/** 연출 단계 기계. 단계가 바뀌는 곳은 enter 하나고, 소리도 여기서만 낸다(건너뛰면 넘긴 단계는 조용하고 결과 소리만).
  *  시작할 때 다음 단계들의 시계를 한꺼번에 건다. 건너뛰면 남은 시계를 걷고 결과 카드로 간다 */
 function useDrawStages() {
   const [stage, setStage] = useState<DrawStage | null>(null);
   const timers = useRef<number[]>([]);
   const clear = () => { for (const t of timers.current) window.clearTimeout(t); timers.current = []; };
   const enter = (next: DrawStage | null, how: 'auto' | 'skip' | 'close') => {
-    void how; // 소리 자리(7번 작업)
+    const sound = next && how !== 'close' ? STAGE_SOUND[next] : undefined;
+    if (sound) play(sound);
     setStage(next);
   };
   useEffect(() => clear, []);
@@ -179,7 +184,8 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
   const short = t.free < 1 && g.run.cash < fee;
   const toadSays = msg ?? (short && !draw ? UI.short : null);
   const left = Math.max(0, J.pity - t.pity);
-  const toad = sprite('toad');
+  const toad = sprite(draw?.tier === 'purple' ? 'toadHappy' : 'toad');
+  const sigh = toadSays === UI.short ? sprite('toadSigh') : null;
   const den = sprite('shop');
 
   return (
@@ -192,7 +198,8 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
       <div className="ts-scroll">
         <div className="ts-pic">
           {den && <img src={den.src} alt="" draggable={false} />}
-          {toadSays && <p className="ts-say" role="status" data-talisman-say>{toadSays}</p>}
+          {sigh && <img className="ts-sigh" src={sigh.src} alt="" draggable={false} data-talisman-toad="sigh" />}
+          {toadSays && <p className={'ts-say' + (sigh ? ' with-face' : '')} role="status" data-talisman-say>{toadSays}</p>}
         </div>
         <div className="ts-grid">
           {TIERS.map((tier) => EFFECTS.map(({ id: fx }) => {
@@ -233,7 +240,8 @@ export function TalismanShop({ onClose }: { onClose: () => void }) {
           )}
           {st.stage === 'reveal' && (
             <div className="ts-reveal" data-talisman-reveal={draw.id}>
-              {toad && <img className="ts-reveal-toad" src={toad.src} alt="" draggable={false} />}
+              {toad && <img className="ts-reveal-toad" src={toad.src} alt="" draggable={false} {...(draw.tier === 'purple' ? { 'data-talisman-toad': 'happy' } : {})} />}
+              {draw.tier === 'purple' && <p className="ts-lucky" data-talisman-lucky>{UI.lucky}</p>}
               <div className="ts-reveal-card"><Front fx={draw.fx} tier={draw.tier} /></div>
               <b>{NAME[draw.fx]} Lv.{draw.lvAfter}</b>
               <p>{fxLine(draw)}</p>

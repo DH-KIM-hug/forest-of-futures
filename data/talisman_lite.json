@@ -5,5 +5,5 @@
   "effects": [ { "id": "wealth", "name": "재물부" }, { "id": "ward", "name": "액막이부" }, { "id": "life", "name": "명줄부" },
                { "id": "comeback", "name": "기사회생부" }, { "id": "interest", "name": "이자막이부" }, { "id": "barn", "name": "곳간부" } ],
   "ui": { "title": "두꺼비 점집", "closed": "빚을 다 갚은 날 문을 엽니다.", "greet": "빚 없는 넋이 왔구나.", "open": "들어가기", "close": "나가기",
-          "fee": "복채", "pity": "큰 부적까지 {n}번", "draw": "부적 받기", "free": "공짜로 받기 ({n})", "big": "큰 부적 {n}", "short": "복채가 모자라네.",
+          "fee": "복채", "pity": "큰 부적까지 {n}번", "draw": "부적 받기", "free": "공짜로 받기 ({n})", "big": "큰 부적 {n}", "short": "복채가 모자라네.", "lucky": "허허, 좋은 걸 받았네.",
           "line": { "wealth": "딴 돈 +", "ward": "청산 때 돌려받기 +", "life": "청산선에서 한 숨 +", "comeback": "기사회생 축하금 +", "interest": "이자 −", "barn": "배당 +" } } }

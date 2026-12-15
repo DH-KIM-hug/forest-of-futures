@@ -51,6 +51,8 @@ import cHeroWalkFrontB from './img/v6/hero/walk_front_b.webp';
 import cHeroWalkEmptyB from './img/v6/hero/walk_empty_b.webp';
 // 두꺼비 점집(U-89): docs/art/v6/shop/raw/ → img/v6/shop/*.webp (docs/art/v6/shop/mkweb_shop.py)
 import bToad from './img/v6/shop/b_toad.webp';
+import bToadHappy from './img/v6/shop/b_toad_happy.webp';
+import bToadSigh from './img/v6/shop/b_toad_sigh.webp';
 import pShop from './img/v6/shop/p_shop.webp';
 import tBack from './img/v6/shop/t_back.webp';
 import tWealth from './img/v6/shop/t_wealth.webp';
@@ -84,6 +86,7 @@ export type SpriteId =
   | 'heroWalkBackB' | 'heroWalkFrontB' | 'heroWalkEmptyB' // 걷기 둘째 걸음(U-46)
   | 'heroWalkBack' | 'heroWalkFront' //   주인공: 멀어지며 걷는다(등) · 다가오며 걷는다(앞). 빈손
   | 'toad' //      컷인 반신: 두꺼비 점쟁이(U-89)
+  | 'toadHappy' | 'toadSigh' // 두꺼비 표정 둘: 흐뭇함(보라를 받을 때), 한숨(복채가 모자랄 때)
   | 'shop' //      두꺼비 점집 안(점집 화면 위)
   | 'tBack' | 'tWealth' | 'tWard' | 'tLife' | 'tComeback' | 'tInterest' | 'tBarn' // 부적 뒷면, 앞면 여섯(효과마다 하나, 등급 테두리는 CSS)
   | 'village2'; //    지도 바탕: 빈터 다섯(조합 · 사무소 · 캐피탈 · 집 · 뒷골목)이 떨어져 있어 누를 수 있다
@@ -136,6 +139,8 @@ export const SPRITES: Partial<Record<SpriteId, Sprite>> = {
   heroWalkFrontB: { src: cHeroWalkFrontB, w: 229, h: 300 },
   heroWalkEmptyB: { src: cHeroWalkEmptyB, w: 243, h: 300 },
   toad: { src: bToad, w: 545, h: 420 },
+  toadHappy: { src: bToadHappy, w: 549, h: 420 },
+  toadSigh: { src: bToadSigh, w: 497, h: 420 },
   shop: { src: pShop, w: 780, h: 585 },
   tBack: { src: tBack, w: 111, h: 160 },
   tWealth: { src: tWealth, w: 96, h: 160 },
