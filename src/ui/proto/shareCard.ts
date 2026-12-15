@@ -127,7 +127,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   // 바탕: 크림 종이 + 옅은 점
   c.fillStyle = '#FAF9F2'; c.fillRect(0, 0, CARD_W, CARD_H);
   box(c, 28, 28, CARD_W - 56, CARD_H - 56, 44, 'rgba(0,0,0,0)', 10);
-  // 금테(B4 전설의 몰빵): 바깥 테 안쪽에 금빛 두 줄과 네 귀퉁이 못. 숫자는 그대로다
+  // 금테 인증서(완납 선물): 바깥 테 안쪽에 금빛 두 줄과 네 귀퉁이 못. 숫자는 그대로다
   if (d.gold) {
     c.lineWidth = 14; c.strokeStyle = '#D9A92E'; rr(c, 44, 44, CARD_W - 88, CARD_H - 88, 34); c.stroke();
     c.lineWidth = 4; c.strokeStyle = '#F6E08A'; rr(c, 47, 47, CARD_W - 94, CARD_H - 94, 32); c.stroke();

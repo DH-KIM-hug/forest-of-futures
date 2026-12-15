@@ -12,7 +12,7 @@ import type { GameState, RunState } from './types';
 // 무료로 연 판의 추가 진입은 무료고 수를 줄이지 않는다(쪼개 넣기의 둘째, 셋째 몫도 한 주문이다). 그 판을 반 익절한 뒤의 추가 진입만 수수료를 낸다(futures.ts addToPosition):
 // 넣었다 뺐다를 되풀이해 판 하나로 끝없이 무료 거래를 하는 길을 막는다.
 // 다 쓰면 기본 수수료율이 afterFeeRate 가 되고, 등급 할인은 거기서부터 붙는다.
-// 시세·청산 공식은 그대로다(수수료만 다르다).
+// 시세, 청산 공식은 그대로다(수수료만 다르다).
 interface OpeningEvent { freeTrades: number; afterFeeRate: number }
 export const openingEvent = (): OpeningEvent | null => (balance.trading as { openingEvent?: OpeningEvent }).openingEvent ?? null;
 /** 이번 생에 쓴 무료 거래 수(새로 연 판. 길잡이 판과 추가 진입은 세지 않는다). 이 셈이 없던 옛 저장은 끝난 거래 수로 어림한다 */

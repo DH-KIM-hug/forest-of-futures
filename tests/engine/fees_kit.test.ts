@@ -41,6 +41,7 @@ describe('수수료', () => {
     const fee = entryFee(p.notional, rate);
     expect(p.feesPaid).toBe(fee);
     expect(pv.fee).toBe(fee);
+    expect(p.feeRate).toBeCloseTo(rate, 12);
     expect(g.run.cash).toBe(cash0 - p.margin0 - fee);
     expect(closeBack(p, ref)).toBe(p.margin - fee); // 제자리 정리: 증거금 − 나가는 수수료
     const before = g.run.cash;

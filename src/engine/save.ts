@@ -1,6 +1,6 @@
 // 저장된 판(GameState)을 지금 모양으로 연다(migrate). 저장 봉투와 쓰기는 ui/proto/protoSave.ts 가 맡는다.
 // 버전 사슬: 없음(0) -> 2. 옛 메인 게임의 저장(fof.save.v2)은 U-75 로 읽지도 쓰지도 않는다(지우지도 않는다).
-import { legacyFruitEarned, migrateLitePayoff } from './liteFruit';
+import { backfillComplete, legacyFruitEarned, migrateLitePayoff } from './liteFruit';
 import { inAct2 } from './act2';
 import { createGame, SAVE_VERSION } from './game';
 import { discardPaidOffHikes } from './events';
@@ -72,6 +72,7 @@ export function migrate(raw: unknown): GameState | null {
   g.pendingEnding = x.pendingEnding ?? null;
   g.version = 2;
   migrateLitePayoff(g);
+  backfillComplete(g); // 도감을 다 채운 옛 저장의 「도감 완성」
   // 환생 나무와 열매를 걷어냈다(U-90). 부적 칸이 없던 옛 저장만 한 번: 받은 열매 한 알 = 점집 공짜 뽑기 한 번.
   // fill 이 기본 부적 칸을 채우므로 읽은 그대로(x)를 본다. 나무 레벨은 세지 않는다(받은 열매에 나무에 쓴 몫이 들어 있다)
   if (x.family?.talisman === undefined) g.family.talisman.free = legacyFruitEarned(x, g);

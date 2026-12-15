@@ -63,7 +63,7 @@ export type SpriteId =
   | 'collector' | 'boss' | 'weasel' | 'raccoon' | 'owl' | 'viper' | 'snake' //       컷인 반신(snake = 라이트에서 까마귀 사장의 추심원 독사, U-65)
   | 'cCollector' | 'cBoss' | 'cWeasel' | 'cRaccoon' | 'cOwl' | 'cViper' // 전신(집 · 지도의 가게)
   | 'wallet' //    콜드월렛 기기
-  | 'goldcoin' //  황금 실물 도토코인(거래의 나무)
+  | 'goldcoin' //  황금 실물 도토코인(옛 나무의 화폐 그림)
   | 'pOffice' | 'pCapital' | 'pBank' | 'pAlley' // 가게 안(지도에서 들렀을 때)
   | 'village' //   지도 바탕
   | 'prologue' //  프롤로그: 해 질 녘의 나무 밑동 집

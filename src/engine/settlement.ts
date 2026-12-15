@@ -115,7 +115,7 @@ export function settle(g: GameState): void {
 
   // 통계·최고 순자산·알림
   run.settleNo += 1;
-  // 새 날 아침: 하루 손실 한도(C3b)의 셈을 비운다
+  // 새 날 아침: 하루 손실 한도(완납 선물)의 셈을 비운다
   if (run.settleNo % balance.settlement.dayCycleSettlements === 0) st.dayLoss = 0;
   const nw = netWorth(run);
   if (nw > run.peakNetWorth) run.peakNetWorth = nw;

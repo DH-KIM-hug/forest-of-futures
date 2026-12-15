@@ -8,7 +8,7 @@ import { feeRate } from '../../src/engine/fees';
 import { migrate } from '../../src/engine/save';
 import { totalDebt } from '../../src/engine/selectors';
 import { inAct2 } from '../../src/engine/act2';
-import { CLEAR_ID, recordLiteReward } from '../../src/engine/liteFruit';
+import { CLEAR_ID, COMPLETE_ID, MILESTONES, liteSeenCount, recordLiteReward } from '../../src/engine/liteFruit';
 import { liteDevPick, liteEndings } from '../../src/engine/liteEndings';
 import { A, tickN } from './helpers';
 import type { GameState } from '../../src/engine/types';
@@ -55,6 +55,14 @@ describe('나무가 없다', () => {
     expect(five.milestone).not.toHaveProperty('fruit');
     expect(five).not.toHaveProperty('fruit');
   });
+  it('이미 본 엔딩을 다시 보면 새것이 아니다', () => {
+    const g = createLiteGame();
+    expect(recordLiteReward(g, 'LE02').isNew).toBe(true);
+    const again = recordLiteReward(g, 'LE02');
+    expect(again.isNew).toBe(false);
+    expect(again.reward.newCount).toBe(0);
+    expect(again.reward.milestone).toBeNull();
+  });
 });
 
 describe('옛 열매는 공짜 뽑기로', () => {
@@ -100,6 +108,39 @@ describe('옛 열매는 공짜 뽑기로', () => {
 });
 
 describe('옛 저장이 이어진다', () => {
+  it('도감을 다 채운 옛 저장에는 도감 완성이 적히고, 그 열매는 한 번만 센다', () => {
+    const g = createLiteGame();
+    g.family.liteBook = {};
+    for (const e of liteEndings) g.family.liteBook[e.id] = { count: 1, firstAt: 1 };
+    const raw = JSON.parse(JSON.stringify(g));
+    delete raw.family.talisman;
+    raw.family.gold = 2.5;
+    const seen = liteSeenCount(raw.family.liteBook);
+    expect(seen).toBeGreaterThanOrEqual(40);
+    // 옛 열매 셈: 남은 황금(올림) + 본 엔딩마다 1 + 도감 보상 1, 2, 3, 4, 5 + 도감 완성 1 + 완납 영수증(있으면) 1
+    const milestoneFruit = [1, 2, 3, 4, 5].filter((_, i) => seen >= MILESTONES[i].at).reduce((a, b) => a + b, 0);
+    const want = Math.ceil(2.5) + seen + milestoneFruit + 1 + (raw.family.liteBook[CLEAR_ID] ? 1 : 0);
+    const back = migrate(raw)!;
+    expect(back.family.liteBook![COMPLETE_ID]).toEqual({ count: 1, firstAt: g.family.generation });
+    expect(back.family.talisman.free).toBe(want);
+    const again = migrate(JSON.parse(JSON.stringify(back)))!;
+    expect(again.family.liteBook).toEqual(back.family.liteBook);
+    expect(again.family.talisman.free).toBe(want);
+  });
+
+  it('옮기면서 되찾은 완납 영수증은 공짜 뽑기 한 번을 더한다(이미 있던 영수증은 더하지 않는다)', () => {
+    const g = createLiteGame();
+    g.family.stats = { retires: 1 }; // 은퇴 이력: migrateLitePayoff 가 영수증을 되찾는다
+    const restored = roundTrip(g, old((raw) => { raw.family.fruitEarned = 7; raw.family.fruit = 0; }));
+    expect(restored.family.liteBook![CLEAR_ID]).toBeTruthy();
+    expect(restored.family.talisman.free).toBe(8);
+    const h = createLiteGame();
+    h.family.stats = { retires: 1 };
+    h.family.liteBook![CLEAR_ID] = { count: 1, firstAt: 1 };
+    const kept = roundTrip(h, old((raw) => { raw.family.fruitEarned = 7; raw.family.fruit = 0; }));
+    expect(kept.family.talisman.free).toBe(7);
+  });
+
   it('tree 단계에 멈춘 옛 저장도 다음 생으로 간다', () => {
     const g = createLiteGame();
     payOff(g); // 완납 영수증(LX01)

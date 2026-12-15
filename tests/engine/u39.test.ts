@@ -17,15 +17,15 @@ function trader(): GameState {
 
 describe('물타기와 액막이부', () => {
   it('물타기 돈은 청산 때 돌아오지 않는다(옛 B3b 꼬리는 액막이부로, U-89). 액막이부는 넣은 돈 전부(margin0)에서 한 번 셈한다', () => {
-    const tree = kitOn(trader()); // 물타기는 완납 선물(U-90)
-    tree.run.futures.levCap = 200;
-    A(tree, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
-    A(tree, { type: 'addMargin', market: 'DTC', amount: 4000 });
-    expect(tree.run.positions.DTC.marginAdded).toBe(4000);
-    const cash0 = tree.run.cash;
-    tickN(tree, 1, { DTC: 66000 });
-    expect(tree.run.positions.DTC).toBeUndefined();
-    expect(tree.run.cash).toBe(cash0);
+    const noWard = kitOn(trader()); // 물타기는 완납 선물(U-90)
+    noWard.run.futures.levCap = 200;
+    A(noWard, { type: 'open', market: 'DTC', dir: 1, lev: 200, margin: 10000 });
+    A(noWard, { type: 'addMargin', market: 'DTC', amount: 4000 });
+    expect(noWard.run.positions.DTC.marginAdded).toBe(4000);
+    const cash0 = noWard.run.cash;
+    tickN(noWard, 1, { DTC: 66000 });
+    expect(noWard.run.positions.DTC).toBeUndefined();
+    expect(noWard.run.cash).toBe(cash0);
 
     const g = kitOn(trader());
     for (const t of ['silver', 'blue', 'purple'] as const) g.family.talisman.lv[talismanId('ward', t)] = 4;

@@ -98,7 +98,7 @@ const pctTxt = (x: number) => `${sign(x)}${Math.abs(x).toFixed(Math.abs(x) >= 10
 interface Tag { key: string; cls: string; label: string; price: number; edge?: 'up' | 'down' }
 
 /** 깨끗한 사각형 안에는 시세 선과 가로선뿐이다. 가격 꼬리표는 오른쪽 축 띠(차트 밖)에 둔다. */
-export function PChart({ market, hist, pos, win = 120, corner = null }: { market: string; hist: number[]; pos: PositionView | null; win?: number; /** 차트 칸 왼쪽 아래 귀퉁이에 얹는 것(초봉 차트 A3a 의 창 단추). 차트 크기는 그대로다 */ corner?: ReactNode }) {
+export function PChart({ market, hist, pos, win = 120, corner = null }: { market: string; hist: number[]; pos: PositionView | null; win?: number; /** 차트 칸 왼쪽 아래 귀퉁이에 얹는 것(차트 창 단추, 완납 선물). 차트 크기는 그대로다 */ corner?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
@@ -480,7 +480,7 @@ export function ProtoTrade() {
     pushPop(`반 익절 +${comma(got)}`, 'half', market, () => { play('win_coins'); later(160, () => play('buy')); }, '나머지 반은 그대로 든다');
     fx.emit({ kind: 'profit', roe: netRoe });
   };
-  /** 반대 단추(A3b): 정리하고 같은 배율·같은 증거금 비율로 반대쪽에 들어간다(수수료는 두 번 낸다) */
+  /** 뒤집기(완납 선물): 정리하고 같은 배율, 같은 증거금 비율로 반대쪽에 들어간다(수수료는 두 번 낸다) */
   const doFlip = () => {
     // 배율 상한(오소리와의 약속)보다 높게 든 판은 닫히기만 하고 반대쪽을 못 연다: 뒤집지 않는다
     if (!pos || pos.lev > levCapNow(g.run)) return;

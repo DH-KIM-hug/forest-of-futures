@@ -76,7 +76,7 @@ export interface Position {
   marginAdded?: number;
   /** 리딩방 픽이 살아 있는 동안 그 종목에 들어간 판(재미 확장 1번, engine/leadroom.ts): follow = 픽과 같은 쪽, fade = 반대쪽. vip = 원금 보장 각서가 붙었다(fee = 그 특약의 가입비) */
   leadroom?: { id: number; mode: 'follow' | 'fade'; vip: boolean; fee: number };
-  /** 한 번 버티기(B1, U-47): 이미 한 번 버텼다 · 오소리가 대신 넣어 준 돈(정리할 때 먼저 돌려준다) */
+  /** held = 명줄부(두꺼비 점집 부적)가 이 판을 이미 한 번 붙잡았다. buf = 옛 저장에만 있는 돈: 오소리가 대신 넣어 준 몫(정리할 때 먼저 돌려준다) */
   held?: boolean;
   buf?: number;
   /** 명줄부(두꺼비 점집 부적)가 청산가에서 얹은 공짜 증거금. 거래 손익에 넣지 않고, 닫을 때 남은 몫만 따로 현금으로 돌아온다(futuresMath.ts freeBack) */

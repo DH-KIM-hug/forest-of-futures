@@ -135,6 +135,7 @@ export function migrateLitePayoff(g: GameState, seenSavings = 0): boolean {
 
 /** 옛 저장에서 가문이 받은 열매의 합(U-90: 두꺼비 점집 공짜 뽑기 한 번 = 열매 한 알). 나무에 쓴 열매도 들어 있다.
  *  raw = 읽은 그대로의 저장. 받은 합(fruitEarned)이 적혀 있으면 그 값, 남은 열매만 적혀 있으면 그 값.
+ *  적힌 수를 쓸 때, 옮기면서 되찾은 완납 영수증(migrateLitePayoff)은 한 알을 더한다(옛 셈은 그때 열매를 줬다).
  *  둘 다 없는 더 옛 라이트 저장은 그때의 열매 셈을 다시 한다: 남은 황금 도토코인(올림) + 본 엔딩마다 1 + 닿은 도감 보상(5개 1, 10개 2, 20개 3, 30개 4, 40개 5와 도감 완성 1) + 완납 영수증 1. 공짜 가지는 세지 않는다.
  *  라이트가 아닌 판은 0 */
 const OLD_MILESTONE_FRUIT: Record<number, number> = { 5: 1, 10: 2, 20: 3, 30: 4, 40: 5 + 1 };
@@ -142,7 +143,7 @@ export function legacyFruitEarned(raw: any, g: GameState): number {
   const f = raw?.family ?? {};
   const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.floor(x)) : null);
   const earned = n(f.fruitEarned) ?? n(f.fruit);
-  if (earned !== null) return earned;
+  if (earned !== null) return earned + (!f.liteBook?.[CLEAR_ID] && g.family.liteBook?.[CLEAR_ID] ? 1 : 0);
   if (!g.run.lite) return 0;
   const seen = liteSeenCount(g.family.liteBook);
   const gold = typeof f.gold === 'number' && Number.isFinite(f.gold) ? Math.ceil(Math.max(0, f.gold)) : 0;
@@ -150,4 +151,11 @@ export function legacyFruitEarned(raw: any, g: GameState): number {
   for (const m of MILESTONES) if (seen >= m.at) sum += OLD_MILESTONE_FRUIT[m.at] ?? 0;
   if (g.family.liteBook?.[CLEAR_ID]) sum += 1;
   return sum;
+}
+
+/** 옛 저장 읽기: 도감 보상 40개에 닿았는데 「도감 완성」(LX02)이 없는 라이트 저장에 그것을 적는다(옛 열매 옮기기가 하던 일). 몇 번 불러도 같다 */
+export function backfillComplete(g: GameState): void {
+  const f = g.family;
+  if (!g.run.lite || !f.liteBook || f.liteBook[COMPLETE_ID] || !litePerks(f.liteBook).complete) return;
+  recordLite(f.liteBook as Record<string, LiteBookEntry>, COMPLETE_ID, f.generation);
 }

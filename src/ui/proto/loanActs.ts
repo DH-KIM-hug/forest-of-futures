@@ -108,7 +108,7 @@ export function borrowExtra(g: GameState, id: LenderId): { amt: number; extra: n
   return { amt: b.amt, extra: interestDue(g2, id) - interestDue(g, id) };
 }
 
-/** 갚기 칸의 돈: 도장 한 번(one), 전부 갚기로 내는 돈(all). 다 갚는 데 드는 돈은 엔진이 센다(장부 정리 C4 가 지워 줄 몫은 덜 낸다) */
+/** 갚기 칸의 돈: 도장 한 번(one), 전부 갚기로 내는 돈(all). 다 갚는 데 드는 돈은 엔진이 센다(원금 그대로) */
 export function payAmounts(g: GameState, id: LenderId): { one: number; all: number; clear: number } {
   const clear = clearCost(g, id);
   return { one: Math.min(lenderById[id].stampUnit, clear), all: Math.min(clear, Math.floor(g.run.cash)), clear };
